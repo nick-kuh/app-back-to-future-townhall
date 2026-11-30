@@ -138,6 +138,31 @@ O código está em `server/doc.js` (palavras, IA, roteiro automático, .txt e ki
 (clipes com a boca sincronizada), `public/doc-cena.js` e
 `public/doc-cena.css` (a cena no telão) e `public/doc-retrato.js` (o personagem).
 
+## 🔊 AURA · voz no telão
+
+O AURA (AI Unified Reporting Agent) é uma tela de voz no estilo "assistente de filme": o administrador envia um
+arquivo **.txt** pelo Painel, a fala é montada e o AURA fala no telão, com a esfera brilhando, a **onda de voz**
+subindo com o som e a **legenda acendendo palavra por palavra**. É um passo próprio do roteiro ("AURA · voz",
+antes da conclusão); a Visão 2027 do Doc continua igual.
+
+1. **Arquivo:** no passo AURA, **📄 Enviar o arquivo .txt** (até 300 KB). O arquivo cru fica só no servidor.
+2. **Fala:** **✨ Montar a fala**. Com `ANTHROPIC_API_KEY`, a IA (Claude) escreve 120 a 220 palavras a partir do arquivo,
+   sem nomes de pessoas, começando por "Olá, pessoal. Eu sou o AURA."; sem a chave (ou se a IA falhar), entra um resumo
+   automático com as primeiras frases do arquivo. Dá para **editar** o texto antes.
+3. **Voz:** em Mais opções, escolha a voz:
+   - **Voz do Google (padrão):** gerada no servidor pelo Gemini TTS (`gemini-3.8-flash-tts`, ou `GEMINI_TTS_MODEL`),
+     num pedido só para a fala inteira; vozes Charon, Orus, Algieba, Iapetus, Sadaltager, Gacrux, Kore, Zephyr, Sulafat e
+     Despina. Precisa de `GEMINI_API_KEY` (a cota grátis tem poucos pedidos por minuto: se aparecer o aviso, espere 1 minuto).
+     Clique em **🎙 Gerar a voz** depois de revisar o texto; mudou o texto ou a voz, gere de novo. Com o áudio, a onda segue
+     a amplitude real da voz.
+   - **Voz do navegador do telão:** grátis e na hora (JARVIS = Antonio grave e calmo, Antonio, Francisca, Thalita ou Google);
+     as vozes naturais da Microsoft aparecem no **Microsoft Edge**.
+4. **No ar:** coloque o passo no telão e clique **🔊 AURA, falar**. Pausar, retomar, parar e repetir ficam no painel.
+   Os celulares mostram "Olhe para o telão" e, se você enviar, o texto da fala.
+
+O código está em `server/aura.js` (fala e voz), `public/aura-cena.js` e `public/aura-cena.css` (a tela no telão) e
+`public/aura/` (esfera, nome e logo). O protótipo de escolha visual ficou no estilo "C · Onda".
+
 ## 💭 Reflexão · Ato 1: O Combustível do Futuro
 
 O bloco **Reflexão** veio do protótipo `Prototipo_Ato1_SORTEIO_2_PROJETOS_RESPONSAVEIS.html` e virou

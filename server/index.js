@@ -11,6 +11,7 @@ const { createSucesso } = require('./sucesso');
 const { createReflexao } = require('./reflexao');
 const doc = require('./doc');
 const lipsync = require('./lipsync');
+const aura = require('./aura');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'doc1985';
@@ -342,6 +343,56 @@ function lipStartGen() {
   return { ok: true, ...est };
 }
 app.use('/doc-clips', express.static(path.join(DATA_DIR, 'doc-clips'), { maxAge: '1h' }), (req, res) => res.status(404).end());
+
+// AURA · voz no telão: o painel envia o .txt, a fala é montada (IA ou resumo automático) e a voz sai do Gemini TTS
+const AURA_DIR = path.join(DATA_DIR, 'aura');
+function auraVoiceGen() {
+  const voice = engine.settings.auraVoice || 'Charon', text = engine.state.aura.text;
+  if (!text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+  if (!aura.hasTTS()) throw Object.assign(new Error('Falta a chave da API do Gemini (GEMINI_API_KEY) no servidor. Configure no Render ou escolha a voz do navegador.'), { status: 409 });
+  const rev = engine.auraAudioStart(voice);
+  aura.tts(text, { voice })
+    .then(wav => {
+      fs.rmSync(AURA_DIR, { recursive: true, force: true }); fs.mkdirSync(AURA_DIR, { recursive: true }); // só a versão atual fica no disco
+      fs.writeFileSync(path.join(AURA_DIR, `${rev}.wav`), wav);
+      engine.auraAudioEnd(rev, { url: `/aura-audio/${rev}.wav` });
+    })
+    .catch(e => { console.error('[aura] voz:', e.message); engine.auraAudioEnd(rev, { error: e.message }); });
+  return { ok: true, voice };
+}
+app.post('/api/admin/aura', wrapAsync(async req => {
+  const a = req.body || {};
+  switch (a.action) {
+    case 'upload': {
+      const content = String(a.content || '');
+      if (Buffer.byteLength(content, 'utf8') > aura.MAX_SOURCE) throw Object.assign(new Error('O arquivo passa de 300 KB.'), { status: 413 });
+      engine.auraSetSource(a.name, content);
+      return { ok: true, chars: engine.state.aura.source.chars };
+    }
+    case 'compose': {
+      const src = engine.auraSource();
+      if (!src) throw Object.assign(new Error('Envie o arquivo .txt antes.'), { status: 409 });
+      engine.auraSetGenerating();
+      try {
+        const r = await aura.compose(src.text, { useAI: a.ai !== false });
+        engine.auraSetText(r.text, r.fonte);
+        return { ok: true, fonte: r.fonte, aviso: r.aviso || '' };
+      } catch (e) { engine.auraSetError(e.message); throw e; }
+    }
+    case 'edit':
+      if (!engine.state.aura.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+      if (!String(a.text || '').trim()) throw Object.assign(new Error('A fala não pode ficar vazia.'), { status: 400 });
+      engine.auraSetText(a.text, 'editado');
+      return { ok: true };
+    case 'voice': return auraVoiceGen();
+    case 'start': case 'stop': case 'pause': case 'resume': engine.auraPlay(a.action); return { ok: true };
+    case 'phones': engine.auraSetPhones(!!a.on); return { ok: true };
+    case 'clear': engine.auraClear(); fs.rmSync(AURA_DIR, { recursive: true, force: true }); return { ok: true };
+    case 'testVoice': io.emit('aura:test'); return { ok: true };
+    default: throw Object.assign(new Error('Comando inválido.'), { status: 400 });
+  }
+}));
+app.use('/aura-audio', express.static(AURA_DIR, { maxAge: '1h' }), (req, res) => res.status(404).end());
 // O arquivo .txt do encerramento: a mensagem do Doc, as palavras mais citadas e todas as respostas das 4 dinâmicas.
 app.get('/api/admin/doc.txt', (req, res) => res.type('text/plain; charset=utf-8').set('Content-Disposition', 'attachment; filename="Visao_2027_Doc.txt"')
   .send(doc.toTxt(engine.state.doc.message, sucessoExport(), engine.settings.eventName)));
@@ -415,11 +466,13 @@ function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
   const doc = list.map(t => t.doc).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null; // onde a cena do Doc está no telão
-  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), doc };
+  const au = list.map(t => t.aura).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;   // o AURA no telão
+  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), doc, aura: au };
 }
 const adminOverview = () => ({ ...engine.adminOverview(), telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(),
   doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
-    lip: { key: lipsync.hasKey(), model: lipsync.MODEL, price: lipsync.PRICE_PER_SECOND, estimate: lipsync.estimate(lipsync.plan(engine.state.doc.message, { arrival: !!engine.settings.docVideoUrl, skip: lipSkip() })) } } });
+    lip: { key: lipsync.hasKey(), model: lipsync.MODEL, price: lipsync.PRICE_PER_SECOND, estimate: lipsync.estimate(lipsync.plan(engine.state.doc.message, { arrival: !!engine.settings.docVideoUrl, skip: lipSkip() })) } },
+  aura: (() => { const src = engine.auraSource(); return { ai: aura.hasAI(), tts: aura.hasTTS(), ttsModel: aura.TTS_MODEL(), voices: aura.VOICES, source: src ? { name: src.name, chars: src.text.length, preview: src.text.slice(0, 600) } : null }; })() });
 
 // Liga o socket à pessoa dona do token (do evento ou guardado no socket) e revalida sempre:
 // se o token foi trocado (outro aparelho assumiu o nome) ou o check-in foi desfeito, desliga.
@@ -472,7 +525,8 @@ io.on('connection', socket => {
   });
   socket.on('telao:status', payload => {
     const d = payload && payload.doc && typeof payload.doc === 'object' ? { seq: Number(payload.doc.seq) || 0, part: Number(payload.doc.part) || 0, speaking: !!payload.doc.speaking, done: !!payload.doc.done, voice: String(payload.doc.voice || '').slice(0, 80), at: Date.now() } : null;
-    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), doc: d }; pushAdmin();
+    const au = payload && payload.aura && typeof payload.aura === 'object' ? { seq: Number(payload.aura.seq) || 0, speaking: !!payload.aura.speaking, done: !!payload.aura.done, mode: String(payload.aura.mode || '').slice(0, 20), voice: String(payload.aura.voice || '').slice(0, 80), at: Date.now() } : null;
+    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), doc: d, aura: au }; pushAdmin();
   });
   socket.on('disconnect', () => { if (socket.data.telao) pushAdmin(); });
   socket.on('time', (payload, ack) => safeAck(ack, { now: Date.now() }));

@@ -359,3 +359,11 @@ textarea.input{resize:none;line-height:1.4;font-size:16px;font-weight:500;min-he
 .docpaper span::before{content:"■ ";color:#8d1313}
 .docm.end{text-align:center}
 .docyear{margin-top:10px;font:900 italic 54px var(--display);background:linear-gradient(180deg,#ff2a12,#ffab12 62%,#ffe65c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,120,20,.45))}
+
+/* AURA: espera e texto no celular */
+.aura-wait .aura-orb{width:132px;height:132px;margin:0 auto;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 50px rgba(35,231,255,.55);animation:auraPulse 2.6s ease-in-out infinite}
+.aura-wait .aura-orb img{width:100%;height:100%;display:block;animation:auraSpin 30s linear infinite}
+.aura-wait .st-title{color:#23E7FF}
+@keyframes auraPulse{50%{box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 80px rgba(35,231,255,.85)}}
+@keyframes auraSpin{to{transform:rotate(360deg)}}
+.aura-msg p{font-size:16px;line-height:1.6}

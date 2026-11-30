@@ -154,7 +154,8 @@
     if (S.screen !== 'app' || !S.state) return `${S.screen}|${S.pick ? S.pick.id : ''}`;
     const c = S.state.conn, g = S.me && S.me.group, t = c.timer;
     const dc = S.state.doc || {}, docKey = S.state.block === 'doc' ? [dc.status, !!dc.play, dc.phones, dc.phones ? dc.rev : 0] : ''; // Visão 2027: espera, cena no telão, mensagem no celular
-    const content = JSON.stringify([docKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, t ? t.kind : '']);
+    const au = S.state.aura || {}, auraKey = S.state.block === 'aura' ? [!!au.play, au.phones, au.phones ? au.rev : 0] : ''; // AURA: espera, falando no telão, texto no celular
+    const content = JSON.stringify([docKey, auraKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, t ? t.kind : '']);
     let h = 0; for (let i = 0; i < content.length; i++) h = (h * 31 + content.charCodeAt(i)) >>> 0;
     return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', h].join('|');
   }
@@ -229,7 +230,7 @@
     else if (!S.state || !S.me) app.innerHTML = vLoading();
     else {
       const b = S.state.block;
-      app.innerHTML = b === 'standby' ? vStandby() : b === 'stage' ? vStage() : b === 'welcome' ? vWelcome() : b === 'message' ? vMessage() : b === 'closing' ? vClosing() : b === 'doc' ? vDoc() : vConnections();
+      app.innerHTML = b === 'standby' ? vStandby() : b === 'stage' ? vStage() : b === 'welcome' ? vWelcome() : b === 'message' ? vMessage() : b === 'closing' ? vClosing() : b === 'doc' ? vDoc() : b === 'aura' ? vAura() : vConnections();
     }
     // "olhos no telão" e blocos de fala: tela calma, fundo parado
     const calm = !presentation && S.screen === 'app' && !!S.state && !!S.me && ['standby', 'stage'].includes(S.state.block);
@@ -473,6 +474,22 @@
   }
   // Visão 2027: enquanto o Doc fala no telão, o celular pede para olhar para lá; depois, a mensagem fica no celular.
   const DOC_C = { d1: 'var(--cyan)', d2: 'var(--yellow)', d3: 'var(--magenta)', d4: 'var(--orange)' };
+  // AURA: "olhe para o telão" enquanto ele fala; depois, o texto no celular (se o painel enviar)
+  function vAura() {
+    const a = S.state.aura || {};
+    if (a.phones && a.text) {
+      return `${vHeader()}
+        <section class="panel glow presentation-card aura-card" style="--c:#23E7FF"><div class="kicker">AURA · AI UNIFIED REPORTING AGENT</div><h1>O que o AURA disse</h1></section>
+        <div class="panel docm aura-msg"><p>${esc(a.text)}</p></div>`;
+    }
+    return `<div class="spacer"></div>
+      <div class="standby aura-wait">
+        <div class="aura-orb"><img src="/aura/orb.webp" alt=""></div>
+        <div class="st-title">${a.play ? 'OLHE PARA O TELÃO' : 'O AURA VAI FALAR'}</div>
+        <p class="muted">${a.play ? 'O AURA está falando agora.' : 'Fique de olho no telão.'}</p>
+      </div>
+      <div class="spacer"></div>`;
+  }
   function vDoc() {
     const d = S.state.doc || {}, m = d.message;
     if (d.phones && m) {
