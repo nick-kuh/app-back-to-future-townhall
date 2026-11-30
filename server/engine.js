@@ -7,14 +7,15 @@ const { buildQueues, ERAS, eraOfRound } = require('./queues');
 const { computeResults, POINTS } = require('./results');
 
 const TOTAL_ROUNDS = 3;
-const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc'];
+const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc', 'aura'];
 const AUDIO_MODES = ['off', 'music', 'ambient'];
 
 // Roteiro do evento: a ordem dos passos que o Doc percorre no painel ("Próximo ▶").
 //  checkin · stage (bloco de fala: título, tema, quem fala) · connections · sucesso (dinâmica d1..d4)
 //  reflexao (as paradas com votação em projetos) · doc (Visão 2027: o Doc chega de 2027 e resume as respostas do Sucesso)
+//  aura (AURA: o administrador envia um .txt, a IA monta a fala e o AURA fala no telão)
 //  message (aviso/intervalo) · standby (olhos no telão) · closing
-const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'reflexao', 'message', 'standby', 'closing'];
+const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'aura', 'reflexao', 'message', 'standby', 'closing'];
 const SUCESSO_ACTS = ['d1', 'd2', 'd3', 'd4'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 function defaultSteps(stages) {
@@ -28,6 +29,7 @@ function defaultSteps(stages) {
     { type: 'stage', ...st(2) },
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     { type: 'doc' },                    // Visão 2027: o Doc fecha o Sucesso com o resumo do que todo mundo escreveu
+    { type: 'aura' },                   // AURA: fala no telão a partir do .txt enviado no painel
     { type: 'closing' },                // conclusão
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x }));
 }
@@ -38,7 +40,7 @@ function cleanSteps(list) {
   for (const raw of (Array.isArray(list) ? list : []).slice(0, 40)) {
     if (!raw || !STEP_TYPES.includes(raw.type)) continue;
     if (raw.type === 'sucesso' && !SUCESSO_ACTS.includes(raw.activity)) continue;
-    const unique = ['connections', 'reflexao', 'doc'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : null;
+    const unique = ['connections', 'reflexao', 'doc', 'aura'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : null;
     if (unique) { if (once.has(unique)) continue; once.add(unique); }
     let id = typeof raw.id === 'string' && /^[a-z0-9]{1,16}$/i.test(raw.id) && !ids.has(raw.id) ? raw.id : null;
     while (!id || ids.has(id)) id = 'p' + crypto.randomBytes(4).toString('hex');
@@ -90,6 +92,12 @@ const DEFAULT_SETTINGS = {
   // fala fixa com a boca sincronizada (ex.: feita no Higgsfield/MAGI-2): o texto é exatamente o que o Doc diz no vídeo
   docOpenText: '', docOpenVideo: '',    // abertura fixa (vazio = a IA escreve e o telão usa a voz)
   docCloseText: '', docCloseVideo: '',  // encerramento fixo
+  // AURA (voz no telão): voz do Google (Gemini TTS, gerada no servidor) ou do navegador do telão
+  auraEngine: 'gemini',   // gemini | browser
+  auraVoice: 'Charon',    // voz do Gemini TTS
+  auraBrowserPreset: 'jarvis', // voz do navegador: jarvis | antonio | francisca | thalita | google
+  auraRate: .95, auraPitch: .8, // velocidade e tom da voz do navegador
+  auraLogo: true,         // logo no canto do telão
   agenda: [
     { time: '', title: 'Boas-vindas e check-in' },
     { time: '', title: 'Conexões · 3 viagens no tempo' },
@@ -102,6 +110,9 @@ const DEFAULT_SCREEN = { scene: 'auto' }; // telão: auto (segue o bloco) | cloc
 // Visão 2027: a mensagem do Doc (gerada no servidor) e a cena no telão (play: qual parte, pausada ou não)
 // lip: clipes do Doc com a boca sincronizada (server/lipsync.js), feitos para uma versão (rev) da mensagem
 const defaultDoc = () => ({ status: 'idle', message: null, error: '', rev: 0, play: null, phones: false, lip: null });
+// AURA: fala montada a partir do .txt (o arquivo cru fica no kv, fora do estado que vai para todos) e o áudio gerado no servidor
+const defaultAura = () => ({ status: 'idle', source: null, text: null, rev: 0, error: '', fonte: '', audio: { status: 'idle', url: '', voice: '', rev: 0, error: '' }, play: null, phones: false });
+const AURA_ENGINES = ['gemini', 'browser'], AURA_PRESETS = ['jarvis', 'antonio', 'francisca', 'thalita', 'google'];
 
 const now = () => Date.now();
 const iso = () => new Date().toISOString();
@@ -138,10 +149,14 @@ class Engine {
       audio: Object.assign({ mode: 'off', volume: 60, out: 'telao', beeps: true }, saved.audio || {}), // som: off | music | ambient · sai do telão ou do painel · bipes do cronômetro
       drawn: saved.drawn && typeof saved.drawn === 'object' ? saved.drawn : {}, // respostas já sorteadas por dinâmica/rodada
       doc: Object.assign(defaultDoc(), saved.doc || {}),
+      aura: Object.assign(defaultAura(), saved.aura || {}),
     };
     if (this.state.doc.status === 'generating') this.state.doc.status = this.state.doc.message ? 'ready' : 'idle'; // o servidor reiniciou no meio da geração
     const lip = this.state.doc.lip;
     if (lip && lip.status === 'generating') Object.assign(lip, { status: 'error', error: 'O servidor reiniciou no meio da geração dos clipes. Gere de novo.' });
+    const au = this.state.aura; au.audio = Object.assign(defaultAura().audio, au.audio || {});
+    if (au.status === 'generating') au.status = au.text ? 'ready' : 'idle';                     // o servidor reiniciou no meio
+    if (au.audio.status === 'generating') Object.assign(au.audio, { status: 'error', error: 'O servidor reiniciou no meio da geração da voz. Gere de novo.' });
     delete this.state.conn.talk; // modelo antigo
     this.settings = Object.assign({}, DEFAULT_SETTINGS, kvGet('settings', {}));
     this.settings.skip = this.cleanSkip(this.settings.skip);
@@ -164,6 +179,12 @@ class Engine {
         list.splice(lastSuc >= 0 ? lastSuc + 1 : closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'doc' });
       }
       this.settings.docStep = true;
+    }
+    // roteiros salvos antes de existir o AURA ganham o passo uma vez (antes da conclusão)
+    if (!this.settings.auraStep) {
+      const list = this.settings.steps;
+      if (!list.some(x => x.type === 'aura')) { const closing = list.findIndex(x => x.type === 'closing'); list.splice(closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'aura' }); }
+      this.settings.auraStep = true;
     }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
     this.listeners = [];
@@ -639,7 +660,7 @@ class Engine {
     if (block === 'stage' && this.settings.stageMutes) this.state.audio.mode = 'off';
     // mensagem e "olhos no telão" são telas avulsas (fora do roteiro); as outras levam o cursor junto
     if (block === 'message' || block === 'standby') { this.state.detour = block; this.holdJourney(); }
-    else { this.state.detour = null; this.syncCursor({ welcome: 'checkin', connections: 'connections', closing: 'closing', stage: 'stage', reflexao: 'reflexao', doc: 'doc' }[block]); if (block === 'connections') this.releaseJourney(); else this.holdJourney(); }
+    else { this.state.detour = null; this.syncCursor({ welcome: 'checkin', connections: 'connections', closing: 'closing', stage: 'stage', reflexao: 'reflexao', doc: 'doc', aura: 'aura' }[block]); if (block === 'connections') this.releaseJourney(); else this.holdJourney(); }
     const notices = {
       message: { title: this.state.message.title, body: this.state.message.body },
       welcome: wasOff ? { title: 'Circuitos ligados', body: 'Estamos de volta. Olhe para o seu celular.' } : null,
@@ -676,6 +697,12 @@ class Engine {
     if (partial.docVideoFull !== undefined) s.docVideoFull = !!partial.docVideoFull;
     if (partial.docVoiceName !== undefined) s.docVoiceName = clip(partial.docVoiceName, 80);
     if (partial.docRate !== undefined) s.docRate = Math.max(.7, Math.min(1.4, Math.round((Number(partial.docRate) || 1) * 100) / 100));
+    if (partial.auraEngine !== undefined) s.auraEngine = AURA_ENGINES.includes(partial.auraEngine) ? partial.auraEngine : 'gemini';
+    if (partial.auraVoice !== undefined) { const v = String(partial.auraVoice).trim(); s.auraVoice = /^[A-Za-z]{2,24}$/.test(v) ? v : 'Charon'; }
+    if (partial.auraBrowserPreset !== undefined) s.auraBrowserPreset = AURA_PRESETS.includes(partial.auraBrowserPreset) ? partial.auraBrowserPreset : 'jarvis';
+    if (partial.auraRate !== undefined) s.auraRate = Math.max(.7, Math.min(1.4, Math.round((Number(partial.auraRate) || .95) * 100) / 100));
+    if (partial.auraPitch !== undefined) s.auraPitch = Math.max(.5, Math.min(1.5, Math.round((Number(partial.auraPitch) || .8) * 100) / 100));
+    if (partial.auraLogo !== undefined) s.auraLogo = !!partial.auraLogo;
     if (partial.steps !== undefined) {
       const list = cleanSteps(partial.steps);
       if (!list.length) throw new Error('O roteiro precisa de pelo menos um passo.');
@@ -703,6 +730,7 @@ class Engine {
     db.exec("UPDATE people SET checked_in_at = NULL, token = NULL");
     this.state.presentation = null; this.state.returnStep = null;
     this.state.doc = defaultDoc();
+    this.state.aura = defaultAura(); kvSet('auraSource', null);
     this.applyStep(this.settings.steps[0].id); // o roteiro volta para o começo
   }
   // utilidades de teste
@@ -872,6 +900,66 @@ class Engine {
     return { status: d.status, rev: d.rev || 0, play: d.play, phones: !!d.phones, ready: !!d.message, message: open ? d.message : null, lip: open ? this.lipPublic() : null };
   }
 
+  /* ---------------- AURA (voz no telão) ---------------- */
+  // O .txt cru fica no kv ('auraSource'); o estado guarda só nome e tamanho. A fala (text) e o áudio têm versão (rev).
+  auraSetSource(name, content) {
+    const text = String(content || '').replace(/\r\n?/g, '\n').trim();
+    if (!text) throw Object.assign(new Error('O arquivo está vazio.'), { status: 400 });
+    kvSet('auraSource', { name: clip(name, 120) || 'arquivo.txt', text, at: now() });
+    const a = this.state.aura; a.source = { name: clip(name, 120) || 'arquivo.txt', chars: text.length, at: now() }; a.error = '';
+    this.commit();
+  }
+  auraSource() { const s = kvGet('auraSource', null); return s && s.text ? s : null; }
+  auraSetGenerating() {
+    const a = this.state.aura;
+    if (a.status === 'generating') throw Object.assign(new Error('O AURA já está montando a fala. Aguarde.'), { status: 409 });
+    a.status = 'generating'; a.error = ''; this.commit();
+  }
+  auraSetText(text, fonte) {
+    const a = this.state.aura;
+    a.text = text ? String(text).replace(/\s+/g, ' ').trim().slice(0, 4000) : null; a.fonte = text ? (fonte || a.fonte || '') : '';
+    a.status = a.text ? 'ready' : 'idle'; a.error = ''; a.rev = (a.rev || 0) + 1;
+    if (!a.text) { a.play = null; a.phones = false; }
+    this.commit();
+  }
+  auraSetError(msg) { const a = this.state.aura; a.status = a.text ? 'ready' : 'idle'; a.error = String(msg || 'Não foi possível montar a fala.'); this.commit(); }
+  auraAudioStart(voice) {
+    const a = this.state.aura;
+    if (!a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+    if (a.audio.status === 'generating') throw Object.assign(new Error('A voz já está sendo gerada. Aguarde.'), { status: 409 });
+    a.audio = { status: 'generating', url: '', voice, rev: a.rev, error: '' }; this.commit();
+    return a.rev;
+  }
+  auraAudioEnd(rev, { url, error } = {}) {
+    const a = this.state.aura; if (a.audio.rev !== rev || a.audio.status !== 'generating') return; // texto mudou no meio
+    Object.assign(a.audio, error ? { status: 'error', error: String(error) } : { status: 'ready', url, error: '' }); this.commit();
+  }
+  auraPlay(action) {
+    const a = this.state.aura;
+    if (!a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+    if (this.state.block !== 'aura' || this.state.presentation) throw Object.assign(new Error('Coloque o AURA no ar (no roteiro) antes.'), { status: 409 });
+    const p = a.play, seq = ((p && p.seq) || 0) + 1, at = now();
+    if (action === 'start') a.play = { seq, paused: false, at };
+    else if (action === 'stop') a.play = null;
+    else if (!p) throw Object.assign(new Error('O AURA ainda não começou a falar.'), { status: 409 });
+    else if (action === 'pause') a.play = { ...p, paused: true };
+    else if (action === 'resume') a.play = { ...p, paused: false, at };
+    else throw Object.assign(new Error('Comando inválido.'), { status: 400 });
+    this.commit(action === 'start' ? { title: 'AURA', body: 'O AURA está falando. Olhe para o telão!' } : null);
+  }
+  auraSetPhones(on) {
+    const a = this.state.aura;
+    if (on && !a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+    a.phones = !!on; this.commit(on ? { title: 'AURA', body: 'A fala do AURA chegou no seu celular.' } : null);
+  }
+  auraClear() { this.state.aura = defaultAura(); kvSet('auraSource', null); this.commit(); }
+  // O que vai para todos: o texto só depois que o AURA começa a falar ou é enviado aos celulares; o áudio só da versão atual
+  auraPublic() {
+    const a = this.state.aura, open = !!(a.play || a.phones), au = a.audio || {};
+    const audio = au.status === 'ready' && au.rev === a.rev ? { status: 'ready', url: au.url, rev: au.rev } : { status: au.rev === a.rev ? au.status : 'idle', rev: au.rev || 0 };
+    return { status: a.status, rev: a.rev || 0, ready: !!a.text, play: a.play, phones: !!a.phones, text: open ? a.text : null, audio };
+  }
+
   /* ---------------- roteiro do evento ---------------- */
   stepById(id) { return (this.settings.steps || []).find(x => x.id === id) || null; }
   currentStep() { return this.stepById(this.state.step) || this.settings.steps[0]; }
@@ -899,6 +987,7 @@ class Engine {
       case 'closing': this.state.block = 'closing'; notice = { title: 'Fim da viagem', body: this.settings.closingText }; break;
       case 'reflexao': this.state.block = 'reflexao'; notice = { title: 'Reflexão', body: 'Olhe para o seu celular.' }; break;
       case 'doc': this.state.block = 'doc'; notice = { title: 'Visão 2027', body: 'Olhe para o telão: o Doc está chegando de 2027.' }; break;
+      case 'aura': this.state.block = 'aura'; notice = { title: 'AURA', body: 'Olhe para o telão: o AURA vai falar.' }; break;
       default: break; // sucesso: a apresentação entra em seguida
     }
     if (step.type === 'connections') this.releaseJourney(); else this.holdJourney();
@@ -945,12 +1034,14 @@ class Engine {
       screen: this.state.screen,
       presentation: this.presentation(),
       doc: this.docPublic(),
+      aura: this.auraPublic(),
       stage: this.stageInfo(),
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
       settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 15,
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
-        docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '' },
+        docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
+        auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },
       now: now(),
     };
   }
