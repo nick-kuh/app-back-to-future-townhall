@@ -1,13 +1,314 @@
 # ⚡ De Volta ao Futuro · app do townhall
 
-App em tempo real para o townhall: check-in dos participantes (cada pessoa só escolhe o próprio nome na lista),
-blocos controlados pelo apresentador e o bloco **Conexões**: três "viagens no tempo" em duplas de áreas e
-WLs diferentes, com perguntas sincronizadas nos dois celulares, timer de 4 minutos, avaliação por ranking e
-cálculo automático de quem cada pessoa deve procurar depois.
+App em tempo real para o townhall **CDIO HC + BPC · Townhall 2026**: check-in dos participantes (cada pessoa só
+escolhe o próprio nome na lista), o **roteiro do evento em 4 atos** controlado pelo apresentador (as cenas do deck
+no telão, em português) e os blocos interativos. O bloco **Conexões** são três "viagens no tempo" em duplas de
+áreas e WLs diferentes, com perguntas sorteadas e sincronizadas nos dois celulares, timer de 2 minutos, avaliação
+por ranking e cálculo automático de quem cada pessoa deve procurar depois.
 
 - **App do viajante** (celular): `http://SEU-SERVIDOR/`
-- **Painel do Doc** (apresentador/admin): `http://SEU-SERVIDOR/admin.html` · senha padrão `doc1985`
+- **Painel do Doc** (apresentador/admin, tudo): `http://SEU-SERVIDOR/admin.html` · **senha mestra**, padrão `doc1985`
   (troque definindo a variável de ambiente `ADMIN_PASSWORD`).
+- **Painel das Dinâmicas** (só Conexões, Reflexão e Sucesso): `http://SEU-SERVIDOR/dinamicas` · **senha das dinâmicas**
+  (variável de ambiente `DINAMICAS_PASSWORD`).
+
+## 🔐 Dois níveis de acesso e modo confidencial
+
+O conteúdo do townhall (roteiro, agenda, vídeo, boas-vindas, Estratégia 2026, Jornada 2026, prêmios, estratégia 2027,
+créditos) é **confidencial até o evento**. O app separa quem vê o quê:
+
+| Quem entra com… | Vê e controla |
+|---|---|
+| **Senha mestra** (`ADMIN_PASSWORD`) | o Painel do Doc completo: roteiro inteiro, Agenda e cenas, prêmios, tudo |
+| **Senha das dinâmicas** (`DINAMICAS_PASSWORD`) | o "segundo app": só os passos de **Conexões, Reflexão e Sucesso** (mais o check-in, a capa do bloco Sucesso e o Doc, que fecha o Sucesso), as pessoas, as perguntas, a Reflexão, os tempos das viagens e os dados dessas três dinâmicas |
+
+- O bloqueio é **no servidor**: para a senha das dinâmicas ele nem envia o roteiro completo, as cenas, a agenda ou os prêmios,
+  e recusa os comandos (pôr uma cena no ar, editar conteúdo, reiniciar tudo). Não é só um botão escondido.
+- É a mesma página: a senha digitada decide o que aparece. O endereço `/dinamicas` existe para passar à equipe.
+- Sem `DINAMICAS_PASSWORD` definida (ou igual à mestra), só a senha mestra entra.
+- Quando o que está no ar é um bloco do townhall, o Painel das Dinâmicas mostra só "o townhall está em outro bloco".
+
+**Modo confidencial** (🔒 no topo do Painel do Doc; vem **ligado**): enquanto ligado, as cenas do townhall só chegam ao
+Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os celulares e os outros telões veem
+"olhe para o telão", e o endereço da estratégia 2027 não abre. Dá para ensaiar com a sala vazia ou cheia sem mostrar nada.
+
+- Ao pôr no ar uma cena com o modo ligado, o painel pergunta: **"É o evento"** (libera para todos e mostra) ou
+  **"É ensaio"** (mostra só para você).
+- **No dia do evento**: clique em 🔒 → **Liberar para todos** (ou responda "É o evento" na primeira cena). Daí em diante
+  todos os celulares e telões recebem as cenas, como antes.
+- Conexões, Reflexão e Sucesso nunca são confidenciais. Também chegam a todos, mesmo com o modo ligado, as telas que
+  precisam dos celulares e não contam nada do townhall: a **nuvem de palavras**, o **intervalo** (com o alerta de volta),
+  a **capa do bloco Sucesso** e o **encerramento** nos celulares (o formulário de feedback; os créditos do telão continuam guardados).
+
+> ⚠️ **O repositório do GitHub é outra porta.** As senhas protegem o app. Se o repositório continuar **público**, quem
+> tiver o link lê o conteúdo direto nos arquivos (`server/cenas.js`, `public/estrategia-2027.html`, este README).
+> Para o conteúdo ficar de fato confidencial, deixe o repositório **privado** (GitHub → Settings → General → Danger Zone
+> → Change visibility) e confira no Render se o serviço continua com acesso a ele.
+
+## 🌎 Idiomas
+
+- **A primeira tela do app é a escolha do idioma: Português ou Español** (não há opção em inglês). O toque já configura o
+  app e segue para o login; tudo o que a pessoa lê no celular passa para esse idioma (login, as duas perguntas, telas de
+  espera, intervalo, prêmios, alerta, feedback, avisos e as dinâmicas). Dá para trocar depois pela chave **PT | ES** no
+  topo do app.
+- **As dinâmicas** (Conexões, Reflexão, Sucesso e a mensagem do Doc) seguem o mesmo idioma. Nas Conexões a dupla vê a
+  **mesma** pergunta, cada um no seu idioma.
+- **O conteúdo do deck fica em inglês**, como foi escrito: a agenda, os títulos das cenas, os prêmios e os blocos da
+  Claudia e do Fermín (Estratégia 2026, Jornada 2026 e Visão 2027). **O telão** também: em inglês, com as dinâmicas em português.
+- Os textos padrão que o Doc pode trocar em Ajustes (boas-vindas, encerramento, "olhos no telão", alerta do intervalo)
+  aparecem traduzidos enquanto forem os originais; um texto escrito à mão aparece como foi escrito.
+- **Sempre em inglês (opcional):** em Preparar → Ajustes → "Idioma do app no celular" dá para fixar o app em inglês; aí a
+  escolha da entrada vale só para as dinâmicas e para as duas perguntas (Português ou Español).
+- **O Painel do Doc é em português.** Os textos das cenas ficam em Preparar → Agenda e cenas (em inglês; edite à vontade).
+  Cada pergunta das Conexões tem o campo "em espanhol" (Preparar → Perguntas); sem ele, a pergunta aparece em português.
+
+## ☁️ Nuvem de palavras: duas perguntas logo depois do login
+
+1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular são as **duas perguntas**, cada uma com
+   um **campo de texto** (até 80 letras; as duas são obrigatórias), no idioma da pessoa. Ao enviar, ela entra na tela de
+   sempre, que mostra as respostas dela (com "trocar minhas respostas"). Há um "responder depois" discreto.
+2. **Enquanto isso, as palavras ficam guardadas:** o telão do check-in mostra só quantas pessoas já responderam.
+3. **No passo ☁️ Nuvem de palavras** (logo depois das Boas-vindas e antes do Plano de voo): o telão mostra uma **nuvem por
+   pergunta, já com tudo o que chegou**. Quem ainda não respondeu vê as perguntas de novo e a nuvem **vai crescendo ao
+   vivo**; quem já respondeu vê as nuvens também no celular. No painel dá para **destacar uma pergunta por vez**.
+4. **Depois desse passo** as respostas fecham: quem chega atrasado vai direto para o que está no ar.
+
+Respostas curtas entram inteiras na nuvem; frases são quebradas em palavras (sem os conectivos). As perguntas são
+editáveis em português e espanhol (celulares) e em inglês (telão) em **Preparar → Agenda e cenas → ☁️ Nuvem de palavras**.
+Quem já respondeu **não vê o formulário de novo**, mesmo entrando por outro celular: a resposta fica ligada à pessoa no
+servidor. No passo do Check-in e no da Nuvem, o Doc vê quem respondeu o quê, **remove** alguma resposta que não deva
+aparecer ou apaga todas; a extração fica em 📊 Dados → Nuvem de palavras (só a senha mestra).
+
+## 📝 Feedback no encerramento
+
+No último passo do roteiro (**Encerramento**), os celulares mostram um mini formulário, no idioma da pessoa: **nota de 1
+a 5** ("Como foi o Townhall para você?"), **"Do que você mais gostou?"** e **"O que podemos fazer melhor na próxima?"**
+(os dois textos são opcionais). Vale uma resposta por pessoa (dá para trocar) e ela vai **sempre com o nome** de quem
+respondeu (não há opção de enviar sem nome). O telão chama para o celular e mostra quantas pessoas já responderam, acima
+dos créditos. No painel, o passo mostra a nota média, a distribuição das notas e os comentários; tudo sai em 📊 Dados →
+Feedback (só a senha mestra).
+
+## 🚨 Alerta de volta do intervalo
+
+Quando o cronômetro do intervalo **zera**, o app chama todo mundo de volta com um "alerta de emergência" no estilo dos
+alertas da defesa civil:
+
+- no **telão**: tela cheia, faixas amarelas e pretas, "BACK TO YOUR SEATS" e a sirene de duas notas (toca se o som do
+  telão já foi liberado com um clique);
+- nos **celulares**: um cartão de alerta por cima do app, com o mesmo toque e vibração; sai com "OK · I'm on my way".
+
+O alerta some quando o Doc clica em **🔕 Silenciar o alerta** ou avança no roteiro. Também dá para disparar na mão
+(**🚨 Chamar todo mundo de volta agora**) e repetir. Os textos ficam em Preparar → Agenda e cenas → ☕ Intervalo.
+
+> **Limite honesto:** o alerta aparece no celular de quem está com o **app aberto na tela**. Uma página da web não
+> consegue acordar um celular bloqueado no bolso (isso exigiria um aplicativo instalado com notificações). Por isso o
+> telão com a sirene é o chamado principal; peça para o pessoal deixar o app aberto durante o intervalo.
+
+## 🔌 Login que não se perde
+
+- O login fica guardado no aparelho (armazenamento do navegador e, de reserva, um cookie de 30 dias). Apagar a tela, fechar a
+  aba ou trocar de app não tira ninguém do evento.
+- Quando o celular volta (tela acesa, aba de volta, rede de volta), a conexão é refeita na hora e a tela mostra o que está no
+  ar. Se o WebSocket não responder, o estado vem por HTTP; de tempos em tempos o app confere se está em dia.
+- **Versão nova publicada**: os celulares abertos recarregam sozinhos (sem atrapalhar quem está digitando) e continuam logados.
+- **Servidor reiniciado sem banco** (plano gratuito do Render): o celular percebe que o servidor "esqueceu todo mundo" e refaz
+  o próprio check-in sozinho, com o mesmo nome, e reenvia as respostas da nuvem de palavras. Duplas, votos e respostas do evento, porém, se
+  perdem: para o dia do evento use o plano Starter com um disco em `/app/data` (veja "Colocar no ar").
+- Se foi o apresentador que encerrou o check-in (ou reiniciou os check-ins), a pessoa volta para a tela de login.
+
+## 📱 Dinâmicas no celular
+
+Conexões, Reflexão e Sucesso acontecem no app. Enquanto o celular é necessário, o telão mostra um **selo animado no
+canto** (um celular vibrando, com ondas, e "NO CELULAR · EN TU CELULAR"): ele entra grande logo depois da transição do
+bloco, assenta no canto e de tempos em tempos dá uma chamada. Não cobre a cena nem ocupa a tela inteira. No celular, a dinâmica abre com o aviso "esta
+dinâmica acontece aqui, no seu celular". No plano de voo e no roteiro do painel, 📱 marca o que acontece no celular
+(as três dinâmicas, a nuvem de palavras e o feedback do encerramento).
+
+## 🎬 Roteiro em 4 atos e as cenas do deck
+
+O roteiro padrão segue a agenda do deck `CDIO_HC_BPC_Townhall_2026_BTTF_v18` (14:00 às 17:00).
+Todo o conteúdo do deck está no app, **em inglês (os textos originais do deck)** e com o visual do app; **Conexões, Reflexão
+e Sucesso continuam em português**. A duração de cada bloco **não aparece** nas telas (só os horários do plano de voo). "Como a IA nos ajudou em 2026" é o próprio bloco **Reflexão** e o "Manifesto 2027" é o próprio
+bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
+
+| Ato | Passo do roteiro | O que é |
+|---|---|---|
+| I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e as duas perguntas da nuvem de palavras |
+| | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
+| | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
+| | ☁️ Nuvem de palavras 📱 | o telão mostra uma nuvem por pergunta, já com as respostas dadas desde o login; quem falta responde na hora |
+| | 🗺️ Plano de voo | a agenda do dia em 4 atos, com os horários; no telão, um destaque suave passeia por todos os itens |
+| | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
+| II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
+| | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
+| | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
+| | 💭 Reflexão 📱 | bloco interativo: "Como a IA nos ajudou em 2026" |
+| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
+| | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
+| IV · Avançar para 2027 | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
+| | 🚀 Sucesso · capa do bloco | a capa "De Volta para o Sucesso", com quem conduz |
+| | 🚀 Sucesso 01 a 04 📱 · 🧪 o Doc | bloco interativo: o manifesto coletivo de 2027 |
+| | 🏎️ 88 MPH · Encerramento | o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
+| | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
+
+As telas avulsas "🦋 Como a IA nos ajudou em 2026" e "📜 Manifesto 2027" continuam existindo como cenas extras
+(Preparar → Roteiro → Cenas extras), para quem quiser uma tela de abertura antes do bloco.
+
+**Quem conduz cada bloco.** O telão mostra o nome e a foto de perfil de quem conduz (placas como as das boas-vindas):
+Conexões (tela de preparação), Jornada 2026, Reflexão (menu das paradas), Reconhecimento (abertura), Visão 2027 e
+Sucesso (linha de cima). Nos celulares, as fotos aparecem nas telas de "olhe para o telão". Os nomes ficam em
+**Preparar → Agenda e cenas → 🎙️ Quem conduz cada bloco**, um por linha, escritos como na lista de pessoas (é pelo
+nome que a foto é encontrada). Nas Conexões há também a **participação especial**: uma placa dourada, abaixo de quem
+conduz, para quem ajudou a organizar e merece o crédito mesmo sem estar na sala (nome e frase editáveis no mesmo lugar).
+
+Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
+
+- **Vídeo de abertura:** o jeito mais seguro é **arrastar o arquivo do vídeo para a tela do telão** (ou clicar na tela do
+  telão para escolher o arquivo). Ele fica **guardado no navegador do telão**: pode carregar dias antes, fechar e abrir de
+  novo, que continua lá (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
+  padrão o vídeo começa quando o passo entra no ar; os botões são `▶ Tocar`, `⏸ Pausar`, `↺ Tocar do começo` e
+  `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
+  depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
+  (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
+- **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe as duas perguntas. `☁️☁️ As duas nuvens`, `1 · Destacar a
+  pergunta 1` e `2 · Destacar a pergunta 2` escolhem o que o telão mostra.
+- **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
+  (ou `Destacar a próxima parte →`) deixam uma parte em destaque e apagam as outras. O conteúdo (inclusive os líderes, com
+  foto) é editável em Preparar → Agenda e cenas → 🧭 Estratégia 2026. Ela vem **depois da capa da Jornada 2026** e entra
+  direto; ao avançar, o almanaque de dezembro a janeiro também entra direto.
+- **Visão 2027:** o passo entra com a transição e mostra a **capa**. `🔭 Abrir a estratégia em tela cheia` troca a capa
+  pela página da estratégia ocupando a tela inteira (sem moldura, sem relógio); `← Voltar para a capa do bloco` desfaz.
+- **Intervalo:** além do cronômetro, `🚨 Chamar todo mundo de volta agora` e `🔕 Silenciar o alerta`.
+
+- **Jornada 2026:** a viagem é **de trás para a frente**: começa em **dezembro** e a DeLorean vai **de ré**, mês a mês,
+  até **janeiro**, para rever tudo o que passou. `◀◀ Voltar no tempo` anda um mês a cada 3 s e, em janeiro, abre o ano em
+  uma página. Dá para clicar direto em um mês, ir mês a mês e esconder/mostrar BUs e tipos (Mais opções). A **capa do
+  bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
+  isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
+  (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
+- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `Conhecer os indicados` →
+  `⚡ Carregar o Flux Capacitor` → o raio cai e o vencedor aparece. Na carga, **os aplausos da sala carregam o Flux
+  Capacitor**: quanto mais barulho, mais rápido (veja "🎤 Aplausos" abaixo). O painel tem `+15%` e `Raio agora` de reserva.
+  Os vencedores são definidos antes (Preparar → Agenda e cenas); o "sorteio" é o suspense. Os aparelhos só recebem
+  o nome do vencedor quando o sorteio daquele prêmio começa.
+  - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
+  - Vídeo-tributo: cole o endereço em Agenda e cenas → Reconhecimento, ou arraste o arquivo para a tela do telão (ele
+    fica guardado no navegador do telão, como o vídeo de abertura).
+- **Intervalo:** `▶ Iniciar intervalo`, pausar, ±1 min. O cronômetro segue contando se outro passo for mostrado.
+- **Visão 2027 · Estratégia:** a página é clicada **direto na tela do telão** (filtros, pilares). Por padrão ela abre
+  no mapa da estratégia, como no deck; há uma opção para começar pela abertura em vídeo da própria página.
+- **88 MPH:** `🏎️ Acelerar até 2027`.
+
+**Preparar → Agenda e cenas** edita todo o conteúdo sem mexer em código: horários e itens da agenda (os minutos de cada
+item servem só para calcular os horários; não aparecem na tela), textos, itens do almanaque
+(`mês | tipo | BU | benefício | texto`), prêmios (indicados, vencedor, citação), créditos.
+`*Asteriscos*` marcam palavras em destaque. Cada seção tem "Restaurar o conteúdo original".
+
+### 🎤 Aplausos carregam o Flux Capacitor
+
+Na cerimônia de cada prêmio, quem ouve a sala é o **microfone do aparelho em que o Painel do Doc está aberto**
+(computador ou celular). Para quem apresenta é **um clique só, uma única vez**:
+
+1. **Liberar o microfone.** No topo do painel há sempre o botão `🎤 liberar microfone` (também em Preparar → Testes
+   e no próprio passo Reconhecimento). Clique nele; o navegador pergunta se o site pode usar o microfone: clique em **Permitir**. Precisa de https
+   (o endereço do Render serve) e o Chrome/Edge guardam a resposta, então ele não pergunta de novo.
+2. **Depois é automático.** O microfone liga sozinho quando o Reconhecimento entra no ar e desliga quando ele sai;
+   um aviso "🎤 ouvindo" aparece no topo do painel. Se ainda não tiver sido liberado, o botão principal vira
+   `🎤 Liberar o microfone e carregar o Flux Capacitor` e faz as duas coisas no mesmo clique.
+3. **Sem calibrar.** O painel descobre sozinho o "silêncio da sala"; acima dele, quanto mais alto, mais rápido a carga
+   anda (aplauso forte enche em uns 7 segundos; fala normal carrega devagar; silêncio faz a carga escorrer). Se o
+   microfone for fraco ou estiver longe, depois de 5 segundos de carga a régua se ajusta ao barulho mais alto que a
+   sala fez, para a cerimônia não empacar. Sensibilidade e "Calibrar com uma salva de palmas" ficam em
+   "Ajuste fino (opcional)".
+
+Se o navegador bloquear, o painel abre uma explicação com o caminho para liberar (ícone à esquerda do endereço →
+Microfone → Permitir) e o plano B sem microfone (`+15% de carga` ou o modo "toques nos celulares").
+
+O som **não é gravado nem enviado**: só o volume é medido no próprio navegador. No telão, a faixa "FAÇAM BARULHO!"
+ganha um medidor de aplausos; nos celulares aparece "aplaudam!". O painel mantém `+15%` e `Raio agora` de reserva.
+Em Preparar → Agenda e cenas → Reconhecimento dá para escolher como o capacitor carrega: **aplausos** (padrão),
+**toques no botão ⚡ CARREGAR dos celulares** (em média, 6 toques por pessoa enchem) ou **os dois**.
+
+Onde o deck dizia uma coisa no slide e outra na agenda, vale a **agenda** (ela é a versão atualizada): intervalo de
+15 min (o slide dizia 10) e o Intervalo dentro do Ato III. As notas para quem apresenta ("use apenas destaques
+selecionados…", "to confirm") aparecem só no painel, não no telão.
+
+O código está em `server/cenas.js` (conteúdo, estado e comandos), `public/cenas.js` e `public/cenas.css` (telão).
+A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo enviado (o teste confere o SHA-256).
+
+## ⚡ Conexões: tempos e perguntas
+
+- **2 minutos** de conversa em cada viagem e **40 segundos** para a dupla se encontrar (Preparar → Ajustes muda).
+- Banco de perguntas do **Speed Dating** (PDF da organização): 30 perguntas em três categorias,
+  🟢 **Quebra-gelo**, 🟡 **Conexão** e 🔵 **Além do óbvio** (10 em cada).
+- As perguntas são **sorteadas**: cada dupla recebe a sua própria ordem, ninguém vê a mesma pergunta duas vezes e as
+  duplas começam espalhadas por perguntas diferentes. Dois modos (Preparar → Perguntas):
+  - **Uma categoria por viagem** (padrão): viagem 1 sorteia do Quebra-gelo, viagem 2 da Conexão e viagem 3 do Além do
+    óbvio; se a dupla passar por todas, entram as das outras categorias.
+  - **As três categorias misturadas**: em toda viagem, uma pergunta de cada categoria, em ordem sorteada.
+- No celular aparece **só a pergunta** (com o nome da categoria): não há "pergunta 2 de 10" nem quantas faltam.
+
+## ↺ Reiniciar: tudo ou um bloco
+
+O botão **↺ Reiniciar…** (no "Ao vivo", embaixo do roteiro, e em Preparar → Testes) abre uma janela com as duas formas:
+
+- **Reiniciar tudo:** o roteiro volta para o primeiro passo e todos os blocos voltam ao começo de uma vez. A opção
+  **Manter os check-ins** deixa as pessoas a bordo (útil para recomeçar com a sala já cheia).
+- **Reiniciar um bloco:** cada bloco do roteiro tem o seu botão, com o que ele tem agora ("9 votos", "viagem 1/3",
+  "1 de 4 prêmios revelados"). Só o bloco escolhido volta ao começo; quem já está no começo aparece como "✓ no começo".
+
+| Bloco | O que o reinício apaga |
+|---|---|
+| Chegada · Check-in | os check-ins de todo mundo (cada pessoa escolhe o nome de novo), as respostas da nuvem de palavras, o feedback e, junto, as Conexões |
+| Nuvem de palavras | as respostas das duas perguntas (cada pessoa responde de novo) e o destaque |
+| Encerramento | as respostas do formulário de feedback |
+| Conexões | duplas, perguntas já vistas, avaliações e conexões calculadas (os check-ins ficam) |
+| Reflexão | votos e mais votados de todas as paradas |
+| Sucesso 01 a 04 | as respostas de cada dinâmica, o sorteio e a nuvem revelada |
+| Visão 2027 · o Doc | a mensagem do Doc e a cena no telão |
+| Vídeo de abertura | volta o vídeo para o começo |
+| Estratégia 2026 · Jornada 2026 · Reconhecimento · Intervalo · Visão 2027 · 88 MPH | o destaque, o mês do almanaque, os prêmios revelados, o cronômetro e o alerta, a capa (em vez da estratégia aberta), o velocímetro |
+| Roteiro | nada: só volta o telão e os celulares para o primeiro passo |
+
+Dentro de cada passo do "Ao vivo" há também o link **↺ Reiniciar este bloco**.
+
+Reiniciar **não mexe no que foi preparado**: lista de pessoas e fotos, perguntas, roteiro, textos e conteúdo das
+cenas. Antes de reiniciar depois do evento, baixe os dados em 📊 Dados. No servidor é um endereço só:
+`POST /api/admin/reset` com `scope` (`all`, `checkin`, `connections`, `reflexao`, `sucesso`, `sucesso:d1`…, `doc`,
+`words`, `feedback`, `cenas`, `cena:<nome>`, `roteiro`). Com a senha das dinâmicas só valem `connections`, `reflexao`, `sucesso`,
+`sucesso:d1`… e `doc`.
+
+## 📷 Fotos de perfil
+
+Cada pessoa pode ter uma foto, que aparece no lugar das iniciais: na lista e na confirmação do check-in, na polaroid
+de boas-vindas, **na polaroid da dupla das Conexões** (ajuda a achar a pessoa na sala), na avaliação e no resultado;
+no telão, em quem fala nas boas-vindas, nos indicados, no vencedor e no Hall da Fama dos prêmios; e no Painel do Doc.
+Quem não tem foto continua com as iniciais.
+
+- **Preparar → Pessoas → 📷 Importar fotos**: escolha todas as fotos de uma vez. O **nome de cada arquivo** diz de quem
+  é a foto, e não precisa ser o nome exato: valem nome completo, só uma parte, apelido e pequenos erros de digitação
+  (`claudia guid.jpg`, `will.jpg`, `monse.jpg`, `caio souza.jpg` para Caio Sousa). O painel mostra o que casou, o que
+  ficou sem dono e quem segue sem foto. Um arquivo que serve para duas pessoas (só `felipe.jpg` com dois Felipes) fica
+  sem dono, para não errar.
+- Na linha de cada pessoa: **📷 foto / trocar foto** e **sem foto**.
+- JPG, PNG ou WebP, até 400 KB (o painel reduz as grandes para 320 px). As fotos ficam no banco, junto com os check-ins.
+- Nas cenas, a foto vem do nome escrito no conteúdo (ex.: o indicado "Caio Souza"). Em duplas ("Giovana & Lucas")
+  aparecem as duas. Nomes que servem para mais de uma pessoa (só "Vinicius") ficam com as iniciais: escreva o sobrenome.
+- **As fotos acompanham o app, criptografadas.** O arquivo `server/seed/fotos.enc` é um pacote com as fotos de perfil
+  (AES-256-GCM). Ele só abre no servidor que tiver a chave na variável de ambiente **`FOTOS_KEY`** (já configurada no
+  serviço do Render). Sempre que o banco começa sem fotos, o que no plano gratuito do Render acontece a cada reinício,
+  o app abre o pacote e associa cada foto à pessoa certa. O repositório é **público**: nele ficam só dados cifrados,
+  sem rostos nem nomes.
+  - Sem a chave (ou com a chave errada) o app funciona normalmente, com as iniciais, e o painel avisa em Preparar → Pessoas.
+  - Para rodar no seu computador com as fotos: copie o valor de `FOTOS_KEY` do Render (Environment) e rode
+    `FOTOS_KEY="…" npm start`.
+  - Para trocar as fotos do pacote: `FOTOS_KEY="…" node scripts/fotos-pack.js <pasta com as fotos>` e envie o novo
+    `server/seed/fotos.enc`. Quem for adicionado à lista depois ganha a foto se ela já estiver no pacote.
+  - A pasta `server/seed/fotos/` (fotos soltas, sem criptografia) também é lida, mas está no `.gitignore`: fotos soltas
+    enviadas para um repositório público ficam visíveis para qualquer pessoa.
+- Quem abre o app pelo link vê os nomes e as fotos na tela de check-in (como já acontecia com os nomes).
+
+O código está em `server/fotos.js`; as fotos são servidas em `/api/photo/<id>`.
 
 ## 🚀 De Volta para o Sucesso (parte 2 do townhall)
 
@@ -207,13 +508,16 @@ dados) e `public/flux.js` (o Flux Capacitor 3D do protótipo).
 
 A página **`/dados.html`** (mesma senha do Painel do Doc; botão **📊 Dados** no topo do painel)
 reúne o que o evento gerou, um bloco por aba. Cada bloco baixa em **um arquivo Excel (.xlsx)** com uma
-aba por tabela, e cada tabela também em .csv. O botão "Tudo em Excel" junta os três blocos.
+aba por tabela, e cada tabela também em .csv. O botão "Tudo em Excel" junta todos os blocos. As abas da nuvem de palavras
+e do feedback só aparecem para a senha mestra.
 
 | Aba | O que mostra | Arquivo Excel (abas) |
 |---|---|---|
 | ⚡ Conexões | as **duplas** de cada viagem, as **perguntas que cada dupla pegou**, o **ranking de cada pessoa** (posição que deu e que recebeu em cada conversa, pontos) e os **matches** (conexão sugerida, pontos, se foi mútua) | `Conexoes.xlsx`: Duplas · Perguntas por dupla · Ranking de cada pessoa · Matches |
 | 💭 Reflexão | **o que cada pessoa escolheu** (uma linha por pessoa, uma coluna por parada), a contagem por projeto e os 2 mais votados de cada parada | `Reflexao.xlsx`: Escolhas por pessoa · Votos · Mais votados por parada |
 | 🚀 Sucesso | **todas as respostas de todas as perguntas** em uma tabela só (pergunta, nome, resposta, hora) | `Sucesso.xlsx`: Respostas |
+| ☁️ Nuvem de palavras | o que cada pessoa respondeu nas duas perguntas e os termos de cada nuvem (com quantas pessoas) | `Nuvem_de_palavras.xlsx`: Respostas · Termos das nuvens |
+| 📝 Feedback | nota média, distribuição das notas e todas as respostas (sem o nome de quem pediu) | `Feedback.xlsx`: Feedback |
 
 No plano gratuito do Render os dados somem quando o servidor reinicia: **baixe os arquivos logo
 depois do evento**.
@@ -240,8 +544,13 @@ viagens (depois do sorteio, é preciso sortear de novo).
   telão (ou do painel, se o som estiver nele) e segue o volume do painel. O botão **⏱ Bipes** no topo
   do painel liga e desliga; eles tocam mesmo com "Sem áudio". É preciso um clique na tela do telão
   para o navegador liberar o som (o painel avisa quando falta).
-- **Transições.** Ao trocar de bloco, o telão faz uma "viagem no tempo" de **15 segundos**, em quatro
-  atos, para todo mundo olhar para ele:
+- **Transições.** Ao trocar de bloco, o telão pode fazer uma "viagem no tempo" de **8 segundos** (era 15; a duração é
+  ajustável de 3 a 30 s em Preparar → Ajustes). Cada passo do roteiro escolhe se entra **com a transição** ou **direto**
+  (Preparar → Roteiro, botão `⚡ transição` / `⏭ direto`). No roteiro padrão a transição fica em: Plano de voo, Conexões,
+  a **capa da Jornada 2026**, Reflexão, **Visão 2027** e a **capa do Sucesso**. Entram **direto**: Vídeo de abertura, Boas-vindas,
+  Nuvem de palavras, Estratégia 2026 e o almanaque (a transição do bloco já aconteceu na capa), Reconhecimento, Intervalo, as
+  quatro dinâmicas do Sucesso e o Doc (a transição do bloco acontece na capa), 88 MPH e Encerramento.
+  A transição tem quatro atos, para todo mundo olhar para o telão:
   1. **Programando o destino**: os circuitos de tempo digitam o nome do próximo bloco, letra a letra
      (LAST TIME DEPARTED mostra de onde saímos), com uma fala do filme;
   2. **Carregando o Flux Capacitor**: o mostrador sobe até 1,21 gigawatts;
@@ -269,9 +578,12 @@ organiza o evento.
 
 - **Blocos de fala** (passos do roteiro): cada um tem **nome, tema e quem fala**, editáveis a qualquer
   momento. Quando o bloco entra no ar, os celulares mostram o nome e o tema dele e o telão entra no
-  **modo calmo**: fundo parado e escurecido, sem raios, sem carro passando, só o tema.
-- **Som** (três botões no topo do Painel do Doc, sempre à mão): **🎵 Música** (animada),
-  **🎼 Trilha sonora** (fundo calmo) e **🔇 Sem áudio**, mais o volume. A música é original, gerada
+  **modo calmo**: fundo bem mais escuro, sem raios, sem carro passando, só o tema.
+- **O fundo roda em loop em todos os blocos**, no telão e nos celulares (o céu e a estrada nunca ficam parados).
+  O que muda é só o brilho: mais escuro nas telas calmas e na estratégia 2027, um pouco mais escuro nas cenas com
+  texto, e vivo nas dinâmicas, no intervalo e nos 88 MPH.
+- **Som** (botões no topo do Painel do Doc, sempre à mão): **🎵 Música** (animada),
+  **🎼 Trilha sonora** (fundo calmo), **🎧 Spotify** (a música da sua conta, veja abaixo) e **🔇 Sem áudio**, mais o volume. A música é original, gerada
   no navegador (`public/trilha.js`, Web Audio), sem arquivos. Exibir um bloco de fala desliga o som
   (dá para mudar em Config).
   - O som sai do **computador do telão**; na primeira vez é preciso **clicar uma vez na tela do
@@ -295,10 +607,12 @@ Variáveis de ambiente:
 | Variável         | Padrão     | Para quê                                  |
 |------------------|------------|-------------------------------------------|
 | `PORT`           | `3000`     | porta HTTP                                |
-| `ADMIN_PASSWORD` | `doc1985`  | senha do Painel do Doc                    |
+| `ADMIN_PASSWORD` | `doc1985`  | senha mestra: o Painel do Doc completo    |
+| `DINAMICAS_PASSWORD` | (vazio) | senha das dinâmicas: o painel só com Conexões, Reflexão e Sucesso (`/dinamicas`). Sem ela, só a senha mestra entra |
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
+| `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + integração com o Sucesso + testes originais do Lucas):
+Testes (algoritmo de duplas + fluxo completo do evento + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 
 ```bash
 npm test
@@ -310,7 +624,8 @@ npm test
 2. No painel: **New → Web Service → Public Git Repository** e cole
    `https://github.com/nick-kuh/app-back-to-future-townhall`.
 3. Escolha a branch (`claude/nice-ptolemy-l4hnfq` ou `main`), Runtime **Docker**, plano **Free**,
-   região **Virginia** e adicione a variável de ambiente `ADMIN_PASSWORD` com a senha do painel.
+   região **Virginia** e adicione as variáveis de ambiente `ADMIN_PASSWORD` (a senha mestra) e `DINAMICAS_PASSWORD`
+   (a senha da equipe das dinâmicas).
 4. **Create Web Service**. Em 2 a 3 minutos o app fica em `https://NOME.onrender.com`
    (app dos viajantes na raiz, painel em `/admin.html`). Cada novo push na branch republica sozinho.
 
@@ -330,9 +645,10 @@ entre dispositivos). O servidor usa WebSocket (Socket.IO) para avisar os celular
 
 | Página | Para quem | O que mostra |
 |---|---|---|
-| `/` | viajantes (celular) | check-in pelo nome, blocos, viagens, avaliação, resultado |
+| `/` | viajantes (celular) | check-in pelo nome (a busca acha pelo começo do nome ou de um sobrenome: "ni" traz Nicolas, não Vinicius), blocos, viagens, avaliação, resultado |
 | `/telao.html` | projetor | QR do check-in, circuitos de tempo, cronômetros gigantes, 88 MPH, avaliação, conexões, créditos; modo "só o logo" para servir de fundo |
-| `/admin.html` | apresentador (notebook) | Painel do Doc: roteiro do evento (Ao vivo) e preparação |
+| `/admin.html` | apresentador (notebook) | Painel do Doc: roteiro do evento (Ao vivo) e preparação (senha mestra) |
+| `/dinamicas` | equipe das dinâmicas | o mesmo painel, só com Conexões, Reflexão e Sucesso (senha das dinâmicas) |
 | `/dados.html` | apresentador | Extração de dados: Conexões, Reflexão e Sucesso em tabelas, com download em .csv |
 | `/painel` | apresentador | painel 3D do De Volta para o Sucesso (mesma senha) |
 | `/participar/<sala>` | participantes | formulário de resposta das dinâmicas (sem login) |
@@ -340,14 +656,48 @@ entre dispositivos). O servidor usa WebSocket (Socket.IO) para avisar os celular
 
 Os viajantes nunca veem área, WL ou time uns dos outros: esses dados ficam só no painel, para o sorteio.
 
+### 🎧 Spotify
+
+Para a música do evento ser a que você escolher **no seu Spotify**. O painel mostra o que está tocando, dá
+play/pausa/próxima, troca o aparelho, abre as suas playlists e busca músicas.
+
+Preparação (uma vez, uns 5 minutos; o passo a passo também está em Preparar → Ajustes → Spotify):
+
+1. Em [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), entre com a sua conta e clique em
+   **Create app**. O Spotify exige que o dono do app tenha **conta Premium**.
+2. Em **Redirect URIs**, cadastre o endereço do painel: `https://SEU-ENDERECO/admin.html` (o Ajustes mostra o endereço
+   exato, com botão de copiar). Tem de ser **https** (ou `http://127.0.0.1:PORTA` em testes; `localhost` não é aceito).
+3. Marque **Web API** e **Web Playback SDK**.
+4. Copie o **Client ID**, cole em Preparar → Ajustes → Spotify, salve e clique em **Conectar ao Spotify**.
+5. Se quem vai conectar não for o dono do app, o dono inclui a pessoa em **User Management** (até 5 pessoas).
+
+No evento:
+
+- Escolha a música no aplicativo do Spotify (celular ou computador) ou na janela do Spotify do painel (o botão com o
+  nome da música, na barra de som): playlists, busca e "▶" para tocar.
+- **🎧 Spotify** na barra de som: a trilha do app se cala e o Spotify toca. **🔇 Sem áudio** (ou entrar num bloco de
+  fala/cena, que desliga o som) pausa o Spotify. Com "No intervalo, tocar o meu Spotify" marcado, o passo Intervalo
+  liga o Spotify sozinho.
+- **Onde o som sai:** do aparelho em que o Spotify está tocando (celular ligado na caixa, computador…) ou do próprio
+  computador do painel, com **🔊 Tocar neste computador** (o navegador vira um aparelho do Spotify).
+
+Como funciona por dentro (`public/spotify.js`): login oficial do Spotify com PKCE, direto no navegador; as chaves ficam
+só no navegador de quem conectou (o servidor do townhall guarda apenas o Client ID, que não é segredo) e se renovam
+sozinhas; os comandos usam a Web API do Spotify. Por isso, no dia, use o mesmo computador e navegador em que conectou.
+O servidor gratuito do Render esquece os ajustes quando reinicia; por isso o navegador de quem configurou guarda uma
+cópia do Client ID e devolve ao servidor sozinho (também dá para fixar com a variável de ambiente `SPOTIFY_CLIENT_ID`).
+Limites que são do Spotify, não do app: só contas Premium controlam a reprodução, e alguns aparelhos (celulares) não
+aceitam o controle de volume remoto.
+
 ## Painel do Doc: como conduzir o evento
 
 O painel tem duas áreas.
 
 **▶ Ao vivo** (é onde você fica durante o evento)
 
-- À esquerda, o **roteiro**: Check-in → Conexões → Bloco 1 → Reflexão → Bloco 2 → Bloco 3 → Sucesso
-  01 a 04 → Conclusão. O passo que está no ar fica marcado como **NO AR**.
+- À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
+  Reflexão → Reconhecimento → Intervalo → Visão 2027 → Sucesso 01 a 04 → o Doc → 88 MPH → Créditos.
+  O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento
   e **um botão principal por vez** (iniciar viagens, iniciar/encerrar recebimento, sortear viajante…).
   Quando o passo não pede mais nada, o botão principal vira **Mostrar o próximo ▶**.
@@ -363,31 +713,33 @@ O que cada passo faz:
 
 | Passo | Celulares | Telão | Você faz |
 |---|---|---|---|
-| Check-in | cada pessoa digita o nome e embarca | QR do app + carro carregando | acompanha quem falta |
-| Bloco de fala | nome e tema do bloco, no estilo do logo do filme | modo calmo: título no estilo do logo (seta, rastros de fogo, placa com quem fala, circuitos de tempo) | nada (som desliga sozinho) |
+| Check-in | cada pessoa escolhe o idioma, digita o nome, embarca e responde as duas perguntas | QR do app + carro carregando + quantos já responderam | acompanha quem falta e as respostas |
+| Nuvem de palavras | as nuvens (e as duas perguntas para quem ainda não respondeu) | uma nuvem por pergunta, já com tudo o que chegou | destaca uma pergunta, modera |
+| Cena do townhall | "olhe para o telão" (agenda, cronômetro, prêmios e 88 MPH aparecem no celular) | a cena do deck | os botões da cena (ver "Roteiro em 4 atos") |
+| Bloco de fala (opcional) | nome e tema do bloco, no estilo do logo do filme | modo calmo: título no estilo do logo (seta, rastros de fogo, placa com quem fala, circuitos de tempo) | nada (som desliga sozinho) |
 | Conexões | dupla, perguntas, avaliação e resultado | cronômetros e "88 MPH" | **Iniciar viagens**; o resto anda sozinho |
 | Reflexão | escolher 1 projeto por parada | menu das paradas, Flux Capacitor, os 2 mais votados (com suspense) | **Abrir parada**, **Iniciar / Encerrar votação**, **Revelar os 2 mais votados**, **Próxima parada** |
 | Sucesso 01–04 | pergunta e resposta, com o nome do check-in | carro carregando; nuvem só ao revelar; sorteio | **Iniciar / Encerrar recebimento**, **Revelar respostas**, **Sortear**, tempo de fala |
 | Aviso / intervalo | o aviso | o aviso | nada |
-| Encerramento | agradecimento e a conexão de cada um | créditos com todos os nomes | baixar as respostas |
+| Encerramento | agradecimento, o **formulário de feedback** e a conexão de cada um | créditos com todos os nomes e o chamado para o feedback | acompanhar o feedback e baixar os dados |
 
 Sair do passo Conexões no meio das viagens deixa a viagem em pausa; ao voltar, ela continua de onde
 parou. A sala das dinâmicas do Sucesso é criada sozinha.
 
 **⚙ Preparar** (antes do evento)
 
-1. **Roteiro** · a ordem dos passos: reordenar, remover, adicionar blocos de fala e avisos, escrever o
-   tema e quem fala em cada bloco. Pode mudar durante o evento.
-2. **Pessoas** · a lista do townhall já vem carregada (47 pessoas). Dá para editar WL/área, adicionar,
-   marcar ausente, fazer check-in manual, importar outra lista (colar do Excel) e **importar as respostas
+1. **Roteiro** · a ordem dos passos: reordenar, remover, adicionar cenas, blocos de fala e avisos. Pode mudar
+   durante o evento. **Agenda e cenas** · o conteúdo de cada cena do deck.
+2. **Pessoas** · a lista do townhall já vem carregada (48 pessoas). Dá para editar WL/área, adicionar,
+   marcar ausente, fazer check-in manual, importar outra lista (colar do Excel), **importar as fotos de perfil** e **importar as respostas
    do forms** (CSV/planilha): as respostas aparecem na tela da dupla como "para puxar assunto".
-3. **Perguntas** · banco inicial com 42 perguntas em três eras (presente · 1985, passado · 1955,
-   futuro · 2015). Edite, desative ou substitua em massa (uma por linha, com prefixo `[presente]`,
-   `[passado]` ou `[futuro]`; `[off]` marca uma desativada).
+3. **Perguntas** · banco com 30 perguntas em três categorias (Quebra-gelo, Conexão, Além do óbvio) e o modo de
+   sorteio. Edite, desative ou substitua em massa (uma por linha, com prefixo `[quebra-gelo]`, `[conexão]` ou
+   `[além do óbvio]`; `[off]` marca uma desativada).
 4. **Ajustes** · tempos das viagens, fluxo automático ou manual, textos, som (onde toca, arquivos
    próprios) e acesso.
-5. **Testes** · check-in de todos, modo demo com tempos curtos, avaliações aleatórias e **resetar o
-   evento** (volta o roteiro ao começo e apaga check-ins, duplas e respostas: use depois do ensaio).
+5. **Testes** · check-in de todos, modo demo com tempos curtos, avaliações aleatórias e **↺ Reiniciar**
+   (tudo ou um bloco: use depois do ensaio).
 
 No check-in, a pessoa digita o próprio nome e a lista aparece já filtrada (ela fica oculta até começar a
 digitar). Quem já embarcou e voltou (celular novo, navegador limpo) acha o nome marcado como "já
@@ -398,10 +750,10 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 
 - **Duplas**: área diferente **e** WL diferente (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3/Estag), nunca a mesma dupla
   em duas viagens. Número ímpar de pessoas forma um trio. Só se for impossível, o app relaxa a regra
-  (primeiro libera WL, depois área) e avisa no painel. Com a lista atual (47 pessoas) as três rodadas saem
+  (primeiro libera WL, depois área) e avisa no painel. Com a lista atual (48 pessoas) as três rodadas saem
   sem relaxar nada.
-- **Perguntas**: cada viagem prioriza a era correspondente; ninguém recebe uma pergunta que já viu e cada
-  dupla começa em um ponto diferente da lista (duplas vizinhas não discutem a mesma pergunta ao mesmo tempo).
+- **Perguntas**: sorteadas para cada dupla (ver "Conexões: tempos e perguntas"); ninguém recebe uma pergunta que
+  já viu e as duplas começam por perguntas diferentes enquanto houver perguntas sobrando na categoria.
 - **Ranking → conexão**: 1º lugar vale 3 pontos, 2º vale 2, 3º vale 1. Para cada par que conversou, soma-se
   o que cada lado deu ao outro. A conexão sugerida é o par com maior soma (desempate: quem te colocou mais
   alto). Se os dois se escolheram, aparece "conexão mútua".
@@ -412,7 +764,9 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 server/index.js      servidor HTTP + Socket.IO + API do admin
 server/engine.js     estado do evento: blocos, fases, timer, duplas, filas, ranking, resultados
 server/matching.js   algoritmo de pareamento (área ≠, WL ≠, sem repetição, trio se ímpar)
-server/queues.js     filas de perguntas por dupla (eras, sem repetir, rotação)
+server/queues.js     filas de perguntas por dupla (três categorias, sorteio por dupla, sem repetir)
+server/cenas.js      cenas do deck do townhall: conteúdo em inglês (textos do deck), estado ao vivo e comandos do Doc
+server/fotos.js      fotos de perfil: de quem é cada arquivo (pelo nome), validação e armazenamento
 server/results.js    ranking → conexões
 server/db.js         SQLite (node:sqlite) e esquema
 server/seed/         lista de pessoas e banco de perguntas iniciais
@@ -420,10 +774,13 @@ server/sucesso.js    ponte com o De Volta para o Sucesso (API do Lucas sem alter
 server/reflexao.js   bloco Reflexão: paradas, projetos, votos, cronômetro e os 2 mais votados
 public/dados.*       página de extração de dados (Conexões, Reflexão, Sucesso) com download em .csv
 public/              app do viajante (index.html, app.*), telão (telao.*), Painel do Doc (admin.*)
+public/cenas.*       as cenas do deck no telão (vídeo de abertura, boas-vindas com a nuvem, plano de voo, almanaque, prêmios, intervalo, estratégia, 88 MPH)
+public/estrategia-2027.html  a Estratégia CDIO LATAM 2027 (arquivo original, sem alterações)
 public/delorean3d.js motor 3D (céu, estrada, raios, portal) extraído do painel do Sucesso
 public/delorean-model.js  DeLorean realista (Three.js) · public/nuvem.js  nuvem de palavras
 public/flux.js       Flux Capacitor 3D do bloco Reflexão (motor do protótipo, sem bibliotecas)
 public/trilha.js     música e trilha de fundo geradas no navegador (Web Audio)
+public/spotify.js    Spotify de quem está no Painel do Doc (login PKCE, o que está tocando, playlists, busca, aparelhos)
 sucesso/             projeto do Lucas: server/api.js, drizzle/, public/ (painel, participar), tests/
 scripts/             testes
 ```
