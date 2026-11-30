@@ -10,3 +10,4 @@ mapa.json
 ordem.json
 fala*.wav
 !fontes/*.wav
+!fontes/*.mp4
