@@ -1,38 +1,61 @@
 // Motor do evento: estado do townhall (blocos), bloco de conexões (fases, timer,
 // duplas, filas de perguntas, ranking e resultados), pessoas e perguntas.
 const crypto = require('crypto');
-const { db, kvGet, kvSet, seedIfEmpty, resetQuestions } = require('./db');
+const { db, kvGet, kvSet, seedIfEmpty, resetQuestions, dbEpoch } = require('./db');
 const { generateRounds, checkGroups, pairKey } = require('./matching');
-const { buildQueues, ERAS, eraOfRound } = require('./queues');
+const { buildQueues, ERAS, eraOfRound, CATEGORIES, catKey, catOfRound, QUESTION_MODES } = require('./queues');
 const { computeResults, POINTS } = require('./results');
+const { KINDS: CENA_KINDS, META: CENA_META, OPEN_KINDS } = require('./cenas');
+const { createFotos } = require('./fotos');
 
 const TOTAL_ROUNDS = 3;
-const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc', 'aura'];
-const AUDIO_MODES = ['off', 'music', 'ambient'];
+const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc', 'aura', 'cena'];
+const AUDIO_MODES = ['off', 'music', 'ambient', 'spotify']; // spotify: a música vem do Spotify de quem está no Painel do Doc (o telão fica sem a trilha do app)
 
 // Roteiro do evento: a ordem dos passos que o Doc percorre no painel ("Próximo ▶").
 //  checkin · stage (bloco de fala: título, tema, quem fala) · connections · sucesso (dinâmica d1..d4)
 //  reflexao (as paradas com votação em projetos) · doc (Visão 2027: o Doc chega de 2027 e resume as respostas do Sucesso)
 //  aura (AURA: o administrador envia um .txt, a IA monta a fala e o AURA fala no telão)
+//  cena (uma cena do deck do townhall: plano de voo, boas-vindas, almanaque 2026, IA, reconhecimento, intervalo,
+//        estratégia 2027, manifesto, 88 MPH; o conteúdo e os comandos ficam em server/cenas.js)
 //  message (aviso/intervalo) · standby (olhos no telão) · closing
-const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'aura', 'reflexao', 'message', 'standby', 'closing'];
+const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'aura', 'reflexao', 'cena', 'message', 'standby', 'closing'];
 const SUCESSO_ACTS = ['d1', 'd2', 'd3', 'd4'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
-function defaultSteps(stages) {
-  const st = i => Object.assign({ title: `Bloco ${i + 1}`, theme: '', speaker: '' }, (stages || [])[i] || {});
+// Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
+// blocos interativos de sempre; os outros passos são as cenas do deck.
+//   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
+//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · IA em 2026 + Reflexão
+//   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
+//   ATO IV · Avançar para 2027: Visão 2027 (capa + estratégia) · capa do Sucesso + Sucesso 01 a 04 + o Doc · 88 MPH · créditos e feedback
+// "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
+function defaultSteps() {
+  const cena = k => ({ type: 'cena', cena: k });
   return [
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
+    cena('abertura'),                   // quando o evento começa: o vídeo de abertura
+    cena('boasvindas'),                 // boas-vindas
+    cena('nuvem'),                      // duas perguntas no celular: as respostas viram as nuvens de palavras
+    cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
-    { type: 'stage', ...st(0) },
+    cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
+    cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
     { type: 'reflexao' },
-    { type: 'stage', ...st(1) },
-    { type: 'stage', ...st(2) },
+    cena('reconhecimento'), cena('intervalo'),
+    cena('visao'),                      // capa do bloco e a Estratégia 2027 em tela cheia
+    cena('capasucesso'),                // capa do bloco Sucesso
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
-    { type: 'doc' },                    // Visão 2027: o Doc fecha o Sucesso com o resumo do que todo mundo escreveu
+    { type: 'doc' },                    // Visão 2027 do Doc: fecha o Sucesso com o resumo do que todo mundo escreveu
     { type: 'aura' },                   // AURA: fala no telão a partir do .txt enviado no painel
-    { type: 'closing' },                // conclusão
-  ].map((x, i) => ({ id: 'p' + (i + 1), ...x }));
+    cena('mph'),
+    { type: 'closing' },                // créditos e o formulário de feedback nos celulares
+  ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
 }
+// Passos que entram direto, sem a "viagem no tempo" de transição (pedido da organização): vídeo de abertura, boas-vindas, nuvem de palavras,
+// Estratégia 2026 e almanaque (a transição do bloco acontece antes, na capa da Jornada 2026), reconhecimento, intervalo, as dinâmicas do
+// Sucesso (a transição acontece na capa do bloco) e o Doc, 88 MPH e os créditos. Em Preparar → Roteiro dá para ligar e desligar em cada passo.
+const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'mph'];
+function noTransition(x) { return ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
 // Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões, Reflexão,
 // Visão 2027 e cada dinâmica do Sucesso só entram uma vez (o estado delas é um só).
 function cleanSteps(list) {
@@ -40,7 +63,8 @@ function cleanSteps(list) {
   for (const raw of (Array.isArray(list) ? list : []).slice(0, 40)) {
     if (!raw || !STEP_TYPES.includes(raw.type)) continue;
     if (raw.type === 'sucesso' && !SUCESSO_ACTS.includes(raw.activity)) continue;
-    const unique = ['connections', 'reflexao', 'doc', 'aura'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : null;
+    if (raw.type === 'cena' && !CENA_KINDS.includes(raw.cena)) continue;
+    const unique = ['connections', 'reflexao', 'doc', 'aura'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : raw.type === 'cena' ? 'cena:' + raw.cena : null;
     if (unique) { if (once.has(unique)) continue; once.add(unique); }
     let id = typeof raw.id === 'string' && /^[a-z0-9]{1,16}$/i.test(raw.id) && !ids.has(raw.id) ? raw.id : null;
     while (!id || ids.has(id)) id = 'p' + crypto.randomBytes(4).toString('hex');
@@ -49,6 +73,8 @@ function cleanSteps(list) {
     if (raw.type === 'stage') { step.title = clip(raw.title, 60) || 'Bloco'; step.theme = clip(raw.theme, 200); step.speaker = clip(raw.speaker, 80); }
     if (raw.type === 'message') { step.emoji = clip(raw.emoji, 8) || '📣'; step.title = clip(raw.title, 80) || 'Aviso'; step.body = clip(raw.body, 600); }
     if (raw.type === 'sucesso') step.activity = raw.activity;
+    if (raw.type === 'cena') step.cena = raw.cena;
+    if (raw.transition === false) step.transition = false; // este passo entra direto, sem a transição do filme
     out.push(step);
   }
   return out;
@@ -60,22 +86,30 @@ const DOC_TALK = ['/videos/doc-falando-4.mp4', '/videos/doc-falando-5.mp4', '/vi
 const DOC_IDLE = ['/videos/doc-sorrindo-1.mp4', '/videos/doc-sorrindo-2.mp4', '/videos/doc-parado.mp4'].join(' ');
 const DOC_OLD = { docTalkVideoUrl: '/videos/doc-falando-1.mp4 /videos/doc-falando-2.mp4 /videos/doc-falando-3.mp4', docIdleVideoUrl: '/videos/doc-parado.mp4' }; // padrão anterior
 const DEFAULT_SETTINGS = {
-  eventName: 'Townhall · De Volta ao Futuro',
-  roundSeconds: 240,      // conversa
-  findSeconds: 60,        // tempo para a dupla se encontrar antes da conversa
+  eventName: 'CDIO HC + BPC · Townhall 2026',
+  roundSeconds: 120,      // conversa de cada viagem (2 minutos)
+  findSeconds: 40,        // tempo para a dupla se encontrar antes da conversa
+  questionMode: 'rodada', // perguntas sorteadas: 'rodada' = uma categoria por viagem · 'mix' = as três categorias misturadas em toda viagem
   breakSeconds: 6,        // "88 MPH!" entre uma viagem e a próxima
   rankingSeconds: 120,    // avaliação fecha sozinha depois disso (ou quando todos avaliarem)
   autoFlow: true,         // viagens e avaliação avançam sozinhas
   showMutualOnScreen: false,
   showFormHints: true,
-  welcomeText: 'Aguarde: a viagem começa em breve.',
-  closingText: 'Obrigado por viajar com a gente. Marque aquele café com a sua conexão!',
-  standbyText: 'Agora você não precisa do celular.',
+  welcomeText: 'Hang tight: the journey is about to begin.',
+  closingText: 'Thank you for travelling with us. Now go grab that coffee with your connection!',
+  standbyText: 'You don\'t need your phone right now.',
   steps: null,            // roteiro do evento (montado no construtor; editável em Preparar → Roteiro)
-  stageText: 'Agora a atenção é no palco.',
+  stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
-  transitionSeconds: 15,  // quanto dura a transição entre blocos (avisos e "olhos no telão" entram em 3 s)
+  transitionSeconds: 8,   // quanto dura a transição entre blocos (avisos e "olhos no telão" entram em 3 s)
+  // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
+  // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
+  // "olhe para o telão". No dia do evento o Doc libera para todos (Painel do Doc → 🔒 Confidencial).
+  confidencial: true,
+  // Idioma do app no celular: 'pessoa' = o que cada pessoa escolhe no login (português, espanhol ou inglês) · 'en' = sempre em inglês
+  // (aí a escolha vale só para as dinâmicas e para as duas perguntas da nuvem de palavras)
+  appLang: 'pessoa',
   // quem não participa de cada bloco (ex.: quem coordena): faz o login e conta presença, mas fica fora das duplas, da votação ou das respostas
   skip: { connections: [], reflexao: [], sucesso: [] },
   musicUrl: '',           // opcional: arquivo de áudio próprio para "Música" (senão, toca a trilha gerada no navegador)
@@ -98,13 +132,44 @@ const DEFAULT_SETTINGS = {
   auraBrowserPreset: 'jarvis', // voz do navegador: jarvis | antonio | francisca | thalita | google
   auraRate: .95, auraPitch: .8, // velocidade e tom da voz do navegador
   auraLogo: true,         // logo no canto do telão
+  spotifyClientId: '',    // Client ID do app do Spotify (Preparar → Ajustes → Spotify); a conexão em si fica no navegador do Doc
+  spotifyBreak: false,    // no intervalo, tocar o Spotify em vez da música do app
   agenda: [
     { time: '', title: 'Boas-vindas e check-in' },
     { time: '', title: 'Conexões · 3 viagens no tempo' },
     { time: '', title: 'Encerramento' },
   ],
 };
-const DEFAULT_MESSAGE = { title: 'Intervalo', body: 'Voltamos em 15 minutos.', emoji: '☕' };
+const DEFAULT_MESSAGE = { title: 'Break', body: 'Back in 15 minutes.', emoji: '☕' };
+// Textos padrão antigos (em português): quem ainda os tem guardados passa para os novos, em inglês (o app agora é em inglês)
+const OLD_TEXTS = { welcomeText: 'Aguarde: a viagem começa em breve.', closingText: 'Obrigado por viajar com a gente. Marque aquele café com a sua conexão!', standbyText: 'Agora você não precisa do celular.', stageText: 'Agora a atenção é no palco.' };
+// Passos do roteiro com conteúdo do townhall (confidencial até o Doc liberar): as cenas do deck e os blocos de fala. Ficam de fora
+// as cenas que não contam nada do townhall (nuvem de palavras, intervalo e a capa do Sucesso) e o encerramento (só os créditos são guardados).
+// Avisos das telas do townhall: em inglês, com a versão em português e em espanhol (o celular mostra no idioma que a pessoa escolheu).
+// Os avisos das dinâmicas são em português, com a versão em espanhol.
+const tri = (en, pt, es, extra = {}) => ({ title: en[0], body: en[1], pt: { title: pt[0], body: pt[1] }, es: { title: es[0], body: es[1] }, ...extra });
+const lookNotice = (name, secret) => tri([name, 'Look at the big screen.'], [name, 'Olhe para o telão.'], [name, 'Mira la pantalla.'], { secret });
+const NOTICES = {
+  closing: () => tri(['End of the journey', '📱 One last thing: tell us how the Townhall was.'], ['Fim da viagem', '📱 Só mais uma coisa: conte como foi o Townhall.'], ['Fin del viaje', '📱 Una última cosa: cuéntanos cómo estuvo el Townhall.']),
+  back: () => tri(['Time circuits on', 'We are back. Check your phone.'], ['Circuitos do tempo ligados', 'Voltamos. Olhe o celular.'], ['Circuitos del tiempo encendidos', 'Volvimos. Mira tu celular.']),
+  nuvem: () => tri(['Word cloud', '👀 The answers are on the big screen. Not answered yet? Do it now on your phone.'], ['Nuvem de palavras', '👀 As respostas estão no telão. Ainda não respondeu? Responda agora no celular.'], ['Nube de palabras', '👀 Las respuestas están en la pantalla. ¿Aún no respondiste? Hazlo ahora en tu celular.']),
+};
+const confidentialStep = step => !!step && (step.type === 'stage' || (step.type === 'cena' && !OPEN_KINDS.includes(step.cena)));
+// Nuvem de palavras: a resposta de cada pergunta é um texto livre curto (sem quebras de linha nem símbolos soltos, até 80 letras)
+const cleanAnswer = v => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f<>"`{}\[\]\\|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+// O que entra na nuvem: a resposta curta inteira (até 3 palavras) ou, se a pessoa escreveu uma frase, as palavras dela sem os conectivos
+const STOP = new Set(('a o os as um uma uns umas de do da dos das e em no na nos nas com por para pra que eu me meu minha muito muita muitos muitas mais mas como estou esta está to tô é foi ser sou ao à às bem hoje chegando '
+  + 'el la los las un una unos unas y del al en con que yo mi muy más mucho mucha muchos muchas pero estoy es soy lo se hoy llegando '
+  + 'the an and of to in on for with i im i\'m my me is am are was very so it this that at be but a lot much many really today feel feeling arriving').split(' '));
+function termsOf(answer) {
+  const s = String(answer || '').replace(/[.,;:!?¡¿()“”…]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return [];
+  const parts = s.split(' ');
+  if (s.length <= 24 && parts.length <= 3) return [s];
+  const seen = new Set(), out = [];
+  for (const w of parts) { const k = w.toLocaleLowerCase('pt-BR'); if (w.length < 3 || STOP.has(k) || seen.has(k)) continue; seen.add(k); out.push(w); }
+  return out.slice(0, 8);
+}
 const defaultConn = () => ({ phase: 'idle', round: 0, played: 0, timer: null, generatedAt: null, worstLevel: null, levels: {}, resultsAt: null, repeats: false });
 const DEFAULT_SCREEN = { scene: 'auto' }; // telão: auto (segue o bloco) | clock | logo | quote
 // Visão 2027: a mensagem do Doc (gerada no servidor) e a cena no telão (play: qual parte, pausada ou não)
@@ -117,7 +182,7 @@ const AURA_ENGINES = ['gemini', 'browser'], AURA_PRESETS = ['jarvis', 'antonio',
 const now = () => Date.now();
 const iso = () => new Date().toISOString();
 const bool = v => (v ? 1 : 0);
-const human = s => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` e ${s % 60} s` : ''}` : `${s} s`);
+const human = (s, and = 'e') => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${and} ${s % 60} s` : ''}` : `${s} s`);
 const parse = (s, fb) => { try { return s ? JSON.parse(s) : fb; } catch { return fb; } };
 
 function normalizeWl(s) {
@@ -134,7 +199,43 @@ const normText = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 class Engine {
   constructor() {
     seedIfEmpty();
+    // Atualização da lista pedida pela organização (vale uma vez, para bancos que já tinham a lista antiga):
+    // sai Jonathan Toledo; entram Evelyn Aguiar e Renato Malvino.
+    const added = []; // quem entrou na lista agora (para buscar a foto no pacote da instalação)
+    if (!kvGet('peopleV2', false)) {
+      const byName = name => db.prepare('SELECT id FROM people WHERE name = ?').get(name);
+      const out = byName('Jonathan Toledo');
+      if (out) {
+        // quem já está em duplas sorteadas não pode sumir da lista: fica marcado como ausente
+        if (this.allGroups().some(g => g.members.includes(out.id))) db.prepare('UPDATE people SET active = 0 WHERE id = ?').run(out.id);
+        else for (const sql of ['DELETE FROM people WHERE id = ?', 'DELETE FROM rankings WHERE person_id = ?', 'DELETE FROM results WHERE person_id = ?', 'DELETE FROM seen WHERE person_id = ?', 'DELETE FROM photos WHERE person_id = ?']) db.prepare(sql).run(out.id);
+      }
+      let order = db.prepare('SELECT COALESCE(MAX(sort_order),0) AS m FROM people').get().m;
+      for (const p of require('./seed/people').filter(x => ['Evelyn Aguiar', 'Renato Malvino'].includes(x.name))) {
+        if (!byName(p.name)) added.push(Number(db.prepare('INSERT INTO people (name, email, wl, team, manager, area, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)').run(p.name, p.email, p.wl, p.team, p.manager, p.area, ++order).lastInsertRowid));
+      }
+      kvSet('peopleV2', true);
+    }
+    // Acerto dos dois que entraram (vale uma vez, e só se a linha ainda estiver como entrou): a Evelyn é do time
+    // Consumer do BPC, com o Felipe Resck; a área do Renato é Tech Foundation, com a Claudia Meira.
+    if (!kvGet('peopleV3', false)) {
+      db.prepare("UPDATE people SET team = 'CDIO BPC', manager = 'Felipe Resck' WHERE name = 'Evelyn Aguiar' AND team = '' AND manager = ''").run();
+      db.prepare("UPDATE people SET area = 'Tech Foundation' WHERE name = 'Renato Malvino' AND area = 'Architecture' AND team = 'Tech Found'").run();
+      kvSet('peopleV3', true);
+    }
+    // fotos de perfil: guardadas no banco; a pasta de fotos da instalação (se houver) entra quando o banco começa vazio
+    this.fotos = createFotos();
+    { // fotos que acompanham a instalação: a pasta (se houver) e o pacote criptografado (aberto com FOTOS_KEY)
+      const people = db.prepare('SELECT id, name FROM people').all();
+      this.fotos.seedFromDir(people);
+      const r = this.fotos.seedFromPack(people);
+      for (const id of added) this.fotos.seedFor(id, people); // quem entrou na lista agora ganha a foto que já está no pacote
+      const quiet = process.env.DB_PATH === ':memory:'; // nos testes, sem avisos
+      if (r && r.locked) { if (!quiet) console.warn(`[fotos] o pacote de fotos da instalação não foi aberto: ${r.reason}. O app segue com as iniciais.`); }
+      else if (r && !quiet) console.log(`[fotos] ${r.matched} fotos de perfil carregadas do pacote da instalação.`);
+    }
     const saved = kvGet('state', {});
+    if (saved.message && saved.message.title === 'Intervalo' && saved.message.body === 'Voltamos em 15 minutos.') delete saved.message; // aviso padrão antigo
     this.state = {
       block: BLOCKS.includes(saved.block) ? saved.block : 'welcome',
       message: Object.assign({}, DEFAULT_MESSAGE, saved.message || {}),
@@ -160,9 +261,82 @@ class Engine {
     delete this.state.conn.talk; // modelo antigo
     this.settings = Object.assign({}, DEFAULT_SETTINGS, kvGet('settings', {}));
     this.settings.skip = this.cleanSkip(this.settings.skip);
+    if (!QUESTION_MODES.includes(this.settings.questionMode)) this.settings.questionMode = 'rodada';
+    // Ajustes das Conexões pedidos pela organização (valem uma vez; o que for mudado depois no painel fica):
+    // 2 minutos de conversa por viagem e 40 segundos para a dupla se encontrar.
+    if (!this.settings.connV2) {
+      this.settings.roundSeconds = DEFAULT_SETTINGS.roundSeconds; this.settings.findSeconds = DEFAULT_SETTINGS.findSeconds;
+      this.settings.connV2 = true;
+    }
+    // Banco de perguntas antigo (eras presente/passado/futuro) dá lugar ao banco do "Speed Dating" em três categorias.
+    if (db.prepare("SELECT COUNT(*) AS n FROM questions WHERE era IN ('presente', 'passado', 'futuro')").get().n && !['matching', 'talk'].includes(this.state.conn.phase)) {
+      resetQuestions(); db.exec('DELETE FROM seen WHERE question_id NOT IN (SELECT id FROM questions)');
+    }
     if (this.state.screen.scene === 'clock') this.state.screen.scene = 'auto'; // o modo "relógio" do telão saiu
-    const steps = cleanSteps(this.settings.steps);
-    this.settings.steps = steps.length ? steps : defaultSteps(this.settings.stages); // versões antigas guardavam só os blocos de fala
+    // Roteiro na agenda do townhall (deck v18): vale uma vez para quem tinha o roteiro antigo guardado; depois,
+    // o que for mudado em Preparar → Roteiro fica.
+    if (!this.settings.agendaV18) {
+      this.settings.steps = null; this.settings.agendaV18 = true;
+      if (!kvGet('settings', {}).eventName || this.settings.eventName === 'Townhall · De Volta ao Futuro') this.settings.eventName = DEFAULT_SETTINGS.eventName;
+    }
+    let steps = cleanSteps(this.settings.steps);
+    // Roteiros guardados antes destes ajustes (valem uma vez): "IA em 2026" e "Manifesto 2027" saem, porque são os
+    // próprios blocos Reflexão e Sucesso; e os passos que entram sem transição ficam marcados.
+    // Spotify: o Client ID também pode vir da instalação (variável SPOTIFY_CLIENT_ID), para não se perder quando o servidor reinicia
+    if (!this.settings.spotifyClientId && /^[0-9a-zA-Z]{20,64}$/.test(process.env.SPOTIFY_CLIENT_ID || '')) this.settings.spotifyClientId = process.env.SPOTIFY_CLIENT_ID;
+    if (!this.settings.roteiroV19) {
+      steps = steps.filter(x => !(x.type === 'cena' && ['ia', 'manifesto'].includes(x.cena))).map(x => (noTransition(x) ? { ...x, transition: false } : x));
+      this.settings.roteiroV19 = true;
+    }
+    // Novo começo do evento (vale uma vez para roteiros guardados): check-in → vídeo de abertura → boas-vindas → plano de voo.
+    if (!this.settings.roteiroV20) {
+      if (steps.length && !steps.some(x => x.type === 'cena' && x.cena === 'abertura')) {
+        const at = steps.findIndex(x => x.type === 'checkin');
+        steps.splice(at < 0 ? 0 : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'abertura', transition: false });
+      }
+      const ag = steps.findIndex(x => x.type === 'cena' && x.cena === 'agenda'), bv = steps.findIndex(x => x.type === 'cena' && x.cena === 'boasvindas');
+      if (ag >= 0 && bv === ag + 1) [steps[ag], steps[bv]] = [steps[bv], steps[ag]]; // a agenda passa para depois das boas-vindas
+      this.settings.roteiroV20 = true;
+    }
+    // Ajustes do roteiro (valem uma vez para roteiros guardados): a nuvem de palavras depois das boas-vindas, a Estratégia 2026 antes da
+    // Jornada 2026 (que passa a entrar direto), a capa do bloco Sucesso antes da primeira dinâmica e a Visão 2027 com transição.
+    if (!this.settings.roteiroV21) {
+      const has = k => steps.some(x => x.type === 'cena' && x.cena === k), at = k => steps.findIndex(x => x.type === 'cena' && x.cena === k);
+      const put = (i, k, tr) => steps.splice(i, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: k, ...(tr ? {} : { transition: false }) });
+      if (steps.length) {
+        if (!has('nuvem')) { const i = at('boasvindas') >= 0 ? at('boasvindas') : at('abertura') >= 0 ? at('abertura') : steps.findIndex(x => x.type === 'checkin'); put(i + 1, 'nuvem', false); }
+        if (!has('plano26') && has('almanaque')) { put(at('almanaque'), 'plano26', true); steps[at('almanaque')].transition = false; }
+        if (!has('capasucesso') && steps.some(x => x.type === 'sucesso')) put(steps.findIndex(x => x.type === 'sucesso'), 'capasucesso', true);
+        if (has('visao')) delete steps[at('visao')].transition;
+      }
+      this.settings.roteiroV21 = true;
+    }
+    // A capa do bloco Jornada 2026 vem antes da Estratégia 2026 (vale uma vez para roteiros guardados): capa (com a transição) →
+    // Estratégia 2026 → almanaque, os dois últimos entrando direto.
+    if (!this.settings.roteiroV22) {
+      const at = k => steps.findIndex(x => x.type === 'cena' && x.cena === k);
+      if (steps.length && at('capajornada') < 0 && (at('plano26') >= 0 || at('almanaque') >= 0)) {
+        steps.splice(at('plano26') >= 0 ? at('plano26') : at('almanaque'), 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'capajornada' });
+        for (const k of ['plano26', 'almanaque']) if (at(k) >= 0) steps[at(k)].transition = false;
+      }
+      this.settings.roteiroV22 = true;
+    }
+    // Transição entre blocos mais rápida (vale uma vez): quem estava com os 15 s de antes passa para 8 s.
+    if (!this.settings.fastV1) { if ((this.settings.transitionSeconds || 15) >= 15) this.settings.transitionSeconds = 8; this.settings.fastV1 = true; }
+    delete this.settings.wordsLive;
+    // O app passou para o inglês: quem ainda tem os textos padrão antigos (em português) guardados recebe os novos, uma vez.
+    if (!this.settings.enV1) {
+      for (const [k, old] of Object.entries(OLD_TEXTS)) if (this.settings[k] === old) this.settings[k] = DEFAULT_SETTINGS[k];
+      this.settings.enV1 = true;
+    }
+    // Perguntas guardadas antes de existir a versão em espanhol recebem a tradução do banco padrão (pelo texto em português)
+    if (!kvGet('questionsEs', false)) {
+      const es = new Map(require('./seed/questions').map(q => [normText(q.text), q.es])), upd = db.prepare("UPDATE questions SET text_es = ? WHERE id = ? AND COALESCE(text_es, '') = ''");
+      for (const q of db.prepare('SELECT id, text FROM questions').all()) if (es.has(normText(q.text))) upd.run(es.get(normText(q.text)), q.id);
+      kvSet('questionsEs', true);
+    }
+    this.epoch = dbEpoch(); // muda quando o banco nasce de novo (servidor reiniciado sem disco): os celulares refazem o check-in sozinhos
+    this.settings.steps = steps.length ? steps : defaultSteps();
     delete this.settings.stages;
     // roteiros salvos antes de existir o bloco Reflexão ganham o passo uma vez (depois do primeiro bloco de fala)
     if (!this.settings.reflexaoStep) {
@@ -183,7 +357,7 @@ class Engine {
     // roteiros salvos antes de existir o AURA ganham o passo uma vez (antes da conclusão)
     if (!this.settings.auraStep) {
       const list = this.settings.steps;
-      if (!list.some(x => x.type === 'aura')) { const closing = list.findIndex(x => x.type === 'closing'); list.splice(closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'aura' }); }
+      if (!list.some(x => x.type === 'aura')) { const d = list.findIndex(x => x.type === 'doc'), closing = list.findIndex(x => x.type === 'closing'); list.splice(d >= 0 ? d + 1 : closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'aura' }); } // logo depois da Visão 2027
       this.settings.auraStep = true;
     }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
@@ -205,7 +379,7 @@ class Engine {
     return {
       id: r.id, name: r.name, email: r.email || '', wl: r.wl || '', team: r.team || '', manager: r.manager || '',
       area: r.area || '', active: !!r.active, checkedInAt: r.checked_in_at || null, token: r.token || null,
-      form: parse(r.form_json, null), sortOrder: r.sort_order || 0,
+      form: parse(r.form_json, null), sortOrder: r.sort_order || 0, photo: this.fotos.url(r.id),
     };
   }
   listPeople() {
@@ -227,14 +401,18 @@ class Engine {
   publicPerson(p, withHints = false, full = false) {
     if (!p) return null;
     const out = full ? { id: p.id, name: p.name, area: p.area, wl: p.wl, team: p.team } : { id: p.id, name: p.name };
+    if (p.photo) out.photo = p.photo; // foto de perfil (quem não tem aparece com as iniciais)
     if (withHints && this.settings.showFormHints && p.form) {
       out.hints = Object.entries(p.form).filter(([, v]) => String(v || '').trim()).map(([q, a]) => ({ q, a: String(a) }));
     }
     return out;
   }
 
-  checkin(personId, existingToken) {
-    const p = this.personById(personId);
+  // name (opcional): o celular que refaz o check-in sozinho (o servidor reiniciou e esqueceu todo mundo) manda também
+  // o nome guardado. Se o número daquela pessoa mudou no banco novo, vale o nome.
+  checkin(personId, existingToken, name) {
+    let p = this.personById(personId);
+    if (name !== undefined && name !== null && (!p || normName(p.name) !== normName(name))) p = this.listPeople().find(x => normName(x.name) === normName(name)) || null;
     if (!p) throw new Error('Pessoa não encontrada.');
     if (!p.active) throw new Error('Essa pessoa está marcada como ausente. Fale com o apresentador.');
     const token = (p.token && existingToken && existingToken === p.token) ? p.token : crypto.randomBytes(16).toString('hex');
@@ -253,12 +431,71 @@ class Engine {
     return { ok: true };
   }
 
+  /* ---------------- nuvem de palavras: duas perguntas, texto livre ---------------- */
+  // Cada pessoa responde as duas perguntas (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
+  // resposta fica ligada à pessoa: quem entrar de novo (outro celular, navegador limpo) não responde de novo. As respostas são
+  // aceitas do começo do roteiro até o passo da nuvem (inclusive): é nele que o telão mostra uma nuvem por pergunta, já com tudo
+  // o que chegou, e quem ainda não respondeu responde na hora. Depois dele, quem chega atrasado vai direto para o que está no ar.
+  wordsOpen() {
+    const steps = this.settings.steps, at = steps.findIndex(x => x.type === 'cena' && x.cena === 'nuvem'), cur = steps.findIndex(x => x.id === this.state.step);
+    return at >= 0 && cur <= at && !this.state.presentation;
+  }
+  // as nuvens estão no telão (o passo da nuvem está no ar): só aí as palavras de todo mundo aparecem
+  wordsLive() { const st = this.currentStep(); return this.state.block === 'cena' && !this.state.presentation && st.type === 'cena' && st.cena === 'nuvem'; }
+  wordsOf(personId) { const r = db.prepare('SELECT w1, w2 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1, r.w2 || ''] : null; }
+  setWords(personId, answers) {
+    const list = [0, 1].map(i => cleanAnswer(Array.isArray(answers) ? answers[i] : ''));
+    if (list.some(x => !x)) throw Object.assign(new Error('Answer both questions.'), { status: 400 });
+    db.prepare('INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = excluded.w2, at = excluded.at').run(Number(personId), list[0], list[1], iso());
+    this.commit();
+    return list;
+  }
+  removeWords(personId) { db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(personId)); this.commit(); }
+  clearWords({ silent = false } = {}) { db.exec('DELETE FROM words'); if (!silent) this.commit(); }
+  // As nuvens (uma por pergunta): cada termo com quantas pessoas o escreveram, sem nomes. Maiúsculas e minúsculas contam como o mesmo termo.
+  wordsCloud() {
+    const maps = [new Map(), new Map()]; let count = 0;
+    for (const r of db.prepare('SELECT w.w1, w.w2 FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all()) {
+      count++;
+      [r.w1, r.w2].forEach((ans, i) => { for (const w of termsOf(ans)) { const k = w.toLocaleLowerCase('pt-BR'), t = maps[i].get(k); if (t) t[1]++; else maps[i].set(k, [w, 1]); } });
+    }
+    return { count, clouds: maps.map(m => [...m.values()].sort((a, b) => b[1] - a[1]).slice(0, 80)) };
+  }
+  wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1, r.w2 || ''], at: r.at })); }
+
+  /* ---------------- feedback do encerramento ---------------- */
+  // No encerramento, cada pessoa conta no celular como foi o townhall: uma nota de 1 a 5 e dois textos opcionais (o que mais gostou e
+  // o que pode melhorar). Vale uma resposta por pessoa (enviar de novo troca). O feedback vai sempre com o nome de quem respondeu.
+  feedbackOpen() { return this.state.block === 'closing' && !this.state.presentation; }
+  feedbackOf(personId) { const r = db.prepare('SELECT rating, liked, improve FROM feedback WHERE person_id = ?').get(Number(personId)); return r ? { rating: r.rating, liked: r.liked || '', improve: r.improve || '' } : null; }
+  setFeedback(personId, f) {
+    const rating = Math.round(Number(f && f.rating));
+    if (!(rating >= 1 && rating <= 5)) throw Object.assign(new Error('Pick a rating from 1 to 5.'), { status: 400 });
+    const text = v => String(v ?? '').normalize('NFC').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 600);
+    db.prepare('INSERT INTO feedback (person_id, rating, liked, improve, anonymous, at) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(person_id) DO UPDATE SET rating = excluded.rating, liked = excluded.liked, improve = excluded.improve, anonymous = 0, at = excluded.at')
+      .run(Number(personId), rating, text(f.liked), text(f.improve), iso());
+    this.commit();
+    return this.feedbackOf(personId);
+  }
+  clearFeedback({ silent = false } = {}) { db.exec('DELETE FROM feedback'); if (!silent) this.commit(); }
+  feedbackStats() {
+    const dist = [0, 0, 0, 0, 0]; let sum = 0, count = 0;
+    for (const r of db.prepare('SELECT rating, COUNT(*) AS n FROM feedback GROUP BY rating').all()) if (r.rating >= 1 && r.rating <= 5) { dist[r.rating - 1] = r.n; sum += r.rating * r.n; count += r.n; }
+    return { count, avg: count ? Math.round(sum / count * 10) / 10 : 0, dist };
+  }
+  // Para o painel e a extração de dados: cada resposta com o nome de quem respondeu
+  feedbackList() {
+    return db.prepare('SELECT f.rating, f.liked, f.improve, f.at, p.name, p.area FROM feedback f LEFT JOIN people p ON p.id = f.person_id ORDER BY f.at').all()
+      .map(r => ({ name: r.name || '', area: r.area || '', rating: r.rating, liked: r.liked || '', improve: r.improve || '', at: r.at }));
+  }
+
   addPerson(f) {
     const name = String(f.name || '').trim();
     if (!name) throw new Error('Nome obrigatório.');
     const max = db.prepare('SELECT COALESCE(MAX(sort_order),0) AS m FROM people').get().m;
     const r = db.prepare('INSERT INTO people (name, email, wl, team, manager, area, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(name, String(f.email || '').trim().toLowerCase(), normalizeWl(f.wl), String(f.team || '').trim(), String(f.manager || '').trim(), String(f.area || '').trim(), max + 1);
+    this.fotos.seedFor(r.lastInsertRowid, this.listPeople()); // se as fotos da instalação têm a foto dessa pessoa, ela já entra com foto
     this.commit();
     return this.personById(r.lastInsertRowid);
   }
@@ -276,6 +513,7 @@ class Engine {
     if (f.checkedIn !== undefined) { fields.push('checked_in_at = ?'); vals.push(f.checkedIn ? (p.checkedInAt || iso()) : null); if (!f.checkedIn) { fields.push('token = ?'); vals.push(null); } }
     if (f.form !== undefined) { fields.push('form_json = ?'); vals.push(f.form ? JSON.stringify(f.form) : null); }
     if (fields.length) { vals.push(p.id); db.prepare(`UPDATE people SET ${fields.join(', ')} WHERE id = ?`).run(...vals); }
+    if (f.name !== undefined) this.fotos.seedFor(p.id, this.listPeople()); // nome corrigido: pode passar a casar com uma foto da instalação
     this.commit();
     return this.personById(p.id);
   }
@@ -285,8 +523,17 @@ class Engine {
     db.prepare('DELETE FROM rankings WHERE person_id = ?').run(Number(id));
     db.prepare('DELETE FROM results WHERE person_id = ?').run(Number(id));
     db.prepare('DELETE FROM seen WHERE person_id = ?').run(Number(id));
+    db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(id)); db.prepare('DELETE FROM feedback WHERE person_id = ?').run(Number(id));
+    this.fotos.remove(id);
     this.commit();
   }
+  /* ---------------- fotos de perfil ---------------- */
+  // Várias de uma vez (o nome do arquivo diz de quem é), uma só para uma pessoa, ou remover.
+  importPhotos(files) { const r = this.fotos.importMany(files, this.listPeople()); this.commit(); return r; }
+  setPhoto(id, data) { if (!this.personById(id)) throw new Error('Pessoa não encontrada.'); this.fotos.setOne(id, data); this.commit(); }
+  removePhoto(id) { this.fotos.remove(id); this.commit(); }
+  // A foto de alguém pelo nome escrito em uma cena ("Caio Souza", "Monserrat Diaz"): só quando o nome aponta para uma pessoa só
+  photoByName(name, people) { const p = this.fotos.match(name, people || this.listPeople()); return p ? this.fotos.url(p.id) : null; }
   importPeople(rows, mode = 'merge') {
     const clean = rows.map(r => ({
       name: String(r.name || '').trim(), email: String(r.email || '').trim().toLowerCase(), wl: normalizeWl(r.wl),
@@ -296,7 +543,7 @@ class Engine {
     try {
       let inserted = 0, updated = 0;
       if (mode === 'replace') {
-        db.exec('DELETE FROM people; DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results;');
+        db.exec('DELETE FROM people; DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results; DELETE FROM words; DELETE FROM feedback;');
         this.state.conn = defaultConn();
       }
       const existing = this.listPeople();
@@ -311,6 +558,7 @@ class Engine {
         else { ins.run(r.name, r.email, r.wl, r.team, r.manager, r.area, ++order); inserted++; }
       }
       db.exec('COMMIT');
+      this.fotos.prune(); // lista substituída: as fotos de quem saiu vão junto
       this.commit();
       return { inserted, updated, total: clean.length };
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -343,7 +591,8 @@ class Engine {
 
   /* ---------------- perguntas ---------------- */
   listQuestions() {
-    return db.prepare('SELECT * FROM questions ORDER BY sort_order, id').all().map(q => ({ id: q.id, text: q.text, era: q.era, active: !!q.active, sortOrder: q.sort_order }));
+    // a coluna "era" do banco guarda a categoria da pergunta (quebragelo | conexao | alem)
+    return db.prepare('SELECT * FROM questions ORDER BY sort_order, id').all().map(q => ({ id: q.id, text: q.text, es: q.text_es || '', cat: catKey(q.era) || 'quebragelo', active: !!q.active, sortOrder: q.sort_order }));
   }
   guardQuestions() {
     if (this.state.conn.phase === 'talk') throw new Error('Há uma conversa em andamento. Encerre-a antes de mexer no banco de perguntas.');
@@ -352,19 +601,20 @@ class Engine {
     if (this.state.conn.phase === 'matching') this.assignQueues(this.state.conn.round);
     this.commit();
   }
-  addQuestion({ text, era }) {
+  addQuestion({ text, cat, era, es }) {
     this.guardQuestions();
     const t = String(text || '').trim();
     if (!t) throw new Error('Texto da pergunta obrigatório.');
     const max = db.prepare('SELECT COALESCE(MAX(sort_order),0) AS m FROM questions').get().m;
-    db.prepare('INSERT INTO questions (text, era, sort_order) VALUES (?, ?, ?)').run(t, ERAS[era] ? era : 'presente', max + 1);
+    db.prepare('INSERT INTO questions (text, text_es, era, sort_order) VALUES (?, ?, ?, ?)').run(t, String(es || '').trim(), catKey(cat ?? era) || 'quebragelo', max + 1);
     this.afterQuestionsChange();
   }
   updateQuestion(id, f) {
     this.guardQuestions();
     const fields = [], vals = [];
     if (f.text !== undefined) { const t = String(f.text).trim(); if (!t) throw new Error('Texto da pergunta obrigatório.'); fields.push('text = ?'); vals.push(t); }
-    if (f.era !== undefined) { fields.push('era = ?'); vals.push(ERAS[f.era] ? f.era : 'presente'); }
+    if (f.es !== undefined) { fields.push('text_es = ?'); vals.push(String(f.es).trim()); } // a mesma pergunta em espanhol (opcional)
+    if (f.cat !== undefined || f.era !== undefined) { fields.push('era = ?'); vals.push(catKey(f.cat ?? f.era) || 'quebragelo'); }
     if (f.active !== undefined) { fields.push('active = ?'); vals.push(bool(f.active)); }
     if (fields.length) { vals.push(Number(id)); db.prepare(`UPDATE questions SET ${fields.join(', ')} WHERE id = ?`).run(...vals); }
     this.afterQuestionsChange();
@@ -378,20 +628,23 @@ class Engine {
     db.exec('BEGIN');
     try {
       const keep = new Set();
-      const upd = db.prepare('UPDATE questions SET text = ?, era = ?, active = ?, sort_order = ? WHERE id = ?');
-      const ins = db.prepare('INSERT INTO questions (text, era, active, sort_order) VALUES (?, ?, ?, ?)');
+      const upd = db.prepare('UPDATE questions SET text = ?, text_es = ?, era = ?, active = ?, sort_order = ? WHERE id = ?');
+      const ins = db.prepare('INSERT INTO questions (text, text_es, era, active, sort_order) VALUES (?, ?, ?, ?, ?)');
       let i = 0;
       for (const q of list) {
         const t = String(q.text || '').trim();
         if (!t) continue;
-        const era = ERAS[q.era] ? q.era : 'presente';
+        const cat = catKey(q.cat ?? q.era) || 'quebragelo';
         const active = (q.active === false || q.active === 0) ? 0 : 1;
         const found = byText.get(normText(t));
-        if (found && !keep.has(found.id)) { upd.run(t, era, active, ++i, found.id); keep.add(found.id); }
-        else { const r = ins.run(t, era, active, ++i); keep.add(Number(r.lastInsertRowid)); }
+        // espanhol: o que veio na lista; sem isso, a pergunta cujo texto não mudou mantém a tradução que já tinha
+        const es = q.es !== undefined ? String(q.es || '').trim() : (found && !keep.has(found.id) ? found.es : '');
+        if (found && !keep.has(found.id)) { upd.run(t, es, cat, active, ++i, found.id); keep.add(found.id); }
+        else { const r = ins.run(t, es, cat, active, ++i); keep.add(Number(r.lastInsertRowid)); }
       }
       const del = db.prepare('DELETE FROM questions WHERE id = ?');
       for (const q of existing) if (!keep.has(q.id)) del.run(q.id);
+      db.exec('DELETE FROM seen WHERE question_id NOT IN (SELECT id FROM questions)');
       db.exec('COMMIT');
     } catch (err) { db.exec('ROLLBACK'); throw err; }
     this.afterQuestionsChange();
@@ -443,7 +696,7 @@ class Engine {
     const questions = this.listQuestions();
     const seenByPerson = {};
     for (const s of db.prepare('SELECT person_id, question_id FROM seen').all()) (seenByPerson[s.person_id] = seenByPerson[s.person_id] || []).push(s.question_id);
-    const queues = buildQueues({ groups: groups.map(g => g.members), round, questions, seenByPerson });
+    const queues = buildQueues({ groups: groups.map(g => g.members), round, questions, seenByPerson, mode: this.settings.questionMode });
     const upd = db.prepare('UPDATE groups SET queue = ?, position = 0 WHERE id = ?');
     groups.forEach((g, i) => upd.run(JSON.stringify(queues[i]), g.id));
   }
@@ -490,7 +743,7 @@ class Engine {
     this.state.block = 'connections'; this.state.detour = null; this.syncCursor('connections');
     this.assignQueues(round);
     if (this.auto() && Number(this.settings.findSeconds) > 0) this.startTimer('matching', this.settings.findSeconds);
-    this.commit({ title: `Viagem ${round} · ${eraOfRound(round).year}`, body: 'Sua dupla foi revelada. Encontre essa pessoa na sala!' });
+    this.commit({ title: `Viagem ${round} · ${eraOfRound(round).year}`, body: 'Sua dupla foi revelada. Encontre essa pessoa na sala!', es: { title: `Viaje ${round} · ${eraOfRound(round).year}`, body: '¡Tu pareja fue revelada! Encuéntrala en la sala.' } });
   }
   // Botão único do painel: sorteia (se preciso) e começa a viagem 1.
   startJourney() {
@@ -502,11 +755,11 @@ class Engine {
   startTalk() {
     const c = this.state.conn;
     if (c.phase !== 'matching') throw new Error('Revele as duplas antes de iniciar a conversa.');
-    const dur = Math.max(10, Number(this.settings.roundSeconds) || 240);
+    const dur = Math.max(10, Number(this.settings.roundSeconds) || 120);
     c.phase = 'talk';
     c.played = Math.max(c.played || 0, c.round);
     this.startTimer('talk', dur);
-    this.commit({ title: 'Conversa liberada!', body: `Vocês têm ${human(dur)}. Boa viagem!` });
+    this.commit({ title: 'Conversa liberada!', body: `Vocês têm ${human(dur)}. Boa viagem!`, es: { title: '¡A conversar!', body: `Tienen ${human(dur, 'y')}. ¡Buen viaje!` } });
   }
   pause() {
     const t = this.state.conn.timer;
@@ -557,7 +810,7 @@ class Engine {
       const brk = Number(this.settings.breakSeconds);
       if (brk > 0) this.startTimer('break', brk); else { this.commit(); return this.afterBreak(); }
     }
-    this.commit({ title: '88 MPH!', body: last ? 'Fim das viagens. Avalie as conversas no celular.' : 'Tempo esgotado. Próxima viagem chegando!' });
+    this.commit({ title: '88 MPH!', body: last ? 'Fim das viagens. Avalie as conversas no celular.' : 'Tempo esgotado. Próxima viagem chegando!', es: { title: '88 MPH!', body: last ? 'Fin de los viajes. Evalúa las conversaciones en tu celular.' : '¡Se acabó el tiempo! Ya viene el próximo viaje.' } });
   }
   afterBreak() {
     const c = this.state.conn;
@@ -575,7 +828,7 @@ class Engine {
     c.phase = 'ranking';
     this.state.block = 'connections';
     if (this.auto() && Number(this.settings.rankingSeconds) > 0) this.startTimer('ranking', this.settings.rankingSeconds);
-    this.commit({ title: 'Hora de avaliar', body: 'Coloque suas conversas em ordem: 1º, 2º e 3º lugar.' });
+    this.commit({ title: 'Hora de avaliar', body: 'Coloque suas conversas em ordem: 1º, 2º e 3º lugar.', es: { title: 'Hora de evaluar', body: 'Ordena tus conversaciones: 1.º, 2.º y 3.º lugar.' } });
   }
   everyoneRanked() {
     const c = this.state.conn;
@@ -631,7 +884,7 @@ class Engine {
     this.stopTimer();
     c.phase = 'results'; c.resultsAt = iso();
     this.state.block = 'connections';
-    this.commit({ title: 'Sua conexão do futuro chegou!', body: 'Abra o app para descobrir com quem você deve continuar o papo.' });
+    this.commit({ title: 'Sua conexão do futuro chegou!', body: 'Abra o app para descobrir com quem você deve continuar o papo.', es: { title: '¡Llegó tu conexión del futuro!', body: 'Abre la app para descubrir con quién debes seguir la charla.' } });
   }
   resultOf(personId) {
     const r = db.prepare('SELECT * FROM results WHERE person_id = ?').get(Number(personId));
@@ -663,9 +916,9 @@ class Engine {
     else { this.state.detour = null; this.syncCursor({ welcome: 'checkin', connections: 'connections', closing: 'closing', stage: 'stage', reflexao: 'reflexao', doc: 'doc', aura: 'aura' }[block]); if (block === 'connections') this.releaseJourney(); else this.holdJourney(); }
     const notices = {
       message: { title: this.state.message.title, body: this.state.message.body },
-      welcome: wasOff ? { title: 'Circuitos ligados', body: 'Estamos de volta. Olhe para o seu celular.' } : null,
-      connections: wasOff ? { title: 'Circuitos ligados', body: 'O bloco Conexões está começando.' } : null,
-      closing: { title: 'Fim da viagem', body: this.settings.closingText },
+      welcome: wasOff ? NOTICES.back() : null,
+      connections: wasOff ? { title: 'Circuitos ligados', body: 'O bloco Conexões está começando.', es: { title: 'Circuitos encendidos', body: 'El bloque Conexiones está por comenzar.' } } : null,
+      closing: NOTICES.closing(),
     };
     this.commit(notices[block] || null);
   }
@@ -676,7 +929,8 @@ class Engine {
   }
   updateSettings(partial) {
     const s = this.settings;
-    if (partial.roundSeconds !== undefined) s.roundSeconds = Math.max(10, Math.min(3600, Number(partial.roundSeconds) || 240));
+    if (partial.roundSeconds !== undefined) s.roundSeconds = Math.max(10, Math.min(3600, Number(partial.roundSeconds) || 120));
+    if (partial.questionMode !== undefined) { s.questionMode = QUESTION_MODES.includes(partial.questionMode) ? partial.questionMode : 'rodada'; if (this.state.conn.phase === 'matching') this.assignQueues(this.state.conn.round); }
     if (partial.findSeconds !== undefined) s.findSeconds = Math.max(0, Math.min(600, Number(partial.findSeconds) || 0));
     if (partial.breakSeconds !== undefined) s.breakSeconds = Math.max(0, Math.min(120, Number(partial.breakSeconds) || 0));
     if (partial.rankingSeconds !== undefined) s.rankingSeconds = Math.max(0, Math.min(1800, Number(partial.rankingSeconds) || 0));
@@ -685,14 +939,19 @@ class Engine {
     if (partial.showFormHints !== undefined) s.showFormHints = !!partial.showFormHints;
     for (const k of ['eventName', 'welcomeText', 'closingText', 'standbyText', 'stageText']) if (partial[k] !== undefined) s[k] = String(partial[k]);
     if (partial.stageMutes !== undefined) s.stageMutes = !!partial.stageMutes;
+    if (partial.confidencial !== undefined) s.confidencial = !!partial.confidencial; // modo confidencial (só a senha mestra muda)
+    if (partial.appLang !== undefined) s.appLang = partial.appLang === 'en' ? 'en' : 'pessoa';
     if (partial.transitions !== undefined) s.transitions = !!partial.transitions;
-    if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(3, Math.min(30, Math.round(Number(partial.transitionSeconds) || 15)));
+    if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(3, Math.min(30, Math.round(Number(partial.transitionSeconds) || 8)));
     if (partial.skip !== undefined) s.skip = this.cleanSkip({ ...s.skip, ...(partial.skip && typeof partial.skip === 'object' ? partial.skip : {}) });
     // áudio próprio: só endereços http(s) ou caminhos do próprio site
     // vídeos do Doc parado/falando: um ou mais endereços (separados por espaço, vírgula ou linha)
     for (const k of ['docIdleVideoUrl', 'docTalkVideoUrl']) if (partial[k] !== undefined) s[k] = String(partial[k]).split(/[\s,]+/).filter(u => /^(https?:\/\/|\/)[^\s"'<>]*$/i.test(u)).slice(0, 12).join(' ').slice(0, 3000);
     for (const k of ['musicUrl', 'ambientUrl', 'docVideoUrl', 'docImageUrl', 'docOpenVideo', 'docCloseVideo']) if (partial[k] !== undefined) { const u = String(partial[k]).trim(); s[k] = /^(https?:\/\/|\/)[^\s"'<>]*$/i.test(u) ? u.slice(0, 500) : ''; }
     for (const k of ['docOpenText', 'docCloseText']) if (partial[k] !== undefined) s[k] = String(partial[k]).replace(/\s+/g, ' ').trim().slice(0, 600);
+    // Spotify: o "Client ID" do app criado no painel de desenvolvedor do Spotify (não é segredo) e se o intervalo toca o Spotify
+    if (partial.spotifyClientId !== undefined) { const id = String(partial.spotifyClientId).trim(); s.spotifyClientId = /^[0-9a-zA-Z]{20,64}$/.test(id) ? id : ''; }
+    if (partial.spotifyBreak !== undefined) s.spotifyBreak = !!partial.spotifyBreak;
     if (partial.docVoice !== undefined) s.docVoice = !!partial.docVoice;
     if (partial.docVideoFull !== undefined) s.docVideoFull = !!partial.docVideoFull;
     if (partial.docVoiceName !== undefined) s.docVoiceName = clip(partial.docVoiceName, 80);
@@ -725,13 +984,25 @@ class Engine {
     this.state.screen = { scene: ok.includes(scene) ? scene : 'auto' };
     this.commit();
   }
-  resetEvent() {
+  // Reiniciar tudo: o roteiro volta para o primeiro passo e somem check-ins, duplas, avaliações e a mensagem do Doc.
+  // keepCheckins: as pessoas continuam a bordo (útil para recomeçar com a sala já cheia). Pessoas, fotos, perguntas,
+  // roteiro e textos não são tocados. (Reflexão, Sucesso e cenas são reiniciados pelo servidor, que conhece esses blocos.)
+  resetEvent({ keepCheckins = false } = {}) {
     this.resetConnections();
-    db.exec("UPDATE people SET checked_in_at = NULL, token = NULL");
-    this.state.presentation = null; this.state.returnStep = null;
+    db.exec('DELETE FROM words; DELETE FROM feedback;'); // as respostas da nuvem de palavras e o feedback do encerramento
+    if (!keepCheckins) db.exec("UPDATE people SET checked_in_at = NULL, token = NULL;");
+    this.state.presentation = null; this.state.returnStep = null; this.state.drawn = {};
     this.state.doc = defaultDoc();
     this.state.aura = defaultAura(); kvSet('auraSource', null);
+    this.state.screen = Object.assign({}, DEFAULT_SCREEN);
     this.applyStep(this.settings.steps[0].id); // o roteiro volta para o começo
+  }
+  // Reiniciar o check-in: todo mundo escolhe o nome de novo. As Conexões vão junto, porque as duplas dependem de quem está a bordo.
+  resetCheckins() {
+    db.exec('DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results;');
+    this.clearTimer(); this.state.conn = defaultConn();
+    db.exec("UPDATE people SET checked_in_at = NULL, token = NULL; DELETE FROM words; DELETE FROM feedback;");
+    this.commit();
   }
   // utilidades de teste
   testCheckinAll() { db.prepare('UPDATE people SET checked_in_at = COALESCE(checked_in_at, ?) WHERE active = 1').run(iso()); this.commit(); }
@@ -773,13 +1044,13 @@ class Engine {
     if (!selection) {
       if (!previous) return null;
       this.state.presentation = null;
-      if (!silent) this.commit({ title: 'De volta ao townhall', body: 'Olhe para o seu celular.' });
+      if (!silent) this.commit({ title: 'Back to the townhall', body: 'Check your phone.' });
       return null;
     }
     this.holdJourney();
     const { roomId, activityId, title, question, ownerId } = selection;
     this.state.presentation = { roomId, activityId, title, question, ownerId };
-    this.commit({ title: 'De Volta para o Sucesso', body: title });
+    this.commit({ title: 'De Volta para o Sucesso', body: `📱 ${title}` });
     return this.presentation();
   }
   presentation() {
@@ -800,7 +1071,7 @@ class Engine {
     (this.state.drawn[key] = this.state.drawn[key] || []).push(winner.id);
     const s = Math.max(10, Number(talkSeconds) || 120);
     p.draw = { responseId: winner.id, name: winner.name, answer: winner.answer, personId: winner.personId || null, at: now(), talk: { duration: s, remaining: s, endsAt: null } };
-    this.commit({ title: 'Viajante sorteado', body: winner.name });
+    this.commit({ title: 'Viajante sorteado', body: winner.name, es: { title: 'Viajero sorteado', body: winner.name } });
     return p.draw;
   }
   drawTalk(action) {
@@ -823,7 +1094,7 @@ class Engine {
     const p = this.state.presentation;
     if (!p) throw new Error('Nenhuma dinâmica em exibição.');
     p.revealed = !!on;
-    this.commit(on ? { title: 'Respostas reveladas', body: 'Olhe para o telão.' } : null);
+    this.commit(on ? { title: 'Respostas reveladas', body: 'Olhe para o telão.', es: { title: 'Respuestas reveladas', body: 'Mira la pantalla.' } } : null);
   }
 
   /* ---------------- Visão 2027 (o Doc) ---------------- */
@@ -856,12 +1127,12 @@ class Engine {
     else if (action === 'prev') d.play = { seq, part: Math.max(0, p.part - 1), paused: false, at };
     else if (action === 'goto') d.play = { seq, part: Math.max(0, Math.min(last, Math.round(Number(part) || 0))), paused: false, at };
     else throw Object.assign(new Error('Comando inválido.'), { status: 400 });
-    this.commit(action === 'start' ? { title: 'Visão 2027', body: 'O Doc chegou de 2027. Olhe para o telão!' } : null);
+    this.commit(action === 'start' ? { title: 'Visão 2027', body: 'O Doc chegou de 2027. Olhe para o telão!', es: { title: 'Visión 2027', body: '¡El Doc llegó de 2027! Mira la pantalla.' } } : null);
   }
   setDocPhones(on) {
     const d = this.state.doc;
     if (on && !d.message) throw Object.assign(new Error('Gere a mensagem do Doc antes.'), { status: 409 });
-    d.phones = !!on; this.commit(on ? { title: 'Mensagem do Doc', body: 'A visão de 2027 chegou no seu celular.' } : null);
+    d.phones = !!on; this.commit(on ? { title: 'Mensagem do Doc', body: 'A visão de 2027 chegou no seu celular.', es: { title: 'Mensaje del Doc', body: 'La visión de 2027 llegó a tu celular.' } } : null);
   }
   // Clipes com a boca sincronizada (gerados em server/lipsync.js): progresso, resultado e se o telão usa ou não
   lipStart({ total, want, seconds, usd }) {
@@ -980,14 +1251,21 @@ class Engine {
     let notice = null;
     switch (step.type) {
       case 'checkin': this.state.block = 'welcome'; break;
-      case 'stage': this.state.block = 'stage'; if (this.settings.stageMutes) this.state.audio.mode = 'off'; notice = { title: step.title, body: step.theme || this.settings.stageText }; break;
-      case 'connections': this.state.block = 'connections'; notice = { title: 'Conexões', body: 'Olhe para o seu celular.' }; break;
+      case 'stage': this.state.block = 'stage'; if (this.settings.stageMutes) this.state.audio.mode = 'off'; notice = { title: step.title, body: step.theme || this.settings.stageText, secret: true }; break;
+      case 'connections': this.state.block = 'connections'; notice = { title: 'Conexões', body: '📱 Pegue o celular: esta dinâmica acontece no app.', es: { title: 'Conexiones', body: '📱 Toma tu celular: esta dinámica ocurre en la app.' } }; break;
       case 'message': this.state.message = { title: step.title, body: step.body, emoji: step.emoji }; this.state.block = 'message'; notice = { title: step.title, body: step.body }; break;
       case 'standby': this.state.block = 'standby'; break;
-      case 'closing': this.state.block = 'closing'; notice = { title: 'Fim da viagem', body: this.settings.closingText }; break;
-      case 'reflexao': this.state.block = 'reflexao'; notice = { title: 'Reflexão', body: 'Olhe para o seu celular.' }; break;
-      case 'doc': this.state.block = 'doc'; notice = { title: 'Visão 2027', body: 'Olhe para o telão: o Doc está chegando de 2027.' }; break;
-      case 'aura': this.state.block = 'aura'; notice = { title: 'AURA', body: 'Olhe para o telão: o AURA vai falar.' }; break;
+      case 'closing': this.state.block = 'closing'; notice = NOTICES.closing(); break;
+      case 'reflexao': this.state.block = 'reflexao'; notice = { title: 'Reflexão', body: '📱 Pegue o celular: esta dinâmica acontece no app.', es: { title: 'Reflexión', body: '📱 Toma tu celular: esta dinámica ocurre en la app.' } }; break;
+      case 'doc': this.state.block = 'doc'; notice = { title: 'Visão 2027', body: 'Olhe para o telão: o Doc está chegando de 2027.', es: { title: 'Visión 2027', body: 'Mira la pantalla: el Doc está llegando de 2027.' } }; break;
+      case 'cena': // cena do deck: atenção no telão; o som segue a regra dos blocos de fala (no intervalo, a música entra)
+        this.state.block = 'cena';
+        if (this.settings.stageMutes) this.state.audio.mode = step.cena === 'intervalo' ? (this.settings.spotifyBreak ? 'spotify' : 'music') : 'off';
+        notice = step.cena === 'nuvem' ? NOTICES.nuvem()
+          : step.cena === 'capasucesso' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o bloco Sucesso vai começar.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el bloque Éxito va a comenzar.' } }
+          : lookNotice(CENA_META[step.cena].name, confidentialStep(step)); // secret: no modo confidencial, só quem tem a senha mestra recebe
+        break;
+      case 'aura': this.state.block = 'aura'; notice = { title: 'AURA', body: 'Olhe para o telão: o AURA vai falar.', es: { title: 'AURA', body: 'Mira la pantalla: AURA va a hablar.' } }; break;
       default: break; // sucesso: a apresentação entra em seguida
     }
     if (step.type === 'connections') this.releaseJourney(); else this.holdJourney();
@@ -1026,7 +1304,7 @@ class Engine {
       counts: { checkedIn: checked.length, total: active.length },
       conn: {
         phase: c.phase, round: c.round, totalRounds: TOTAL_ROUNDS, played: c.played || 0,
-        era: eraOfRound(Math.max(1, c.round || 1)), eras: ERAS, timer: c.timer, worstLevel: c.worstLevel,
+        era: eraOfRound(Math.max(1, c.round || 1)), eras: ERAS, cats: CATEGORIES, timer: c.timer, worstLevel: c.worstLevel,
         generatedAt: c.generatedAt, resultsAt: c.resultsAt, rankingDone, rankingTotal,
         mutualPairs: (c.phase === 'results' && this.settings.showMutualOnScreen) ? this.mutualPairs() : [],
         mutualCount: c.phase === 'results' ? this.mutualPairs().length : 0,
@@ -1036,9 +1314,15 @@ class Engine {
       doc: this.docPublic(),
       aura: this.auraPublic(),
       stage: this.stageInfo(),
-      step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length },
+      // nuvem de palavras: open = os celulares pedem as duas respostas a quem ainda não respondeu (do check-in até o passo da nuvem) ·
+      // live = as nuvens estão no telão (só aí as palavras vão para todos); cada nuvem = [termo, quantas pessoas]
+      words: this.wordsLive() ? { open: true, live: true, ...this.wordsCloud() } : { open: this.wordsOpen(), live: false, count: db.prepare('SELECT COUNT(*) AS n FROM words').get().n, clouds: [[], []] },
+      // feedback do encerramento: aberto enquanto o encerramento está no ar; o telão mostra só quantas pessoas já responderam
+      feedback: { open: this.feedbackOpen(), count: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n },
+      epoch: this.epoch,
+      step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 15,
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 8, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
         auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },
@@ -1069,7 +1353,7 @@ class Engine {
         group = {
           id: g.id, round: c.round, code: String(g.idx + 1).padStart(2, '0'),
           partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(people[id], true)).filter(Boolean),
-          queue: g.queue.map(id => questions[id]).filter(Boolean).map(q => ({ id: q.id, text: q.text, era: q.era })),
+          queue: g.queue.map(id => questions[id]).filter(Boolean).map(q => ({ id: q.id, text: q.text, ...(q.es ? { es: q.es } : {}), cat: q.cat })),
           position: Math.min(g.position, Math.max(0, g.queue.length - 1)),
           flags: checkGroups([g.members], people).detail[0],
         };
@@ -1082,7 +1366,7 @@ class Engine {
     const ranking = rk.length ? Object.fromEntries(rk.map(r => [r.round, r.rank])) : null;
     const result = c.phase === 'results' ? this.resultOf(p.id) : null;
     const skip = { connections: this.skips('connections', p.id), reflexao: this.skips('reflexao', p.id), sucesso: this.skips('sucesso', p.id) };
-    return { person: { ...this.publicPerson(p), checkedInAt: p.checkedInAt }, group, conversations, ranking, result, skip };
+    return { person: { ...this.publicPerson(p), checkedInAt: p.checkedInAt }, group, conversations, ranking, result, skip, words: this.wordsOf(p.id), feedback: this.feedbackOf(p.id) };
   }
   // Extração de dados das Conexões: duplas de cada viagem com as perguntas que tiveram, a avaliação
   // (ranking) de cada pessoa e a conexão sugerida (match) de cada uma.
@@ -1090,16 +1374,16 @@ class Engine {
     const c = this.state.conn, played = c.played || 0;
     const byId = Object.fromEntries(this.listPeople().map(p => [p.id, p]));
     const who = id => { const p = byId[id]; return p ? { id: p.id, name: p.name, area: p.area, wl: p.wl, team: p.team } : { id, name: '(removido)', area: '', wl: '', team: '' }; };
-    const questions = Object.fromEntries(db.prepare('SELECT id, text, era FROM questions').all().map(q => [q.id, q]));
+    const questions = Object.fromEntries(this.listQuestions().map(q => [q.id, { ...q, catName: CATEGORIES[q.cat].name }]));
     const groups = this.allGroups(), rankings = this.rankingsMap(), code = g => String(g.idx + 1).padStart(2, '0');
     const results = Object.fromEntries(db.prepare('SELECT * FROM results').all().map(r => [r.person_id, r]));
     const rounds = [];
     for (let r = 1; r <= TOTAL_ROUNDS; r++) {
       const era = eraOfRound(r), talked = r <= played; // a conversa da viagem aconteceu (ou está acontecendo)
-      rounds.push({ round: r, era: { label: era.label, year: era.year }, talked, groups: groups.filter(g => g.round === r).map(g => ({
+      rounds.push({ round: r, era: { label: era.label, year: era.year }, cat: this.settings.questionMode === 'mix' ? 'As três categorias' : catOfRound(r).name, talked, groups: groups.filter(g => g.round === r).map(g => ({
         code: code(g), members: g.members.map(who),
         // fila de perguntas da dupla; "shown" = até onde a dupla chegou durante a conversa
-        questions: g.queue.map((id, i) => ({ text: (questions[id] || {}).text || '(pergunta removida)', era: (questions[id] || {}).era || '', shown: talked && i <= g.position })),
+        questions: g.queue.map((id, i) => ({ text: (questions[id] || {}).text || '(pergunta removida)', cat: (questions[id] || {}).catName || '', shown: talked && i <= g.position })),
       })) });
     }
     const ids = [...new Set(groups.filter(g => g.round <= played).flatMap(g => g.members))];
@@ -1127,7 +1411,7 @@ class Engine {
       const groups = this.groupsOfRound(r);
       const chk = checkGroups(groups.map(g => g.members), byId);
       rounds.push({
-        round: r, era: eraOfRound(r), level: (c.levels || {})[r] || null, check: { ok: chk.ok, total: chk.total },
+        round: r, era: eraOfRound(r), cat: catOfRound(r), level: (c.levels || {})[r] || null, check: { ok: chk.ok, total: chk.total },
         groups: groups.map((g, i) => ({
           id: g.id, code: String(g.idx + 1).padStart(2, '0'), position: g.position, queueLen: g.queue.length,
           currentQuestion: g.queue.length ? (db.prepare('SELECT text FROM questions WHERE id = ?').get(g.queue[Math.min(g.position, g.queue.length - 1)]) || {}).text : null,
@@ -1140,11 +1424,11 @@ class Engine {
     })).filter(r => r.person);
     return {
       state: this.state, settings: this.settings, now: now(),
-      people: people.map(p => ({ id: p.id, name: p.name, email: p.email, wl: p.wl, team: p.team, manager: p.manager, area: p.area, active: p.active, checkedInAt: p.checkedInAt, hasForm: !!(p.form && Object.keys(p.form).length), form: p.form, inRounds: inRounds.has(p.id), ranked: !!rankings[p.id], late: !!(generatedAt && p.active && p.checkedInAt && !inRounds.has(p.id) && !this.skips('connections', p.id)) })),
-      rounds, rankings, results, questions: this.listQuestions(), eras: ERAS, points: POINTS,
+      people: people.map(p => ({ id: p.id, name: p.name, photo: p.photo, email: p.email, wl: p.wl, team: p.team, manager: p.manager, area: p.area, active: p.active, checkedInAt: p.checkedInAt, hasForm: !!(p.form && Object.keys(p.form).length), form: p.form, inRounds: inRounds.has(p.id), ranked: !!rankings[p.id], late: !!(generatedAt && p.active && p.checkedInAt && !inRounds.has(p.id) && !this.skips('connections', p.id)) })),
+      rounds, rankings, results, questions: this.listQuestions(), eras: ERAS, cats: CATEGORIES, points: POINTS, fotosSeed: this.fotos.seedStatus(), words: this.wordsList(), wordsCloud: this.wordsCloud(), feedback: { stats: this.feedbackStats(), list: this.feedbackList() },
       counts: this.publicState().counts,
     };
   }
 }
 
-module.exports = { Engine, TOTAL_ROUNDS, BLOCKS, PHASES, STEP_TYPES, normalizeWl, defaultSteps };
+module.exports = { Engine, TOTAL_ROUNDS, BLOCKS, PHASES, STEP_TYPES, confidentialStep, normalizeWl, defaultSteps };
