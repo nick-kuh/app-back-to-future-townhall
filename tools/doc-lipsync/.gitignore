@@ -1,0 +1,12 @@
+Wav2Lip/
+models/
+venv*/
+face.mp4
+seq.mp4
+boca.mp4
+fala-completa.mp4
+teste*.mp4
+mapa.json
+ordem.json
+fala*.wav
+!fontes/*.wav
