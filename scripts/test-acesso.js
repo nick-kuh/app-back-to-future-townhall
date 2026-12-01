@@ -20,7 +20,7 @@ const { createReflexao } = require('../server/reflexao');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → vídeo de abertura → boas-vindas → nuvem de palavras → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'reflexao', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'mph', 'closing']);
+  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'reflexao', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'mph', 'closing']);
   assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[3].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
   assert.equal(e.settings.transitionSeconds, 8, 'a transição entre blocos ficou mais rápida'); assert.equal(e.publicState().settings.transitionSeconds, 8);
@@ -162,7 +162,7 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview')).status, 401); assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'errada' })).status, 401);
     assert.match((await call('GET', '/dinamicas')).text, /id="loginForm"/, 'o painel das dinâmicas tem o seu endereço');
     const ovM = (await call('GET', '/api/admin/overview', undefined, M)).json, steps = ovM.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.activity || s.type) === k).id;
-    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 21);
+    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 22);
 
     /* ----- senha das dinâmicas: só Conexões, Reflexão e Sucesso ----- */
     let ovT = (await call('GET', '/api/admin/overview', undefined, T)).json;
@@ -173,7 +173,7 @@ function sock({ cookie } = {}) {
     assert.ok(!('confidencial' in ovT.settings) && !('agenda' in ovT.settings) && !('welcomeText' in ovT.settings), 'só os ajustes das dinâmicas');
     assert.ok(!/Monserrat|Clock Tower|Flight plan|almanac|EXECUTIVE PRODUCERS|Desire at Scale|Emergency alert|flight plan/i.test(JSON.stringify({ ...ovT, people: null })), 'nada do conteúdo do townhall vai para o painel das dinâmicas');
     for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('intervalo') }],
-      ['/api/admin/cena', { kind: 'intervalo', action: 'alerta' }], ['/api/admin/reset', { scope: 'feedback' }], ['/api/admin/cena', { action: 'config', config: { evento: { titulo: 'x' } } }], ['/api/admin/cena', { kind: 'mph', action: 'go' }],
+      ['/api/admin/cena', { kind: 'intervalo', action: 'alerta' }], ['/api/admin/reset', { scope: 'feedback' }], ['/api/admin/cena', { action: 'config', config: { evento: { titulo: 'x' } } }], ['/api/admin/cena', { kind: 'mph', action: 'go' }], ['/api/admin/aura', { action: 'clear' }],
       ['/api/admin/reset', { scope: 'all' }], ['/api/admin/reset', { scope: 'checkin' }], ['/api/admin/reset', { scope: 'roteiro' }], ['/api/admin/reset', { scope: 'cenas' }], ['/api/admin/reset', { scope: 'words' }], ['/api/admin/words', { action: 'clear' }],
       ['/api/admin/action', { type: 'resetEvent' }], ['/api/admin/action', { type: 'setBlock', block: 'standby' }], ['/api/admin/action', { type: 'setMessage', message: { title: 'x' }, show: true }], ['/api/admin/action', { type: 'setScene', scene: 'logo' }]]) {
       r = await call('POST', url, body, T); assert.equal(r.status, 403, `${url} ${JSON.stringify(body)}`); assert.match(r.json.error, /senha mestra/);
@@ -181,7 +181,7 @@ function sock({ cookie } = {}) {
     // os ajustes que não são das dinâmicas são ignorados (o roteiro e o modo confidencial não mudam)
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false, steps: [{ type: 'checkin' }], eventName: 'Hackeado', roundSeconds: 95, skip: { reflexao: [3] } } }, T); assert.equal(r.status, 200);
     let s2 = (await call('GET', '/api/admin/overview', undefined, M)).json.settings;
-    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, 21); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.reflexao, [3]);
+    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, 22); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.reflexao, [3]);
     // o que é das dinâmicas funciona: pôr no ar, conduzir, reiniciar, extrair os dados, pessoas e perguntas
     r = await call('POST', '/api/admin/action', { type: 'testCheckinAll' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/step', { id: id('connections') }, T); assert.equal(r.status, 200);

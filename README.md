@@ -360,10 +360,16 @@ para este app) chega de 2027, lê tudo o que foi escrito nas quatro dinâmicas e
      3 ou 4 manchetes do jornal de 2027 e o encerramento.
    - Sem a chave (ou se a IA falhar), o app monta o texto com as **palavras mais citadas** em cada dinâmica.
    - **✎ Editar o texto**: você revisa e ajusta tudo antes de ir para o telão.
-2. **🎬 Começar a cena no telão**, em partes:
-   - **Chegada**: os circuitos de tempo marcam 2027, o carro carrega até 1,21 GW, três raios, e o Doc aparece.
-   - **Abertura**, depois **uma parte por dinâmica** (com as palavras mais citadas em destaque), o
-     **jornal de 2027** (Gazeta do Futuro, girando como nos filmes) e o **encerramento** com o "2027" em letras do logo.
+2. **🎬 Começar a cena no telão**, com linguagem de cinema (barras pretas, granulação, névoa, poeira na
+   luz, fundo fora de foco, cortes secos entre planos e legendas embaixo), em partes:
+   - **Chegada**: os circuitos de tempo marcam 2027, o carro (plano aberto) carrega até 1,21 GW, três raios,
+     e a silhueta do Doc sai da fumaça contra a luz do portal.
+   - **Abertura** (plano médio, com título de filme), depois **um capítulo por dinâmica** (cartela "CAPÍTULO 01"
+     com as palavras mais citadas e o Doc em close ou plano médio), o **jornal de 2027** (Gazeta do Futuro,
+     girando como nos filmes) e o **encerramento** com o "2027" em letras do logo.
+   - O Doc é um retrato em estilo graphic novel (`public/doc-retrato.js`), com luz quente de um lado e
+     contorno azul-turquesa do outro; pisca, mexe a boca, as sobrancelhas e a mão. Dá para trocar por um
+     **retrato feito com IA** (Mais opções → Imagem do Doc; o prompt está no kit do vídeo).
    - O telão **lê o texto em voz alta** (voz em português do navegador do telão, de preferência masculina;
      no Windows, o Microsoft Edge tem as vozes mais naturais, como a "Antonio"). As palavras acendem
      enquanto ele fala, a boca e os braços do Doc mexem, e a música abaixa durante a fala.
@@ -374,6 +380,45 @@ para este app) chega de 2027, lê tudo o que foi escrito nas quatro dinâmicas e
 
 Em "Mais opções" do passo: ligar/desligar a voz, escolher a voz pelo nome, a velocidade da fala e
 **🔈 Testar a voz no telão**. O navegador só libera som e voz depois de um clique na tela do telão.
+
+### 🎞 O Doc em vídeo feito com IA: parado e falando (recomendado)
+
+Para o Doc ter cara de filme de verdade, gere com IA **dois vídeos curtos** do mesmo Doc, com o mesmo
+enquadramento e a câmera parada: um **parado** (respirando, piscando, olhando em volta) e um **falando**
+(gesticulando). Cole os endereços em Mais opções → "Vídeo do Doc parado" e "Vídeo do Doc falando". O telão
+alterna sozinho entre os dois no ritmo da voz ao vivo, com as legendas, e os planos viram enquadramentos
+(zoom) do mesmo vídeo. A fala continua vindo das respostas do dia. Os prompts estão no kit do vídeo.
+Ferramentas: no computador, o MiniMax H3 do tutorial (ComfyUI) ou o InfiniteTalk; online, Hedra, HeyGen,
+Kling ou OmniHuman (confira preços e termos). Alternativa em 3D: Meshy, Tripo, Rodin ou Hunyuan3D geram
+um modelo com esqueleto e animações a partir do retrato (a boca não sincroniza com a fala).
+
+### 🎙 O Doc com a boca sincronizada: clipes da fala do dia (opcional, pago à parte)
+
+A fala do Doc só existe no dia (ela sai das respostas das dinâmicas). Para o Doc dizer **esse** texto com a
+boca no tempo certo, o servidor pede à API de vídeo do Gemini um clipe por trecho da fala, sempre a partir do
+mesmo quadro do vídeo da chegada (`public/videos/doc-quadro.jpg`), com a mesma voz e o mesmo lugar.
+
+- Ligar: crie uma chave da API do Gemini no **Google AI Studio**, com o faturamento ativado (o plano Google AI
+  Plus/Pro do app **não** cobre a API), e coloque em **`GEMINI_API_KEY`** no Render. Sem a chave, nada muda.
+- No dia: gere a mensagem, revise e, no passo Visão 2027, clique **🎙 Gerar os clipes do Doc falando este
+  texto**. O painel mostra antes quantos clipes, quantos segundos e o custo estimado (≈ US$ 0,07 por segundo
+  em 720p: uma fala de ~1 minuto e meio fica em torno de US$ 6 a 7; confira o preço atual na página da API).
+  São 3 clipes de cada vez; leva alguns minutos. As partes prontas já entram no telão, na ordem da cena.
+- O telão toca os clipes um atrás do outro, com o som do próprio clipe e as legendas, e corta o enquadramento
+  entre eles. Parte sem clipe (ou clipe que não carregar) usa a voz do navegador e os trechos gerais.
+- Editou o texto depois? Os clipes antigos deixam de entrar (a fala mudou): gere de novo. Dá para desligar
+  ("Usar os clipes sincronizados no telão"), assistir a cada clipe antes e apagar (cancela a geração).
+- Modelo: `gemini-omni-1.2-flash` (o Veo 3.1 saiu da API do Gemini em outubro de 2026). Para trocar, use
+  `GEMINI_VIDEO_MODEL`. O formato do pedido fica todo em `requestClip()`, em `server/lipsync.js`.
+
+### 🎙 Abertura e encerramento fixos com a boca sincronizada (Higgsfield / MAGI-2)
+
+Sem pagar a API, dá para ter a boca sincronizada nas duas falas que não dependem das respostas: a abertura e o
+encerramento. Gere no site do Higgsfield (modelo MAGI-2, a partir de `public/videos/doc-quadro.jpg`) um vídeo do Doc
+dizendo cada texto e, em Mais opções do passo Visão 2027, preencha **Abertura fixa** e **Encerramento fixo**: o texto
+(exatamente o que o Doc fala no vídeo) e o endereço do .mp4. A mensagem do dia passa a usar esses textos (telão,
+celulares e .txt) e o telão toca o vídeo com o som e a legenda. O meio (as dinâmicas e o jornal) continua gerado no dia,
+narrado pela voz do telão com o Doc em vídeo. Vídeo vazio ou que não carregar = voz do telão.
 
 ### 🎬 Vídeo do Doc feito com IA (opcional)
 
@@ -390,8 +435,34 @@ Para quem quiser um curta "de cinema" do Doc, gerado no próprio computador com 
   completa, marque **"O vídeo já traz a fala completa do Doc"**: depois dele o telão vai direto para o jornal
   de 2027 e o "2027" final, sem repetir a fala. Sem vídeo, a cena ao vivo (Doc animado + voz) faz tudo.
 
-O código está em `server/doc.js` (palavras, IA, roteiro automático e .txt), `public/doc-cena.js` e
-`public/doc-cena.css` (a cena e o personagem no telão).
+O código está em `server/doc.js` (palavras, IA, roteiro automático, .txt e kit do vídeo), `server/lipsync.js`
+(clipes com a boca sincronizada), `public/doc-cena.js` e
+`public/doc-cena.css` (a cena no telão) e `public/doc-retrato.js` (o personagem).
+
+## 🔊 AURA · voz no telão
+
+O AURA (AI Unified Reporting Agent) é uma tela de voz no estilo "assistente de filme": o administrador envia um
+arquivo **.txt** pelo Painel, a fala é montada e o AURA fala no telão, com a esfera brilhando, a **onda de voz**
+subindo com o som e a **legenda acendendo palavra por palavra**. É um passo próprio do roteiro ("AURA · voz",
+antes da conclusão); a Visão 2027 do Doc continua igual.
+
+1. **Arquivo:** no passo AURA, **📄 Enviar o arquivo .txt** (até 300 KB). O arquivo cru fica só no servidor.
+2. **Fala:** **✨ Montar a fala**. Com `ANTHROPIC_API_KEY`, a IA (Claude) escreve 120 a 220 palavras a partir do arquivo,
+   sem nomes de pessoas, começando por "Olá, pessoal. Eu sou o AURA."; sem a chave (ou se a IA falhar), entra um resumo
+   automático com as primeiras frases do arquivo. Dá para **editar** o texto antes.
+3. **Voz:** em Mais opções, escolha a voz:
+   - **Voz do Google (padrão):** gerada no servidor pelo Gemini TTS (`gemini-3.8-flash-tts`, ou `GEMINI_TTS_MODEL`),
+     num pedido só para a fala inteira; vozes Charon, Orus, Algieba, Iapetus, Sadaltager, Gacrux, Kore, Zephyr, Sulafat e
+     Despina. Precisa de `GEMINI_API_KEY` (a cota grátis tem poucos pedidos por minuto: se aparecer o aviso, espere 1 minuto).
+     Clique em **🎙 Gerar a voz** depois de revisar o texto; mudou o texto ou a voz, gere de novo. Com o áudio, a onda segue
+     a amplitude real da voz.
+   - **Voz do navegador do telão:** grátis e na hora (JARVIS = Antonio grave e calmo, Antonio, Francisca, Thalita ou Google);
+     as vozes naturais da Microsoft aparecem no **Microsoft Edge**.
+4. **No ar:** coloque o passo no telão e clique **🔊 AURA, falar**. Pausar, retomar, parar e repetir ficam no painel.
+   Os celulares mostram "Olhe para o telão" e, se você enviar, o texto da fala.
+
+O código está em `server/aura.js` (fala e voz), `public/aura-cena.js` e `public/aura-cena.css` (a tela no telão) e
+`public/aura/` (esfera, nome e logo). O protótipo de escolha visual ficou no estilo "C · Onda".
 
 ## 💭 Reflexão · Ato 1: O Combustível do Futuro
 

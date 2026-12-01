@@ -349,6 +349,24 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .doc-cfg{margin-top:12px;display:grid;gap:10px;max-width:640px}
 .doc-kit{margin-top:12px;border:1px dashed var(--line2);border-radius:10px;padding:10px 12px;display:grid;gap:6px;max-width:760px}
 .doc-kit b{font-size:13px}
+.doc-lip .lip-bar{height:8px;border-radius:6px;background:var(--line2);overflow:hidden}
+.doc-lip .lip-bar i{display:block;height:100%;background:var(--orange);transition:width .4s}
+.doc-lip .lip-list a{white-space:nowrap}
+.doc-lip pre{white-space:pre-wrap;max-height:160px;overflow:auto;margin:6px 0 0}
+.doc-lip .lip-prog{margin:4px 0 0;font-size:15px}
+.doc-lip .lip-prog b{color:var(--orange)}
+
+/* AURA · voz no telão */
+.aura-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;max-width:860px}
+.aura-step{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;display:grid;gap:4px;font-size:13px;background:var(--panel2)}
+.aura-step b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#9fb0c8)}
+.aura-step.ok{border-color:var(--cyan)}
+.aura-step.ok b{color:var(--cyan)}
+.aura-step .actions{margin-top:4px}
+.aura-pre{white-space:pre-wrap;max-height:180px;overflow:auto;margin:6px 0 0}
+.aura-text p{font-size:14px;line-height:1.6}
+.aura-audio{display:block;width:100%;max-width:560px;margin-top:10px}
+@media (max-width:760px){.aura-steps{grid-template-columns:1fr}}
 
 /* foto de perfil */
 .av{position:relative;overflow:hidden}

@@ -36,10 +36,11 @@
     S.socket.on('sucesso:pulse', () => pollScreen());
     S.socket.on('cena:pulse', p => { if (window.Cenas) Cenas.pulse(p); }); // Reconhecimento: a carga do Flux Capacitor subindo com os toques dos celulares
     S.socket.on('doc:test', () => { if (window.DocCena) { DocCena.testVoice(S.state); setTimeout(report, 300); } }); // Painel do Doc: "Testar a voz no telão"
+    S.socket.on('aura:test', () => { if (window.AuraCena) { AuraCena.testVoice(S.state); setTimeout(report, 300); } }); // AURA: "Testar a voz no telão"
     S.socket.on('connect', () => pollScreen());
   }
   // Avisa o Painel do Doc como este telão está: logado (pode mostrar respostas) e com o som liberado.
-  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null }); }
+  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null, aura: window.AuraCena ? AuraCena.progress() : null }); }
   // O telão sabe se este navegador está logado no Painel do Doc e com qual senha. No modo confidencial, as cenas do townhall
   // só chegam ao telão logado com a senha mestra: se o login foi feito depois de o telão abrir, a conexão é refeita para valer.
   async function checkAuth() {
@@ -365,6 +366,7 @@
     if (pr) { const d = DYN[pr.activityId] || DYN.d1; return { id: 'sucesso:' + pr.activityId, type: 'sucesso', name: `SUCESSO ${d.n} · ${pr.title}` }; }
     if (st.reflexao || st.block === 'reflexao') return { id: 'reflexao', type: 'reflexao', name: 'REFLEXÃO' };
     if (st.block === 'doc') return { id: 'doc', type: 'doc', name: 'VISÃO 2027' };
+    if (st.block === 'aura') return { id: 'aura', type: 'aura', name: 'AURA' };
     if (st.block === 'cena' && st.cena && window.Cenas) return Cenas.info(st);
     switch (st.block) {
       case 'stage': return { id: 'stage:' + i, type: 'stage', name: (st.stage && st.stage.title) || 'ON STAGE' };
@@ -461,6 +463,7 @@
     if (sc === 'logo') return ['logo', `${logo()}${flux()}`];
     if (st.reflexao) return ['reflexao', reflexaoScene(st.reflexao)];
     if (st.block === 'doc' && window.DocCena) return ['doc', DocCena.html(st)]; // Visão 2027: o Doc chega de 2027
+    if (st.block === 'aura' && window.AuraCena) return ['aura', AuraCena.html(st)]; // AURA: voz no telão
     if (st.block === 'cena' && st.cena && window.Cenas) return ['cena', Cenas.html(st)]; // cenas do deck do townhall (plano de voo, almanaque, prêmios, estratégia…)
 
     const b = st.block;
@@ -525,11 +528,13 @@
     S.blk = info;
     const [key, html] = sceneFor();
     const pr = S.state.presentation, rf = key === 'reflexao' ? S.state.reflexao : null;
-    const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}` : ''; // nova mensagem (ou a cena começou): monta de novo
+    const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}:${S.state.settings.docImageUrl || ''}:${S.state.settings.docIdleVideoUrl || ''}:${S.state.settings.docTalkVideoUrl || ''}` : ''; // nova mensagem (ou a cena começou): monta de novo
+    const ak = key === 'aura' && S.state.aura ? `${S.state.aura.rev}` : ''; // texto novo: monta de novo
     const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
-    const k = `${key}|${dk}|${ck}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${key === 'cena' ? '' : (S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
+    const k = `${key}|${dk}|${ck}|${ak}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${key === 'cena' ? '' : (S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
       if (window.DocCena) DocCena.unmount();
+      if (window.AuraCena) AuraCena.unmount();
       if (window.Cenas) Cenas.unmount();
       clearInterval(S.finT);
       S.key = k; $('#scene').innerHTML = html;
@@ -538,6 +543,7 @@
       mountCar(key);
       mountReflexao();
       if (key === 'doc') DocCena.mount($('#scene'), S.state);
+      if (key === 'aura') AuraCena.mount($('#scene'), S.state);
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
       if (key === 'closing' && S.people) startFinale();
       if (key === 'roundEnd' || key === 'results') flash();
@@ -555,6 +561,7 @@
       if (key === 'projection') patchProjection();
       if (key === 'reflexao') patchReflexao();
       if (key === 'doc') DocCena.update(S.state);
+      if (key === 'aura') AuraCena.update(S.state);
       if (key === 'cena') Cenas.update(S.state);
       const rd = $('#rankDone'); if (rd) { rd.textContent = S.state.conn.rankingDone; const b = $('#rankBar'); if (b) b.style.width = Math.round(100 * S.state.conn.rankingDone / Math.max(1, S.state.conn.rankingTotal)) + '%'; }
     }
@@ -600,11 +607,12 @@
   // som do telão (música, trilha de fundo ou silêncio, escolhido no Painel do Doc)
   function applyAudio() {
     if (!window.Trilha || !S.state || !S.state.audio) return;
-    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante o vídeo-tributo)
+    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || (window.AuraCena && AuraCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante o vídeo-tributo)
     Trilha.apply({ mode: a.out === 'painel' || a.mode === 'spotify' ? 'off' : a.mode, beeps: a.out !== 'painel' && a.beeps !== false, volume: a.volume * duck, musicUrl: a.musicUrl, ambientUrl: a.ambientUrl });
   }
   // a cena do Doc avisa quando começa/para de falar e em que parte está: abaixa a música e conta para o Painel do Doc
   if (window.DocCena) { let rt = null; DocCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }
+  if (window.AuraCena) { let rt = null; AuraCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }
   if (window.Trilha) {
     const chip = $('#soundChip');
     Trilha.onChange(locked => { chip.hidden = !locked; report(); });
