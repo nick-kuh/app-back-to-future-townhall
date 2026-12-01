@@ -62,7 +62,7 @@ function units() {
   assert.equal(kit.segments.length, 2 + auto.blocos.length + 2); assert.ok(kit.total >= 40 && kit.total <= 70, String(kit.total));
   assert.equal(kit.segments[0].line, ''); assert.match(kit.segments[kit.segments.length - 2].line, /^Vejam só a manchete/); assert.ok(!/2027: 2027/.test(kit.text), 'manchete sem o ano repetido');
   for (const sg of kit.segments.slice(1)) assert.ok(sg.line.split(/\s+/).length <= 20, `fala longa demais: ${sg.line}`);
-  for (const k of ['BRIEFING', 'ficha_doc.png', 'jornal_2027.png', 'Project Save', '12 GB', 'personagem original', 'SEGMENTO 1 · 0:00–0:06']) assert.ok(kit.text.includes(k), k);
+  for (const k of ['Nano Banana Pro', '[G4 · falando, 8 s]', 'BRIEFING 1', 'BRIEFING 2', 'loop_parado.mp4', 'loop_falando.mp4', 'retrato_doc.png', 'ficha_doc.png', 'jornal_2027.png', 'Project Save', '12 GB', 'personagem original', 'SEGMENTO 1 · 0:00–0:06']) assert.ok(kit.text.includes(k), k);
   assert.ok(!kit.text.includes('Ana'), 'o kit não leva nomes');
   console.log('OK · palavras, roteiro automático, validação, edição, .txt e kit do vídeo');
 }
@@ -134,7 +134,7 @@ async function serverFlow() {
     for (let i = 0; i < 30 && !ov.sucesso; i++) { await new Promise(r => setTimeout(r, 100)); ov = (await call('GET', '/api/admin/overview')).json; }
     assert.equal(ov.doc.ai, true); assert.equal(ov.state.doc.status, 'idle');
     const steps = ov.settings.steps, docStep = steps.find(x => x.type === 'doc');
-    assert.ok(docStep, 'o roteiro padrão tem a Visão 2027 do Doc'); assert.equal(steps[steps.indexOf(docStep) - 1].activity, 'd4'); assert.equal(steps[steps.indexOf(docStep) + 1].cena, 'mph'); // fecha o Sucesso, antes do 88 MPH
+    assert.ok(docStep, 'o roteiro padrão tem a Visão 2027 do Doc'); assert.equal(steps[steps.indexOf(docStep) - 1].activity, 'd4'); assert.equal(steps[steps.indexOf(docStep) + 1].type, 'aura'); assert.equal(steps[steps.indexOf(docStep) + 2].cena, 'mph'); // fecha o Sucesso, depois o AURA e o 88 MPH
 
     // respostas nas dinâmicas pelo app (com o nome do check-in)
     const people = (await call('GET', '/api/people')).json, tokens = [];
@@ -185,13 +185,35 @@ async function serverFlow() {
     // kit do vídeo do Doc: só com a senha, com as falas da mensagem atual
     r = await call('GET', '/api/admin/doc-video.txt', undefined, {}); assert.equal(r.status, 401);
     r = await call('GET', '/api/admin/doc-video.txt'); assert.equal(r.status, 200); assert.match(r.headers.get('content-disposition'), /Kit_Video_do_Doc\.txt/);
-    assert.match(r.text, /Construam 2027!/); assert.match(r.text, /BRIEFING PARA O AGENTE DE IA/);
+    assert.match(r.text, /Construam 2027!/); assert.match(r.text, /BRIEFING 2 PARA O AGENTE DE IA/);
 
     // ajustes da voz e do vídeo (endereços inválidos são descartados)
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { docVoice: false, docRate: 3, docVoiceName: 'Antonio', docVideoUrl: 'javascript:alert(1)' } }); assert.equal(r.status, 200);
     st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docVoice, false); assert.equal(st.settings.docRate, 1.4); assert.equal(st.settings.docVideoUrl, '');
-    await call('POST', '/api/admin/action', { type: 'settings', settings: { docVideoUrl: '/videos/doc.mp4', docVideoFull: true } });
-    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docVideoUrl, '/videos/doc.mp4'); assert.equal(st.settings.docVideoFull, true);
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docVideoUrl: '/videos/doc.mp4', docVideoFull: true, docImageUrl: 'https://exemplo.com/doc.png' } });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docVideoUrl, '/videos/doc.mp4'); assert.equal(st.settings.docVideoFull, true); assert.equal(st.settings.docImageUrl, 'https://exemplo.com/doc.png');
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docIdleVideoUrl: '/videos/parado.mp4', docTalkVideoUrl: 'https://exemplo.com/falando.mp4' } });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docIdleVideoUrl, '/videos/parado.mp4'); assert.equal(st.settings.docTalkVideoUrl, 'https://exemplo.com/falando.mp4');
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docTalkVideoUrl: '/videos/a.mp4, /videos/b.mp4\njavascript:alert(1) https://x.com/c.mp4' } });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docTalkVideoUrl, '/videos/a.mp4 /videos/b.mp4 https://x.com/c.mp4', 'vários vídeos, sem endereços inválidos');
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docImageUrl: 'data:image/png;base64,xx' } });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docImageUrl, '', 'só endereços http(s) ou do próprio site');
+
+    // abertura e encerramento fixos (vídeo com a boca sincronizada): validação e a mensagem segue o texto fixo
+    const OPEN = 'Vocês não vão acreditar no que eu vi! Prestem atenção!', CLOSE = 'O futuro não está escrito. Construam 2027!';
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docOpenText: `  ${OPEN}\n `, docOpenVideo: '/videos/doc-abertura.mp4', docCloseText: CLOSE + ' '.repeat(3), docCloseVideo: 'javascript:alert(1)' } });
+    st = (await call('GET', '/api/state')).json;
+    assert.equal(st.settings.docOpenText, OPEN); assert.equal(st.settings.docOpenVideo, '/videos/doc-abertura.mp4'); assert.equal(st.settings.docCloseText, CLOSE); assert.equal(st.settings.docCloseVideo, '', 'endereço inválido descartado');
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docCloseText: 'x'.repeat(900) } });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.settings.docCloseText.length, 600, 'texto fixo com no máximo 600 caracteres');
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docCloseText: CLOSE } });
+    r = await call('POST', '/api/admin/doc', { action: 'generate', ai: false }); assert.equal(r.status, 200);
+    ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.state.doc.message.abertura, OPEN); assert.equal(ov.state.doc.message.encerramento, CLOSE);
+    await call('POST', '/api/admin/doc', { action: 'edit', message: { abertura: 'Outra abertura', encerramento: 'Outro fim' } });
+    ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.state.doc.message.abertura, OPEN, 'o texto fixo continua depois de editar'); assert.equal(ov.state.doc.message.encerramento, CLOSE);
+    r = await call('GET', '/api/admin/doc.txt'); assert.match(r.text, /Construam 2027!/);
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { docOpenText: '', docOpenVideo: '', docCloseText: '' } });
+    await call('POST', '/api/admin/doc', { action: 'generate', ai: false }); ov = (await call('GET', '/api/admin/overview')).json; assert.notEqual(ov.state.doc.message.abertura, OPEN, 'sem texto fixo, volta a ser gerado');
 
     // apagar a mensagem e resetar o evento
     r = await call('POST', '/api/admin/doc', { action: 'clear' }); st = (await call('GET', '/api/state')).json; assert.equal(st.doc.ready, false); assert.equal(st.doc.phones, false);

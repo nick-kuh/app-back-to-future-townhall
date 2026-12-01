@@ -11,6 +11,8 @@ const { createSucesso } = require('./sucesso');
 const { createReflexao } = require('./reflexao');
 const { createCenas, OPEN_KINDS } = require('./cenas');
 const doc = require('./doc');
+const lipsync = require('./lipsync');
+const aura = require('./aura');
 
 const PORT = Number(process.env.PORT) || 3000;
 // Dois níveis de acesso ao painel:
@@ -436,6 +438,14 @@ app.get('/api/admin/export', wrap(req => {
 }));
 // Visão 2027: o Doc escreve a mensagem (IA ou roteiro automático), o Doc do painel revisa e conduz a cena no telão.
 const sucessoExport = () => (sucesso.ready() ? sucesso.exportData(engine.state.sucessoRoom) : { roomId: null, acts: [] });
+// Abertura e encerramento fixos (vídeos com a boca sincronizada): o texto da mensagem fica igual ao que o Doc diz no vídeo
+const withFixed = m => {
+  if (!m) return m;
+  const st = engine.settings, out = { ...m };
+  if (st.docOpenText) out.abertura = st.docOpenText;
+  if (st.docCloseText) out.encerramento = st.docCloseText;
+  return out;
+};
 app.post('/api/admin/doc', wrapAsync(async req => {
   const a = req.body || {};
   switch (a.action) {
@@ -443,7 +453,7 @@ app.post('/api/admin/doc', wrapAsync(async req => {
       if (!sucesso.ready()) throw Object.assign(new Error('As dinâmicas do Sucesso ainda estão carregando. Tente de novo em instantes.'), { status: 503 });
       engine.setDocGenerating();
       try {
-        const message = await doc.generate(sucessoExport(), { useAI: a.ai !== false });
+        const message = withFixed(await doc.generate(sucessoExport(), { useAI: a.ai !== false }));
         engine.setDocMessage(message);
         return { ok: true, fonte: message.fonte, aviso: message.aviso || '' };
       } catch (e) { engine.setDocError(e.message); throw e; }
@@ -451,10 +461,14 @@ app.post('/api/admin/doc', wrapAsync(async req => {
     case 'edit': {
       const cur = engine.state.doc.message;
       if (!cur) throw Object.assign(new Error('Gere a mensagem do Doc antes.'), { status: 409 });
-      engine.setDocMessage(doc.edit(cur, a.message || {}, sucessoExport()));
+      engine.setDocMessage(withFixed(doc.edit(cur, a.message || {}, sucessoExport())));
       return { ok: true };
     }
-    case 'clear': engine.setDocMessage(null); return { ok: true };
+    case 'clear': lipStop(); engine.setDocMessage(null); engine.lipClear(); return { ok: true };
+    // Clipes com a boca sincronizada (API do Gemini): a geração roda em segundo plano e o painel acompanha
+    case 'lipsync': return lipStartGen();
+    case 'lipUse': engine.lipUse(!!a.on); return { ok: true };
+    case 'lipClear': lipStop(); engine.lipClear(); fs.rmSync(path.join(DATA_DIR, 'doc-clips'), { recursive: true, force: true }); return { ok: true };
     case 'testVoice': io.emit('doc:test'); return { ok: true }; // o telão fala uma frase de teste (ensaio)
     case 'phones': engine.setDocPhones(!!a.on); return { ok: true };
     case 'start': case 'stop': case 'pause': case 'resume': case 'next': case 'prev': case 'goto':
@@ -463,6 +477,79 @@ app.post('/api/admin/doc', wrapAsync(async req => {
     default: throw Object.assign(new Error('Comando inválido.'), { status: 400 });
   }
 }));
+// O Doc com a boca sincronizada: um clipe da API do Gemini por trecho da fala, a partir do quadro do Doc
+const LIP_IMAGE = path.join(__dirname, '..', 'public', 'videos', 'doc-quadro.jpg');
+let lipAbort = null;
+// abertura e encerramento com vídeo fixo (boca sincronizada feita antes) não precisam de clipe da API
+const lipSkip = () => [engine.settings.docOpenVideo && 'abertura', engine.settings.docCloseVideo && 'final'].filter(Boolean);
+function lipStop() { if (lipAbort) { lipAbort.abort(); lipAbort = null; } }
+function lipStartGen() {
+  const d = engine.state.doc, m = d.message;
+  if (!m) throw Object.assign(new Error('Gere a mensagem do Doc antes.'), { status: 409 });
+  if (!lipsync.hasKey()) throw Object.assign(new Error('Falta a chave da API do Gemini (GEMINI_API_KEY) no servidor. Configure no Render e tente de novo.'), { status: 409 });
+  const arrival = !!engine.settings.docVideoUrl, skip = lipSkip(), list = lipsync.plan(m, { arrival, skip }), est = lipsync.estimate(list);
+  const want = list.reduce((o, c) => ((o[c.part] = (o[c.part] || 0) + 1), o), {});
+  const lip = engine.lipStart({ total: list.length, want, seconds: est.seconds, usd: est.usd });
+  fs.rmSync(path.join(DATA_DIR, 'doc-clips'), { recursive: true, force: true }); // só a versão atual fica no disco
+  lipAbort = new AbortController();
+  const signal = lipAbort.signal;
+  lipsync.generate(m, { rev: lip.rev, dataDir: DATA_DIR, image: fs.readFileSync(LIP_IMAGE), arrival, skip, signal, onProgress: p => engine.lipProgress(lip, p) })
+    .then(r => { if (!signal.aborted) engine.lipEnd(lip, { ...r, error: r.failed === r.total ? (r.errors[0] || 'Nenhum clipe foi gerado.') : '' }); })
+    .catch(e => { if (!signal.aborted) engine.lipEnd(lip, { clips: lip.clips, failed: lip.failed, errors: lip.errors, error: e.message }); })
+    .finally(() => { if (lipAbort && lipAbort.signal === signal) lipAbort = null; });
+  return { ok: true, ...est };
+}
+app.use('/doc-clips', express.static(path.join(DATA_DIR, 'doc-clips'), { maxAge: '1h' }), (req, res) => res.status(404).end());
+
+// AURA · voz no telão: o painel envia o .txt, a fala é montada (IA ou resumo automático) e a voz sai do Gemini TTS
+const AURA_DIR = path.join(DATA_DIR, 'aura');
+function auraVoiceGen() {
+  const voice = engine.settings.auraVoice || 'Charon', text = engine.state.aura.text;
+  if (!text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+  if (!aura.hasTTS()) throw Object.assign(new Error('Falta a chave da API do Gemini (GEMINI_API_KEY) no servidor. Configure no Render ou escolha a voz do navegador.'), { status: 409 });
+  const rev = engine.auraAudioStart(voice);
+  aura.tts(text, { voice })
+    .then(wav => {
+      fs.rmSync(AURA_DIR, { recursive: true, force: true }); fs.mkdirSync(AURA_DIR, { recursive: true }); // só a versão atual fica no disco
+      fs.writeFileSync(path.join(AURA_DIR, `${rev}.wav`), wav);
+      engine.auraAudioEnd(rev, { url: `/aura-audio/${rev}.wav` });
+    })
+    .catch(e => { console.error('[aura] voz:', e.message); engine.auraAudioEnd(rev, { error: e.message }); });
+  return { ok: true, voice };
+}
+app.post('/api/admin/aura', masterOnly, wrapAsync(async req => { // o AURA é da senha mestra (não é passo das dinâmicas)
+  const a = req.body || {};
+  switch (a.action) {
+    case 'upload': {
+      const content = String(a.content || '');
+      if (Buffer.byteLength(content, 'utf8') > aura.MAX_SOURCE) throw Object.assign(new Error('O arquivo passa de 300 KB.'), { status: 413 });
+      engine.auraSetSource(a.name, content);
+      return { ok: true, chars: engine.state.aura.source.chars };
+    }
+    case 'compose': {
+      const src = engine.auraSource();
+      if (!src) throw Object.assign(new Error('Envie o arquivo .txt antes.'), { status: 409 });
+      engine.auraSetGenerating();
+      try {
+        const r = await aura.compose(src.text, { useAI: a.ai !== false });
+        engine.auraSetText(r.text, r.fonte);
+        return { ok: true, fonte: r.fonte, aviso: r.aviso || '' };
+      } catch (e) { engine.auraSetError(e.message); throw e; }
+    }
+    case 'edit':
+      if (!engine.state.aura.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
+      if (!String(a.text || '').trim()) throw Object.assign(new Error('A fala não pode ficar vazia.'), { status: 400 });
+      engine.auraSetText(a.text, 'editado');
+      return { ok: true };
+    case 'voice': return auraVoiceGen();
+    case 'start': case 'stop': case 'pause': case 'resume': engine.auraPlay(a.action); return { ok: true };
+    case 'phones': engine.auraSetPhones(!!a.on); return { ok: true };
+    case 'clear': engine.auraClear(); fs.rmSync(AURA_DIR, { recursive: true, force: true }); return { ok: true };
+    case 'testVoice': io.emit('aura:test'); return { ok: true };
+    default: throw Object.assign(new Error('Comando inválido.'), { status: 400 });
+  }
+}));
+app.use('/aura-audio', express.static(AURA_DIR, { maxAge: '1h' }), (req, res) => res.status(404).end());
 // O arquivo .txt do encerramento: a mensagem do Doc, as palavras mais citadas e todas as respostas das 4 dinâmicas.
 app.get('/api/admin/doc.txt', (req, res) => res.type('text/plain; charset=utf-8').set('Content-Disposition', 'attachment; filename="Visao_2027_Doc.txt"')
   .send(doc.toTxt(engine.state.doc.message, sucessoExport(), engine.settings.eventName)));
@@ -545,10 +632,13 @@ function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
   const doc = list.map(t => t.doc).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null; // onde a cena do Doc está no telão
-  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos: { abertura: list.some(t => t.videos && t.videos.abertura), tributo: list.some(t => t.videos && t.videos.tributo) }, doc };
+  const au = list.map(t => t.aura).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;   // o AURA no telão
+  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos: { abertura: list.some(t => t.videos && t.videos.abertura), tributo: list.some(t => t.videos && t.videos.tributo) }, doc, aura: au };
 }
 const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(), cenas: cenas.adminState(),
-  doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message) } });
+  doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
+    lip: { key: lipsync.hasKey(), model: lipsync.MODEL, price: lipsync.PRICE_PER_SECOND, estimate: lipsync.estimate(lipsync.plan(engine.state.doc.message, { arrival: !!engine.settings.docVideoUrl, skip: lipSkip() })) } },
+  aura: (() => { const src = engine.auraSource(); return { ai: aura.hasAI(), tts: aura.hasTTS(), ttsModel: aura.TTS_MODEL(), voices: aura.VOICES, source: src ? { name: src.name, chars: src.text.length, preview: src.text.slice(0, 600) } : null }; })() });
 // O painel de quem entrou com a senha das dinâmicas: só os passos de Conexões, Reflexão e Sucesso (mais o check-in e o Doc),
 // só os ajustes delas e nada das cenas. Se o que está no ar é um passo do townhall, o painel só fica sabendo que "há outro bloco no ar".
 // Das cenas, só a capa do bloco Sucesso (o nome dela e quem conduz).
@@ -633,8 +723,9 @@ io.on('connection', socket => {
   });
   socket.on('telao:status', payload => {
     const d = payload && payload.doc && typeof payload.doc === 'object' ? { seq: Number(payload.doc.seq) || 0, part: Number(payload.doc.part) || 0, speaking: !!payload.doc.speaking, done: !!payload.doc.done, voice: String(payload.doc.voice || '').slice(0, 80), at: Date.now() } : null;
+    const au = payload && payload.aura && typeof payload.aura === 'object' ? { seq: Number(payload.aura.seq) || 0, speaking: !!payload.aura.speaking, done: !!payload.aura.done, mode: String(payload.aura.mode || '').slice(0, 20), voice: String(payload.aura.voice || '').slice(0, 80), at: Date.now() } : null;
     const v = payload && payload.videos && typeof payload.videos === 'object' ? { abertura: !!payload.videos.abertura, tributo: !!payload.videos.tributo } : null; // vídeos já carregados neste telão
-    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d }; pushAdmin();
+    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, aura: au }; pushAdmin();
   });
   socket.on('disconnect', () => { if (socket.data.telao) pushAdmin(); });
   socket.on('time', (payload, ack) => safeAck(ack, { now: Date.now() }));

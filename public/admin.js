@@ -13,7 +13,7 @@
   const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', ranking: 'avaliação aberta', results: 'resultados publicados' };
   const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'avaliação' };
   // roteiro do evento
-  const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', reflexao: '💭', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
+  const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', aura: '🔊', reflexao: '💭', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
   const PHONE_STEPS = ['connections', 'reflexao', 'sucesso']; // dinâmicas que acontecem no celular (o telão e o roteiro avisam)
   const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && x.cena === 'nuvem'); // + nuvem de palavras e o feedback do encerramento
   // passos com conteúdo do townhall (confidencial até liberar): blocos de fala e cenas, menos nuvem de palavras, intervalo e capa do Sucesso
@@ -22,19 +22,19 @@
   const cenaMeta = x => { const m = ((A.O && A.O.cenas && A.O.cenas.meta) || {})[x.cena]; return m ? { ...m, name: m.label || m.name } : { name: 'Cena', icon: '🎬', hint: '' }; }; // no painel, o nome da cena em português
   const STEP_ICON = new Proxy({}, { get: (_, t) => STEP_ICONS[t] }); // por tipo (o editor do roteiro usa); stepIcon(x) sabe o ícone de cada cena
   const stepIcon = x => (x.type === 'cena' ? cenaMeta(x).icon : STEP_ICONS[x.type]);
-  const STEP_KIND = { checkin: 'Chegada · check-in', stage: 'Bloco de fala', connections: 'Dinâmica · Conexões', sucesso: 'Dinâmica · Sucesso', doc: 'Encerramento do Sucesso', reflexao: 'Dinâmica · Reflexão', cena: 'Cena do townhall', message: 'Aviso', standby: 'Olhos no telão', closing: 'Encerramento', hidden: 'Bloco do townhall' };
-  const STEP_HINT = { checkin: 'as pessoas entram pelo nome', connections: '3 viagens em duplas e avaliação', sucesso: 'pergunta ao vivo, nuvem de palavras', doc: 'o Doc chega de 2027 e resume tudo o que foi escrito', reflexao: 'paradas com votação em projetos e os 2 mais votados', standby: 'celulares em pausa, atenção no telão', closing: 'créditos no telão e o formulário de feedback nos celulares' };
+  const STEP_KIND = { checkin: 'Chegada · check-in', stage: 'Bloco de fala', connections: 'Dinâmica · Conexões', sucesso: 'Dinâmica · Sucesso', doc: 'Encerramento do Sucesso', aura: 'AURA · voz no telão', reflexao: 'Dinâmica · Reflexão', cena: 'Cena do townhall', message: 'Aviso', standby: 'Olhos no telão', closing: 'Encerramento', hidden: 'Bloco do townhall' };
+  const STEP_HINT = { checkin: 'as pessoas entram pelo nome', connections: '3 viagens em duplas e avaliação', sucesso: 'pergunta ao vivo, nuvem de palavras', doc: 'o Doc chega de 2027 e resume tudo o que foi escrito', aura: 'o AURA lê o arquivo enviado e fala no telão', reflexao: 'paradas com votação em projetos e os 2 mais votados', standby: 'celulares em pausa, atenção no telão', closing: 'créditos no telão e o formulário de feedback nos celulares' };
   const SUC_NAME = { d1: 'Antes de Partir', d2: 'Look Back', d3: 'Uso de IA', d4: 'Look Ahead' };
   const SUC_COLOR = { d1: 'var(--cyan)', d2: 'var(--yellow)', d3: 'var(--magenta)', d4: 'var(--orange)' };
   const SUC_PHASE = { idle: 'aguardando você iniciar', run: 'recebendo respostas', paused: 'recebimento pausado', done: 'recebimento encerrado' };
   const TALK = { d2: 120, d3: 180 }; // dinâmicas com sorteio e tempo de fala (como no painel do Lucas)
-  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Visão 2027 · o Doc' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
+  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Visão 2027 · o Doc' : x.type === 'aura' ? 'AURA · voz' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
   // ("Como a IA nos ajudou" é o próprio bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada)
-  const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'mph'].includes(x.cena)); // passos que entram direto
+  const NO_TRANSITION = x => ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
     return [{ type: 'checkin' }, cena('abertura'), cena('boasvindas'), cena('nuvem'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), { type: 'reflexao' }, cena('reconhecimento'), cena('intervalo'),
-      cena('visao'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), { type: 'doc' }, cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+      cena('visao'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), { type: 'doc' }, { type: 'aura' }, cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { music: '🎵 Música', ambient: '🎼 Trilha', spotify: '🎧 Spotify', off: '🔇 Sem áudio' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
@@ -211,6 +211,7 @@
     }
     if (x.type === 'message') return x.body || '';
     if (x.type === 'doc') { const d = O.state.doc || {}, n = docTotal(); return d.status === 'generating' ? 'o Doc está escrevendo…' : d.play ? (d.play.paused ? 'cena pausada' : 'cena no telão') : d.message ? `mensagem pronta${d.phones ? ' · nos celulares' : ''}` : `${n} ${n === 1 ? 'resposta' : 'respostas'} para o Doc ler`; }
+    if (x.type === 'aura') { const a = O.state.aura || {}; return a.status === 'generating' ? 'o AURA está montando a fala…' : a.play ? (a.play.paused ? 'pausado' : 'falando no telão') : a.text ? `fala pronta${a.audio && a.audio.status === 'ready' && a.audio.rev === a.rev ? ' · voz pronta' : ''}${a.phones ? ' · nos celulares' : ''}` : a.source ? `arquivo: ${a.source.name}` : 'envie o arquivo .txt'; }
     if (x.type === 'cena') return cenaSub(x) || cenaMeta(x).hint;
     if (x.type === 'reflexao' && O.reflexao) { const R = O.reflexao, done = R.paradas.filter(p => p.top.length).length, votes = R.paradas.reduce((a, p) => a + p.votes, 0); return votes || done ? `${done} de ${R.paradas.length} paradas reveladas · ${votes} votos` : `${R.paradas.length} paradas · votação em projetos`; }
     return STEP_HINT[x.type] || '';
@@ -252,7 +253,7 @@
   function panelPreview(x, n, total, live, detour) {
     const ed = editing(x), O = A.O;
     const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde as duas perguntas · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
-      reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar', message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
+      reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar', message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
     let body = `<p class="lead">${esc(what)}</p>`;
     if (x.type === 'stage') body += ed ? `<div class="form editstep">${editField('Nome do bloco', 'title', ed.title)}${editField('Tema (aparece no celular e no telão)', 'theme', ed.theme)}${editField('Quem fala (opcional)', 'speaker', ed.speaker)}${editActions}</div>`
       : `<div class="theme">${esc(x.theme || 'Sem tema definido')}</div>${x.speaker ? `<div class="speaker">com ${esc(x.speaker)}</div>` : ''}<div class="actions">${btn('✎ Editar tema', 'editStep', { cls: 'ghost sm', data: { id: x.id } })}</div>`;
@@ -260,6 +261,7 @@
       : `<div class="theme">${esc(x.body || 'Sem texto.')}</div><div class="actions">${btn('✎ Editar aviso', 'editStep', { cls: 'ghost sm', data: { id: x.id } })}</div>`;
     if (x.type === 'sucesso') body += `<p class="question">${esc(sucAct(x.activity).question || '')}</p>`;
     if (x.type === 'doc') body += `<p class="small">${docTotal()} respostas nas 4 dinâmicas · ${O.state.doc && O.state.doc.message ? 'mensagem pronta' : 'a mensagem pode ser gerada agora, antes de colocar no ar'}</p>${O.state.doc && O.state.doc.message ? '' : `<div class="actions">${btn('✨ Gerar a mensagem agora', 'docGen', { cls: 'ghost sm', disabled: O.state.doc && O.state.doc.status === 'generating' })}</div>`}`;
+    if (x.type === 'aura') { const a = O.state.aura || {}; body += `<p class="small">${a.source ? `Arquivo: <b>${esc(a.source.name)}</b> · ${a.text ? 'fala pronta' : 'a fala pode ser montada agora'}` : 'Envie o arquivo .txt e monte a fala antes de colocar no ar.'}</p><div class="actions">${auraFileBtn('ghost sm')}${a.source && !a.text ? btn('✨ Montar a fala', 'auraCompose', { cls: 'ghost sm', disabled: a.status === 'generating' }) : ''}</div>`; }
     if (x.type === 'reflexao' && O.reflexao) body += `<p class="small">${O.reflexao.config.themes.length} paradas · ${O.reflexao.config.projects.length} projetos na lista · <a href="#" data-go="reflexao">editar</a></p>`;
     if (x.type === 'cena') body += `<p class="small">${esc(cenaMeta(x).hint)}${team() ? '' : ` · <a href="#" data-go="cenas" data-sec="${x.cena}">editar o conteúdo</a>`}</p>`;
     if (SKIP_OF[x.type]) body += skipLine(SKIP_OF[x.type]);
@@ -274,7 +276,7 @@
   }
   // Painel do passo atual: um botão principal por vez; quando o passo não pede mais nada, o principal é "Próximo".
   function panelStep(step, i, total, next, prev) {
-    const p = ({ checkin: pCheckin, stage: pStage, connections: pConnections, sucesso: pSucesso, doc: pDoc, reflexao: pReflexao, cena: pCena, message: pMessage, standby: pStandby, closing: pClosing })[step.type](step);
+    const p = ({ checkin: pCheckin, stage: pStage, connections: pConnections, sucesso: pSucesso, doc: pDoc, aura: pAura, reflexao: pReflexao, cena: pCena, message: pMessage, standby: pStandby, closing: pClosing })[step.type](step);
     // "Próximo" vira o botão principal quando o passo não pede mais nada; com algo em andamento ele fica discreto
     const nextBig = !p.primary && !p.busy;
     const nextBtn = next ? btn(`Mostrar o próximo: ${esc(stepTitle(next))} ▶`, 'goStep', { cls: nextBig ? 'big next' : 'ghost next', data: { id: next.id, guard: p.busy || '' } }) : '';
@@ -783,6 +785,31 @@
       <p><b>Encerramento.</b> ${esc(m.encerramento)}</p>
     </div>`;
   }
+  // O Doc com a boca sincronizada: clipes da API do Gemini com o Doc dizendo o texto do dia
+  function docLip(d, info, compact) {
+    const L = info.lip || {}, l = d.lip, est = L.estimate || { clips: 0, seconds: 0, usd: 0 }, usd = v => `US$ ${Number(v || 0).toFixed(2).replace('.', ',')}`;
+    const stale = l && l.rev !== d.rev, ready = l && !stale && Object.keys(l.clips || {}).length;
+    if (compact) return l && l.status === 'generating' ? `<p class="small">🎙 Clipes sincronizados: ${l.done} de ${l.total} prontos… (as partes prontas já entram no telão)</p>`
+      : ready && l.use ? '<p class="small">🎙 O telão usa os clipes com a boca sincronizada (as partes sem clipe usam a voz do navegador).</p>' : '';
+    let h = `<div class="doc-kit doc-lip"><b>🎙 Doc com a boca sincronizada (opcional, pago à parte)</b>
+      <p class="small">A API de vídeo do Gemini gera o Doc dizendo <i>este</i> texto, com a voz dele e a boca no tempo da fala, partindo do mesmo quadro do vídeo da chegada. Sem os clipes, o telão usa os trechos gerais + a voz do navegador.</p>`;
+    if (!L.key) return h + `<p class="small">⚙ Para ligar: crie uma chave da API do Gemini (no Google AI Studio, com faturamento ativado; o plano Google AI Plus não cobre a API) e coloque em <span class="mono">GEMINI_API_KEY</span> no Render.${est.clips ? ` Este texto daria ${est.clips} clipes, ${est.seconds} s de vídeo, ≈ ${usd(est.usd)}.` : ''}</p></div>`;
+    if (!l || stale) h += `${stale ? '<p class="warn">⚠ O texto mudou depois dos clipes: os antigos não entram mais. Gere de novo.</p>' : ''}
+      <p class="small">${est.clips} clipes · ${est.seconds} s de vídeo · ≈ <b>${usd(est.usd)}</b> (preço estimado de ${usd(L.price)}/s em 720p) · leva alguns minutos (3 clipes de cada vez). Gere depois de revisar o texto: editar depois pede clipes novos.</p>
+      <div class="actions">${btn('🎙 Gerar os clipes do Doc falando este texto', 'docLip', { cls: 'sm', data: { usd: est.usd, n: est.clips } })}</div>`;
+    else if (l.status === 'generating') h += `<p class="lip-prog">🎙 Gerando os clipes: <b>${l.done} de ${l.total}</b>${l.failed ? ` · ${l.failed} com erro` : ''}… as partes prontas já entram no telão.</p>
+      <div class="lip-bar"><i style="width:${Math.round(100 * l.done / Math.max(1, l.total))}%"></i></div>
+      <div class="actions">${btn('✕ Cancelar e apagar', 'docLipClear', { cls: 'red sm' })}</div>`;
+    else {
+      const parts = Object.keys(l.clips || {}), names = Object.fromEntries((info.parts || []).map(x => [x.id, x.label]));
+      h += `<p class="small">${l.status === 'error' ? `⚠ ${esc(l.error || 'Não foi possível gerar os clipes.')}` : l.status === 'partial' ? `⚠ ${l.failed} de ${l.total} clipes com erro: as partes incompletas usam a voz do navegador.` : `✔ ${l.total} clipes prontos (${l.seconds} s, ≈ ${usd(l.usd)}).`}</p>
+        ${parts.length ? `<p class="small lip-list">Assistir: ${parts.map(k => l.clips[k].filter(Boolean).map((c, i) => `<a href="${esc(c.url)}" target="_blank">${esc(names[k] || k)}${l.clips[k].length > 1 ? ` ${i + 1}` : ''}</a>`).join(' · ')).join(' · ')}</p>
+        <label class="sw"><input type="checkbox" data-act="docLipUse" ${l.use ? 'checked' : ''}> Usar os clipes sincronizados no telão</label>` : ''}
+        <div class="actions">${btn('↻ Gerar os clipes de novo', 'docLip', { cls: 'ghost sm', data: { usd: est.usd, n: est.clips } })}${btn('🗑 Apagar os clipes', 'docLipClear', { cls: 'red sm' })}</div>`;
+    }
+    if (l && l.errors && l.errors.length && l.status !== 'ready') h += det('liperr', 'Ver os erros', `<pre class="small mono">${esc(l.errors.join('\n'))}</pre>`);
+    return h + '</div>';
+  }
   function pDoc() {
     const O = A.O, d = O.state.doc || {}, m = d.message, info = O.doc || { ai: false, parts: [] }, tl = O.telao || { count: 0 }, tp = tl.doc;
     const n = docTotal(), play = d.play, here = tp && play && tp.seq === play.seq ? tp : null, cur = play ? (here ? here.part : play.part) : -1, done = !!(here && here.done);
@@ -795,6 +822,7 @@
     if (m && play) body += `<div class="doc-parts">${info.parts.map((x, i) => `<button class="btn xs ${i === cur ? '' : 'ghost'} ${i < cur ? 'past' : ''}" data-act="docCmd" data-cmd="goto" data-part="${i}" title="Pular para esta parte">${i === cur ? (play.paused ? '❚❚ ' : here && here.speaking ? '🔊 ' : '▶ ') : ''}${esc(x.label)}</button>`).join('')}</div>
       <p class="small">${play.paused ? '❚❚ Cena pausada.' : done ? '✔ A cena terminou no telão.' : here ? `No telão agora: <b>${esc((info.parts[cur] || {}).label || '')}</b>${here.speaking ? ' · o Doc está falando' : ''}.` : tl.count ? 'Aguardando o telão…' : '⚠ Nenhum telão aberto.'} ${tp && tp.voice ? `Voz: ${esc(tp.voice)}.` : tl.count && O.settings.docVoice !== false ? 'O telão ainda não tem voz em português liberada: o texto aparece na tela, sem som.' : ''}</p>`;
     if (m) body += play ? det('docmsg', 'Ver o texto do Doc', docPreview(m)) : docPreview(m); // durante a cena, os controles ficam à mão
+    if (m) body += play ? docLip(d, info, true) : docLip(d, info);
     let primary = null, secondary = [], busy = '';
     const cmd = (label, c, cls, extra = {}) => btn(label, 'docCmd', { cls, data: { cmd: c, ...extra } });
     if (!m) primary = btn(d.status === 'generating' ? '🧪 Escrevendo…' : '✨ Gerar a mensagem do Doc', 'docGen', { cls: 'big', disabled: d.status === 'generating' });
@@ -816,16 +844,75 @@
         <label class="f">Voz preferida (parte do nome, opcional)<input class="input" id="docVoiceName" value="${esc(S2.docVoiceName || '')}" placeholder="ex.: Antonio · vazio = a melhor voz masculina em português"></label>
         <label class="f">Velocidade da fala<select class="input" id="docRate">${rates.map(([v, l]) => `<option value="${v}" ${Math.abs((S2.docRate || 1) - v) < .01 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="f">Vídeo do Doc (opcional: .mp4 feito com IA, tocado na chegada)<input class="input" id="docVideoUrl" value="${esc(S2.docVideoUrl || '')}" placeholder="https://… ou /videos/doc.mp4"></label>
+        <label class="f">Vídeos do Doc parado (um ou mais .mp4 feitos com IA, separados por espaço ou vírgula; tocam quando ele não fala)<input class="input" id="docIdleVideoUrl" value="${esc(S2.docIdleVideoUrl || '')}" placeholder="https://… ou /videos/doc-parado.mp4"></label>
+        <label class="f">Vídeos enquanto a voz fala (o Doc falando, ou em ação de boca fechada, como narração; um ou mais .mp4 separados por espaço ou vírgula; o telão corta entre eles — quanto mais, menos repetição)<input class="input" id="docTalkVideoUrl" value="${esc(S2.docTalkVideoUrl || '')}" placeholder="https://… ou /videos/doc-falando.mp4"></label>
+        <label class="f">Imagem do Doc (opcional: retrato feito com IA, fundo escuro, no lugar do desenho; o prompt está no kit do vídeo)<input class="input" id="docImageUrl" value="${esc(S2.docImageUrl || '')}" placeholder="https://… ou /imagens/doc.png"></label>
+        <label class="f">Abertura fixa: texto (precisa ser exatamente o que o Doc fala no vídeo; vazio = a IA escreve)<textarea class="input" id="docOpenText" rows="2">${esc(S2.docOpenText || '')}</textarea></label>
+        <label class="f">Abertura fixa: vídeo do Doc com a boca sincronizada (.mp4, ex.: feito no Higgsfield; vazio = voz do telão)<input class="input" id="docOpenVideo" value="${esc(S2.docOpenVideo || '')}" placeholder="https://… ou /videos/doc-abertura.mp4"></label>
+        <label class="f">Encerramento fixo: texto (precisa ser exatamente o que o Doc fala no vídeo; vazio = a IA escreve)<textarea class="input" id="docCloseText" rows="2">${esc(S2.docCloseText || '')}</textarea></label>
+        <label class="f">Encerramento fixo: vídeo do Doc com a boca sincronizada (.mp4; vazio = voz do telão)<input class="input" id="docCloseVideo" value="${esc(S2.docCloseVideo || '')}" placeholder="https://… ou /videos/doc-encerramento.mp4"></label>
         <label class="sw"><input type="checkbox" id="docVideoFull" ${S2.docVideoFull ? 'checked' : ''}> O vídeo já traz a fala completa do Doc (depois dele, o telão vai direto para o jornal de 2027 e o "2027" final, sem repetir a fala)</label>
         <div class="actions">${btn('Salvar', 'docSaveCfg', { cls: 'sm' })}${btn('🔈 Testar a voz no telão', 'docTestVoice', { cls: 'ghost sm' })}</div>
         <p class="small">${tp && tp.voice ? `Voz em uso no telão: <b>${esc(tp.voice)}</b>.` : 'O telão escolhe a voz quando abre. No Windows, o Microsoft Edge tem as vozes mais naturais (ex.: "Antonio").'}</p>
       </div>`;
     return { title: 'Visão 2027 · o Doc', body, primary, secondary, more, warn, busy, color: 'var(--orange)', onair: 'Celulares: olhe para o telão · Telão: o Doc chega de 2027' };
   }
+  /* ---------- AURA · voz no telão ---------- */
+  const AURA_SRC = { ia: '🤖 montada pela IA (Claude) a partir do arquivo', auto: '⚙ resumo automático do arquivo', editado: '✎ editada por você' };
+  const AURA_PRESET = [['jarvis', 'JARVIS · Antonio grave e calmo'], ['antonio', 'Antonio natural'], ['francisca', 'Francisca'], ['thalita', 'Thalita'], ['google', 'Google português (Chrome)']];
+  const auraFileBtn = (cls = 'ghost') => `<label class="btn ${cls}">📄 ${A.O.state.aura && A.O.state.aura.source ? 'Trocar o arquivo .txt' : 'Enviar o arquivo .txt'}<input type="file" accept=".txt,text/plain" data-act="auraFile" hidden></label>`;
+  function pAura() {
+    const O = A.O, a = O.state.aura || {}, info = O.aura || { voices: [] }, S2 = O.settings, tl = O.telao || { count: 0 }, tp = tl.aura;
+    const au = a.audio || {}, gem = S2.auraEngine !== 'browser', audioOk = au.status === 'ready' && au.rev === a.rev, stale = au.rev && au.rev !== a.rev && au.status !== 'generating';
+    const play = a.play, here = tp && play && tp.seq === play.seq ? tp : null, done = !!(here && here.done), speaking = !!(here && here.speaking);
+    let body = `<p class="lead">O AURA lê o arquivo que você enviar, monta a fala e fala no telão, com a onda de voz e a legenda palavra por palavra.</p>`;
+    body += `<div class="aura-steps"><div class="aura-step ${a.source ? 'ok' : ''}"><b>1 · Arquivo</b>${a.source ? `<span>${esc(a.source.name)} · ${Number(a.source.chars).toLocaleString('pt-BR')} caracteres</span>` : '<span>nenhum arquivo ainda</span>'}<div class="actions">${auraFileBtn('ghost sm')}</div>${info.source ? det('aurasrc', 'Ver o começo do arquivo', `<pre class="small aura-pre">${esc(info.source.preview)}${info.source.chars > 600 ? '…' : ''}</pre>`) : ''}</div>
+      <div class="aura-step ${a.text ? 'ok' : ''}"><b>2 · Fala</b><span>${a.status === 'generating' ? '🧪 montando a fala…' : a.text ? esc(AURA_SRC[a.fonte] || 'pronta') : a.source ? 'pronta para montar' : 'envie o arquivo antes'}</span></div>
+      <div class="aura-step ${gem ? (audioOk ? 'ok' : '') : 'ok'}"><b>3 · Voz</b><span>${gem ? (au.status === 'generating' ? '🎙 gerando a voz…' : audioOk ? `✔ voz pronta (${esc(au.voice || S2.auraVoice)})` : au.status === 'error' && au.rev === a.rev ? '⚠ não foi possível gerar' : stale ? 'o texto mudou: gere a voz de novo' : 'gerar a voz depois de revisar o texto') : 'voz do navegador do telão'}</span></div></div>`;
+    if (a.error) body += `<p class="warn">⚠ ${esc(a.error)}</p>`;
+    if (gem && au.status === 'error' && au.rev === a.rev && au.error) body += `<p class="warn">⚠ ${esc(au.error)}</p>`;
+    if (a.text) body += `<div class="doc-msg aura-text"><div class="doc-src">${esc(AURA_SRC[a.fonte] || '')}</div><p>${esc(a.text)}</p></div>`;
+    if (gem && audioOk) body += `<audio class="aura-audio" controls preload="none" src="${esc(au.url)}"></audio>`;
+    if (play) body += `<p class="small">${play.paused ? '❚❚ Pausado.' : done ? '✔ O AURA terminou de falar.' : here ? `No telão: ${speaking ? '🔊 o AURA está falando' : 'preparando'}${here.voice ? ` · ${esc(here.voice)}` : ''}.` : tl.count ? 'Aguardando o telão…' : '⚠ Nenhum telão aberto.'}</p>`;
+    let primary = null, secondary = [], busy = '';
+    const cmd = (label, c, cls) => btn(label, 'auraCmd', { cls, data: { cmd: c } });
+    if (!a.source) primary = auraFileBtn('big');
+    else if (!a.text) primary = btn(a.status === 'generating' ? '🧪 Montando…' : '✨ Montar a fala', 'auraCompose', { cls: 'big', disabled: a.status === 'generating' });
+    else if (!play && gem && !audioOk && info.tts) { primary = btn(au.status === 'generating' ? '🎙 Gerando a voz…' : '🎙 Gerar a voz', 'auraVoice', { cls: 'big', disabled: au.status === 'generating' }); secondary = [cmd('🔊 AURA, falar (voz do navegador)', 'start', 'ghost')]; }
+    else if (!play) { primary = cmd('🔊 AURA, falar', 'start', 'big'); secondary = [btn('✎ Editar o texto', 'auraEdit', { cls: 'ghost' })]; }
+    else if (play.paused) { primary = cmd('▶ Retomar', 'resume', 'big'); secondary = [cmd('⏹ Parar', 'stop', 'ghost')]; busy = 'O AURA está pausado no telão. Avançar mesmo assim?'; }
+    else if (!done) { primary = cmd('❚❚ Pausar', 'pause', 'big'); secondary = [cmd('⏹ Parar', 'stop', 'ghost'), cmd('↺ Repetir do começo', 'start', 'ghost')]; busy = 'O AURA ainda está falando no telão. Avançar mesmo assim?'; }
+    else if (!a.phones) { primary = btn('📱 Enviar o texto aos celulares', 'auraPhones', { cls: 'big', data: { on: '1' } }); secondary = [cmd('↺ Repetir', 'start', 'ghost')]; }
+    else secondary = [cmd('↺ Repetir', 'start', 'ghost'), btn('📱 Tirar dos celulares', 'auraPhones', { cls: 'ghost' })];
+    const warn = !tl.count ? '⚠ Nenhum telão aberto. <a href="/telao.html" target="_blank">Abrir telão ↗</a>' : !tl.sound ? '⚠ Clique uma vez na tela do telão para o navegador liberar o som e a voz do AURA.' : !gem || info.tts ? '' : '⚠ Sem a chave GEMINI_API_KEY no servidor: o AURA usa a voz do navegador do telão.';
+    const voices = (info.voices || []).map(v => `<option value="${esc(v.name)}" ${S2.auraVoice === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.desc)}</option>`).join('');
+    const more = `<div class="actions">${a.source ? btn(a.text ? '↻ Montar de novo (IA)' : '✨ Montar com IA', 'auraCompose', { cls: 'ghost sm', disabled: a.status === 'generating' }) + btn('⚙ Montar sem IA (resumo automático)', 'auraCompose', { cls: 'ghost sm', data: { ai: '0' }, disabled: a.status === 'generating' }) : ''}
+        ${a.text ? btn('✎ Editar o texto', 'auraEdit', { cls: 'ghost sm' }) : ''}${a.text && gem && info.tts ? btn(audioOk ? '↻ Gerar a voz de novo' : '🎙 Gerar a voz', 'auraVoice', { cls: 'ghost sm', disabled: au.status === 'generating' }) : ''}${a.source ? btn('🗑 Apagar arquivo e fala', 'auraClear', { cls: 'red sm' }) : ''}</div>
+      <div class="form doc-cfg aura-cfg">
+        <label class="f">Voz do AURA<select class="input" id="auraEngine"><option value="gemini" ${gem ? 'selected' : ''}>Voz do Google (Gemini · natural, gerada no servidor)</option><option value="browser" ${gem ? '' : 'selected'}>Voz do navegador do telão (grátis, na hora)</option></select></label>
+        <label class="f">Voz do Google<select class="input" id="auraVoice">${voices}</select></label>
+        <label class="f">Voz do navegador<select class="input" id="auraBrowserPreset">${AURA_PRESET.map(([v, l]) => `<option value="${v}" ${S2.auraBrowserPreset === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="f">Velocidade (voz do navegador)<input class="input" id="auraRate" type="number" step=".05" min=".7" max="1.4" value="${S2.auraRate || .95}"></label>
+        <label class="f">Tom (voz do navegador)<input class="input" id="auraPitch" type="number" step=".05" min=".5" max="1.5" value="${S2.auraPitch || .8}"></label>
+        <label class="sw"><input type="checkbox" id="auraLogo" ${S2.auraLogo !== false ? 'checked' : ''}> Logo no canto do telão</label>
+        <div class="actions">${btn('Salvar', 'auraSaveCfg', { cls: 'sm' })}${btn('🔈 Testar a voz no telão', 'auraTest', { cls: 'ghost sm' })}</div>
+        <p class="small">Voz do Google: mudou a voz, gere a voz de novo. ${info.tts ? '' : 'Precisa da chave <span class="mono">GEMINI_API_KEY</span> no Render.'} Voz do navegador: as vozes naturais "Antonio", "Francisca" e "Thalita" aparecem no Microsoft Edge.${tp && tp.voice ? ` Em uso no telão: <b>${esc(tp.voice)}</b>.` : ''}</p>
+      </div>`;
+    return { title: 'AURA · voz no telão', body, primary, secondary, more, warn, busy, color: 'var(--cyan)', onair: 'Celulares: olhe para o telão · Telão: o AURA fala' };
+  }
+  function auraEditDialog() {
+    const a = A.O.state.aura || {}; if (!a.text) return toast('Monte a fala antes.', true);
+    dialog(`<h3>✎ Fala do AURA</h3><p class="small">O AURA fala exatamente este texto. Com a voz do Google, gere a voz de novo depois de salvar.</p>
+      <div class="form" style="margin-top:10px"><label class="f">Texto<textarea class="input" id="auText" rows="12">${esc(a.text)}</textarea></label></div>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="auSave">Salvar</button><button class="btn ghost" data-close>Cancelar</button></div>`, () => {
+      $('#auSave').onclick = () => run(async () => { await api('POST', '/api/admin/aura', { action: 'edit', text: $('#auText').value }); closeDialog(); }, 'Texto salvo');
+    });
+  }
   function docEditDialog() {
     const m = A.O.state.doc && A.O.state.doc.message; if (!m) return toast('Gere a mensagem antes.', true);
     const ta = (id, label, v, rows = 3) => `<label class="f">${label}<textarea class="input" id="${id}" rows="${rows}">${esc(v)}</textarea></label>`;
-    dialog(`<h3>✎ Texto do Doc</h3><p class="small">O telão lê exatamente este texto. As palavras de cada dinâmica (os destaques coloridos) vêm das respostas e não mudam.</p>
+    const S2 = A.O.settings || {}, fixedNote = S2.docOpenText || S2.docCloseText ? `<p class="small warn">${[S2.docOpenText && 'A abertura', S2.docCloseText && 'o encerramento'].filter(Boolean).join(' e ')} ${S2.docOpenText && S2.docCloseText ? 'estão fixos' : 'está fixo'} (Mais opções → fala fixa, com o vídeo da boca sincronizada): mudar aqui não vale, o texto fixo continua.</p>` : '';
+    dialog(`<h3>✎ Texto do Doc</h3><p class="small">O telão lê exatamente este texto. As palavras de cada dinâmica (os destaques coloridos) vêm das respostas e não mudam.</p>${fixedNote}
       <div class="form" style="margin-top:10px"><label class="f">Título<input class="input" id="deTitulo" value="${esc(m.titulo)}"></label>
       ${ta('deAbertura', 'Abertura', m.abertura)}
       ${m.blocos.map(b => ta('deB_' + b.id, `${b.id.slice(1).padStart(2, '0')} · ${esc(b.titulo)}`, b.fala)).join('')}
@@ -1077,7 +1164,7 @@
       <p class="small">Em cada passo, o botão <b>⚡ transição</b> / <b>⏭ direto</b> escolhe se ele entra com a viagem no tempo (os segundos de 88 MPH no telão e nos celulares) ou direto. Os nomes e as fotos de quem conduz cada bloco ficam em <a href="#" data-go="cenas" data-sec="anfitrioes">Agenda e cenas → Quem conduz</a>.</p>
       <p class="small">A ordem dos passos do evento. No <a href="#" data-go="live">Ao vivo</a> você abre cada passo e clica em "Mostrar" para ele ir para o telão e os celulares. Dá para mudar a qualquer momento, inclusive durante o evento. Em Conexões, Reflexão e Sucesso, o botão 🚫 marca quem coordena e não participa.</p>
       <div class="rlist">${list.map(row).join('')}</div>
-      <div class="actions radd"><span class="small">Adicionar:</span>${add('Bloco de fala', 'stage')}${add('Aviso / intervalo', 'message')}${add('Olhos no telão', 'standby')}${add('Check-in', 'checkin')}${has('connections') ? '' : add('Conexões', 'connections')}${has('reflexao') ? '' : add('Reflexão', 'reflexao')}${has('doc') ? '' : add('Visão 2027 · o Doc', 'doc')}${['d1', 'd2', 'd3', 'd4'].filter(k => !hasAct(k)).map(k => add(`Sucesso ${k.slice(1).padStart(2, '0')}`, 'sucesso', `data-activity="${k}"`)).join('')}${add('Créditos', 'closing')}</div>
+      <div class="actions radd"><span class="small">Adicionar:</span>${add('Bloco de fala', 'stage')}${add('Aviso / intervalo', 'message')}${add('Olhos no telão', 'standby')}${add('Check-in', 'checkin')}${has('connections') ? '' : add('Conexões', 'connections')}${has('reflexao') ? '' : add('Reflexão', 'reflexao')}${has('doc') ? '' : add('Visão 2027 · o Doc', 'doc')}${has('aura') ? '' : add('AURA · voz', 'aura')}${['d1', 'd2', 'd3', 'd4'].filter(k => !hasAct(k)).map(k => add(`Sucesso ${k.slice(1).padStart(2, '0')}`, 'sucesso', `data-activity="${k}"`)).join('')}${add('Créditos', 'closing')}</div>
       ${(O.cenas ? O.cenas.kinds : []).some(k => !hasCena(k) && !EXTRA_CENAS.includes(k)) ? `<div class="actions radd"><span class="small">Cenas do townhall:</span>${O.cenas.kinds.filter(k => !hasCena(k) && !EXTRA_CENAS.includes(k)).map(k => add(`${O.cenas.meta[k].icon} ${O.cenas.meta[k].label}`, 'cena', `data-cena="${k}"`)).join('')}</div>` : ''}
       ${(O.cenas ? O.cenas.kinds : []).some(k => !hasCena(k) && EXTRA_CENAS.includes(k)) ? det('rsExtras', 'Cenas extras (telas de abertura que hoje fazem parte dos blocos Reflexão e Sucesso)', `<div class="actions radd" style="margin-top:8px">${O.cenas.kinds.filter(k => !hasCena(k) && EXTRA_CENAS.includes(k)).map(k => add(`${O.cenas.meta[k].icon} ${O.cenas.meta[k].label}`, 'cena', `data-cena="${k}"`)).join('')}</div>`) : ''}
       <div class="actions" style="margin-top:14px;align-items:center">${dirty ? '<button class="btn" data-act="rsSave">Salvar roteiro</button><button class="btn ghost" data-act="rsDiscard">Descartar alterações</button><span class="warn">alterações não salvas</span>' : '<span class="ok">✔ Roteiro salvo</span>'}<button class="btn ghost sm" data-act="rsDefault" style="margin-left:auto">Restaurar o roteiro padrão</button></div>
@@ -1652,6 +1739,26 @@
         if (!docTotal() && !confirm('Ainda não há respostas nas dinâmicas. Gerar uma mensagem genérica mesmo assim?')) return;
         return run(async () => { const r = await api('POST', '/api/admin/doc', { action: 'generate', ai: el.dataset.ai !== '0' }); if (r.aviso) toast(r.aviso, true); else toast(r.fonte === 'ia' ? 'Mensagem escrita pela IA ✨' : 'Mensagem pronta'); });
       }
+      case 'docLip': {
+        if (!confirm(`Gerar ${el.dataset.n} clipes do Doc falando este texto com a API do Gemini?\n\nCusto estimado: US$ ${Number(el.dataset.usd || 0).toFixed(2).replace('.', ',')} (cobrado na conta do Google AI Studio). Leva alguns minutos.`)) return;
+        return run(() => api('POST', '/api/admin/doc', { action: 'lipsync' }), 'Gerando os clipes 🎙');
+      }
+      case 'docLipUse': return run(() => api('POST', '/api/admin/doc', { action: 'lipUse', on: el.checked }), el.checked ? 'O telão vai usar os clipes' : 'O telão vai usar a voz do navegador');
+      case 'docLipClear': return confirmRun('Apagar os clipes sincronizados? (A geração em andamento é cancelada.)', () => api('POST', '/api/admin/doc', { action: 'lipClear' }), 'Clipes apagados');
+      case 'auraFile': {
+        const f = el.files && el.files[0]; el.value = '';
+        if (!f) return;
+        if (f.size > 300 * 1024) return toast('O arquivo passa de 300 KB.', true);
+        return run(async () => { const content = await f.text(); await api('POST', '/api/admin/aura', { action: 'upload', name: f.name, content }); }, 'Arquivo enviado 📄');
+      }
+      case 'auraCompose': return run(async () => { const r = await api('POST', '/api/admin/aura', { action: 'compose', ai: el.dataset.ai !== '0' }); if (r.aviso) toast(r.aviso, true); else toast(r.fonte === 'ia' ? 'Fala montada pela IA ✨' : 'Fala montada'); });
+      case 'auraEdit': return auraEditDialog();
+      case 'auraVoice': return run(() => api('POST', '/api/admin/aura', { action: 'voice' }), 'Gerando a voz 🎙');
+      case 'auraCmd': return run(() => api('POST', '/api/admin/aura', { action: el.dataset.cmd }));
+      case 'auraPhones': return run(() => api('POST', '/api/admin/aura', { action: 'phones', on: !!el.dataset.on }), el.dataset.on ? 'Texto enviado para os celulares 📱' : 'Texto tirado dos celulares');
+      case 'auraClear': return confirmRun('Apagar o arquivo, a fala e a voz do AURA?', () => api('POST', '/api/admin/aura', { action: 'clear' }), 'Apagado');
+      case 'auraTest': return run(() => api('POST', '/api/admin/aura', { action: 'testVoice' }), 'O telão vai testar a voz');
+      case 'auraSaveCfg': return run(() => act('settings', { settings: { auraEngine: $('#auraEngine').value, auraVoice: $('#auraVoice').value, auraBrowserPreset: $('#auraBrowserPreset').value, auraRate: +$('#auraRate').value, auraPitch: +$('#auraPitch').value, auraLogo: $('#auraLogo').checked } }), 'Voz do AURA salva');
       case 'docEdit': return docEditDialog();
       case 'docCmd': {
         const c = el.dataset.cmd;
@@ -1663,7 +1770,7 @@
       case 'docTxt': return run(() => docTxt(), 'Download iniciado');
       case 'docKit': return run(() => docTxt('/api/admin/doc-video.txt', 'Kit_Video_do_Doc.txt'), 'Kit do vídeo baixado 🎬');
       case 'docTestVoice': return run(() => api('POST', '/api/admin/doc', { action: 'testVoice' }), 'O telão vai falar uma frase de teste');
-      case 'docSaveCfg': return run(() => act('settings', { settings: { docVoice: $('#docVoice').checked, docVoiceName: $('#docVoiceName').value, docRate: +$('#docRate').value, docVideoUrl: $('#docVideoUrl').value, docVideoFull: $('#docVideoFull').checked } }), 'Ajustes do Doc salvos');
+      case 'docSaveCfg': return run(() => act('settings', { settings: { docVoice: $('#docVoice').checked, docVoiceName: $('#docVoiceName').value, docRate: +$('#docRate').value, docVideoUrl: $('#docVideoUrl').value, docVideoFull: $('#docVideoFull').checked, docImageUrl: $('#docImageUrl').value, docIdleVideoUrl: $('#docIdleVideoUrl').value, docTalkVideoUrl: $('#docTalkVideoUrl').value, docOpenText: $('#docOpenText').value, docOpenVideo: $('#docOpenVideo').value, docCloseText: $('#docCloseText').value, docCloseVideo: $('#docCloseVideo').value } }), 'Ajustes do Doc salvos');
       case 'sucAnswers': return run(() => sucAnswersDialog(el.dataset.k));
       case 'sucDownload': return sucDownload(el.dataset.type);
       case 'sucCmd': {

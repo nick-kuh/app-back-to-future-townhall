@@ -20,6 +20,8 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY  # opcional: a IA (Claude) escreve a mensagem do Doc na Visão 2027
         sync: false
+      - key: GEMINI_API_KEY     # opcional: voz do Google no AURA e clipes do Doc com a boca sincronizada (API do Gemini)
+        sync: false
       - key: FOTOS_KEY          # chave que abre o pacote de fotos de perfil (server/seed/fotos.enc); sem ela, o app usa as iniciais
         sync: false
       - key: DATA_DIR

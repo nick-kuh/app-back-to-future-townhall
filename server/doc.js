@@ -73,7 +73,7 @@ function autoMessage(acts) {
   };
   const blocos = acts.filter(a => a.answers.length).map(a => ({ id: a.id, fala: say[a.id](top(a).length ? top(a) : ['muita energia']) }));
   const d4 = acts.find(a => a.id === 'd4'), future = nounsFirst(d4 && d4.words.length ? d4.words : acts.flatMap(a => a.words));
-  const heads = [w => `2027: O ANO DE ${upper(w)}`, w => `${upper(w)} SAI DO PAPEL`, w => `${upper(w)} EM ALTA NA EQUIPE`];
+  const heads = [w => `2027: O ANO DE ${upper(w)}`, w => `${upper(w)} SAI DO PAPEL`, w => (/^equipe/i.test(w) ? 'EQUIPE NAS ALTURAS EM 2027' : `${upper(w)} EM ALTA NA EQUIPE`)]; // sem "EQUIPE EM ALTA NA EQUIPE"
   const manchetes = [...new Set(future)].slice(0, 3).map((w, i) => heads[i](w));
   if (!manchetes.length) manchetes.push('2027: O FUTURO CHEGOU', 'EQUIPE BATE TODAS AS METAS', 'VIAGEM NO TEMPO É UM SUCESSO');
   return {
@@ -254,9 +254,11 @@ function fala(text, max, fromEnd = false) {
 }
 const sentenceCase = h => (h === upper(h) ? h.charAt(0) + h.slice(1).toLocaleLowerCase('pt-BR') : h).replace(/[.!?]*$/, '');
 const STYLE = 'cinematic shot, 35mm anamorphic lens, 16:9, night, synthwave color palette of magenta and orange with cyan accents, neon grid road leading to a striped sunset, light haze, volumetric light, high detail';
-const DOC_LOOK = 'Doc, an original eccentric elderly scientist: wild spiky white hair, bushy white eyebrows, brass goggles with cyan lenses pushed up on his forehead, white lab coat over a magenta-to-orange gradient shirt, teal bow tie, colored pens in the chest pocket, small yellow Y-shaped badge on the coat; warm, energetic, friendly expression; original design, not resembling any real actor';
-const DOC_SHORT = 'Doc (wild white hair, brass goggles on his forehead, white lab coat)';
+const DOC_LOOK = 'Doc, an original eccentric elderly scientist: wild, voluminous white hair swept back and falling to the shoulders, wide startled eyes under raised bushy white eyebrows, dark green round welding goggles pushed up on his forehead, white zip-up radiation-style coat with a stand-up collar and a colorful patterned scarf, a big silver wristwatch, a small remote control on a black cord; amazed, energetic expression; original design, not resembling any real actor';
+const DOC_SHORT = 'Doc (wild swept-back white hair, dark green welding goggles on his forehead, white zip-up coat)';
 const CAR = 'a stainless-steel 1980s sports car with gull-wing doors, retrofitted with glowing cyan conduits and gadgets on the rear, time-machine look';
+// direção de arte dos clipes do Google (Nano Banana Pro + Veo 3.1): animação 3D de cinema, não o desenho do telão
+const ART = 'Pixar-style 3D animated feature film look, appealing stylized proportions, soft subsurface skin, expressive eyes, cinematic lighting with a warm orange key light from the right (sunset) and a cyan rim light from the left (time portal glow), night, light haze, shallow depth of field, subtle anamorphic lens flares, 1980s synthwave palette of magenta, orange and cyan';
 const SCENE = {
   d1: ['Medium close-up', `${DOC_SHORT} stands in front of the car holding a glowing tablet with floating words, looks up to the camera with a proud smile and speaks`, 'gentle orbit to the right'],
   d2: ['Medium shot', `${DOC_SHORT} looks back over his shoulder at the road behind him, glowing with warm golden light from the past, then turns to the camera and speaks`, 'slow pan following his turn'],
@@ -279,7 +281,7 @@ function videoKit(message, { eventName } = {}) {
     'COMO USAR (o método do tutorial "Não gaste dinheiro com IA: fiz um filme 100% grátis no PC"):',
     '1. Rascunho (opcional): peça ao seu agente de IA um rascunho em 3D no Blender, com bonecos simples, para decidir os planos antes de gerar.',
     '2. Imagens de referência: gere no seu gerador de imagens local (no tutorial, o Qwen Image Edit) com os prompts da seção IMAGENS DE REFERÊNCIA. Gere várias e escolha a melhor.',
-    '3. Prompts: cole o BRIEFING no seu agente de IA com a skill do tutorial e peça a opção de vídeo longo. Ou use direto os segmentos prontos abaixo.',
+    '3. Prompts: cole o BRIEFING 1 (os dois vídeos curtos) e, se quiser o curta com a fala, o BRIEFING 2, no seu agente de IA com a skill do tutorial (no BRIEFING 2, peça a opção de vídeo longo). Ou use direto os prompts e os segmentos prontos abaixo.',
     '4. Voz igual em todos os segmentos: gere primeiro o segmento 2, extraia a voz dele e carregue como áudio de referência na trilha de áudio do Multitrack Editor (marque "referência", deixe o cadeado desmarcado). Ele usa os primeiros 15 segundos.',
     '5. Configurações: 1.1 megapixel, 16:9, 8 passos. Referência em "Max" quando o cenário tem muitos detalhes (mais qualidade, mais lento); senão a opção mais leve.',
     '6. Segmento ruim? Regere só ele: segment start number = número do segmento, segment count = 1, e em Project Save troque para "new" (volte para "override" no próximo projeto). Para outra variação sem mudar o prompt, troque a seed.',
@@ -290,9 +292,39 @@ function videoKit(message, { eventName } = {}) {
     'Se não der tempo, o telão faz a cena ao vivo com o Doc animado e a voz do navegador.',
     '',
     'IMPORTANTE: o Doc é um personagem original. Não use o rosto, a voz ou cenas do filme nem do ator.',
-    '', '=== BRIEFING PARA O AGENTE DE IA (cole junto com a skill do tutorial) ===', '',
+    '', '=== COM A SUA ASSINATURA DO GOOGLE (Nano Banana Pro + Veo 3.1 no Flow) — O CAMINHO RECOMENDADO ===', '',
+    'Direção de arte: animação 3D de cinema (estilo Pixar), noite, luz quente do pôr do sol de um lado e luz azul-turquesa do portal do outro, névoa leve, cores synthwave. Personagem original (não pode lembrar nenhum ator).',
+    'Passo 1 · Nano Banana Pro (no Gemini ou no Flow): gere a FICHA do Doc com o prompt [G1]. Gere algumas e escolha a melhor.',
+    'Passo 2 · Nano Banana Pro: com a ficha anexada como referência, gere o QUADRO DE CENA [G2] (16:9). Ele é o primeiro e o último quadro dos vídeos que se repetem.',
+    'Passo 3 · Veo 3.1 no Flow, em "Frames to Video" (primeiro quadro = G2, último quadro = G2, para emendar sem pulo): gere [G3] parado e [G4] falando, de 8 s cada.',
+    'Passo 4 · Veo 3.1 no Flow, em "Ingredients to Video" (com a ficha G1): gere [G5], a chegada com a fala, para tocar no começo da cena.',
+    'Passo 5 · Baixe os vídeos (.mp4) e me mande aqui na conversa, ou coloque num link público. Eu ligo no app: G3 e G4 em "Vídeo do Doc parado/falando", G5 em "Vídeo do Doc". O som de G3 e G4 fica desligado; a voz da cena vem do telão.',
+    'Opcional · Se houver tempo no dia, gere uma frase por clipe com os prompts [G6] (as falas do dia estão nos SEGMENTOS PRONTOS, mais abaixo), junte as cenas no Flow e use como "o vídeo já traz a fala completa".',
+    'Os limites do plano (quantos vídeos por dia) mudam; se acabar, continue no dia seguinte ou use o MiniMax H3 do tutorial.',
+    '',
+    `[G1 · ficha] Character turnaround sheet of ${DOC_LOOK}. ${ART}. Front view full body, three-quarter view and side view, plus close-ups of the face with three expressions (amazed, laughing, explaining). Plain light gray background, consistent design, clean layout, no text.`,
+    `[G2 · quadro de cena] Cinematic 16:9 still frame, medium shot of the same Doc from the reference sheet standing in front of ${CAR} on a wet neon grid road at night under a striped synthwave sunset, looking at the camera with amazement. ${ART}.`,
+    `[G3 · parado, 8 s] ${ART}. The same shot as the reference frame: Doc stands still, breathing, blinks, glances around in amazement, tiny head movements, mouth closed. Locked-off camera. No dialogue, only soft night wind and an electric hum.`,
+    `[G4 · falando, 8 s] ${ART}. The same shot as the reference frame: Doc talks excitedly to the camera with expressive hand gestures and raised eyebrows, as if explaining something amazing, natural mouth movement. Locked-off camera. No subtitles, no on-screen text.`,
+    `[G5 · chegada com fala, 8 s] ${ART}. Wide shot at night: three lightning bolts strike the neon road, ${CAR} appears in a white flash leaving two trails of fire; the gull-wing door opens with white smoke and Doc steps out, raises both arms and says in Brazilian Portuguese, with an excited elderly male voice: "Pelo grande raio! Acabei de voltar de 2027!" The camera slowly pushes in.`,
+    `[G6 · uma frase, 8 s] ${ART}. The same shot as the reference frame: Doc looks into the camera and says in Brazilian Portuguese, with an excited elderly male voice: "<cole aqui a fala do segmento>". Locked-off camera, natural lip sync, no subtitles.`,
+    '', '=== SEM O GOOGLE: DOIS VÍDEOS CURTOS DO DOC (PARADO E FALANDO) COM OUTRAS FERRAMENTAS ===', '',
+    'O telão alterna sozinho entre os dois no ritmo da voz ao vivo, com as legendas. Assim o Doc parece um vídeo de verdade e a fala pode mudar no dia, com as respostas do evento.',
+    '1. Gere o retrato do Doc (prompt [retrato_doc.png] abaixo) e escolha o melhor.',
+    '2. Com o retrato como imagem de referência, gere os dois vídeos com os prompts [loop_parado.mp4] e [loop_falando.mp4] abaixo: mesmo enquadramento, câmera parada, 16:9, 1080p, 6 a 8 segundos, o último quadro igual ao primeiro (para emendar sem pulo).',
+    '3. Coloque os dois num link (ou na pasta public/videos do app) e cole em Painel do Doc → Visão 2027 → Mais opções → "Vídeo do Doc parado" e "Vídeo do Doc falando".',
+    'Ferramentas que fazem isso (confira preços e termos atuais): no seu computador, o MiniMax H3 do tutorial (ComfyUI) ou o InfiniteTalk; online, Hedra (Character-3), HeyGen (Photo Avatar), Kling (Avatar) ou OmniHuman. As online também fazem a fala inteira com a boca sincronizada, a partir do retrato e do texto do Doc (use a opção "o vídeo já traz a fala completa").',
+    'Modelo 3D (alternativa): o Meshy (ou Tripo, Rodin, Hunyuan3D) transforma o retrato em modelo 3D com esqueleto e animações (parado, falando com as mãos, acenando). Bom para planos abertos; a boca não sincroniza com a fala.',
+    '', '=== BRIEFING 1 PARA O AGENTE DE IA: OS DOIS VÍDEOS CURTOS (faça primeiro; cole junto com a skill do tutorial) ===', '',
+    'Quero dois vídeos curtos do mesmo personagem para repetir em loop no telão de um evento, enquanto uma voz ao vivo fala o texto (o vídeo não precisa de áudio).',
+    'Personagem: o Doc descrito abaixo, usando a ficha_doc.png e o retrato_doc.png como referência. Cenário: cenario_estrada.png.',
+    'Vídeo 1, "parado" (6 s): plano médio, o Doc respira, pisca e olha em volta espantado, de boca fechada ou entreaberta, sem falar.',
+    'Vídeo 2, "falando" (8 s): mesmo enquadramento, mesma luz e mesma posição do vídeo 1; o Doc fala empolgado para a câmera, com gestos de mão e sobrancelhas erguidas.',
+    'Nos dois: câmera parada, 16:9, o último quadro igual ao primeiro (para o loop não dar pulo). Use a opção de referência em máxima resolução se o cenário tiver detalhes.',
+    'Gere os prompts e a configuração de cada um (um segmento cada) para o workflow de vídeo.',
+    '', '=== BRIEFING 2 PARA O AGENTE DE IA: O CURTA COM A FALA (opcional; cole junto com a skill do tutorial) ===', '',
     `Quero um vídeo longo de cerca de ${total} segundos, em ${segs.length} segmentos, no estilo cinematográfico, para fechar um encontro da empresa com o tema "De Volta ao Futuro".`,
-    'Personagem: Doc, um cientista idoso e excêntrico, original (não pode lembrar nenhum ator): cabelo branco arrepiado, sobrancelhas brancas grossas, óculos de proteção de latão com lentes azul-turquesa na testa, jaleco branco sobre camisa em degradê magenta e laranja, gravata-borboleta turquesa, canetas no bolso e um crachá amarelo em forma de Y. Simpático e empolgado.',
+    'Personagem: Doc, um cientista idoso e excêntrico, original (não pode lembrar nenhum ator): cabelo branco volumoso jogado para trás e caindo até os ombros, olhos arregalados sob sobrancelhas brancas grossas e erguidas, óculos de solda verdes e redondos na testa, jaleco branco fechado com zíper e gola alta, lenço estampado no pescoço, relógio de pulso grande e um controle remoto pendurado num cabo preto. Espantado e empolgado.',
     'Carro: esportivo dos anos 80 de aço inox com portas asa de gaivota, adaptado como máquina do tempo, com tubos que brilham em azul.',
     'Estilo e cores: noite, estrada com grade neon até um pôr do sol listrado, paleta magenta e laranja com detalhes em azul-turquesa, névoa leve.',
     'Voz: masculina, idosa, empolgada e calorosa, em português do Brasil. Vou carregar a voz do segmento 2 como áudio de referência para manter a mesma voz.',
@@ -301,6 +333,9 @@ function videoKit(message, { eventName } = {}) {
     ...segs.map((s, i) => `  ${i + 1}. ${s.titulo} (${s.dur} s): ${s.line ? `"${s.line}"` : '(sem fala: raios, estrondo e o carro chegando)'}`),
     'Gere os prompts e a configuração de cada segmento para o workflow de vídeo longo.',
     '', '=== IMAGENS DE REFERÊNCIA (prompts em inglês, que os geradores entendem melhor) ===', '',
+    `[loop_parado.mp4] ${STYLE}. Medium close-up of ${DOC_LOOK}, standing in front of the time machine at night, breathing, blinking, glancing around in amazement, small head movements, mouth closed or slightly open, no speech. Locked-off camera, seamless loop: the last frame matches the first. 6 seconds.`,
+    `[loop_falando.mp4] ${STYLE}. Same framing and lighting as loop_parado: ${DOC_SHORT} talks animatedly straight to the camera, as if explaining something amazing, with expressive hand gestures and raised eyebrows, natural mouth movement. Locked-off camera, seamless loop: the last frame matches the first. 8 seconds.`,
+    `[retrato_doc.png] (opcional, para usar no telão no lugar do desenho: Painel do Doc → Visão 2027 → Mais opções → Imagem do Doc) Cinematic head-and-shoulders portrait of ${DOC_LOOK}, facing the camera, big excited smile, dark background, cyan rim light from the left, warm orange key light from the right, 35mm, shallow depth of field, 3:4 vertical.`,
     `[ficha_doc.png] Character sheet on a plain light gray background, three views side by side: full body front view, the same character holding a small glowing remote control, and a close-up of the face. ${DOC_LOOK}. Clean studio lighting, consistent proportions.`,
     `[carro.png] ${CAR}, three-quarter front view, parked on a wet neon grid road at night, ${STYLE}.`,
     `[cenario_estrada.png] Empty road at night with a neon grid to the horizon, a big striped sunset sun, low wireframe mountains in magenta, no people, no cars, ${STYLE}.`,
@@ -317,6 +352,6 @@ function videoKit(message, { eventName } = {}) {
 const autoFrom = exported => { const acts = collect(exported); return normalize(autoMessage(acts), acts); };
 
 module.exports = {
-  generate, edit, normalize, autoMessage, collect, countWords, parts, toTxt, videoKit, autoFrom, hasAI, MODEL, SCHEMA, SYSTEM, prompt,
+  generate, edit, normalize, autoMessage, collect, countWords, parts, toTxt, videoKit, autoFrom, hasAI, MODEL, SCHEMA, SYSTEM, prompt, ART, DOC_SHORT,
   _setClient: c => { clientOverride = c; },
 };
