@@ -123,7 +123,10 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     await go('boasvindas'); let st = (await call('GET', '/api/state', undefined, false)).json;
     assert.deepEqual(st.cena.pessoas.map(p => p.fotos.length), [1, 1, 1]); assert.equal(st.cena.pessoas[1].fotos[0], will.photo);
     await go('reconhecimento'); st = (await call('GET', '/api/state', undefined, false)).json;
-    assert.equal(st.cena.premios[0].indicados[0].nome, 'Caio Souza'); assert.equal(st.cena.premios[0].indicados[0].fotos.length, 1); assert.deepEqual(st.cena.premios[0].indicados[2].fotos, [], 'sem foto importada, ficam as iniciais');
+    assert.deepEqual(st.cena.premios[0].indicados[0], {}, 'cartas viradas: nem nome, nem foto antes da revelação');
+    for (const a of [{ action: 'abrir', premio: 0 }, { action: 'indicados' }, { action: 'raio' }, { action: 'vencedor' }]) assert.equal((await call('POST', '/api/admin/cena', { kind: 'reconhecimento', ...a })).status, 200);
+    st = (await call('GET', '/api/state', undefined, false)).json;
+    assert.equal(st.cena.premios[0].indicados[0].nome, 'Caio Souza'); assert.equal(st.cena.premios[0].indicados[0].fotos.length, 1, 'a carta virada mostra a foto do vencedor'); assert.deepEqual(st.cena.premios[0].indicados[2], {}, 'as outras cartas continuam viradas');
     console.log('OK · fotos no servidor: importação com login, endereço com versão e fotos nas cenas');
   } catch (e) {
     console.error('FALHOU:', e); process.exitCode = 1;

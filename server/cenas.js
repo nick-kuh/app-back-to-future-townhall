@@ -247,9 +247,11 @@ const DEFAULT_CONFIG = () => ({
     tributo: 'Our people are the *flux capacitor*', fala: 'Claudia Meira / Luciano Barbosa (to confirm) · 3–5 min', video: '',
     premiosTitulo: 'The 2026 *Clock Tower Awards*', hallTitulo: 'Hall of Fame 2026', hallSub: 'The people who made the 2026 timeline possible.',
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
-    // como o Flux Capacitor carrega na cerimônia: 'mic' = o microfone ouve os aplausos da sala (quanto mais barulho, mais rápido);
+    // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
+    // 'nenhum' (padrão) = sem a etapa dos aplausos: do "conhecer os indicados" o Doc vai direto para "virar a carta".
+    // Guardados de lado, caso voltem: 'mic' = o microfone ouve os aplausos da sala e carrega o Flux Capacitor antes da revelação;
     // 'toques' = cada toque no botão dos celulares soma energia; 'ambos' = as duas coisas
-    carga: 'mic',
+    carga: 'nenhum',
     // ic: ícone (i raio · c dupla · b ferramenta · f relógio) · n: prêmio · k: categoria · indicados: nome e projeto · vencedor: posição na lista (1 a 4)
     premios: [
       { ic: 'i', n: 'Flux Capacitor', k: 'IMPACT', porque: 'The power source of the year. Recognizes delivery of measurable business value in 2026.',
@@ -373,7 +375,7 @@ function cleanSection(key, cur, p) {
       txt('kicker', 80); txt('aberturaSub', 200); txt('tributo', 120); txt('fala', 160); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160);
       if (p.video !== undefined) out.video = url(p.video);
       if (p.exemplo !== undefined) out.exemplo = !!p.exemplo;
-      if (p.carga !== undefined) out.carga = ['mic', 'toques', 'ambos'].includes(p.carga) ? p.carga : cur.carga;
+      if (p.carga !== undefined) out.carga = ['nenhum', 'mic', 'toques', 'ambos'].includes(p.carga) ? p.carga : cur.carga;
       if (Array.isArray(p.abertura)) out.abertura = p.abertura.slice(0, 3).map(x => clip(x, 120)).filter(Boolean);
       if (Array.isArray(p.premios)) {
         const premios = p.premios.slice(0, 8).map((x, i) => {
@@ -413,7 +415,7 @@ function cleanConfig(saved) {
   return d;
 }
 
-const DRAW_MS = 8600;      // sorteio do prêmio: holofote girando, pausa, raio (o telão anima; o servidor vira para "vencedor")
+const DRAW_MS = 6400;      // revelação do prêmio: o holofote passa pelas cartas viradas, para na do vencedor, o raio cai e a carta vira (o servidor vira para "vencedor")
 const PLAY_MS = 3200;      // "tocar o ano": um mês a cada 3,2 s (como no deck)
 const defaultState = () => ({
   abertura: { play: false, at: 0, fim: false },                                                 // vídeo de abertura: tocando, desde quando, terminou
@@ -430,7 +432,8 @@ const defaultState = () => ({
 // v2: Reflexão e Sucesso na agenda, anfitriões por bloco · v3: o conteúdo das cenas passou para o inglês (deck original),
 // entrou o vídeo de abertura e saíram os minutos de cada bloco
 // v4: o Aldo Medina saiu dos líderes da Estratégia 2026
-const CONFIG_VERSION = 4;
+// v5: a cerimônia do Reconhecimento deixou de ter a etapa dos aplausos (as cartas viradas vão direto para a revelação)
+const CONFIG_VERSION = 5;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -448,6 +451,7 @@ function createCenas() {
     }
     saved.config = keep;
   }
+  if (saved.config && savedV < 5 && saved.config.reconhecimento) saved.config.reconhecimento.carga = 'nenhum';
   let config = cleanConfig(saved.config);
   // a Reflexão deu lugar ao How AI Helped Us: o item da agenda que apontava para ela passa a apontar para a cena nova
   for (const it of config.agenda.itens) if (it.ref === 'reflexao') { it.ref = 'ia26'; if (it.t === 'Reflection') { it.t = 'How AI Helped Us'; it.d = 'From our 2026 AI portfolio to the AI-powered CDIO'; } }
@@ -507,11 +511,13 @@ function createCenas() {
       case 'ia': { const { nota, ...c } = config.ia; return { ...base, ...c }; } // a nota é para quem apresenta: fica só no painel
       case 'reconhecimento': {
         const c = config.reconhecimento, s = state.reconhecimento, feitos = new Set(s.feitos);
-        // o vencedor de cada prêmio só vai para os aparelhos quando o sorteio dele começa (o telão precisa saber onde o holofote para)
+        // os indicados são cartas viradas: os aparelhos só sabem quantos são. O vencedor (e só ele) vai para os aparelhos quando a
+        // revelação dele começa (o telão precisa saber em que carta o holofote para e o que aparece quando ela vira)
         const aberto = i => feitos.has(i) || (s.fase === 'cerimonia' && s.premio === i && ['sorteio', 'vencedor'].includes(s.passo));
+        const cartas = (p, i) => p.indicados.map((x, j) => (aberto(i) && j === p.vencedor - 1 ? x : {}));
         return { ...base, kicker: c.kicker, abertura: c.abertura, aberturaSub: c.aberturaSub, tributo: c.tributo, fala: c.fala.replace(/\s*\((a confirmar|to confirm)\)/i, ''), video: c.video, premiosTitulo: c.premiosTitulo, hallTitulo: c.hallTitulo, hallSub: c.hallSub, exemplo: !!c.exemplo,
-          premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: p.indicados, feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
-          carga: c.carga || 'mic', quem: names(hosts('reconhecimento')),
+          premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: cartas(p, i), feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
+          carga: c.carga || 'nenhum', quem: names(hosts('reconhecimento')),
           live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, video: !!s.video, sorteioMs: DRAW_MS } };
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
@@ -610,7 +616,7 @@ function createCenas() {
   // (delta pode ser negativo: sem barulho, a carga escorre devagar) e o nível do som (0 a 1), para o medidor do telão.
   function mic(delta, nivel) {
     const s = state.reconhecimento;
-    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || config.reconhecimento.carga === 'toques') return false;
+    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || !['mic', 'ambos'].includes(config.reconhecimento.carga)) return false;
     s.carga = clamp(s.carga + clamp(Number(delta) || 0, -.1, .2), 0, 1); s.nivel = clamp(Number(nivel) || 0, 0, 1);
     if (s.carga >= 1) { s.nivel = 0; draw(); return true; }
     for (const fn of pulses) fn({ kind: 'reconhecimento', carga: s.carga, nivel: s.nivel });
@@ -620,7 +626,7 @@ function createCenas() {
   const taps = new Map();
   function tap(personId, people) {
     const s = state.reconhecimento;
-    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || config.reconhecimento.carga === 'mic') return false;
+    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || !['toques', 'ambos'].includes(config.reconhecimento.carga)) return false;
     const t = now(), mine = taps.get(personId) || { at: 0, n: 0 };
     if (t - mine.at > 1000) { mine.at = t; mine.n = 0; }
     if (++mine.n > 12) { taps.set(personId, mine); return false; }  // no máximo 12 toques por segundo por pessoa

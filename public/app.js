@@ -97,7 +97,7 @@
       loadingProj: 'Carregando projetos…', noProj: 'Nenhum projeto encontrado', tPick: 'Escolha um projeto antes de enviar.', tVoted: 'Voto registrado! ⚡', tOffVote: 'Sem conexão. Toque em enviar de novo.',
       // Conexões
       prep: 'Preparando as viagens', trip: 'VIAGEM', eras: { presente: 'PRESENTE', passado: 'PASSADO', futuro: 'FUTURO' }, offRoute: 'Fora da rota', offRouteBody: 'Você entrou depois do sorteio. Fale com o apresentador.',
-      talkIn: 'a conversa começa em', waiting: 'aguardando', find: (names, code) => `Encontre ${names} pela placa <b style="color:var(--txt)">${code}</b>.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
+      talkIn: 'a conversa começa em', waiting: 'aguardando', find: names => `Encontre ${names} pela foto. Não se conhecem? Toque em <b style="color:var(--txt)">Nome gigante</b> e levante o celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
       mph: '88 MPH atingidos!', rankIn: 'avaliação em', nextTripIn: 'próxima viagem em', route: 'OUTATIME · ROTA', noQ: 'SEM PERGUNTAS', noQBody: 'O banco de perguntas está vazio. Conversem livremente!',
       noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há conversas para avaliar.', rankSent: 'Avaliação enviada!', ranked: (a, b) => `${a} de ${b} já avaliaram`, rankedT: (a, b) => `${a} de ${b} viajantes já avaliaram`,
       resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Avalie as conversas', rankHow: 'Toque na ordem: primeiro a melhor.', rankCloses: 'a avaliação fecha em', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
@@ -121,7 +121,7 @@
       voted: '¡Voto registrado!', plusEnergy: '+energía para el Flux Capacitor', rfPaused: '❚❚ VOTACIÓN PAUSADA POR EL DOC', rfDone: 'Votación cerrada', rfWait: 'Espera: el Doc va a abrir la votación.', rfVotes: 'Votos en el Flux Capacitor:',
       loadingProj: 'Cargando proyectos…', noProj: 'Ningún proyecto encontrado', tPick: 'Elige un proyecto antes de enviar.', tVoted: '¡Voto registrado! ⚡', tOffVote: 'Sin conexión. Toca enviar de nuevo.',
       prep: 'Preparando los viajes', trip: 'VIAJE', eras: { presente: 'PRESENTE', passado: 'PASADO', futuro: 'FUTURO' }, offRoute: 'Fuera de ruta', offRouteBody: 'Entraste después del sorteo. Habla con el presentador.',
-      talkIn: 'la conversación empieza en', waiting: 'esperando', find: (names, code) => `Encuentra a ${names} por la placa <b style="color:var(--txt)">${code}</b>.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
+      talkIn: 'la conversación empieza en', waiting: 'esperando', find: names => `Encuentra a ${names} por la foto. ¿No se conocen? Toca <b style="color:var(--txt)">Nombre gigante</b> y levanta el celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
       mph: '¡88 MPH alcanzadas!', rankIn: 'evaluación en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
       noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay conversaciones para evaluar.', rankSent: '¡Evaluación enviada!', ranked: (a, b) => `${a} de ${b} ya evaluaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya evaluaron`,
       resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Evalúa las conversaciones', rankHow: 'Toca en orden: primero la mejor.', rankCloses: 'la evaluación cierra en', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
@@ -518,6 +518,7 @@
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
     if (reflexao) loadProjects(reflexao.rev);
     mountCar();
+    if (S.bigName) bigDraw();
     wakeLock();
     if (S.jump !== false) window.scrollTo(0, 0);
     S.jump = true;
@@ -760,8 +761,11 @@
         if (l.passo === 'vencedor' && w) return `${vHeader()}${head}
           <div class="panel glow center"><div class="kicker">${esc(L('AND THE AWARD GOES TO…', 'E O PRÊMIO VAI PARA…', 'Y EL PREMIO ES PARA…'))}</div><div class="polaroids"><div class="polaroid"><div class="photo">${av({ name: w.nome, photo: (w.fotos || [])[0] })}</div><div class="cap">${esc(first(w.nome))} · 2026</div></div></div>
             <div class="pname">${esc(w.nome)}</div><p class="small" style="margin-top:6px;color:var(--cyan)">${esc(w.projeto)}</p><p class="myans">“${esc(p.citacao)}”</p></div>`;
-        const list = l.passo === 'categoria' ? '' : `<div class="panel"><div class="kicker">${L('Nominees', 'Indicados', 'Nominados')}</div>${p.indicados.map(x => `<div class="rf-drawn"><b>${esc(x.nome)}</b><span>${esc(x.projeto)}</span></div>`).join('')}</div>`;
-        return `${vHeader()}${head}${list}<div class="panel center"><p class="muted">${l.passo === 'sorteio' ? esc(L('🥁 The lightning is about to strike… eyes on the big screen!', '🥁 O raio já vai cair… olhos no telão!', '🥁 El rayo está por caer… ¡ojos en la pantalla!')) : look()}</p></div>`;
+        // os indicados são cartas viradas: o celular também não mostra os nomes antes de a carta virar no telão
+        const list = l.passo === 'categoria' ? '' : `<div class="panel center"><div class="kicker">${esc(L(`${p.indicados.length} nominees · sealed`, `${p.indicados.length} indicados · em segredo`, `${p.indicados.length} nominados · en secreto`))}</div>
+          <div class="rc-cards">${p.indicados.map((x, j) => `<i style="--j:${j}"><b>?</b></i>`).join('')}</div>
+          <p class="small" style="margin-top:10px">${esc(L('The names stay hidden until the card flips on the big screen.', 'Os nomes ficam em segredo até a carta virar no telão.', 'Los nombres quedan en secreto hasta que la carta se dé vuelta en la pantalla.'))}</p></div>`;
+        return `${vHeader()}${head}${list}<div class="panel center"><p class="muted">${l.passo === 'sorteio' ? esc(L('🃏 The card is about to flip… eyes on the big screen!', '🃏 A carta já vai virar… olhos no telão!', '🃏 La carta está por darse vuelta… ¡ojos en la pantalla!')) : look()}</p></div>`;
       }
       if (l.fase === 'premios' || l.fase === 'hall') {
         return `${vHeader()}${cenaCard(c, actLine(c), l.fase === 'hall' ? c.hallTitulo : plain(c.premiosTitulo))}
@@ -1006,16 +1010,63 @@
     return `<div class="trip"><div class="t">${esc(t('trip'))} ${round}/3 · ${esc(era.label)} ${esc(era.year)}</div><div class="dots">${[1, 2, 3].map(i => `<i class="${i < round ? 'done' : i === round ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }
   const countdown = (kind, label) => `<div class="cdbox" id="cdbox" data-kind="${kind}"><div class="countdown ${kind === 'matching' ? 'amber' : kind === 'ranking' ? 'green' : ''}" id="cd">--:--</div><div class="kicker" style="margin-top:8px">${esc(label)}</div><div class="ptag" id="pauseTag" style="display:none">${esc(t('pausedDoc'))}</div></div>`;
-  function partnerCard(g, round) {
-    const ps = g.partners, era = roundEra(round);
-    const hints = ps.flatMap(p => (p.hints || []).slice(0, 3).map(h => ({ ...h, who: first(p.name) })));
-    return `<div class="panel glow match">
-      <div class="plate"><div class="st"><span>HILL VALLEY</span><span>${esc(era.year)}</span></div><div class="num">${esc(g.code)}</div><div class="sub">${esc(t('route'))} ${esc(g.code)}</div></div>
-      <div class="polaroids">${ps.map(p => `<div class="polaroid"><div class="photo">${av(p)}</div><div class="cap">${esc(first(p.name))} · ${esc(era.year)}</div></div>`).join('')}</div>
-      ${ps.map(p => `<div class="pname">${esc(p.name)}</div>`).join('<div style="height:6px"></div>')}
-      ${hints.length ? `<div class="hints">${hints.map(h => `<div class="h"><b>${esc(h.who)} · ${esc(h.q)}</b>${esc(h.a)}</div>`).join('')}</div>` : ''}
+  // quem é a sua dupla: só a foto grande e o nome (sem placa), e o botão do "nome gigante" para levantar o celular
+  function partnerCard(g) {
+    const ps = g.partners;
+    return `<div class="panel glow match duo">
+      <div class="kicker">${esc(L('YOUR PARTNER', ps.length > 1 ? 'SUA DUPLA (TRIO)' : 'SUA DUPLA', ps.length > 1 ? 'TU PAREJA (TRÍO)' : 'TU PAREJA'))}</div>
+      <div class="duo-list ${ps.length > 1 ? 'multi' : ''}">${ps.map(p => `<div class="duo-p"><div class="duo-photo">${av(p)}</div><div class="pname">${esc(p.name)}</div></div>`).join('')}</div>
+      ${bigBtn()}
     </div>`;
   }
+  const bigBtn = (cls = '') => `<button class="btn bigname-btn ${cls}" data-action="bigOpen">📣 ${esc(L('Giant name', 'Nome gigante', 'Nombre gigante'))}<small>${esc(L('phone sideways, name huge: hold it up so your partner finds you', 'celular na horizontal, nome enorme: levante para a sua dupla te achar', 'celular en horizontal, nombre enorme: levántalo para que tu pareja te encuentre'))}</small></button>`;
+
+  /* ---- nome gigante: o celular fica na horizontal com o nome da dupla enorme, como uma placa de desembarque no aeroporto.
+   * Abre em tela cheia e trava na horizontal onde o navegador deixa (Android); onde não deixa (iPhone), a própria tela gira
+   * 90°. Dá para trocar para o seu próprio nome. Fecha sozinho quando a dupla deixa de valer (fim da conversa, outra fase). */
+  const bigOk = () => { const c = S.state && S.state.conn, g = S.me && S.me.group; return !!(S.screen === 'app' && S.state && S.state.block === 'connections' && !currentCena() && !currentPresentation() && g && !g.missing && (g.partners || []).length && c && (c.phase === 'matching' || c.phase === 'talk')); };
+  function bigOpen() {
+    S.bigName = 'partner';
+    const d = document.documentElement;
+    try {
+      const fs = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : null;
+      const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch { /* sem trava */ } };
+      if (fs && fs.then) fs.then(lock).catch(() => {}); else lock();
+    } catch { /* sem tela cheia: a tela gira pelo CSS */ }
+    buzz(30); bigDraw();
+  }
+  function bigClose() {
+    S.bigName = null; const o = $('#bigName'); if (o) o.remove();
+    document.body.classList.remove('bn-on');
+    try { const o = screen.orientation; if (o && o.unlock) o.unlock(); } catch { /* nada */ }
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch { /* nada */ }
+  }
+  function bigDraw() {
+    if (!S.bigName) return;
+    if (!bigOk()) return bigClose();
+    const me = S.bigName === 'me', people = me ? [{ name: S.me.name }] : S.me.group.partners;
+    let o = $('#bigName');
+    if (!o) { o = document.createElement('div'); o.id = 'bigName'; o.className = 'bigname'; document.body.appendChild(o); }
+    document.body.classList.add('bn-on');
+    const rest = n => String(n).trim().split(/\s+/).slice(1).join(' ');
+    o.innerHTML = `<div class="bn-in"><div class="bn-k">${esc(me ? L('THIS IS ME', 'EU SOU', 'YO SOY') : L('LOOKING FOR', 'PROCURANDO', 'BUSCANDO'))}</div>
+      <div class="bn-names">${people.map(p => `<div class="bn-p"><div class="bn-n">${esc(first(p.name))}</div>${rest(p.name) ? `<div class="bn-s">${esc(rest(p.name))}</div>` : ''}</div>`).join('')}</div>
+      <div class="bn-bar"><button data-action="bigSwap">${esc(me ? L('Show my partner\'s name', 'Mostrar o nome da dupla', 'Mostrar el nombre de mi pareja') : L('Show my name', 'Mostrar o meu nome', 'Mostrar mi nombre'))}</button><button data-action="bigClose">✕ ${esc(L('Close', 'Fechar', 'Cerrar'))}</button></div></div>`;
+    bigFit();
+  }
+  // o maior tamanho de letra que cabe na tela (na largura e na altura), seja qual for o tamanho do nome
+  function bigFit() {
+    requestAnimationFrame(() => {
+      const o = $('#bigName'); if (!o) return;
+      const box = o.querySelector('.bn-names'), ps = [...o.querySelectorAll('.bn-p')]; if (!box || !ps.length) return;
+      const W = box.clientWidth, H = box.clientHeight, set = f => ps.forEach(p => { p.querySelector('.bn-n').style.fontSize = f + 'px'; const sn = p.querySelector('.bn-s'); if (sn) sn.style.fontSize = Math.max(14, f * .36) + 'px'; });
+      let f = Math.min(H / ps.length / 1.42, 420); set(f);
+      const wide = Math.max(...ps.map(p => Math.max(...[...p.children].map(c => c.scrollWidth))));
+      if (wide > W) { f = f * W / wide * .96; set(f); }
+    });
+  }
+  addEventListener('resize', () => { if (S.bigName) bigFit(); });
+  document.addEventListener('fullscreenchange', () => { if (S.bigName) bigFit(); });
   function gauge() {
     const cx = 125, cy = 112, R = 96;
     const ang = v => (-90 + (v / 88) * 180) * Math.PI / 180;
@@ -1086,10 +1137,10 @@
           <div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('offRoute'))}</h2><p>${esc(t('offRouteBody'))}</p></div>`;
       }
       if (c.phase === 'matching') {
-        return `${vHeader()}${tripBar(r)}${partnerCard(g, r)}
+        return `${vHeader()}${tripBar(r)}${partnerCard(g)}
           <div class="panel cyan center">
             ${tm && tm.kind === 'matching' ? countdown('matching', t('talkIn')) : `<div class="sync"><i></i> ${esc(t('waiting'))}</div>`}
-            <p class="muted" style="margin-top:12px">${t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)), esc(g.code))}</p>
+            <p class="muted" style="margin-top:12px">${t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)))}</p>
           </div>`;
       }
       if (c.phase === 'talk') {
@@ -1100,6 +1151,7 @@
             <div class="kicker" style="margin-top:10px">${esc(t('with'))} ${esc(ps)}</div>
             <div class="ptag" id="pauseTag" style="display:none">${esc(t('paused'))}</div>
           </div>
+          <button class="btn ghost bigname-mini" data-action="bigOpen">📣 ${esc(L('Still looking? Giant name', 'Ainda procurando? Nome gigante', '¿Aún buscando? Nombre gigante'))}</button>
           <div id="qbox">${questionCard(g)}</div>
           <div class="qnav">
             <button class="btn ghost prev" id="qprev" data-action="prev" ${g.position <= 0 ? 'disabled' : ''}>←</button>
@@ -1297,6 +1349,10 @@
         case 'fbCancel': S.fbEdit = false; maybeRender(true); break;
         // --- alerta de volta do intervalo ---
         case 'alertOk': dismissAlert(); break;
+        // --- nome gigante (Conexões) ---
+        case 'bigOpen': bigOpen(); break;
+        case 'bigClose': bigClose(); break;
+        case 'bigSwap': S.bigName = S.bigName === 'me' ? 'partner' : 'me'; buzz(20); bigDraw(); break;
         case 'pick': S.pick = S.people.find(p => p.id === +el.dataset.id) || null; maybeRender(true); break;
         case 'unpick': S.pick = null; maybeRender(true); break;
         case 'checkin': {
