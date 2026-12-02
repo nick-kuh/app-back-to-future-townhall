@@ -489,3 +489,5 @@ body.ab-playing .osd,body.ab-playing .crt,body.ab-playing .phonetag,body.ab-play
 .ia-box small{font:700 clamp(10px,1.1vw,19px) var(--led);letter-spacing:3px;color:#ffb3a8;text-transform:uppercase}
 body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-alerting .sound-chip{display:none}
 @media (prefers-reduced-motion:reduce){.iv-alert.on,.ia-stripes,.ia-ico{animation:none}}
+/* nuvem de palavras com uma pergunta só: a pergunta é o título e a nuvem ocupa a tela */
+.nv-top:has(+ .nv-grid .nv-box.solo) .cn-h1{white-space:normal;font-size:clamp(24px,3.2vw,56px)}

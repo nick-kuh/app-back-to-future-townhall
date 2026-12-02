@@ -182,15 +182,15 @@ window.Cenas = (() => {
    * No painel o Doc pode dar destaque a uma pergunta por vez (foco). */
   function vNuvem(c) {
     const q = c.perguntas || [];
-    return `<div class="cn-top nv-top"><div>${head(c)}<h1 class="cn-h1">${fire(c.titulo)}</h1></div>
+    return `<div class="cn-top nv-top"><div>${head(c)}<h1 class="cn-h1">${fire(q.length === 1 ? q[0] : c.titulo)}</h1></div>
         <div class="nv-side"><div class="nv-call"><span>📱</span><div><b>NOT ANSWERED YET?</b><small>answer now on your phone · it goes straight to the cloud</small></div></div>
           <div class="nv-n"><b id="nvCount">0</b><small>ANSWERS</small></div></div></div>
-      <div class="nv-grid" id="nvGrid" data-foco="0">${q.map((t, i) => `<div class="nv-box" data-i="${i + 1}" style="--c:${i ? 'var(--orange)' : 'var(--cyan)'}">
-        <div class="nv-q"><b>${i + 1}</b><span>${esc(t)}</span></div><canvas id="nvC${i}"></canvas></div>`).join('')}</div>`;
+      <div class="nv-grid" id="nvGrid" data-foco="0">${q.map((t, i) => `<div class="nv-box ${q.length === 1 ? 'solo' : ''}" data-i="${i + 1}" style="--c:${i ? 'var(--orange)' : 'var(--cyan)'}">
+        ${q.length === 1 ? '' : `<div class="nv-q"><b>${i + 1}</b><span>${esc(t)}</span></div>`}<canvas id="nvC${i}"></canvas></div>`).join('')}</div>`; // com uma pergunta só, ela é o título e a nuvem ocupa a tela
   }
   function mNuvem(c, first) {
-    const w = (st && st.words) || { clouds: [[], []], count: 0 }, foco = (c.live && c.live.foco) || 0, grid = $('#nvGrid'); if (!grid) return;
-    if (first) L.nv = [0, 1].map(i => (window.NuvemDePalavras && $('#nvC' + i) ? new NuvemDePalavras($('#nvC' + i), { scale: 1.5, wide: true, radius: .33, cy: .5, empty: 'WAITING FOR THE FIRST ANSWERS…' }) : null));
+    const w = (st && st.words) || { clouds: [[]], count: 0 }, foco = (c.live && c.live.foco) || 0, grid = $('#nvGrid'), solo = (c.perguntas || []).length === 1; if (!grid) return;
+    if (first) L.nv = [0, 1].map(i => (window.NuvemDePalavras && $('#nvC' + i) ? new NuvemDePalavras($('#nvC' + i), solo ? { scale: 2.1, wide: true, radius: .4, cy: .47, empty: 'WAITING FOR THE FIRST ANSWERS…' } : { scale: 1.5, wide: true, radius: .33, cy: .5, empty: 'WAITING FOR THE FIRST ANSWERS…' }) : null));
     (L.nv || []).forEach((n, i) => { if (n) n.sync((w.clouds && w.clouds[i]) || []); });
     const n = $('#nvCount'); if (n) n.textContent = w.count;
     if (!first && w.count > (L.nvCount || 0)) sfx('blip');

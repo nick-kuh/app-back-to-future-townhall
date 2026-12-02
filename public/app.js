@@ -49,7 +49,7 @@
     lang: startLang(),                                                                  // idioma das dinâmicas: pt | es
     answerDraft: '', anon: false, another: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
     rfProjects: null, rfRev: null, rfPick: null, rfQ: '', rfSending: false,             // Reflexão: lista de projetos e o voto em andamento
-    wordsDraft: ['', ''], wordsSending: false, wordsEdit: false, wordsSkip: false,      // nuvem de palavras: as respostas das duas perguntas (logo depois do login)
+    wordsDraft: [''], wordsSending: false, wordsEdit: false, wordsSkip: false,          // nuvem de palavras: a resposta da pergunta (logo depois do login)
     fbDraft: { rating: 0, liked: '', improve: '' }, fbSending: false, fbEdit: false,                   // feedback do encerramento
     alertOn: 0,                                                                         // alerta de volta do intervalo que está na tela
     build: null, lastSync: 0, restoring: false, restored: false,
@@ -137,7 +137,7 @@
     d1: ['O que você considera um sucesso?', '¿Qué consideras un éxito?'],
     d2: ['Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?', 'Mirando hacia 2026, ¿qué te hizo pensar: “esto fue un éxito”?'],
     d3: ['O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?', '¿Qué hiciste (proyecto, agente o aprendizaje) en 2026 con la ayuda de la IA?'],
-    d4: ['O que precisaria ter acontecido para você dizer: “2027 foi um sucesso”?', '¿Qué tendría que haber pasado para que digas: “2027 fue un éxito”?'],
+    d4: ['O que aconteceu para você dizer: “2027 foi um sucesso”?', '¿Qué pasó para que digas: “2027 fue un éxito”?'],
   };
   const sucQ = p => { const e = SUC_ES[p.activityId]; return S.lang === 'es' && e && e[0] === p.question ? e[1] : p.question; };
   const GUIDE_ES = { DESAFIO: 'DESAFÍO', 'COMO USOU IA': 'CÓMO USÓ IA', IMPACTO: 'IMPACTO' };
@@ -287,7 +287,7 @@
   // depois de refazer o check-in sozinho, as respostas da nuvem de palavras que a pessoa já tinha escrito voltam para o servidor
   function resendWords() {
     let w = null; try { w = JSON.parse(store.get('bttf.words') || 'null'); } catch { w = null; }
-    if (S.me && !S.me.words && Array.isArray(w) && w.length === 2 && w.every(Boolean)) api('/api/words', { token: S.token, words: w, restore: true }).then(r => { if (r.me) { S.me = r.me; maybeRender(); } }).catch(() => { /* a pessoa responde de novo */ });
+    if (S.me && !S.me.words && Array.isArray(w) && w[0]) api('/api/words', { token: S.token, words: w, restore: true }).then(r => { if (r.me) { S.me = r.me; maybeRender(); } }).catch(() => { /* a pessoa responde de novo */ });
   }
   function hello() {
     if (!S.socket) return;
@@ -440,7 +440,7 @@
     S.jump = !prev || p.slice(0, 4).join('|') !== n.slice(0, 4).join('|');
     if (n[0] === 'presentation' || p[0] === 'presentation') {
       stopWarp();
-      if (n[0] === 'presentation' && (p[0] !== 'presentation' || p[2] !== n[2] || p[4] !== n[4])) { S.another = false; S.anon = false; if (p[0] === 'presentation') { S.answerDraft = ''; S.pendingAnswer = null; } }
+      if (n[0] === 'presentation' && (p[0] !== 'presentation' || p[2] !== n[2] || p[4] !== n[4])) { S.another = false; if (p[0] === 'presentation') { S.answerDraft = ''; S.pendingAnswer = null; } }
       if (prev && n[0] === 'presentation') {
         if (n[6] === 'eu' && p[6] !== 'eu') { beep('result'); buzz([120, 60, 120, 60, 240]); flashSky(); }            // fui sorteado(a)
         else if (p[0] !== 'presentation' || (n[3] === 'run' && p[3] !== 'run')) { beep('ok'); buzz([80, 40, 160]); flashSky(); } // dinâmica liberada / recebimento aberto
@@ -596,7 +596,6 @@
           <div class="who">${esc(t('answeringAs'))} <b>${esc(me.name)}</b></div>
           <textarea class="input" id="ans" maxlength="200" rows="4" placeholder="${esc(t('ansPh'))}" ${S.sending ? 'disabled' : ''}></textarea>
           <div class="ansmeta">${timer}<span id="ansCount">0 / 200</span></div>
-          ${l.nameRequired === false ? `<label class="sw"><input type="checkbox" id="anon" ${S.anon ? 'checked' : ''}> ${esc(t('anon'))}</label>` : ''}
           <button class="btn" data-action="sendAnswer" ${S.sending ? 'disabled' : ''}>${esc(S.sending ? t('sending') : S.pendingAnswer ? t('retry') : t('send'))}</button>
           <p class="small center" style="margin-top:8px">${esc(t('mayShow'))}</p>
         </div>${myAnswers}`;
@@ -712,9 +711,9 @@
     if (c.kind === 'nuvem') { // o passo da nuvem: as respostas da pessoa e as duas nuvens crescendo (quem ainda não respondeu vê as perguntas antes)
       const q = wordsQ(), w = S.state.words || { count: 0 };
       return `${vHeader()}${cenaCard(c, L('Word cloud', 'Nuvem de palavras', 'Nube de palabras'), L('The crew, in your own words', 'A tripulação, com as suas palavras', 'La tripulación, con tus palabras'), '', 'var(--cyan)')}
-        <div class="panel glow center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answers are in', '✓ Suas respostas chegaram', '✓ Tus respuestas llegaron'))}</div>${myWords()}</div>
+        <div class="panel glow center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answer is in', '✓ Sua resposta chegou', '✓ Tu respuesta llegó'))}</div>${myWords()}</div>
         ${q.map((text, i) => `<div class="panel wc"><div class="kicker">${esc(text)}</div><div class="wcloud" id="wcloud${i}">${cloudHtml(i)}</div></div>`).join('')}
-        <p class="small center"><b id="wcN">${w.count}</b> ${esc(L('travelers answered · 👀 the word clouds are on the big screen', 'viajantes responderam · 👀 as nuvens de palavras estão no telão', 'viajeros respondieron · 👀 las nubes de palabras están en la pantalla'))}</p>`;
+        <p class="small center"><b id="wcN">${w.count}</b> ${esc(L('travelers answered · 👀 the word cloud is on the big screen', 'viajantes responderam · 👀 a nuvem de palavras está no telão', 'viajeros respondieron · 👀 la nube de palabras está en la pantalla'))}</p>`;
     }
     if (c.kind === 'capasucesso') { // capa do bloco Sucesso (em português ou espanhol, como a dinâmica)
       return `<div class="spacer"></div>${logo(true, 'dim')}
@@ -857,22 +856,22 @@
     const me = S.me.person, q = wordsQ(), tip = wordsTip(), live = wordsLive(), has = !!S.me.words;
     return `${vHeader()}
       <section class="panel glow presentation-card compact" style="--c:var(--cyan)"><div class="kicker">${esc(L('Before we take off · word cloud', 'Antes de decolar · nuvem de palavras', 'Antes de despegar · nube de palabras'))}</div>
-        <h1>${esc(L(`Two quick questions, ${first(me.name)}`, `Duas perguntas rápidas, ${first(me.name)}`, `Dos preguntas rápidas, ${first(me.name)}`))}</h1>
-        <p class="small center">${esc(live ? L('Your answers go straight to the word clouds on the big screen.', 'As suas respostas vão direto para as nuvens de palavras no telão.', 'Tus respuestas van directo a las nubes de palabras en la pantalla.')
-          : L('Your answers will form the word clouds on the big screen.', 'As suas respostas vão formar as nuvens de palavras no telão.', 'Tus respuestas formarán las nubes de palabras en la pantalla.'))}</p></section>
+        <h1>${esc(L(`One quick question, ${first(me.name)}`, `Uma pergunta rápida, ${first(me.name)}`, `Una pregunta rápida, ${first(me.name)}`))}</h1>
+        <p class="small center">${esc(live ? L('Your answer goes straight to the word cloud on the big screen.', 'A sua resposta vai direto para a nuvem de palavras no telão.', 'Tu respuesta va directo a la nube de palabras en la pantalla.')
+          : L('Your answer will be part of the word cloud on the big screen.', 'A sua resposta vai entrar na nuvem de palavras no telão.', 'Tu respuesta entrará en la nube de palabras en la pantalla.'))}</p></section>
       <div class="panel wq">
-        ${q.map((text, i) => `<label class="wq-q" for="w${i + 1}"><b>${i + 1}</b><span>${esc(text)}</span></label>
-        <textarea class="input short" id="w${i + 1}" maxlength="80" rows="2" enterkeyhint="${i ? 'send' : 'next'}" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" ${S.wordsSending ? 'disabled' : ''}></textarea>
+        ${q.map((text, i) => `<label class="wq-q" for="w${i + 1}">${q.length > 1 ? `<b>${i + 1}</b>` : ''}<span>${esc(text)}</span></label>
+        <textarea class="input short" id="w${i + 1}" maxlength="80" rows="2" enterkeyhint="${i === q.length - 1 ? 'send' : 'next'}" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" ${S.wordsSending ? 'disabled' : ''}></textarea>
         <div class="ansmeta"><span></span><span id="w${i + 1}c">0 / 80</span></div>`).join('')}
         ${tip ? `<p class="small" style="margin-bottom:12px">💡 ${esc(tip)}</p>` : ''}
-        <button class="btn" data-action="sendWords" ${S.wordsSending ? 'disabled' : ''}>${esc(S.wordsSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send my answers', '⚡ Enviar minhas respostas', '⚡ Enviar mis respuestas'))}</button>
-        ${has ? `<button class="linkbtn" data-action="cancelWords" style="display:block;margin:8px auto 0">${esc(L('← keep my answers', '← manter minhas respostas', '← mantener mis respuestas'))}</button>`
+        <button class="btn" data-action="sendWords" ${S.wordsSending ? 'disabled' : ''}>${esc(S.wordsSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send my answer', '⚡ Enviar minha resposta', '⚡ Enviar mi respuesta'))}</button>
+        ${has ? `<button class="linkbtn" data-action="cancelWords" style="display:block;margin:8px auto 0">${esc(L('← keep my answer', '← manter minha resposta', '← mantener mi respuesta'))}</button>`
           : live ? '' : `<button class="linkbtn" data-action="skipWords" style="display:block;margin:8px auto 0">${esc(L('answer later', 'responder depois', 'responder después'))}</button>`}
       </div>`;
   }
   // as respostas da pessoa (check-in e passo da nuvem), com o link para trocar
   const myWords = () => { const q = wordsQ(), mine = S.me.words || []; return `${q.map((text, i) => `<div class="rf-drawn" style="text-align:left"><small>${esc(text)}</small><b>${esc(mine[i] || '')}</b></div>`).join('')}
-      <button type="button" class="linkbtn" data-action="editWords" style="margin-top:10px">${esc(L('change my answers', 'trocar minhas respostas', 'cambiar mis respuestas'))}</button>`; };
+      <button type="button" class="linkbtn" data-action="editWords" style="margin-top:10px">${esc(L('change my answer', 'trocar minha resposta', 'cambiar mi respuesta'))}</button>`; };
   // uma nuvem no celular (i = qual pergunta): cada termo no tamanho de quantas pessoas o escreveram; a minha resposta fica marcada
   function cloudHtml(i) {
     const w = (S.state && S.state.words) || {}, top = (w.clouds && w.clouds[i]) || [], ans = String(((S.me && S.me.words) || [])[i] || '').replace(/[.,;:!?¡¿()“”…]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
@@ -903,8 +902,8 @@
         <div class="pname">${esc(L(`Welcome aboard, ${first(me.name)}!`, `Bem-vindo(a) a bordo, ${first(me.name)}!`, `¡Bienvenido(a) a bordo, ${first(me.name)}!`))}</div>
         <p class="muted" style="margin-top:12px">${esc(own(st.event.welcomeText))}</p>
       </div>
-      ${!w.open ? '' : S.me.words ? `<div class="panel center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answers for the word cloud', '✓ Suas respostas para a nuvem de palavras', '✓ Tus respuestas para la nube de palabras'))}</div>${myWords()}</div>`
-        : `<button type="button" class="btn ghost" data-action="editWords">✍️ ${esc(L('Answer the two questions', 'Responder as duas perguntas', 'Responder las dos preguntas'))}</button>`}
+      ${!w.open ? '' : S.me.words ? `<div class="panel center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answer for the word cloud', '✓ Sua resposta para a nuvem de palavras', '✓ Tu respuesta para la nube de palabras'))}</div>${myWords()}</div>`
+        : `<button type="button" class="btn ghost" data-action="editWords">✍️ ${esc(L('Answer the question', 'Responder a pergunta', 'Responder la pregunta'))}</button>`}
       <div class="panel center">
         <div class="kicker">${esc(L('Aboard', 'A bordo', 'A bordo'))}</div>
         <div class="big"><span id="count">${st.counts.checkedIn}</span><span style="font-size:18px;color:var(--muted)"> / ${st.counts.total}</span></div>
@@ -1216,7 +1215,7 @@
           const text = (S.answerDraft || '').trim();
           if (!text) { toast(t('tWrite'), true); const a = $('#ans'); if (a) a.focus(); break; }
           // reenvio do mesmo texto usa o mesmo identificador: o servidor não duplica a resposta
-          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, anonymous: !!S.anon, clientRequestId: uuid() };
+          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, clientRequestId: uuid() };
           S.sending = true; maybeRender(true);
           try {
             const r = await api('/api/sucesso/answer', { token: S.token, ...S.pendingAnswer });
@@ -1253,19 +1252,19 @@
         }
         // --- as duas perguntas da nuvem de palavras ---
         case 'sendWords': {
-          const list = S.wordsDraft.map(w => String(w || '').replace(/\s+/g, ' ').trim());
+          const list = wordsQ().map((_, i) => String(S.wordsDraft[i] || '').replace(/\s+/g, ' ').trim());
           const miss = list.findIndex(x => !x);
-          if (miss >= 0) { toast(L('Answer both questions.', 'Responda as duas perguntas.', 'Responde las dos preguntas.'), true); const f = $('#w' + (miss + 1)); if (f) f.focus(); break; }
+          if (miss >= 0) { toast(L('Write your answer first.', 'Escreva a sua resposta antes de enviar.', 'Escribe tu respuesta antes de enviar.'), true); const f = $('#w' + (miss + 1)); if (f) f.focus(); break; }
           S.wordsSending = true; maybeRender(true);
           try {
             const r = await api('/api/words', { token: S.token, words: list });
             S.wordsSending = false; S.wordsEdit = false; S.wordsSkip = false; if (r.me) S.me = r.me;
             store.set('bttf.words', JSON.stringify((r.me && r.me.words) || list));
             buzz([40, 30, 90]); beep('result'); flashSky();
-            if (wordsLive()) { toast(L('Answers received ⚡ Watch the big screen.', 'Respostas recebidas ⚡ Olhe para o telão.', 'Respuestas recibidas ⚡ Mira la pantalla.')); maybeRender(true); break; }
+            if (wordsLive()) { toast(L('Answer received ⚡ Watch the big screen.', 'Resposta recebida ⚡ Olhe para o telão.', 'Respuesta recibida ⚡ Mira la pantalla.')); maybeRender(true); break; }
             // entra na tela de sempre com uma viagem curta (não é troca de bloco: a tela nova já fica registrada)
             S.lastKey = viewKey(); const b = blockNow(); S.blk = b ? b.id : null;
-            warp(L('ANSWERS RECEIVED ⚡\n\nWELCOME ABOARD', 'RESPOSTAS RECEBIDAS ⚡\n\nBEM-VINDO(A) A BORDO', 'RESPUESTAS RECIBIDAS ⚡\n\nBIENVENIDO(A) A BORDO'), render, 1100);
+            warp(L('ANSWER RECEIVED ⚡\n\nWELCOME ABOARD', 'RESPOSTA RECEBIDA ⚡\n\nBEM-VINDO(A) A BORDO', 'RESPUESTA RECIBIDA ⚡\n\nBIENVENIDO(A) A BORDO'), render, 1100);
           } catch (e) { S.wordsSending = false; toast(e.status ? e.message : L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); maybeRender(true); }
           break;
         }
@@ -1299,7 +1298,7 @@
           unlockAudio(); el.disabled = true;
           const r = await api('/api/checkin', { personId: S.pick.id, token: S.token });
           saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); store.set('bttf.lang', S.lang);
-          S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.wordsDraft = ['', '']; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
+          S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.wordsDraft = ['']; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
           maybeRender(true); hello(); toast(L(`Welcome aboard, ${first(r.person.name)}! ⚡`, `A bordo, ${first(r.person.name)}! ⚡`, `¡A bordo, ${first(r.person.name)}! ⚡`)); buzz(60);
           break;
         }
@@ -1352,10 +1351,9 @@
   // nuvem de palavras: Enter no primeiro campo vai para o segundo; no segundo, envia (a resposta é curta, sem quebra de linha)
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey) return;
-    if (e.target.id === 'w1') { e.preventDefault(); const f = $('#w2'); if (f) f.focus(); }
+    if (e.target.id === 'w1') { e.preventDefault(); const f = $('#w2'); if (f) f.focus(); else { e.target.blur(); act('sendWords', e.target); } } // com uma pergunta só, Enter envia
     if (e.target.id === 'w2') { e.preventDefault(); e.target.blur(); act('sendWords', e.target); }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'anon') S.anon = e.target.checked; });
   // foto de perfil que não carregou: sai, e as iniciais que estavam por baixo aparecem
   document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.parentNode && el.parentNode.classList.contains('av')) { el.parentNode.classList.remove('ph'); el.remove(); } }, true);
   // o celular voltou: tela acesa de novo, aba de volta (inclusive pelo "voltar" do navegador), rede de volta

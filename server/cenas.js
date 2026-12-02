@@ -17,7 +17,7 @@ const OPEN_KINDS = ['nuvem', 'intervalo', 'capasucesso'];
 const META = {
   abertura: { name: 'Opening video', label: 'Vídeo de abertura', icon: '🎬', act: 0, hint: 'o vídeo que abre o townhall, em tela cheia', tr: 'Roads? Where we\'re going, we don\'t need roads' },
   boasvindas: { name: 'Welcome', label: 'Boas-vindas e jornada', icon: '👋', act: 0, hint: 'abertura com Monserrat, William e Luciano', tr: 'Doc gathers the crew' },
-  nuvem: { name: 'Word cloud', label: 'Nuvem de palavras', icon: '☁️', act: 0, hint: 'as duas perguntas que cada pessoa responde logo depois do login viram as nuvens no telão', tr: 'The crew has something to say' },
+  nuvem: { name: 'Word cloud', label: 'Nuvem de palavras', icon: '☁️', act: 0, hint: 'a pergunta que cada pessoa responde logo depois do login vira a nuvem de palavras no telão', tr: 'The crew has something to say' },
   agenda: { name: 'Flight plan', label: 'Plano de voo (agenda)', icon: '🗺️', act: -1, hint: 'a agenda do dia em 4 atos', tr: 'Set the time circuits' },
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
@@ -120,14 +120,14 @@ const DEFAULT_CONFIG = () => ({
     pessoas: [{ nome: 'Monserrat Diaz', papel: 'WELCOME & JOURNEY' }, { nome: 'William Manganeli', papel: 'WELCOME & JOURNEY' }, { nome: 'Luciano Barbosa', papel: 'LEADERSHIP CONTEXT' }],
     faixa: 'WELCOME · BACK TO THE FUTURE · 2026 → 2027',
   },
-  // Nuvem de palavras: cada pessoa responde duas perguntas no celular (texto livre) logo depois do login, no idioma que escolheu.
+  // Nuvem de palavras: cada pessoa responde UMA pergunta no celular (texto livre) logo depois do login, no idioma que escolheu.
   // Quando o Doc coloca este passo no ar (depois das boas-vindas), o telão mostra uma nuvem por pergunta, já com tudo o que chegou;
   // quem ainda não respondeu responde na hora e a nuvem vai crescendo. No telão as perguntas aparecem em inglês.
   nuvem: {
-    kicker: 'Two questions · word cloud', titulo: 'The crew, in *your own words*',
-    perguntas: ['How are you arriving at the Townhall today?', 'Which word best describes your 2026?'],
-    perguntasPt: ['Como você está chegando ao Townhall hoje?', 'Que palavra descreve melhor o seu 2026?'],
-    perguntasEs: ['¿Cómo llegas hoy al Townhall?', '¿Qué palabra describe mejor tu 2026?'],
+    kicker: 'Word cloud', titulo: 'The crew, in *your own words*',
+    perguntas: ['How are you arriving at the Townhall today?'],
+    perguntasPt: ['Como você está chegando ao Townhall hoje?'],
+    perguntasEs: ['¿Cómo llegas hoy al Townhall?'],
     dica: 'Short answers work best: one or two words.',
     dicaPt: 'Respostas curtas funcionam melhor: uma ou duas palavras.',
     dicaEs: 'Las respuestas cortas funcionan mejor: una o dos palabras.',
@@ -288,7 +288,7 @@ function cleanSection(key, cur, p) {
       break;
     case 'nuvem':
       txt('kicker', 80); txt('titulo', 100); txt('dica', 160); txt('dicaPt', 160); txt('dicaEs', 160);
-      for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (Array.isArray(p[k])) { const q = p[k].slice(0, 2).map(x => clip(x, 140)); if (q.length < 2 || q.some(x => !x)) fail('A nuvem de palavras precisa das duas perguntas (em inglês, português e espanhol).', 400); out[k] = q; }
+      for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (Array.isArray(p[k])) { const q = p[k].slice(0, 1).map(x => clip(x, 140)); if (!q[0]) fail('A nuvem de palavras precisa da pergunta (em inglês, português e espanhol).', 400); out[k] = q; } // uma pergunta só (conteúdo antigo, com duas, fica com a primeira)
       break;
     case 'plano26': {
       txt('kicker', 80); txt('titulo', 100);
@@ -463,7 +463,7 @@ function createCenas() {
   }
   // quem conduz um bloco (nomes): o servidor junta a foto de perfil de cada um
   const hosts = key => { const k = { capasucesso: 'sucesso', capajornada: 'almanaque' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
-  // as duas perguntas (e a dica) em cada idioma: os celulares precisam delas desde o check-in, antes de a cena entrar no ar
+  // a pergunta (e a dica) em cada idioma: os celulares precisam dela desde o check-in, antes de a cena entrar no ar
   const nuvemTexts = () => { const n = config.nuvem; return { q: { en: n.perguntas, pt: n.perguntasPt, es: n.perguntasEs }, tip: { en: n.dica, pt: n.dicaPt, es: n.dicaEs } }; };
   const especial = () => ({ nomes: (config.anfitrioes.especial || []).slice(), nota: config.anfitrioes.especialNota || '' }); // participação especial (Conexões)
   const names = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}` : list[0] || '');

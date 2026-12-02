@@ -50,7 +50,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(r.status, 200); assert.equal(r.json.presentation.activityId, 'd3');
     st = (await call('GET', '/api/state')).json;
     assert.equal(st.presentation.title, 'Uso de IA'); assert.equal(st.conn.timer.paused, true);
-    assert.equal(st.presentation.live.phase, 'idle'); assert.equal(st.presentation.live.talkSeconds, 180); assert.deepEqual(st.presentation.live.guide, ['DESAFIO', 'COMO USOU IA', 'IMPACTO']);
+    assert.equal(st.presentation.live.phase, 'idle'); assert.equal(st.presentation.live.talkSeconds, 60, '1 minuto de fala'); assert.equal(st.presentation.live.drawRounds, 2, 'duas rodadas de sorteio'); assert.deepEqual(st.presentation.live.guide, ['DESAFIO', 'COMO USOU IA', 'IMPACTO']);
     r = await call('POST', '/api/admin/action', { type: 'skip' }); assert.equal(r.status, 409);
     r = await call('POST', '/api/admin/presentation', { roomId: room.id, activityId: 'd9' }); assert.equal(r.status, 400);
 
@@ -88,7 +88,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     for (let i = 0; i < 3; i++) {
       r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 200, JSON.stringify(r.json));
       st = (await call('GET', '/api/state')).json; winners.push(st.presentation.draw.name);
-      assert.equal(st.presentation.draw.answer, undefined); assert.equal(st.presentation.draw.talk.duration, 180);
+      assert.equal(st.presentation.draw.answer, undefined); assert.equal(st.presentation.draw.talk.duration, 60); assert.equal(st.presentation.draw.of, 2); assert.ok(st.presentation.draw.n >= 1);
     }
     assert.deepEqual(winners.slice().sort(), [people[0].name, people[1].name, 'Visitante'].sort());
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 409);        // todos já foram sorteados
@@ -109,11 +109,13 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, false); assert.equal(st.presentation.live.phase, 'idle');
     r = await call('POST', `/api/rooms/${room.id}/activities/d3/command`, { action: 'end' }); assert.equal(r.json.phase, 'done');
 
-    // dinâmica 4: a pessoa pode enviar sem o nome
+    // dinâmica 4: a resposta vai sempre com o nome do check-in (não há mais a opção de enviar sem nome)
     r = await call('POST', '/api/admin/presentation', { roomId: room.id, activityId: 'd4' });
     await call('POST', `/api/rooms/${room.id}/activities/d4/command`, { action: 'start' });
-    r = await answer(tokens[2], 'IA em todos os processos', { anonymous: true }); assert.equal(r.status, 200); assert.equal(r.json.me.sucesso.answers[0].anonymous, true);
-    r = await call('GET', '/api/sucesso/screen'); assert.equal(r.json.responses[0].name, 'Anônimo');
+    st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.live.nameRequired, true); assert.equal(st.presentation.question, 'O que aconteceu para você dizer: “2027 foi um sucesso”?');
+    r = await answer(tokens[2], 'IA em todos os processos', { anonymous: true }); assert.equal(r.status, 200); assert.equal(r.json.me.sucesso.answers[0].anonymous, undefined);
+    r = await call('GET', '/api/sucesso/screen'); assert.notEqual(r.json.responses[0].name, 'Anônimo'); assert.ok(r.json.responses[0].name.length > 2);
+    assert.ok(r.json.responses.every(x => x.answer === 'IA em todos os processos'), 'a tela recebe só as respostas da pergunta que está no ar');
 
     // voltar ao townhall: a viagem retoma
     r = await call('POST', '/api/admin/presentation', { roomId: null }); assert.equal(r.json.presentation, null);

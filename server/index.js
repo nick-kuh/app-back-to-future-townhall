@@ -374,7 +374,7 @@ app.post('/api/admin/sucesso/draw', wrap(req => {
     if (l.phase !== 'done') fail('Encerre o recebimento antes de sortear.');
     const all = sucesso.responses(p), drawn = new Set(engine.drawnIds(l.roundId)), pool = all.filter(r => !drawn.has(r.id));
     if (!pool.length) fail(all.length ? 'Todos já foram sorteados.' : 'Nenhuma resposta recebida.');
-    engine.setDraw(pool[crypto.randomInt(pool.length)], l.roundId, l.talkSeconds);
+    engine.setDraw(pool[crypto.randomInt(pool.length)], l.roundId, l.talkSeconds, { n: drawn.size + 1, of: l.drawRounds }); // rodada do sorteio (1 de 2, 2 de 2…)
   } else if (action === 'close') engine.closeDraw();
   else if (['talkStart', 'talkPause', 'talkReset'].includes(action)) engine.drawTalk(action.slice(4).toLowerCase());
   else if (action === 'reveal') { // a nuvem de palavras só vai para o telão quando o Doc revela

@@ -110,16 +110,17 @@ test('anonymous phones can read status and submit, but cannot read answers or ad
   assert.equal((await f.request(`/participar/${room.id}`)).status, 200);
 });
 
-test('name is required in d1 but optional in d4, and text is bounded', async t => {
+test('name is required in every activity (d4 included), and text is bounded', async t => {
   const f = fixture(t), room = await f.create();
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { name: '  ' }))).status, 400);
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { answer: ' ' }))).status, 400);
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { answer: 'a'.repeat(201) }))).status, 400);
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { name: 'a'.repeat(81) }))).status, 400);
   await f.command(room.id, 'd4', 'start');
-  const result = await f.send(room.id, await f.submission(room.id, 'd4', { name: '', answer: '  Mais tempo para aprender  ' }));
+  assert.equal((await f.send(room.id, await f.submission(room.id, 'd4', { name: '', answer: 'Sem nome não entra' }))).status, 400);
+  const result = await f.send(room.id, await f.submission(room.id, 'd4', { name: 'Ana', answer: '  Mais tempo para aprender  ' }));
   assert.equal(result.status, 201);
-  assert.equal(result.data.response.name, 'Anônimo');
+  assert.equal(result.data.response.name, 'Ana');
   assert.equal(result.data.response.answer, 'Mais tempo para aprender');
 });
 
