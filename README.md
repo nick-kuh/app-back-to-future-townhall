@@ -186,11 +186,12 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
-- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `Conhecer os indicados` →
-  `⚡ Carregar o Flux Capacitor` → o raio cai e o vencedor aparece. Na carga, **os aplausos da sala carregam o Flux
-  Capacitor**: quanto mais barulho, mais rápido (veja "🎤 Aplausos" abaixo). O painel tem `+15%` e `Raio agora` de reserva.
-  Os vencedores são definidos antes (Preparar → Agenda e cenas); o "sorteio" é o suspense. Os aparelhos só recebem
-  o nome do vencedor quando o sorteio daquele prêmio começa.
+- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
+  `🃏 Virar a carta do vencedor`. Os indicados aparecem como **cartas viradas, sem nome** (no telão e nos celulares,
+  "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai e **a carta
+  vira** mostrando a foto, o nome e o projeto; as outras continuam viradas. Depois entra o cartaz grande com a citação.
+  Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
+  vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
   - Vídeo-tributo: cole o endereço em Agenda e cenas → Reconhecimento, ou arraste o arquivo para a tela do telão (ele
     fica guardado no navegador do telão, como o vídeo de abertura).
@@ -204,7 +205,11 @@ item servem só para calcular os horários; não aparecem na tela), textos, iten
 (`mês | tipo | BU | benefício | texto`), prêmios (indicados, vencedor, citação), créditos.
 `*Asteriscos*` marcam palavras em destaque. Cada seção tem "Restaurar o conteúdo original".
 
-### 🎤 Aplausos carregam o Flux Capacitor
+### 🎤 Aplausos carregam o Flux Capacitor (guardado de lado)
+
+> Desde as cartas viradas, a cerimônia vai direto para a revelação, sem aplausos (padrão "Nada" em Preparar → Agenda e
+> cenas → Reconhecimento → "Antes de virar a carta…"). Se um dia quiserem a carga de volta, escolha ali os aplausos, os
+> toques nos celulares ou os dois; aí vale o que está descrito abaixo.
 
 Na cerimônia de cada prêmio, quem ouve a sala é o **microfone do aparelho em que o Painel do Doc está aberto**
 (computador ou celular). Para quem apresenta é **um clique só, uma única vez**:
@@ -226,7 +231,7 @@ Microfone → Permitir) e o plano B sem microfone (`+15% de carga` ou o modo "to
 
 O som **não é gravado nem enviado**: só o volume é medido no próprio navegador. No telão, a faixa "FAÇAM BARULHO!"
 ganha um medidor de aplausos; nos celulares aparece "aplaudam!". O painel mantém `+15%` e `Raio agora` de reserva.
-Em Preparar → Agenda e cenas → Reconhecimento dá para escolher como o capacitor carrega: **aplausos** (padrão),
+Em Preparar → Agenda e cenas → Reconhecimento dá para escolher como o capacitor carrega: **aplausos**,
 **toques no botão ⚡ CARREGAR dos celulares** (em média, 6 toques por pessoa enchem) ou **os dois**.
 
 Onde o deck dizia uma coisa no slide e outra na agenda, vale a **agenda** (ela é a versão atualizada): intervalo de
@@ -239,6 +244,12 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
 ## ⚡ Conexões: tempos e perguntas
 
 - **2 minutos** de conversa em cada viagem e **40 segundos** para a dupla se encontrar (Preparar → Ajustes muda).
+- **Quem é a sua dupla:** o celular mostra só a **foto grande** e o **nome** da dupla (sem placa). Para duplas que não se
+  conhecem, o botão `📣 Nome gigante` deixa o celular **na horizontal, em tela cheia, com o nome da dupla enorme**
+  ("PROCURANDO"), como uma placa de aeroporto: é só levantar o celular. No Android a tela trava na horizontal; no iPhone
+  (que não deixa travar) a própria tela gira 90°, então basta deitar o celular. Dá para trocar para o próprio nome
+  ("EU SOU") e fechar com `✕ Fechar`; ele fecha sozinho quando a conversa acaba. Durante a conversa há um atalho
+  "Ainda procurando? Nome gigante".
 - Banco de perguntas do **Speed Dating** (PDF da organização): 30 perguntas em três categorias,
   🟢 **Quebra-gelo**, 🟡 **Conexão** e 🔵 **Além do óbvio** (10 em cada).
 - As perguntas são **sorteadas**: cada dupla recebe a sua própria ordem, ninguém vê a mesma pergunta duas vezes e as
@@ -282,7 +293,7 @@ cenas. Antes de reiniciar depois do evento, baixe os dados em 📊 Dados. No ser
 ## 📷 Fotos de perfil
 
 Cada pessoa pode ter uma foto, que aparece no lugar das iniciais: na lista e na confirmação do check-in, na polaroid
-de boas-vindas, **na polaroid da dupla das Conexões** (ajuda a achar a pessoa na sala), na avaliação e no resultado;
+de boas-vindas, **na foto grande da dupla das Conexões** (ajuda a achar a pessoa na sala), na avaliação e no resultado;
 no telão, em quem fala nas boas-vindas, nos indicados, no vencedor e no Hall da Fama dos prêmios; e no Painel do Doc.
 Quem não tem foto continua com as iniciais.
 
@@ -745,7 +756,7 @@ parou. A sala das dinâmicas do Sucesso é criada sozinha.
    durante o evento. **Agenda e cenas** · o conteúdo de cada cena do deck.
 2. **Pessoas** · a lista do townhall já vem carregada (48 pessoas). Dá para editar WL/área, adicionar,
    marcar ausente, fazer check-in manual, importar outra lista (colar do Excel), **importar as fotos de perfil** e **importar as respostas
-   do forms** (CSV/planilha): as respostas aparecem na tela da dupla como "para puxar assunto".
+   do forms** (CSV/planilha), que entram nas exportações (a tela da dupla mostra só a foto e o nome).
 3. **Perguntas** · banco com 30 perguntas em três categorias (Quebra-gelo, Conexão, Além do óbvio) e o modo de
    sorteio. Edite, desative ou substitua em massa (uma por linha, com prefixo `[quebra-gelo]`, `[conexão]` ou
    `[além do óbvio]`; `[off]` marca uma desativada).

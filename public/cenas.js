@@ -404,7 +404,9 @@ window.Cenas = (() => {
     return `<div class="rc-cer" id="rcCer" data-passo="${l.passo}">
         <div class="rc-cerh"><div class="tcbox led" style="--c:var(--red)"><b id="rcLed">— — —</b><span>DESTINATION · WINNER</span></div><div class="rc-steps">${[0, 1, 2, 3, 4].map(() => '<i></i>').join('')}</div></div>
         <div class="rc-cat"><div class="ck">THE 2026 AWARD FOR ${esc(p.k)}</div><div class="cn2"><span class="bttf">${esc(p.n)}</span></div><p class="cw">${esc(p.porque)}</p><div class="cc">${p.criterios.map((x, i) => `<span style="--i:${i}">${esc(x)}</span>`).join('')}</div></div>
-        <div class="rc-noms n${p.indicados.length}" id="rcNoms">${p.indicados.map((x, j) => `<div class="nom" data-j="${j}" style="--rt:${[-4, 3, -2, 4, -3, 2][j % 6]}deg"><div class="ph">${faces(x)}</div><b></b><small></small></div>`).join('')}</div>
+        <div class="rc-noms n${p.indicados.length}" id="rcNoms">${p.indicados.map((x, j) => `<div class="nom" data-j="${j}" style="--rt:${[-4, 3, -2, 4, -3, 2][j % 6]}deg"><div class="nom-in">
+          <div class="back"><div class="seal"><svg viewBox="0 0 24 24">${ICO[p.ic] || ICO.i}</svg></div><b>?</b><small>NOMINEE ${j + 1}</small></div>
+          <div class="front"><div class="ph"></div><b></b><small></small></div></div></div>`).join('')}</div>
         <div class="rc-gw ${mic ? 'mic' : ''}"><div class="gwl">${FLUX}<div class="gwx"><div class="gwt">MAKE SOME NOISE!</div><div class="gws">${how}</div></div>
             ${mic ? `<div class="vu" id="rcVu" title="Room sound"><span>👏 APPLAUSE</span><div class="bars">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div></div>` : ''}</div>
           <div class="gbar"><i id="rcFill"></i><span>1.21 GW</span></div><div class="gnum"><b id="rcNum">0.00</b> GIGAWATTS</div></div>
@@ -413,7 +415,14 @@ window.Cenas = (() => {
       </div>`;
   }
   const PASSOS = ['categoria', 'indicados', 'carga', 'sorteio', 'vencedor'];
-  function rcShowNom(el, x, type) { if (!el || el.classList.contains('in')) return; el.classList.add('in'); const b = el.querySelector('b'); if (type) { sfx('blip'); typeTo(b, x.nome); } else b.textContent = x.nome; el.querySelector('small').textContent = x.projeto; }
+  // os indicados entram como cartas viradas (anônimas): ninguém vê os nomes antes da revelação
+  function rcShowNom(el, x, type) { if (!el || el.classList.contains('in')) return; el.classList.add('in'); if (type) sfx('blip'); }
+  // a carta vira e mostra quem foi reconhecido
+  function rcFlip(el, w) {
+    if (!el || !w || el.classList.contains('flip')) return;
+    const f = el.querySelector('.front'); f.querySelector('.ph').innerHTML = faces(w); f.querySelector('b').textContent = w.nome; f.querySelector('small').textContent = w.projeto;
+    el.classList.add('in', 'flip');
+  }
   function rcCharge(v, nivel) {
     const f = $('#rcFill'); if (!f) return; v = Math.max(0, Math.min(1, v));
     const vu = $('#rcVu'); // medidor do som da sala: acende conforme o barulho; sem notícias do microfone por 1 s, apaga
@@ -435,16 +444,22 @@ window.Cenas = (() => {
     svg.style.opacity = 1; let f = 0; const fl = every(70, () => { svg.style.opacity = f % 2 ? 0 : 1; if (++f > 7) { clearInterval(fl); svg.style.opacity = 0; } });
     sfx('thunder'); later(120, () => sfx('thunder')); flash(); cer.classList.add('shake'); later(600, () => cer.classList.remove('shake'));
     $$('#rcNoms .nom').forEach(el => { el.classList.remove('hot'); el.classList.add(el === card ? 'win' : 'out'); });
+    const c = cena(), p = c && c.premios[c.live.premio]; if (p) later(180, () => { rcFlip(card, winnerOf(p)); sfx('reveal'); });
   }
   function rcWinner(c, p, fresh) {
     const w = winnerOf(p), o = $('#rcWin'); if (!w || !o) return;
     $('#rcWk').textContent = `AND THE ${p.n.toUpperCase()} AWARD GOES TO…`; $('#rcWav').innerHTML = faces(w); $('#rcWn').textContent = w.nome; $('#rcWp').textContent = w.projeto.toUpperCase();
-    $$('#rcNoms .nom').forEach((el, j) => { el.classList.remove('hot'); el.classList.add(j === p.vencedor ? 'win' : 'out'); });
-    o.classList.add('on'); $('#rcCer').classList.remove('dim');
-    if (!fresh) { $('#rcLed').textContent = w.nome.toUpperCase(); $('#rcWc').textContent = `“${p.citacao}”`; return; }
+    const cards = $$('#rcNoms .nom');
+    cards.forEach((el, j) => { el.classList.remove('hot'); el.classList.add(j === p.vencedor ? 'win' : 'out'); });
+    rcFlip(cards[p.vencedor], w); $('#rcCer').classList.remove('dim');
+    if (!fresh) { o.classList.add('on'); $('#rcLed').textContent = w.nome.toUpperCase(); $('#rcWc').textContent = `“${p.citacao}”`; return; }
     scramble($('#rcLed'), w.nome.toUpperCase(), 900);
-    later(1100, () => { sfx('reveal'); confetti(260, .5, .4); }); later(1700, () => confetti(160, .19, .78)); later(2200, () => confetti(160, .81, .78));
-    later(2000, () => typeTo($('#rcWc'), `“${p.citacao}”`, 35));
+    later(300, () => confetti(200, .5, .45));
+    later(2600, () => { // a carta virada já mostrou quem é: agora o cartaz grande, com a citação
+      if (!$('#rcCer') || $('#rcCer').dataset.passo !== 'vencedor') return;
+      o.classList.add('on'); sfx('reveal'); confetti(160, .19, .78); later(500, () => confetti(160, .81, .78));
+      later(900, () => typeTo($('#rcWc'), `“${p.citacao}”`, 35));
+    });
   }
   function rcPasso(c) {
     const l = c.live, p = c.premios[l.premio], cer = $('#rcCer'); if (!p || !cer) return;
@@ -453,20 +468,21 @@ window.Cenas = (() => {
     cer.classList.toggle('dim', l.passo === 'sorteio');
     if (l.passo === 'categoria') { $('#rcLed').textContent = '— — —'; if (since < 1500) { sfx('thunder'); flash(); } return; }
     if (l.passo === 'indicados') { // um por um, com suspense
-      if (since < 600) { scramble($('#rcLed'), 'THE NOMINEES ARE…'); sfx('roll', el.length + 1); } else $('#rcLed').textContent = 'THE NOMINEES ARE…';
-      p.indicados.forEach((x, j) => { const d = 700 + j * 1000 - since; if (d <= 0) rcShowNom(el[j], x, false); else later(d, () => rcShowNom(el[j], x, true)); });
+      const ledN = `${el.length} NOMINEES · SEALED`;
+      if (since < 600) { scramble($('#rcLed'), ledN); sfx('roll', el.length + 1); } else $('#rcLed').textContent = ledN;
+      p.indicados.forEach((x, j) => { const d = 500 + j * 650 - since; if (d <= 0) rcShowNom(el[j], x, false); else later(d, () => rcShowNom(el[j], x, true)); });
       return;
     }
     p.indicados.forEach((x, j) => rcShowNom(el[j], x, false));
     if (l.passo === 'carga') { if (since < 800) sfx('hum', 6); return rcCharge(l.carga, l.nivel); }
     rcCharge(1);
-    if (l.passo === 'sorteio') { // holofote girando cada vez mais devagar até parar no vencedor; pausa; raio
+    if (l.passo === 'sorteio') { // o holofote passa pelas cartas viradas cada vez mais devagar até parar na do vencedor; pausa; raio; a carta vira
       const n = el.length, win = p.vencedor, total = l.sorteioMs || 8600, strikeAt = total - 900, limit = strikeAt - 1300, seq = [];
       let t = 0, d = 55, k = Math.floor(l.at / 7) % n;
       for (;;) { seq.push([t, k % n]); if (t >= limit * .78 && k % n === win) break; k++; d = Math.min(560, d * 1.075); t += d; }
       const scale = Math.min(1, limit / Math.max(1, t));
       if (since < 400) { sfx('thunder'); flash(); sfx('roll', limit / 1000); }
-      for (const [at, j] of seq) later(at * scale - since, () => { if (cer.dataset.passo !== 'sorteio') return; el.forEach(x => x.classList.remove('hot')); el[j].classList.add('hot'); $('#rcLed').textContent = p.indicados[j].nome.toUpperCase(); sfx('key', j); });
+      for (const [at, j] of seq) later(at * scale - since, () => { if (cer.dataset.passo !== 'sorteio') return; el.forEach(x => x.classList.remove('hot')); el[j].classList.add('hot'); $('#rcLed').textContent = `NOMINEE ${j + 1} ?`; sfx('key', j); });
       later(strikeAt - since, () => { if (cer.dataset.passo === 'sorteio') rcStrike(el[win]); });
       return;
     }

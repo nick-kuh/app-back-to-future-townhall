@@ -71,9 +71,19 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'cerimonia'); assert.equal(rc.live.premio, 1); assert.equal(rc.live.passo, 'categoria'); assert.equal(rc.premios[1].vencedor, undefined);
   assert.equal(c.tap(1, 47), false, 'toque fora da hora da carga não conta'); assert.equal(c.mic(.1, .5), false, 'aplauso fora da hora da carga não conta');
   c.command('reconhecimento', { action: 'indicados' }); assert.throws(() => c.command('reconhecimento', { action: 'indicados' }), /já passou/);
+  // os indicados são cartas viradas: os aparelhos só sabem quantos são (nem nome, nem projeto, nem foto)
+  rc = c.publicState('reconhecimento'); assert.equal(rc.premios[1].indicados.length, 4); assert.ok(rc.premios.every(p => p.indicados.every(x => !x.nome && !x.projeto)), 'cartas viradas: sem nomes');
+  assert.ok(!JSON.stringify(rc).includes('Giovana & Lucas'), 'nenhum nome de indicado sai do servidor antes da revelação');
+  assert.equal(c.adminState().config.reconhecimento.premios[1].indicados[1].nome, 'Giovana & Lucas', 'o painel vê os nomes');
+  // padrão: sem a etapa dos aplausos (o Doc vira a carta direto); nem microfone nem toques contam
+  assert.equal(rc.carga, 'nenhum'); assert.equal(c.adminState().config.reconhecimento.carga, 'nenhum');
+  c.command('reconhecimento', { action: 'carregar' }); assert.equal(c.mic(.1, .5), false, 'sem aplausos: o microfone não conta'); assert.equal(c.tap(1, 47), false, 'sem aplausos: o toque não conta');
+  c.command('reconhecimento', { action: 'abrir', premio: 1 }); c.command('reconhecimento', { action: 'indicados' });
+  // a etapa dos aplausos continua guardada de lado: com o modo microfone ligado, ela volta
+  c.setConfig({ reconhecimento: { carga: 'mic' } });
   c.command('reconhecimento', { action: 'carregar' }); assert.equal(c.publicState('reconhecimento').live.passo, 'carga');
   let pulses = 0, last = null; c.onPulse(p => { pulses++; last = p; });
-  // padrão: os aplausos carregam (o microfone do Painel do Doc manda quanto a carga anda e o nível do som); os toques não contam
+  // modo microfone: os aplausos carregam (o microfone do Painel do Doc manda quanto a carga anda e o nível do som); os toques não contam
   assert.equal(c.publicState('reconhecimento').carga, 'mic'); assert.equal(c.tap(7, 47), false, 'no modo microfone, o toque no celular não soma');
   assert.equal(c.mic(.05, .7), true); assert.ok(Math.abs(c.publicState('reconhecimento').live.carga - .05) < 1e-9); assert.equal(c.publicState('reconhecimento').live.nivel, .7);
   assert.deepEqual(last, { kind: 'reconhecimento', carga: .05, nivel: .7 }, 'o telão recebe a carga e o nível do som');
@@ -90,6 +100,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(c.publicState('reconhecimento').premios[1].vencedor, undefined, 'ainda sem vencedor durante a carga');
   c.command('reconhecimento', { action: 'carga', v: 1 }); // encheu: o raio cai sozinho
   rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.premios[1].vencedor, 1); assert.equal(rc.premios[1].indicados[1].nome, 'Giovana & Lucas'); assert.equal(rc.premios[1].feito, false);
+  assert.ok(rc.premios[1].indicados.every((x, j) => j === 1 || !x.nome), 'na revelação só a carta do vencedor tem nome');
   assert.equal(rc.premios[0].vencedor, undefined, 'os outros prêmios continuam lacrados');
   c.command('reconhecimento', { action: 'vencedor' });
   rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'vencedor'); assert.deepEqual(rc.live.feitos, [1]); assert.equal(rc.premios[1].feito, true); assert.ok(rc.premios[1].citacao);
@@ -200,13 +211,16 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   old.config.anfitrioes = { ...old.config.anfitrioes, visao: ['Pessoa Um', 'Pessoa Dois'] }; old.config.boasvindas.frase = 'Frase antiga em português'; old.config.reconhecimento.carga = 'ambos'; kvSet('cenas', old);
   const up = createCenas(), ucfg = up.adminState().config;
   assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
-  assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'ambos'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
+  assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 4, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 5, 'depois de atualizado, não volta a mexer');
   // conteúdo guardado na versão 3: o Aldo Medina sai dos líderes da Estratégia 2026 (o resto do que foi escrito fica)
   const v3 = kvGet('cenas'); v3.v = 3; v3.config.plano26.lideres = [{ nome: 'Claudia Meira', papel: 'CDIO BPC LATAM' }, { nome: 'Aldo Medina', papel: 'CDIO Foods LATAM' }, { nome: 'Outra Pessoa', papel: 'Convidada' }]; v3.config.plano26.p1.t = 'Growth!'; kvSet('cenas', v3);
   const up4 = createCenas().adminState().config; assert.deepEqual(up4.plano26.lideres.map(x => x.nome), ['Claudia Meira', 'Outra Pessoa']); assert.equal(up4.plano26.p1.t, 'Growth!');
-  console.log('OK · cenas: agenda, almanaque, reconhecimento (aplausos e toques), anfitriões, intervalo, 88 MPH e conteúdo editável');
+  // versão 4 com os aplausos ligados: passa para "sem aplausos" uma vez; escolhido de novo depois disso, fica
+  const v4 = kvGet('cenas'); v4.v = 4; v4.config.reconhecimento.carga = 'mic'; kvSet('cenas', v4);
+  const up5 = createCenas(); assert.equal(up5.adminState().config.reconhecimento.carga, 'nenhum'); up5.setConfig({ reconhecimento: { carga: 'mic' } }); assert.equal(createCenas().adminState().config.reconhecimento.carga, 'mic');
+  console.log('OK · cenas: agenda, almanaque, reconhecimento (cartas viradas; aplausos e toques guardados de lado), anfitriões, intervalo, 88 MPH e conteúdo editável');
 }
 
 /* ---------------- 2) pelo servidor ---------------- */
