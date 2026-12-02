@@ -1,7 +1,8 @@
 // Cenas do townhall: o conteúdo do deck "CDIO HC + BPC · 2026 Townhall" (v18, agenda atualizada), em INGLÊS (como
 // no deck original) e com a cara do app. Cada cena é um passo do roteiro (tipo "cena") que o Doc coloca no telão:
 //   abertura (vídeo de abertura) · boasvindas · nuvem (duas perguntas no celular e as nuvens de palavras) · agenda (plano de voo)
-//   capajornada (capa da Jornada 2026) · plano26 (Estratégia 2026) · almanaque (Jornada 2026, de dezembro para janeiro) · ia (IA em 2026)
+//   capajornada (capa da Jornada 2026) · plano26 (Estratégia 2026) · almanaque (Jornada 2026, de dezembro para janeiro) · ia26 (How AI Helped Us,
+//   no lugar da Reflexão: os 7 slides do HTML How_AI_Helped_Us_2026) · ia (IA em 2026, cena avulsa antiga)
 //   reconhecimento (prêmios) · intervalo (cronômetro e o alerta de volta) · visao (capa e a Estratégia 2027 em tela cheia)
 //   capasucesso (capa do bloco Sucesso) · manifesto · mph (88 MPH)
 // Aqui ficam o conteúdo (editável em Preparar → Agenda e cenas), o estado ao vivo de cada cena (mês do almanaque,
@@ -9,7 +10,7 @@
 // As dinâmicas (Conexões, Reflexão e Sucesso) continuam em português e não ficam neste arquivo.
 const { kvGet, kvSet } = require('./db');
 
-const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'manifesto', 'mph'];
+const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'ia', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'manifesto', 'mph'];
 // Cenas que não são conteúdo confidencial do townhall: a nuvem de palavras (precisa dos celulares), o intervalo e a capa do Sucesso
 const OPEN_KINDS = ['nuvem', 'intervalo', 'capasucesso'];
 // name: o nome que aparece no telão e nos celulares (inglês) · label e hint: como o passo aparece no Painel do Doc (português)
@@ -17,11 +18,12 @@ const OPEN_KINDS = ['nuvem', 'intervalo', 'capasucesso'];
 const META = {
   abertura: { name: 'Opening video', label: 'Vídeo de abertura', icon: '🎬', act: 0, hint: 'o vídeo que abre o townhall, em tela cheia', tr: 'Roads? Where we\'re going, we don\'t need roads' },
   boasvindas: { name: 'Welcome', label: 'Boas-vindas e jornada', icon: '👋', act: 0, hint: 'abertura com Monserrat, William e Luciano', tr: 'Doc gathers the crew' },
-  nuvem: { name: 'Word cloud', label: 'Nuvem de palavras', icon: '☁️', act: 0, hint: 'as duas perguntas que cada pessoa responde logo depois do login viram as nuvens no telão', tr: 'The crew has something to say' },
+  nuvem: { name: 'Word cloud', label: 'Nuvem de palavras', icon: '☁️', act: 0, hint: 'a pergunta que cada pessoa responde logo depois do login vira a nuvem de palavras no telão', tr: 'The crew has something to say' },
   agenda: { name: 'Flight plan', label: 'Plano de voo (agenda)', icon: '🗺️', act: -1, hint: 'a agenda do dia em 4 atos', tr: 'Set the time circuits' },
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'no lugar da Reflexão: a jornada da IA em 2026 em 7 paradas, com a DeLorean na estrada (o HTML How_AI_Helped no visual do app)', tr: 'Fasten your seatbelts' },
   ia: { name: 'How AI helped us in 2026', label: 'Como a IA nos ajudou em 2026', icon: '🦋', act: 1, hint: 'abertura da Frente 2 (antes da Reflexão)', tr: 'The butterfly effect' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
@@ -107,7 +109,7 @@ const DEFAULT_CONFIG = () => ({
       { ato: 1, t: 'Welcome & journey', d: 'Monserrat, William & Luciano', min: 10, ref: 'boasvindas' },
       { ato: 1, t: 'Connection', d: 'Speed-connection in pairs · Nicolas & Douglas', min: 20, ref: 'connections' },
       { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 35, ref: 'almanaque' },
-      { ato: 2, t: 'Reflection', d: 'How AI helped us in 2026 · from experimentation to value realization', min: 15, ref: 'reflexao' },
+      { ato: 2, t: 'How AI Helped Us', d: 'From our 2026 AI portfolio to the AI-powered CDIO', min: 15, ref: 'ia26' },
       { ato: 3, t: 'Recognition 2026', d: 'Stakeholder tributes · 2 BPC + 2 HC', min: 25, ref: 'reconhecimento' },
       { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 15, ref: 'intervalo' },
       { ato: 4, t: '2027 transition & vision', d: 'Back to the Future · Claudia & Fermín', min: 30, ref: 'visao' },
@@ -120,14 +122,14 @@ const DEFAULT_CONFIG = () => ({
     pessoas: [{ nome: 'Monserrat Diaz', papel: 'WELCOME & JOURNEY' }, { nome: 'William Manganeli', papel: 'WELCOME & JOURNEY' }, { nome: 'Luciano Barbosa', papel: 'LEADERSHIP CONTEXT' }],
     faixa: 'WELCOME · BACK TO THE FUTURE · 2026 → 2027',
   },
-  // Nuvem de palavras: cada pessoa responde duas perguntas no celular (texto livre) logo depois do login, no idioma que escolheu.
+  // Nuvem de palavras: cada pessoa responde UMA pergunta no celular (texto livre) logo depois do login, no idioma que escolheu.
   // Quando o Doc coloca este passo no ar (depois das boas-vindas), o telão mostra uma nuvem por pergunta, já com tudo o que chegou;
   // quem ainda não respondeu responde na hora e a nuvem vai crescendo. No telão as perguntas aparecem em inglês.
   nuvem: {
-    kicker: 'Two questions · word cloud', titulo: 'The crew, in *your own words*',
-    perguntas: ['How are you arriving at the Townhall today?', 'Which word best describes your 2026?'],
-    perguntasPt: ['Como você está chegando ao Townhall hoje?', 'Que palavra descreve melhor o seu 2026?'],
-    perguntasEs: ['¿Cómo llegas hoy al Townhall?', '¿Qué palabra describe mejor tu 2026?'],
+    kicker: 'Word cloud', titulo: 'The crew, in *your own words*',
+    perguntas: ['How are you arriving at the Townhall today?'],
+    perguntasPt: ['Como você está chegando ao Townhall hoje?'],
+    perguntasEs: ['¿Cómo llegas hoy al Townhall?'],
     dica: 'Short answers work best: one or two words.',
     dicaPt: 'Respostas curtas funcionam melhor: uma ou duas palavras.',
     dicaEs: 'Las respuestas cortas funcionan mejor: una o dos palabras.',
@@ -180,6 +182,59 @@ const DEFAULT_CONFIG = () => ({
       lideranca: 'Claudia Meira, BPC Director & Fermín Grandas, HC Director · Outcomes, impact and the few lessons that define 2026. The almanac is visual evidence, not a project-by-project review.',
     },
   },
+  // How AI Helped Us (no lugar da Reflexão): os 7 slides do HTML How_AI_Helped_Us_2026_dark, com a DeLorean percorrendo as 7 paradas.
+  // "nota" de cada slide é o roteiro de quem apresenta: aparece só no Painel do Doc.
+  ia26: {
+    qrUrl: '', // endereço do QR da parada "People" (a experiência no Power Apps); vazio = o telão mostra o espaço reservado
+    slides: [
+      { tipo: 'jornada', kicker: 'Back to the Future · CDIO LATAM Townhall', titulo: 'How AI Helped Us in *2026*', sub: 'Fasten your seatbelts: a journey from our 2026 AI portfolio to the AI-powered CDIO of tomorrow.',
+        nota: 'Open with the journey: the time machine travels through each stop of today’s session and arrives at an AI-powered CDIO.' },
+      { tipo: 'portfolio', kicker: 'Destination: 2026', titulo: 'From possibility to a managed *AI portfolio*', sub: 'A year when experiments became operating capabilities.',
+        nota: 'Use the numbers to establish portfolio scale, not to read every initiative. Emphasize that 15 solutions already reached Live or Scaled.' },
+      { tipo: 'valor', kicker: 'Connected journey · from the factory floor to the consumer', titulo: 'AI created value *across the chain*', sub: '',
+        nota: 'Top row: value already delivered by Live/Scaled solutions. Bottom row: expected value from initiatives still in build (targets, not results). Source: DevOps AI export 25 Nov 2026.' },
+      { tipo: 'cadeia', kicker: 'The difference', titulo: 'When AI entered *the workflow*', sub: '',
+        nota: 'Clarify the evidence status. The first three comparisons are recorded impacts; Data Quality Checker is a target. Pricing Skin is the only monetary value recorded in the AI tracker.' },
+      { tipo: 'pessoas', kicker: 'The people behind the future', titulo: 'AI expanded what our *teams* could deliver', sub: 'The biggest shift was a new way of working.',
+        nota: 'Introduce the QR moment as participation, not ranking for its own sake. Put the final Power Apps URL in Preparar → Agenda e cenas → How AI Helped Us before the event.' },
+      { tipo: 'horizontes', kicker: 'Roads? Where we’re going…', titulo: 'From AI projects to an *AI-powered CDIO*', sub: 'The next leap is making impact repeatable and scalable.',
+        nota: 'Close the strategic arc: scale what works, connect reusable capabilities, then embed intelligence into the operating model.' },
+      { tipo: 'destino', kicker: 'Destination: 2027 and beyond', titulo: 'Where our AI journey *can take us*', sub: '',
+        nota: 'Close with the contrast: what 2026 proved (left) and where it takes us (right). End on the final line and pause.' },
+    ],
+    paradas: [['Departure', 'How AI helped us in 2026'], ['Portfolio', '45 initiatives by area, maturity and evolution'], ['Value', 'Impact delivered and value expected'], ['The engine', 'What turns AI into business capability'],
+      ['People', 'How our teams expanded what they deliver'], ['The road ahead', 'Scale · Connect · Transform'], ['Destination', 'Where our AI journey can take us']],
+    areas: [['MAKE', 13], ['CMI', 9], ['CSP', 6], ['CO', 5], ['Consumer', 4], ['CD', 3], ['HR', 2], ['R&D · Media · Strategy', 3]],
+    maturidade: [[15, 'Live / Scaled', 'live'], [18, 'In build', 'build'], [8, 'Ideas', 'ideas'], [4, 'On hold', 'hold']], total: 45, conversao: '33%',
+    evolucao: [['AUG', 11], ['SEP', 9], ['OCT', 12], ['NOV', 13]],
+    ressalva: 'Registration baseline: 44 initiatives entered in August and 1 in September. Since the export does not retain historical status transitions, this chart shows portfolio activity rather than cumulative go-lives.',
+    entregue: [
+      { area: 'R&D', tag: 'LIVE', t: 'AI Anvisa Monitor', o: 'Monitors ANVISA registrations with Databricks + GenAI and turns them into early signals.', i: 'Regulatory intelligence and innovation anticipation.', k: [['+6 mo', 'anticipation'], ['~120 h', 'freed / month']] },
+      { area: 'CSP', tag: 'LIVE', t: 'Agente Pricing Skin', o: 'Captures competitor ecommerce prices automatically for 35 products and 5+ retailers.', i: 'Faster, lower-cost pricing decisions.', k: [['~€33.5k', 'saving in 3 months']] },
+      { area: 'MAKE', tag: 'SCALED', t: 'Security System Aguaí', o: 'Visual recognition identifies safety risks on the factory floor.', i: 'Safer operations and preventive action.', k: [['−30%', 'accident risk']] },
+      { area: 'CSP', tag: 'SCALED', t: 'Rede Entregáveis Inovação', o: 'Automates consolidation and visibility of innovation deliverables.', i: 'Productivity and execution governance.', k: [['88 h', 'manual work removed / month']] },
+      { area: 'CMI', tag: 'LIVE', t: 'Nielsen Share Analysis Hair & Skin', o: 'One command processes 12 months of Nielsen data into a share narrative.', i: 'Faster category and share decisions.', k: [['~5d → 1d', 'monthly analysis']] },
+    ],
+    esperado: [
+      { area: 'CMI', tag: 'IN PROGRESS', t: 'Nielsen IQ Share Agent', o: 'End-to-end Copilot agent decomposing price, promo, mix and distribution drivers.', i: 'More analyst capacity for decisions.', k: [['−80–85%', 'analysis time'], ['16–20 h', 'freed / analyst / month']] },
+      { area: 'CD', tag: 'IN PROGRESS', t: 'Data Quality Checker – EDDGIE', o: 'Automates data-quality checks of the store panel.', i: 'Trusted data at the point of decision.', k: [['−90%', 'time on quality checks']] },
+      { area: 'CSP', tag: 'IN PROGRESS', t: 'Global NRM Copilot Agent', o: 'Rollout of an NRM agent to generate revenue-management insights.', i: 'Faster NRM insight generation.', k: [['−30%', 'insight generation time']] },
+      { area: 'CD', tag: 'PILOT', t: 'Hermes AI', o: 'Commercial-performance assistant for CSP, sales and CD teams.', i: 'Faster time-to-action on performance.', k: [['80 → 600–700', 'active users planned']] },
+      { area: 'STRATEGY', tag: 'MVP', t: 'AURA – CDIO DevOps Agent', o: 'Agent supporting CDIO portfolio follow-up in Azure DevOps.', i: 'Governance productivity.', k: [['~20–24 h', 'saved / month (estimate)']] },
+    ],
+    cadeia: [['Business problem', 'A decision, risk or opportunity worth changing'], ['Trusted data', 'Reliable information available at the point of action'], ['AI capability', 'A usable solution embedded in the business process'],
+      ['Joint ownership', 'Business and CDIO accountable for outcomes'], ['Adoption', 'Daily use, learning and continuous improvement']],
+    resultado: ['Business outcome', 'Faster decisions · lower effort · earlier signals · safer operations', '↻ Evidence and feedback improve the next iteration'],
+    leitura: ['The transformation happens when AI becomes part of the operating model.', 'The five elements are not independent ingredients. They form a continuous value chain. If one link is missing, the initiative remains a pilot; when the chain is complete, AI becomes a repeatable business capability.'],
+    pessoas: ['Less time searching and consolidating', 'More time interpreting and deciding', 'Earlier visibility of risks', 'Knowledge available beyond individual experts'],
+    qr: ['Where are you in our AI journey?', 'QR experience', 'Personalized AI adoption view'],
+    horizontes: [['Now', 'Scale', ['Expand Live and Scaled cases', 'Increase adoption', 'Confirm benefits']], ['Next', 'Connect', ['Reuse agents and components', 'Integrate data and workflows', 'Standardize value metrics']],
+      ['Future', 'Transform', ['AI embedded by design', 'Real-time decision support', 'Teams focused on judgment']]],
+    frase: '2026 proved AI can make a difference. 2027 must make that difference scalable.',
+    passado: ['Where we’ve been · 2026', 'We proved AI delivers real value', [['45', 'AI initiatives in one managed portfolio'], ['15', 'already Live or Scaled'], ['+6 months', 'regulatory anticipation'], ['~€33.5k', 'saving in 3 months on pricing'], ['−30%', 'accident risk in our factory']]],
+    futuro: ['Where we’re going · 2027', 'AI as the way CDIO delivers', [['Scale', 'what already works across LATAM'], ['Connect', 'agents, data and patterns so every new case starts ahead'], ['Transform', 'how we decide: earlier signals, faster action, more time for judgment'], ['18', 'initiatives in build ready to become the next wave']]],
+    final: ['2026 was the year AI started working for us.', '2027 is the year it becomes how we work.'],
+  },
   ia: {
     kicker: 'Front 2 · AI in 2026', titulo: 'How AI helped us in *2026*', quem: 'Giovana, Pedro & Felipe',
     texto: 'From experimentation to adoption, use cases and value realization. A concise view of the highlights that changed our timeline.',
@@ -192,9 +247,11 @@ const DEFAULT_CONFIG = () => ({
     tributo: 'Our people are the *flux capacitor*', fala: 'Claudia Meira / Luciano Barbosa (to confirm) · 3–5 min', video: '',
     premiosTitulo: 'The 2026 *Clock Tower Awards*', hallTitulo: 'Hall of Fame 2026', hallSub: 'The people who made the 2026 timeline possible.',
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
-    // como o Flux Capacitor carrega na cerimônia: 'mic' = o microfone ouve os aplausos da sala (quanto mais barulho, mais rápido);
+    // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
+    // 'nenhum' (padrão) = sem a etapa dos aplausos: do "conhecer os indicados" o Doc vai direto para "virar a carta".
+    // Guardados de lado, caso voltem: 'mic' = o microfone ouve os aplausos da sala e carrega o Flux Capacitor antes da revelação;
     // 'toques' = cada toque no botão dos celulares soma energia; 'ambos' = as duas coisas
-    carga: 'mic',
+    carga: 'nenhum',
     // ic: ícone (i raio · c dupla · b ferramenta · f relógio) · n: prêmio · k: categoria · indicados: nome e projeto · vencedor: posição na lista (1 a 4)
     premios: [
       { ic: 'i', n: 'Flux Capacitor', k: 'IMPACT', porque: 'The power source of the year. Recognizes delivery of measurable business value in 2026.',
@@ -288,7 +345,7 @@ function cleanSection(key, cur, p) {
       break;
     case 'nuvem':
       txt('kicker', 80); txt('titulo', 100); txt('dica', 160); txt('dicaPt', 160); txt('dicaEs', 160);
-      for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (Array.isArray(p[k])) { const q = p[k].slice(0, 2).map(x => clip(x, 140)); if (q.length < 2 || q.some(x => !x)) fail('A nuvem de palavras precisa das duas perguntas (em inglês, português e espanhol).', 400); out[k] = q; }
+      for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (Array.isArray(p[k])) { const q = p[k].slice(0, 1).map(x => clip(x, 140)); if (!q[0]) fail('A nuvem de palavras precisa da pergunta (em inglês, português e espanhol).', 400); out[k] = q; } // uma pergunta só (conteúdo antigo, com duas, fica com a primeira)
       break;
     case 'plano26': {
       txt('kicker', 80); txt('titulo', 100);
@@ -312,12 +369,13 @@ function cleanSection(key, cur, p) {
       }
       if (p.pagina && typeof p.pagina === 'object') out.pagina = { kicker: clip(p.pagina.kicker ?? cur.pagina.kicker, 80), titulo: clip(p.pagina.titulo ?? cur.pagina.titulo, 160), nota: clip(p.pagina.nota ?? cur.pagina.nota, 400), lideranca: clip(p.pagina.lideranca ?? cur.pagina.lideranca, 400) };
       break;
+    case 'ia26': if (p.qrUrl !== undefined) { const u = String(p.qrUrl || '').trim(); out.qrUrl = /^https?:\/\/[^\s"'<>]{3,}$/i.test(u) ? u.slice(0, 500) : ''; if (u && !out.qrUrl) fail('O endereço do QR precisa começar com https://', 400); } break;
     case 'ia': txt('kicker', 80); txt('titulo', 100); txt('texto', 400); txt('faixa', 120); txt('nota', 400); txt('quem', 80); break;
     case 'reconhecimento':
       txt('kicker', 80); txt('aberturaSub', 200); txt('tributo', 120); txt('fala', 160); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160);
       if (p.video !== undefined) out.video = url(p.video);
       if (p.exemplo !== undefined) out.exemplo = !!p.exemplo;
-      if (p.carga !== undefined) out.carga = ['mic', 'toques', 'ambos'].includes(p.carga) ? p.carga : cur.carga;
+      if (p.carga !== undefined) out.carga = ['nenhum', 'mic', 'toques', 'ambos'].includes(p.carga) ? p.carga : cur.carga;
       if (Array.isArray(p.abertura)) out.abertura = p.abertura.slice(0, 3).map(x => clip(x, 120)).filter(Boolean);
       if (Array.isArray(p.premios)) {
         const premios = p.premios.slice(0, 8).map((x, i) => {
@@ -357,11 +415,12 @@ function cleanConfig(saved) {
   return d;
 }
 
-const DRAW_MS = 8600;      // sorteio do prêmio: holofote girando, pausa, raio (o telão anima; o servidor vira para "vencedor")
+const DRAW_MS = 6400;      // revelação do prêmio: o holofote passa pelas cartas viradas, para na do vencedor, o raio cai e a carta vira (o servidor vira para "vencedor")
 const PLAY_MS = 3200;      // "tocar o ano": um mês a cada 3,2 s (como no deck)
 const defaultState = () => ({
   abertura: { play: false, at: 0, fim: false },                                                 // vídeo de abertura: tocando, desde quando, terminou
-  nuvem: { foco: 0 },                                                                           // nuvens de palavras: 0 = as duas perguntas · 1 ou 2 = só uma em destaque
+  nuvem: { foco: 0 },                                                                           // (destaque da nuvem: sem uso com uma pergunta só)
+  ia26: { slide: 0 },                                                                           // How AI Helped Us: qual dos 7 slides está no telão
   plano26: { foco: 0 },                                                                         // Estratégia 2026: 0 = tudo · 1 a 5 = uma parte em destaque
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
   reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], video: false },
@@ -373,7 +432,8 @@ const defaultState = () => ({
 // v2: Reflexão e Sucesso na agenda, anfitriões por bloco · v3: o conteúdo das cenas passou para o inglês (deck original),
 // entrou o vídeo de abertura e saíram os minutos de cada bloco
 // v4: o Aldo Medina saiu dos líderes da Estratégia 2026
-const CONFIG_VERSION = 4;
+// v5: a cerimônia do Reconhecimento deixou de ter a etapa dos aplausos (as cartas viradas vão direto para a revelação)
+const CONFIG_VERSION = 5;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -391,7 +451,10 @@ function createCenas() {
     }
     saved.config = keep;
   }
+  if (saved.config && savedV < 5 && saved.config.reconhecimento) saved.config.reconhecimento.carga = 'nenhum';
   let config = cleanConfig(saved.config);
+  // a Reflexão deu lugar ao How AI Helped Us: o item da agenda que apontava para ela passa a apontar para a cena nova
+  for (const it of config.agenda.itens) if (it.ref === 'reflexao') { it.ref = 'ia26'; if (it.t === 'Reflection') { it.t = 'How AI Helped Us'; it.d = 'From our 2026 AI portfolio to the AI-powered CDIO'; } }
   const state = defaultState();
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
@@ -444,14 +507,17 @@ function createCenas() {
       case 'capasucesso': return { ...base, ...config.capasucesso, quem: names(hosts('sucesso')) };
       case 'capajornada': return { ...base, ...config.capajornada, quem: names(hosts('almanaque')) };
       case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, kpis: c.kpis, kpiEntregas: c.kpiEntregas, kpiBeneficios: c.kpiBeneficios, itens: c.itens, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, bus: BUS, tipos: TIPOS, live: { ...s } }; }
+      case 'ia26': { const c = config.ia26; return { ...base, ...c, quem: names(hosts('ia26')), slides: c.slides.map(({ nota, ...x }) => x), live: { ...state.ia26 } }; } // as notas de quem apresenta ficam só no painel
       case 'ia': { const { nota, ...c } = config.ia; return { ...base, ...c }; } // a nota é para quem apresenta: fica só no painel
       case 'reconhecimento': {
         const c = config.reconhecimento, s = state.reconhecimento, feitos = new Set(s.feitos);
-        // o vencedor de cada prêmio só vai para os aparelhos quando o sorteio dele começa (o telão precisa saber onde o holofote para)
+        // os indicados são cartas viradas: os aparelhos só sabem quantos são. O vencedor (e só ele) vai para os aparelhos quando a
+        // revelação dele começa (o telão precisa saber em que carta o holofote para e o que aparece quando ela vira)
         const aberto = i => feitos.has(i) || (s.fase === 'cerimonia' && s.premio === i && ['sorteio', 'vencedor'].includes(s.passo));
+        const cartas = (p, i) => p.indicados.map((x, j) => (aberto(i) && j === p.vencedor - 1 ? x : {}));
         return { ...base, kicker: c.kicker, abertura: c.abertura, aberturaSub: c.aberturaSub, tributo: c.tributo, fala: c.fala.replace(/\s*\((a confirmar|to confirm)\)/i, ''), video: c.video, premiosTitulo: c.premiosTitulo, hallTitulo: c.hallTitulo, hallSub: c.hallSub, exemplo: !!c.exemplo,
-          premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: p.indicados, feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
-          carga: c.carga || 'mic', quem: names(hosts('reconhecimento')),
+          premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: cartas(p, i), feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
+          carga: c.carga || 'nenhum', quem: names(hosts('reconhecimento')),
           live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, video: !!s.video, sorteioMs: DRAW_MS } };
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
@@ -462,8 +528,8 @@ function createCenas() {
     }
   }
   // quem conduz um bloco (nomes): o servidor junta a foto de perfil de cada um
-  const hosts = key => { const k = { capasucesso: 'sucesso', capajornada: 'almanaque' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
-  // as duas perguntas (e a dica) em cada idioma: os celulares precisam delas desde o check-in, antes de a cena entrar no ar
+  const hosts = key => { const k = { capasucesso: 'sucesso', capajornada: 'almanaque', ia26: 'reflexao' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
+  // a pergunta (e a dica) em cada idioma: os celulares precisam dela desde o check-in, antes de a cena entrar no ar
   const nuvemTexts = () => { const n = config.nuvem; return { q: { en: n.perguntas, pt: n.perguntasPt, es: n.perguntasEs }, tip: { en: n.dica, pt: n.dicaPt, es: n.dicaEs } }; };
   const especial = () => ({ nomes: (config.anfitrioes.especial || []).slice(), nota: config.anfitrioes.especialNota || '' }); // participação especial (Conexões)
   const names = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}` : list[0] || '');
@@ -550,7 +616,7 @@ function createCenas() {
   // (delta pode ser negativo: sem barulho, a carga escorre devagar) e o nível do som (0 a 1), para o medidor do telão.
   function mic(delta, nivel) {
     const s = state.reconhecimento;
-    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || config.reconhecimento.carga === 'toques') return false;
+    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || !['mic', 'ambos'].includes(config.reconhecimento.carga)) return false;
     s.carga = clamp(s.carga + clamp(Number(delta) || 0, -.1, .2), 0, 1); s.nivel = clamp(Number(nivel) || 0, 0, 1);
     if (s.carga >= 1) { s.nivel = 0; draw(); return true; }
     for (const fn of pulses) fn({ kind: 'reconhecimento', carga: s.carga, nivel: s.nivel });
@@ -560,7 +626,7 @@ function createCenas() {
   const taps = new Map();
   function tap(personId, people) {
     const s = state.reconhecimento;
-    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || config.reconhecimento.carga === 'mic') return false;
+    if (s.fase !== 'cerimonia' || s.passo !== 'carga' || !['toques', 'ambos'].includes(config.reconhecimento.carga)) return false;
     const t = now(), mine = taps.get(personId) || { at: 0, n: 0 };
     if (t - mine.at > 1000) { mine.at = t; mine.n = 0; }
     if (++mine.n > 12) { taps.set(personId, mine); return false; }  // no máximo 12 toques por segundo por pessoa
@@ -610,6 +676,11 @@ function createCenas() {
     if (!a || typeof a !== 'object') fail('Comando inválido.', 400);
     switch (kind) {
       case 'abertura': return abertura(a);
+      case 'ia26': { // um slide por vez: próximo, anterior ou direto em um deles
+        const n = config.ia26.slides.length - 1, s = state.ia26;
+        if (a.action === 'slide') s.slide = int(a.n, 0, n, 0); else if (a.action === 'prox') s.slide = Math.min(n, s.slide + 1); else if (a.action === 'ant') s.slide = Math.max(0, s.slide - 1); else fail('Comando inválido.', 400);
+        return emit();
+      }
       case 'nuvem': if (a.action !== 'foco') fail('Comando inválido.', 400); state.nuvem.foco = int(a.n, 0, 2, 0); return emit();
       case 'plano26': // uma parte em destaque por vez (1 a 5), ou tudo (0)
         if (a.action === 'foco') state.plano26.foco = int(a.n, 0, 5, 0); else if (a.action === 'prox') state.plano26.foco = (state.plano26.foco + 1) % 6; else fail('Comando inválido.', 400);
@@ -629,6 +700,7 @@ function createCenas() {
   function enter(kind) {
     if (kind === 'abertura') Object.assign(state.abertura, { play: !!config.abertura.auto, at: now(), fim: false }); // o vídeo começa do início
     if (kind === 'nuvem') state.nuvem.foco = 0;
+    if (kind === 'ia26') state.ia26.slide = 0;                                                       // o bloco começa pela partida
     if (kind === 'plano26') state.plano26.foco = 0;
     if (kind === 'visao') state.visao.aberta = false;                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela

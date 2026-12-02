@@ -23,7 +23,9 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await waitUp();
     const ov = async () => (await call('GET', '/api/admin/overview')).json, state = async () => (await call('GET', '/api/state', undefined, false)).json;
     const reset = (scope, extra) => call('POST', '/api/admin/reset', { scope, ...extra }), action = (type, extra) => call('POST', '/api/admin/action', { type, ...extra });
-    let o = await ov(); const steps = o.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.type === 'sucesso' ? s.activity : s.type) === k).id, go = k => call('POST', '/api/admin/step', { id: id(k) });
+    // (a Reflexão saiu do roteiro padrão, mas continua existindo: o passo é acrescentado para testar o reinício dela)
+    let o = await ov(); await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...o.settings.steps, { type: 'reflexao' }] } }); o = await ov();
+    const steps = o.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.type === 'sucesso' ? s.activity : s.type) === k).id, go = k => call('POST', '/api/admin/step', { id: id(k) });
     const cena = (kind, a) => call('POST', '/api/admin/cena', { kind, ...a });
     const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id }, false)).json.token; };
 

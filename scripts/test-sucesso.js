@@ -50,7 +50,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(r.status, 200); assert.equal(r.json.presentation.activityId, 'd3');
     st = (await call('GET', '/api/state')).json;
     assert.equal(st.presentation.title, 'Uso de IA'); assert.equal(st.conn.timer.paused, true);
-    assert.equal(st.presentation.live.phase, 'idle'); assert.equal(st.presentation.live.talkSeconds, 180); assert.deepEqual(st.presentation.live.guide, ['DESAFIO', 'COMO USOU IA', 'IMPACTO']);
+    assert.equal(st.presentation.live.phase, 'idle'); assert.equal(st.presentation.live.talkSeconds, 60, '1 minuto de fala'); assert.equal(st.presentation.live.drawRounds, 2, 'duas rodadas de sorteio'); assert.deepEqual(st.presentation.live.guide, ['DESAFIO', 'COMO USOU IA', 'IMPACTO']);
     r = await call('POST', '/api/admin/action', { type: 'skip' }); assert.equal(r.status, 409);
     r = await call('POST', '/api/admin/presentation', { roomId: room.id, activityId: 'd9' }); assert.equal(r.status, 400);
 
@@ -88,7 +88,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     for (let i = 0; i < 3; i++) {
       r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 200, JSON.stringify(r.json));
       st = (await call('GET', '/api/state')).json; winners.push(st.presentation.draw.name);
-      assert.equal(st.presentation.draw.answer, undefined); assert.equal(st.presentation.draw.talk.duration, 180);
+      assert.equal(st.presentation.draw.answer, undefined); assert.equal(st.presentation.draw.talk.duration, 60); assert.equal(st.presentation.draw.of, 2); assert.ok(st.presentation.draw.n >= 1);
     }
     assert.deepEqual(winners.slice().sort(), [people[0].name, people[1].name, 'Visitante'].sort());
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 409);        // todos já foram sorteados
@@ -109,11 +109,13 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, false); assert.equal(st.presentation.live.phase, 'idle');
     r = await call('POST', `/api/rooms/${room.id}/activities/d3/command`, { action: 'end' }); assert.equal(r.json.phase, 'done');
 
-    // dinâmica 4: a pessoa pode enviar sem o nome
+    // dinâmica 4: a resposta vai sempre com o nome do check-in (não há mais a opção de enviar sem nome)
     r = await call('POST', '/api/admin/presentation', { roomId: room.id, activityId: 'd4' });
     await call('POST', `/api/rooms/${room.id}/activities/d4/command`, { action: 'start' });
-    r = await answer(tokens[2], 'IA em todos os processos', { anonymous: true }); assert.equal(r.status, 200); assert.equal(r.json.me.sucesso.answers[0].anonymous, true);
-    r = await call('GET', '/api/sucesso/screen'); assert.equal(r.json.responses[0].name, 'Anônimo');
+    st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.live.nameRequired, true); assert.equal(st.presentation.question, 'O que aconteceu para você dizer: “2027 foi um sucesso”?');
+    r = await answer(tokens[2], 'IA em todos os processos', { anonymous: true }); assert.equal(r.status, 200); assert.equal(r.json.me.sucesso.answers[0].anonymous, undefined);
+    r = await call('GET', '/api/sucesso/screen'); assert.notEqual(r.json.responses[0].name, 'Anônimo'); assert.ok(r.json.responses[0].name.length > 2);
+    assert.ok(r.json.responses.every(x => x.answer === 'IA em todos os processos'), 'a tela recebe só as respostas da pergunta que está no ar');
 
     // voltar ao townhall: a viagem retoma
     r = await call('POST', '/api/admin/presentation', { roomId: null }); assert.equal(r.json.presentation, null);
@@ -127,12 +129,12 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     let ov = (await call('GET', '/api/admin/overview')).json; let steps = ov.settings.steps;
     // roteiro padrão: a agenda do townhall em 4 atos (cenas do deck + Conexões, Reflexão e Sucesso)
     assert.deepEqual(steps.map(x => (x.type === 'cena' ? 'cena:' + x.cena : x.type === 'sucesso' ? x.activity : x.type)),
-      ['checkin', 'cena:abertura', 'cena:boasvindas', 'cena:nuvem', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'reflexao', 'cena:reconhecimento', 'cena:intervalo', 'cena:visao', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'cena:mph', 'closing']);
+      ['checkin', 'cena:abertura', 'cena:boasvindas', 'cena:nuvem', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'cena:ia26', 'cena:reconhecimento', 'cena:intervalo', 'cena:visao', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'cena:mph', 'closing']);
     const of = (type, activity) => steps.find(x => x.type === type && (!activity || x.activity === activity)).id;
     assert.equal(ov.state.step, of('connections'));                 // as viagens levaram o cursor para o passo Conexões
     assert.ok(ov.sucesso.roomId); assert.equal(ov.sucesso.acts.d3.responseCount, 3);
     // bloco de fala (continua disponível para adicionar ao roteiro): sair do passo Conexões segura a viagem; voltar solta
-    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...steps, { type: 'stage', title: 'Abertura', theme: 'O ano que passou', speaker: 'Diretoria' }] } }); assert.equal(r.status, 200);
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...steps, { type: 'stage', title: 'Abertura', theme: 'O ano que passou', speaker: 'Diretoria' }, { type: 'reflexao' }] } }); assert.equal(r.status, 200); // (a Reflexão saiu do roteiro padrão; continua disponível para acrescentar)
     ov = (await call('GET', '/api/admin/overview')).json; steps = ov.settings.steps; assert.equal(ov.state.step, of('connections'));
     const stage1 = steps.find(x => x.type === 'stage'); assert.ok(stage1);
     r = await call('POST', '/api/admin/action', { type: 'setAudio', mode: 'music', volume: 70 }); assert.equal(r.status, 200);
@@ -218,7 +220,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await call('POST', '/api/admin/action', { type: 'setScene', scene: 'auto' });
     // bipes do cronômetro e transições: ligados por padrão, o Doc pode desligar
     st = await state(); assert.equal(st.audio.beeps, true); assert.equal(st.settings.transitions, true);
-    assert.equal(st.settings.transitionSeconds, 8);                 // a sequência completa, em ritmo rápido, por padrão; o Doc ajusta entre 3 e 30 s
+    assert.equal(st.settings.transitionSeconds, 4);                 // versão rápida por padrão; o Doc ajusta entre 3 e 30 s
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { transitionSeconds: 99 } }); st = await state(); assert.equal(st.settings.transitionSeconds, 30);
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { transitionSeconds: 15 } }); st = await state(); assert.equal(st.settings.transitionSeconds, 15);
     r = await call('POST', '/api/admin/action', { type: 'setAudio', beeps: false }); r = await call('POST', '/api/admin/action', { type: 'settings', settings: { transitions: false } });

@@ -49,7 +49,7 @@
     lang: startLang(),                                                                  // idioma das dinâmicas: pt | es
     answerDraft: '', anon: false, another: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
     rfProjects: null, rfRev: null, rfPick: null, rfQ: '', rfSending: false,             // Reflexão: lista de projetos e o voto em andamento
-    wordsDraft: ['', ''], wordsSending: false, wordsEdit: false, wordsSkip: false,      // nuvem de palavras: as respostas das duas perguntas (logo depois do login)
+    wordsDraft: [''], wordsSending: false, wordsEdit: false, wordsSkip: false,          // nuvem de palavras: a resposta da pergunta (logo depois do login)
     fbDraft: { rating: 0, liked: '', improve: '' }, fbSending: false, fbEdit: false,                   // feedback do encerramento
     alertOn: 0,                                                                         // alerta de volta do intervalo que está na tela
     build: null, lastSync: 0, restoring: false, restored: false,
@@ -97,7 +97,7 @@
       loadingProj: 'Carregando projetos…', noProj: 'Nenhum projeto encontrado', tPick: 'Escolha um projeto antes de enviar.', tVoted: 'Voto registrado! ⚡', tOffVote: 'Sem conexão. Toque em enviar de novo.',
       // Conexões
       prep: 'Preparando as viagens', trip: 'VIAGEM', eras: { presente: 'PRESENTE', passado: 'PASSADO', futuro: 'FUTURO' }, offRoute: 'Fora da rota', offRouteBody: 'Você entrou depois do sorteio. Fale com o apresentador.',
-      talkIn: 'a conversa começa em', waiting: 'aguardando', find: (names, code) => `Encontre ${names} pela placa <b style="color:var(--txt)">${code}</b>.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
+      talkIn: 'a conversa começa em', waiting: 'aguardando', find: names => `Encontre ${names} pela foto. Não se conhecem? Toque em <b style="color:var(--txt)">Nome gigante</b> e levante o celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
       mph: '88 MPH atingidos!', rankIn: 'avaliação em', nextTripIn: 'próxima viagem em', route: 'OUTATIME · ROTA', noQ: 'SEM PERGUNTAS', noQBody: 'O banco de perguntas está vazio. Conversem livremente!',
       noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há conversas para avaliar.', rankSent: 'Avaliação enviada!', ranked: (a, b) => `${a} de ${b} já avaliaram`, rankedT: (a, b) => `${a} de ${b} viajantes já avaliaram`,
       resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Avalie as conversas', rankHow: 'Toque na ordem: primeiro a melhor.', rankCloses: 'a avaliação fecha em', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
@@ -121,7 +121,7 @@
       voted: '¡Voto registrado!', plusEnergy: '+energía para el Flux Capacitor', rfPaused: '❚❚ VOTACIÓN PAUSADA POR EL DOC', rfDone: 'Votación cerrada', rfWait: 'Espera: el Doc va a abrir la votación.', rfVotes: 'Votos en el Flux Capacitor:',
       loadingProj: 'Cargando proyectos…', noProj: 'Ningún proyecto encontrado', tPick: 'Elige un proyecto antes de enviar.', tVoted: '¡Voto registrado! ⚡', tOffVote: 'Sin conexión. Toca enviar de nuevo.',
       prep: 'Preparando los viajes', trip: 'VIAJE', eras: { presente: 'PRESENTE', passado: 'PASADO', futuro: 'FUTURO' }, offRoute: 'Fuera de ruta', offRouteBody: 'Entraste después del sorteo. Habla con el presentador.',
-      talkIn: 'la conversación empieza en', waiting: 'esperando', find: (names, code) => `Encuentra a ${names} por la placa <b style="color:var(--txt)">${code}</b>.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
+      talkIn: 'la conversación empieza en', waiting: 'esperando', find: names => `Encuentra a ${names} por la foto. ¿No se conocen? Toca <b style="color:var(--txt)">Nombre gigante</b> y levanta el celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
       mph: '¡88 MPH alcanzadas!', rankIn: 'evaluación en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
       noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay conversaciones para evaluar.', rankSent: '¡Evaluación enviada!', ranked: (a, b) => `${a} de ${b} ya evaluaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya evaluaron`,
       resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Evalúa las conversaciones', rankHow: 'Toca en orden: primero la mejor.', rankCloses: 'la evaluación cierra en', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
@@ -137,7 +137,7 @@
     d1: ['O que você considera um sucesso?', '¿Qué consideras un éxito?'],
     d2: ['Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?', 'Mirando hacia 2026, ¿qué te hizo pensar: “esto fue un éxito”?'],
     d3: ['O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?', '¿Qué hiciste (proyecto, agente o aprendizaje) en 2026 con la ayuda de la IA?'],
-    d4: ['O que precisaria ter acontecido para você dizer: “2027 foi um sucesso”?', '¿Qué tendría que haber pasado para que digas: “2027 fue un éxito”?'],
+    d4: ['O que aconteceu para você dizer: “2027 foi um sucesso”?', '¿Qué pasó para que digas: “2027 fue un éxito”?'],
   };
   const sucQ = p => { const e = SUC_ES[p.activityId]; return S.lang === 'es' && e && e[0] === p.question ? e[1] : p.question; };
   const GUIDE_ES = { DESAFIO: 'DESAFÍO', 'COMO USOU IA': 'CÓMO USÓ IA', IMPACTO: 'IMPACTO' };
@@ -287,7 +287,7 @@
   // depois de refazer o check-in sozinho, as respostas da nuvem de palavras que a pessoa já tinha escrito voltam para o servidor
   function resendWords() {
     let w = null; try { w = JSON.parse(store.get('bttf.words') || 'null'); } catch { w = null; }
-    if (S.me && !S.me.words && Array.isArray(w) && w.length === 2 && w.every(Boolean)) api('/api/words', { token: S.token, words: w, restore: true }).then(r => { if (r.me) { S.me = r.me; maybeRender(); } }).catch(() => { /* a pessoa responde de novo */ });
+    if (S.me && !S.me.words && Array.isArray(w) && w[0]) api('/api/words', { token: S.token, words: w, restore: true }).then(r => { if (r.me) { S.me = r.me; maybeRender(); } }).catch(() => { /* a pessoa responde de novo */ });
   }
   function hello() {
     if (!S.socket) return;
@@ -390,7 +390,7 @@
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
       const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.')].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
-        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : '';
+        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? String(l.slide || 0) : '';
       const content = JSON.stringify([cn.titulo, cn.kicker, cn.itens && cn.kind === 'agenda' ? cn.itens : '', cn.texto, cn.frase, cn.pessoas, cn.quem, cn.pergunta, cn.chegada, cn.premios, cn.carga, cn.hosts, cn.kind === 'nuvem' ? S.state.words.q : '', cn.sub, S.me.person, S.me.words, S.lang, fixedEn()]);
       return ['cena', cn.kind, sub, hash(content)].join('|');
     }
@@ -434,13 +434,13 @@
     S.blk = blk ? blk.id : null;
     // a transição de bloco não é interrompida por atualizações que chegam logo em seguida: a tela nova entra por baixo
     // dura o mesmo que a transição do telão (8 s por padrão), pedindo para a pessoa olhar para lá
-    const secs = Number(S.state && S.state.settings.transitionSeconds) || 8, long = secs >= 7;
+    const secs = Number(S.state && S.state.settings.transitionSeconds) || 4, long = secs >= 7;
     const show = () => { if (!moved) return render(); warp._hold = true; warp(`${long ? (blk.dyn ? t('lookWarp') : L('👀 LOOK AT THE BIG SCREEN', '👀 OLHE PARA O TELÃO', '👀 MIRA LA PANTALLA')) + '\n\n' : ''}${blk.msg.toUpperCase()}`, () => { warp._hold = false; render(); }, long ? secs * 1000 - 700 : 1500); };
     const stopWarp = () => { if (warp._hold) return; clearInterval(warp._t); $('#warp').classList.remove('on', 'go'); };
     S.jump = !prev || p.slice(0, 4).join('|') !== n.slice(0, 4).join('|');
     if (n[0] === 'presentation' || p[0] === 'presentation') {
       stopWarp();
-      if (n[0] === 'presentation' && (p[0] !== 'presentation' || p[2] !== n[2] || p[4] !== n[4])) { S.another = false; S.anon = false; if (p[0] === 'presentation') { S.answerDraft = ''; S.pendingAnswer = null; } }
+      if (n[0] === 'presentation' && (p[0] !== 'presentation' || p[2] !== n[2] || p[4] !== n[4])) { S.another = false; if (p[0] === 'presentation') { S.answerDraft = ''; S.pendingAnswer = null; } }
       if (prev && n[0] === 'presentation') {
         if (n[6] === 'eu' && p[6] !== 'eu') { beep('result'); buzz([120, 60, 120, 60, 240]); flashSky(); }            // fui sorteado(a)
         else if (p[0] !== 'presentation' || (n[3] === 'run' && p[3] !== 'run')) { beep('ok'); buzz([80, 40, 160]); flashSky(); } // dinâmica liberada / recebimento aberto
@@ -518,6 +518,7 @@
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
     if (reflexao) loadProjects(reflexao.rev);
     mountCar();
+    if (S.bigName) bigDraw();
     wakeLock();
     if (S.jump !== false) window.scrollTo(0, 0);
     S.jump = true;
@@ -596,7 +597,6 @@
           <div class="who">${esc(t('answeringAs'))} <b>${esc(me.name)}</b></div>
           <textarea class="input" id="ans" maxlength="200" rows="4" placeholder="${esc(t('ansPh'))}" ${S.sending ? 'disabled' : ''}></textarea>
           <div class="ansmeta">${timer}<span id="ansCount">0 / 200</span></div>
-          ${l.nameRequired === false ? `<label class="sw"><input type="checkbox" id="anon" ${S.anon ? 'checked' : ''}> ${esc(t('anon'))}</label>` : ''}
           <button class="btn" data-action="sendAnswer" ${S.sending ? 'disabled' : ''}>${esc(S.sending ? t('sending') : S.pendingAnswer ? t('retry') : t('send'))}</button>
           <p class="small center" style="margin-top:8px">${esc(t('mayShow'))}</p>
         </div>${myAnswers}`;
@@ -712,9 +712,9 @@
     if (c.kind === 'nuvem') { // o passo da nuvem: as respostas da pessoa e as duas nuvens crescendo (quem ainda não respondeu vê as perguntas antes)
       const q = wordsQ(), w = S.state.words || { count: 0 };
       return `${vHeader()}${cenaCard(c, L('Word cloud', 'Nuvem de palavras', 'Nube de palabras'), L('The crew, in your own words', 'A tripulação, com as suas palavras', 'La tripulación, con tus palabras'), '', 'var(--cyan)')}
-        <div class="panel glow center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answers are in', '✓ Suas respostas chegaram', '✓ Tus respuestas llegaron'))}</div>${myWords()}</div>
+        <div class="panel glow center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answer is in', '✓ Sua resposta chegou', '✓ Tu respuesta llegó'))}</div>${myWords()}</div>
         ${q.map((text, i) => `<div class="panel wc"><div class="kicker">${esc(text)}</div><div class="wcloud" id="wcloud${i}">${cloudHtml(i)}</div></div>`).join('')}
-        <p class="small center"><b id="wcN">${w.count}</b> ${esc(L('travelers answered · 👀 the word clouds are on the big screen', 'viajantes responderam · 👀 as nuvens de palavras estão no telão', 'viajeros respondieron · 👀 las nubes de palabras están en la pantalla'))}</p>`;
+        <p class="small center"><b id="wcN">${w.count}</b> ${esc(L('travelers answered · 👀 the word cloud is on the big screen', 'viajantes responderam · 👀 a nuvem de palavras está no telão', 'viajeros respondieron · 👀 la nube de palabras está en la pantalla'))}</p>`;
     }
     if (c.kind === 'capasucesso') { // capa do bloco Sucesso (em português ou espanhol, como a dinâmica)
       return `<div class="spacer"></div>${logo(true, 'dim')}
@@ -728,6 +728,11 @@
     }
     if (c.kind === 'plano26') return cenaLook(c, plain(c.titulo), (c.lideres || []).map(x => x.nome).join(', '));
     if (c.kind === 'capajornada') return cenaLook(c, plain(c.titulo), c.quem);
+    if (c.kind === 'ia26') { // How AI Helped Us: o celular acompanha a parada que está no telão; na parada "People", o link da experiência (QR)
+      const i = l.slide || 0, x = c.slides[i] || {}, stop = c.paradas[i] || ['', ''];
+      const link = x.tipo === 'pessoas' && c.qrUrl ? `<a class="btn" href="${esc(c.qrUrl)}" target="_blank" rel="noopener" style="margin-top:14px;display:block">📱 ${esc(L('Open: where are you in our AI journey?', 'Abrir: onde você está na nossa jornada de IA?', 'Abrir: ¿dónde estás en nuestro viaje de IA?'))}</a>` : '';
+      return cenaLook(c, plain(x.titulo || c.name), c.quem, `<b style="color:var(--cyan)">${String(i + 1).padStart(2, '0')} / ${String(c.slides.length).padStart(2, '0')} · ${esc(stop[0].toUpperCase())}</b><br>${look()}${link}`);
+    }
     if (c.kind === 'abertura') return cenaLook(c, c.name, '', l.play ? L('🎬 Now playing · look at the big screen.', '🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.') : l.fim ? L('🍿 That was the opening.', '🍿 Essa foi a abertura.', '🍿 Esa fue la apertura.') : L('🎬 The opening video is about to start.', '🎬 O vídeo de abertura já vai começar.', '🎬 El video de apertura está por comenzar.') + '<br>' + look());
     if (c.kind === 'intervalo') {
       const ph = ivPhase(c), msg = { idle: L('The break is about to start.', 'O intervalo já vai começar.', 'El receso está por comenzar.'), run: L('Be back before the clock hits zero. Your phone will ring the alarm when it is time.', 'Volte antes de o relógio zerar. O celular toca o alarme quando for a hora.', 'Vuelve antes de que el reloj llegue a cero. Tu celular sonará la alarma cuando sea la hora.'),
@@ -756,8 +761,11 @@
         if (l.passo === 'vencedor' && w) return `${vHeader()}${head}
           <div class="panel glow center"><div class="kicker">${esc(L('AND THE AWARD GOES TO…', 'E O PRÊMIO VAI PARA…', 'Y EL PREMIO ES PARA…'))}</div><div class="polaroids"><div class="polaroid"><div class="photo">${av({ name: w.nome, photo: (w.fotos || [])[0] })}</div><div class="cap">${esc(first(w.nome))} · 2026</div></div></div>
             <div class="pname">${esc(w.nome)}</div><p class="small" style="margin-top:6px;color:var(--cyan)">${esc(w.projeto)}</p><p class="myans">“${esc(p.citacao)}”</p></div>`;
-        const list = l.passo === 'categoria' ? '' : `<div class="panel"><div class="kicker">${L('Nominees', 'Indicados', 'Nominados')}</div>${p.indicados.map(x => `<div class="rf-drawn"><b>${esc(x.nome)}</b><span>${esc(x.projeto)}</span></div>`).join('')}</div>`;
-        return `${vHeader()}${head}${list}<div class="panel center"><p class="muted">${l.passo === 'sorteio' ? esc(L('🥁 The lightning is about to strike… eyes on the big screen!', '🥁 O raio já vai cair… olhos no telão!', '🥁 El rayo está por caer… ¡ojos en la pantalla!')) : look()}</p></div>`;
+        // os indicados são cartas viradas: o celular também não mostra os nomes antes de a carta virar no telão
+        const list = l.passo === 'categoria' ? '' : `<div class="panel center"><div class="kicker">${esc(L(`${p.indicados.length} nominees · sealed`, `${p.indicados.length} indicados · em segredo`, `${p.indicados.length} nominados · en secreto`))}</div>
+          <div class="rc-cards">${p.indicados.map((x, j) => `<i style="--j:${j}"><b>?</b></i>`).join('')}</div>
+          <p class="small" style="margin-top:10px">${esc(L('The names stay hidden until the card flips on the big screen.', 'Os nomes ficam em segredo até a carta virar no telão.', 'Los nombres quedan en secreto hasta que la carta se dé vuelta en la pantalla.'))}</p></div>`;
+        return `${vHeader()}${head}${list}<div class="panel center"><p class="muted">${l.passo === 'sorteio' ? esc(L('🃏 The card is about to flip… eyes on the big screen!', '🃏 A carta já vai virar… olhos no telão!', '🃏 La carta está por darse vuelta… ¡ojos en la pantalla!')) : look()}</p></div>`;
       }
       if (l.fase === 'premios' || l.fase === 'hall') {
         return `${vHeader()}${cenaCard(c, actLine(c), l.fase === 'hall' ? c.hallTitulo : plain(c.premiosTitulo))}
@@ -857,22 +865,22 @@
     const me = S.me.person, q = wordsQ(), tip = wordsTip(), live = wordsLive(), has = !!S.me.words;
     return `${vHeader()}
       <section class="panel glow presentation-card compact" style="--c:var(--cyan)"><div class="kicker">${esc(L('Before we take off · word cloud', 'Antes de decolar · nuvem de palavras', 'Antes de despegar · nube de palabras'))}</div>
-        <h1>${esc(L(`Two quick questions, ${first(me.name)}`, `Duas perguntas rápidas, ${first(me.name)}`, `Dos preguntas rápidas, ${first(me.name)}`))}</h1>
-        <p class="small center">${esc(live ? L('Your answers go straight to the word clouds on the big screen.', 'As suas respostas vão direto para as nuvens de palavras no telão.', 'Tus respuestas van directo a las nubes de palabras en la pantalla.')
-          : L('Your answers will form the word clouds on the big screen.', 'As suas respostas vão formar as nuvens de palavras no telão.', 'Tus respuestas formarán las nubes de palabras en la pantalla.'))}</p></section>
+        <h1>${esc(L(`One quick question, ${first(me.name)}`, `Uma pergunta rápida, ${first(me.name)}`, `Una pregunta rápida, ${first(me.name)}`))}</h1>
+        <p class="small center">${esc(live ? L('Your answer goes straight to the word cloud on the big screen.', 'A sua resposta vai direto para a nuvem de palavras no telão.', 'Tu respuesta va directo a la nube de palabras en la pantalla.')
+          : L('Your answer will be part of the word cloud on the big screen.', 'A sua resposta vai entrar na nuvem de palavras no telão.', 'Tu respuesta entrará en la nube de palabras en la pantalla.'))}</p></section>
       <div class="panel wq">
-        ${q.map((text, i) => `<label class="wq-q" for="w${i + 1}"><b>${i + 1}</b><span>${esc(text)}</span></label>
-        <textarea class="input short" id="w${i + 1}" maxlength="80" rows="2" enterkeyhint="${i ? 'send' : 'next'}" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" ${S.wordsSending ? 'disabled' : ''}></textarea>
+        ${q.map((text, i) => `<label class="wq-q" for="w${i + 1}">${q.length > 1 ? `<b>${i + 1}</b>` : ''}<span>${esc(text)}</span></label>
+        <textarea class="input short" id="w${i + 1}" maxlength="80" rows="2" enterkeyhint="${i === q.length - 1 ? 'send' : 'next'}" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" ${S.wordsSending ? 'disabled' : ''}></textarea>
         <div class="ansmeta"><span></span><span id="w${i + 1}c">0 / 80</span></div>`).join('')}
         ${tip ? `<p class="small" style="margin-bottom:12px">💡 ${esc(tip)}</p>` : ''}
-        <button class="btn" data-action="sendWords" ${S.wordsSending ? 'disabled' : ''}>${esc(S.wordsSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send my answers', '⚡ Enviar minhas respostas', '⚡ Enviar mis respuestas'))}</button>
-        ${has ? `<button class="linkbtn" data-action="cancelWords" style="display:block;margin:8px auto 0">${esc(L('← keep my answers', '← manter minhas respostas', '← mantener mis respuestas'))}</button>`
+        <button class="btn" data-action="sendWords" ${S.wordsSending ? 'disabled' : ''}>${esc(S.wordsSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send my answer', '⚡ Enviar minha resposta', '⚡ Enviar mi respuesta'))}</button>
+        ${has ? `<button class="linkbtn" data-action="cancelWords" style="display:block;margin:8px auto 0">${esc(L('← keep my answer', '← manter minha resposta', '← mantener mi respuesta'))}</button>`
           : live ? '' : `<button class="linkbtn" data-action="skipWords" style="display:block;margin:8px auto 0">${esc(L('answer later', 'responder depois', 'responder después'))}</button>`}
       </div>`;
   }
   // as respostas da pessoa (check-in e passo da nuvem), com o link para trocar
   const myWords = () => { const q = wordsQ(), mine = S.me.words || []; return `${q.map((text, i) => `<div class="rf-drawn" style="text-align:left"><small>${esc(text)}</small><b>${esc(mine[i] || '')}</b></div>`).join('')}
-      <button type="button" class="linkbtn" data-action="editWords" style="margin-top:10px">${esc(L('change my answers', 'trocar minhas respostas', 'cambiar mis respuestas'))}</button>`; };
+      <button type="button" class="linkbtn" data-action="editWords" style="margin-top:10px">${esc(L('change my answer', 'trocar minha resposta', 'cambiar mi respuesta'))}</button>`; };
   // uma nuvem no celular (i = qual pergunta): cada termo no tamanho de quantas pessoas o escreveram; a minha resposta fica marcada
   function cloudHtml(i) {
     const w = (S.state && S.state.words) || {}, top = (w.clouds && w.clouds[i]) || [], ans = String(((S.me && S.me.words) || [])[i] || '').replace(/[.,;:!?¡¿()“”…]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
@@ -903,8 +911,8 @@
         <div class="pname">${esc(L(`Welcome aboard, ${first(me.name)}!`, `Bem-vindo(a) a bordo, ${first(me.name)}!`, `¡Bienvenido(a) a bordo, ${first(me.name)}!`))}</div>
         <p class="muted" style="margin-top:12px">${esc(own(st.event.welcomeText))}</p>
       </div>
-      ${!w.open ? '' : S.me.words ? `<div class="panel center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answers for the word cloud', '✓ Suas respostas para a nuvem de palavras', '✓ Tus respuestas para la nube de palabras'))}</div>${myWords()}</div>`
-        : `<button type="button" class="btn ghost" data-action="editWords">✍️ ${esc(L('Answer the two questions', 'Responder as duas perguntas', 'Responder las dos preguntas'))}</button>`}
+      ${!w.open ? '' : S.me.words ? `<div class="panel center"><div class="kicker" style="color:var(--green)">${esc(L('✓ Your answer for the word cloud', '✓ Sua resposta para a nuvem de palavras', '✓ Tu respuesta para la nube de palabras'))}</div>${myWords()}</div>`
+        : `<button type="button" class="btn ghost" data-action="editWords">✍️ ${esc(L('Answer the question', 'Responder a pergunta', 'Responder la pregunta'))}</button>`}
       <div class="panel center">
         <div class="kicker">${esc(L('Aboard', 'A bordo', 'A bordo'))}</div>
         <div class="big"><span id="count">${st.counts.checkedIn}</span><span style="font-size:18px;color:var(--muted)"> / ${st.counts.total}</span></div>
@@ -1002,16 +1010,63 @@
     return `<div class="trip"><div class="t">${esc(t('trip'))} ${round}/3 · ${esc(era.label)} ${esc(era.year)}</div><div class="dots">${[1, 2, 3].map(i => `<i class="${i < round ? 'done' : i === round ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }
   const countdown = (kind, label) => `<div class="cdbox" id="cdbox" data-kind="${kind}"><div class="countdown ${kind === 'matching' ? 'amber' : kind === 'ranking' ? 'green' : ''}" id="cd">--:--</div><div class="kicker" style="margin-top:8px">${esc(label)}</div><div class="ptag" id="pauseTag" style="display:none">${esc(t('pausedDoc'))}</div></div>`;
-  function partnerCard(g, round) {
-    const ps = g.partners, era = roundEra(round);
-    const hints = ps.flatMap(p => (p.hints || []).slice(0, 3).map(h => ({ ...h, who: first(p.name) })));
-    return `<div class="panel glow match">
-      <div class="plate"><div class="st"><span>HILL VALLEY</span><span>${esc(era.year)}</span></div><div class="num">${esc(g.code)}</div><div class="sub">${esc(t('route'))} ${esc(g.code)}</div></div>
-      <div class="polaroids">${ps.map(p => `<div class="polaroid"><div class="photo">${av(p)}</div><div class="cap">${esc(first(p.name))} · ${esc(era.year)}</div></div>`).join('')}</div>
-      ${ps.map(p => `<div class="pname">${esc(p.name)}</div>`).join('<div style="height:6px"></div>')}
-      ${hints.length ? `<div class="hints">${hints.map(h => `<div class="h"><b>${esc(h.who)} · ${esc(h.q)}</b>${esc(h.a)}</div>`).join('')}</div>` : ''}
+  // quem é a sua dupla: só a foto grande e o nome (sem placa), e o botão do "nome gigante" para levantar o celular
+  function partnerCard(g) {
+    const ps = g.partners;
+    return `<div class="panel glow match duo">
+      <div class="kicker">${esc(L('YOUR PARTNER', ps.length > 1 ? 'SUA DUPLA (TRIO)' : 'SUA DUPLA', ps.length > 1 ? 'TU PAREJA (TRÍO)' : 'TU PAREJA'))}</div>
+      <div class="duo-list ${ps.length > 1 ? 'multi' : ''}">${ps.map(p => `<div class="duo-p"><div class="duo-photo">${av(p)}</div><div class="pname">${esc(p.name)}</div></div>`).join('')}</div>
+      ${bigBtn()}
     </div>`;
   }
+  const bigBtn = (cls = '') => `<button class="btn bigname-btn ${cls}" data-action="bigOpen">📣 ${esc(L('Giant name', 'Nome gigante', 'Nombre gigante'))}<small>${esc(L('phone sideways, name huge: hold it up so your partner finds you', 'celular na horizontal, nome enorme: levante para a sua dupla te achar', 'celular en horizontal, nombre enorme: levántalo para que tu pareja te encuentre'))}</small></button>`;
+
+  /* ---- nome gigante: o celular fica na horizontal com o nome da dupla enorme, como uma placa de desembarque no aeroporto.
+   * Abre em tela cheia e trava na horizontal onde o navegador deixa (Android); onde não deixa (iPhone), a própria tela gira
+   * 90°. Dá para trocar para o seu próprio nome. Fecha sozinho quando a dupla deixa de valer (fim da conversa, outra fase). */
+  const bigOk = () => { const c = S.state && S.state.conn, g = S.me && S.me.group; return !!(S.screen === 'app' && S.state && S.state.block === 'connections' && !currentCena() && !currentPresentation() && g && !g.missing && (g.partners || []).length && c && (c.phase === 'matching' || c.phase === 'talk')); };
+  function bigOpen() {
+    S.bigName = 'partner';
+    const d = document.documentElement;
+    try {
+      const fs = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : null;
+      const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch { /* sem trava */ } };
+      if (fs && fs.then) fs.then(lock).catch(() => {}); else lock();
+    } catch { /* sem tela cheia: a tela gira pelo CSS */ }
+    buzz(30); bigDraw();
+  }
+  function bigClose() {
+    S.bigName = null; const o = $('#bigName'); if (o) o.remove();
+    document.body.classList.remove('bn-on');
+    try { const o = screen.orientation; if (o && o.unlock) o.unlock(); } catch { /* nada */ }
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch { /* nada */ }
+  }
+  function bigDraw() {
+    if (!S.bigName) return;
+    if (!bigOk()) return bigClose();
+    const me = S.bigName === 'me', people = me ? [{ name: S.me.name }] : S.me.group.partners;
+    let o = $('#bigName');
+    if (!o) { o = document.createElement('div'); o.id = 'bigName'; o.className = 'bigname'; document.body.appendChild(o); }
+    document.body.classList.add('bn-on');
+    const rest = n => String(n).trim().split(/\s+/).slice(1).join(' ');
+    o.innerHTML = `<div class="bn-in"><div class="bn-k">${esc(me ? L('THIS IS ME', 'EU SOU', 'YO SOY') : L('LOOKING FOR', 'PROCURANDO', 'BUSCANDO'))}</div>
+      <div class="bn-names">${people.map(p => `<div class="bn-p"><div class="bn-n">${esc(first(p.name))}</div>${rest(p.name) ? `<div class="bn-s">${esc(rest(p.name))}</div>` : ''}</div>`).join('')}</div>
+      <div class="bn-bar"><button data-action="bigSwap">${esc(me ? L('Show my partner\'s name', 'Mostrar o nome da dupla', 'Mostrar el nombre de mi pareja') : L('Show my name', 'Mostrar o meu nome', 'Mostrar mi nombre'))}</button><button data-action="bigClose">✕ ${esc(L('Close', 'Fechar', 'Cerrar'))}</button></div></div>`;
+    bigFit();
+  }
+  // o maior tamanho de letra que cabe na tela (na largura e na altura), seja qual for o tamanho do nome
+  function bigFit() {
+    requestAnimationFrame(() => {
+      const o = $('#bigName'); if (!o) return;
+      const box = o.querySelector('.bn-names'), ps = [...o.querySelectorAll('.bn-p')]; if (!box || !ps.length) return;
+      const W = box.clientWidth, H = box.clientHeight, set = f => ps.forEach(p => { p.querySelector('.bn-n').style.fontSize = f + 'px'; const sn = p.querySelector('.bn-s'); if (sn) sn.style.fontSize = Math.max(14, f * .36) + 'px'; });
+      let f = Math.min(H / ps.length / 1.42, 420); set(f);
+      const wide = Math.max(...ps.map(p => Math.max(...[...p.children].map(c => c.scrollWidth))));
+      if (wide > W) { f = f * W / wide * .96; set(f); }
+    });
+  }
+  addEventListener('resize', () => { if (S.bigName) bigFit(); });
+  document.addEventListener('fullscreenchange', () => { if (S.bigName) bigFit(); });
   function gauge() {
     const cx = 125, cy = 112, R = 96;
     const ang = v => (-90 + (v / 88) * 180) * Math.PI / 180;
@@ -1082,10 +1137,10 @@
           <div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('offRoute'))}</h2><p>${esc(t('offRouteBody'))}</p></div>`;
       }
       if (c.phase === 'matching') {
-        return `${vHeader()}${tripBar(r)}${partnerCard(g, r)}
+        return `${vHeader()}${tripBar(r)}${partnerCard(g)}
           <div class="panel cyan center">
             ${tm && tm.kind === 'matching' ? countdown('matching', t('talkIn')) : `<div class="sync"><i></i> ${esc(t('waiting'))}</div>`}
-            <p class="muted" style="margin-top:12px">${t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)), esc(g.code))}</p>
+            <p class="muted" style="margin-top:12px">${t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)))}</p>
           </div>`;
       }
       if (c.phase === 'talk') {
@@ -1096,6 +1151,7 @@
             <div class="kicker" style="margin-top:10px">${esc(t('with'))} ${esc(ps)}</div>
             <div class="ptag" id="pauseTag" style="display:none">${esc(t('paused'))}</div>
           </div>
+          <button class="btn ghost bigname-mini" data-action="bigOpen">📣 ${esc(L('Still looking? Giant name', 'Ainda procurando? Nome gigante', '¿Aún buscando? Nombre gigante'))}</button>
           <div id="qbox">${questionCard(g)}</div>
           <div class="qnav">
             <button class="btn ghost prev" id="qprev" data-action="prev" ${g.position <= 0 ? 'disabled' : ''}>←</button>
@@ -1216,7 +1272,7 @@
           const text = (S.answerDraft || '').trim();
           if (!text) { toast(t('tWrite'), true); const a = $('#ans'); if (a) a.focus(); break; }
           // reenvio do mesmo texto usa o mesmo identificador: o servidor não duplica a resposta
-          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, anonymous: !!S.anon, clientRequestId: uuid() };
+          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, clientRequestId: uuid() };
           S.sending = true; maybeRender(true);
           try {
             const r = await api('/api/sucesso/answer', { token: S.token, ...S.pendingAnswer });
@@ -1253,19 +1309,19 @@
         }
         // --- as duas perguntas da nuvem de palavras ---
         case 'sendWords': {
-          const list = S.wordsDraft.map(w => String(w || '').replace(/\s+/g, ' ').trim());
+          const list = wordsQ().map((_, i) => String(S.wordsDraft[i] || '').replace(/\s+/g, ' ').trim());
           const miss = list.findIndex(x => !x);
-          if (miss >= 0) { toast(L('Answer both questions.', 'Responda as duas perguntas.', 'Responde las dos preguntas.'), true); const f = $('#w' + (miss + 1)); if (f) f.focus(); break; }
+          if (miss >= 0) { toast(L('Write your answer first.', 'Escreva a sua resposta antes de enviar.', 'Escribe tu respuesta antes de enviar.'), true); const f = $('#w' + (miss + 1)); if (f) f.focus(); break; }
           S.wordsSending = true; maybeRender(true);
           try {
             const r = await api('/api/words', { token: S.token, words: list });
             S.wordsSending = false; S.wordsEdit = false; S.wordsSkip = false; if (r.me) S.me = r.me;
             store.set('bttf.words', JSON.stringify((r.me && r.me.words) || list));
             buzz([40, 30, 90]); beep('result'); flashSky();
-            if (wordsLive()) { toast(L('Answers received ⚡ Watch the big screen.', 'Respostas recebidas ⚡ Olhe para o telão.', 'Respuestas recibidas ⚡ Mira la pantalla.')); maybeRender(true); break; }
+            if (wordsLive()) { toast(L('Answer received ⚡ Watch the big screen.', 'Resposta recebida ⚡ Olhe para o telão.', 'Respuesta recibida ⚡ Mira la pantalla.')); maybeRender(true); break; }
             // entra na tela de sempre com uma viagem curta (não é troca de bloco: a tela nova já fica registrada)
             S.lastKey = viewKey(); const b = blockNow(); S.blk = b ? b.id : null;
-            warp(L('ANSWERS RECEIVED ⚡\n\nWELCOME ABOARD', 'RESPOSTAS RECEBIDAS ⚡\n\nBEM-VINDO(A) A BORDO', 'RESPUESTAS RECIBIDAS ⚡\n\nBIENVENIDO(A) A BORDO'), render, 1100);
+            warp(L('ANSWER RECEIVED ⚡\n\nWELCOME ABOARD', 'RESPOSTA RECEBIDA ⚡\n\nBEM-VINDO(A) A BORDO', 'RESPUESTA RECIBIDA ⚡\n\nBIENVENIDO(A) A BORDO'), render, 1100);
           } catch (e) { S.wordsSending = false; toast(e.status ? e.message : L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); maybeRender(true); }
           break;
         }
@@ -1293,13 +1349,17 @@
         case 'fbCancel': S.fbEdit = false; maybeRender(true); break;
         // --- alerta de volta do intervalo ---
         case 'alertOk': dismissAlert(); break;
+        // --- nome gigante (Conexões) ---
+        case 'bigOpen': bigOpen(); break;
+        case 'bigClose': bigClose(); break;
+        case 'bigSwap': S.bigName = S.bigName === 'me' ? 'partner' : 'me'; buzz(20); bigDraw(); break;
         case 'pick': S.pick = S.people.find(p => p.id === +el.dataset.id) || null; maybeRender(true); break;
         case 'unpick': S.pick = null; maybeRender(true); break;
         case 'checkin': {
           unlockAudio(); el.disabled = true;
           const r = await api('/api/checkin', { personId: S.pick.id, token: S.token });
           saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); store.set('bttf.lang', S.lang);
-          S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.wordsDraft = ['', '']; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
+          S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.wordsDraft = ['']; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
           maybeRender(true); hello(); toast(L(`Welcome aboard, ${first(r.person.name)}! ⚡`, `A bordo, ${first(r.person.name)}! ⚡`, `¡A bordo, ${first(r.person.name)}! ⚡`)); buzz(60);
           break;
         }
@@ -1352,10 +1412,9 @@
   // nuvem de palavras: Enter no primeiro campo vai para o segundo; no segundo, envia (a resposta é curta, sem quebra de linha)
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.shiftKey) return;
-    if (e.target.id === 'w1') { e.preventDefault(); const f = $('#w2'); if (f) f.focus(); }
+    if (e.target.id === 'w1') { e.preventDefault(); const f = $('#w2'); if (f) f.focus(); else { e.target.blur(); act('sendWords', e.target); } } // com uma pergunta só, Enter envia
     if (e.target.id === 'w2') { e.preventDefault(); e.target.blur(); act('sendWords', e.target); }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'anon') S.anon = e.target.checked; });
   // foto de perfil que não carregou: sai, e as iniciais que estavam por baixo aparecem
   document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.parentNode && el.parentNode.classList.contains('av')) { el.parentNode.classList.remove('ph'); el.remove(); } }, true);
   // o celular voltou: tela acesa de novo, aba de volta (inclusive pelo "voltar" do navegador), rede de volta

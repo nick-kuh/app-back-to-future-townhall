@@ -460,3 +460,41 @@ textarea.input.short{min-height:0}
 .langstart .btn.ghost{font:800 17px Inter;letter-spacing:0;text-transform:none;padding:16px;background:rgba(21,11,46,.82)}
 .langstart .btn.ghost.sug{border-color:var(--cyan);box-shadow:0 0 18px rgba(46,230,214,.35)} /* o idioma do aparelho (ou o escolhido da última vez) vem em destaque */
 .langchip b{padding:4px 6px}
+
+/* ---- Conexões: quem é a sua dupla (só a foto grande e o nome, sem placa) ---- */
+.match.duo .kicker{color:var(--cyan);margin-bottom:12px}
+.duo-list{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.duo-p{display:flex;flex-direction:column;align-items:center;gap:12px;flex:1 1 100%}
+.duo-list.multi .duo-p{flex:1 1 40%}
+.duo-photo{width:min(78vw,300px);aspect-ratio:1;border-radius:22px;overflow:hidden;position:relative;background:linear-gradient(180deg,#1b0a3e 0%,#5a1a7a 45%,#ff2d95 75%,#ff6a00 100%);box-shadow:0 0 0 3px #150b2e,0 0 0 5px var(--cyan),0 0 34px rgba(46,230,214,.45);animation:duoIn .6s cubic-bezier(.2,.9,.3,1.3) both}
+.duo-list.multi .duo-photo{width:min(40vw,190px)}
+.duo-photo .av{width:100%;height:100%;border-radius:0;box-shadow:none;font-size:clamp(48px,22vw,110px)}
+.duo-list.multi .duo-photo .av{font-size:clamp(34px,12vw,64px)}
+.duo-photo .av img{border-radius:0}
+.duo-p .pname{font-size:clamp(24px,8vw,34px)}
+.duo-list.multi .duo-p .pname{font-size:clamp(17px,5.4vw,22px)}
+@keyframes duoIn{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.bigname-btn{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bigname-btn small{font:600 11px Inter,sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
+.bigname-mini{margin-top:10px}
+
+/* ---- nome gigante: tela cheia, na horizontal (se o celular estiver em pé, a tela gira 90°) ---- */
+body.bn-on{overflow:hidden}
+.bigname{position:fixed;inset:0;z-index:9500;background:#05010f}
+.bigname .bn-in{position:absolute;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:2.5vmin 4vmin;box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 120%,rgba(255,106,0,.35),transparent 60%),linear-gradient(180deg,#0b0420,#1b0a3e)}
+@media (orientation:portrait){.bigname .bn-in{width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:top left}}
+.bn-k{font:900 clamp(12px,3.6vmin,26px) var(--display);letter-spacing:.4em;color:var(--cyan);text-align:center;text-shadow:0 0 14px rgba(46,230,214,.7)}
+.bn-names{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1vmin;overflow:hidden}
+.bn-p{text-align:center;line-height:1}
+.bn-n{font:900 120px var(--display);color:#fff;white-space:nowrap;line-height:1.02;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 0 30px rgba(255,210,31,.55),0 4px 0 #ff6a00}
+.bn-s{font:800 40px var(--display);color:var(--yellow);white-space:nowrap;text-transform:uppercase;letter-spacing:.08em;margin-top:.15em}
+.bn-bar{display:flex;gap:2vmin;justify-content:center}
+.bn-bar button{font:800 clamp(11px,2.6vmin,16px) var(--display);letter-spacing:1px;color:var(--txt,#fff);background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:1.6vmin 3vmin;cursor:pointer}
+
+/* ---- Reconhecimento: os indicados como cartas viradas (os nomes só aparecem quando a carta vira no telão) ---- */
+.rc-cards{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.rc-cards i{width:58px;height:82px;border-radius:8px;display:grid;place-items:center;border:2px solid var(--yellow);box-shadow:inset 0 0 0 4px #140a33,inset 0 0 0 5px rgba(255,210,31,.45),0 8px 18px rgba(0,0,0,.5);
+  background:repeating-linear-gradient(45deg,rgba(255,210,31,.08) 0 6px,transparent 6px 12px),radial-gradient(circle at 50% 35%,#3a1f78,#140a33 70%);transform:rotate(calc((var(--j) - 1.5) * 4deg));animation:rcDeal .5s calc(var(--j) * .12s) both}
+.rc-cards b{font:900 28px var(--display);color:var(--yellow);text-shadow:0 0 12px rgba(255,210,31,.7);font-style:normal}
+@keyframes rcDeal{from{transform:translateY(-30px) rotate(0) scale(.6);opacity:0}}

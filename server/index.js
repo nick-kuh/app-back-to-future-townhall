@@ -85,7 +85,7 @@ function withPhotos(c) {
   const people = engine.listPeople(), of = nome => String(nome || '').split(/\s*(?:&|\/| e )\s*/i).map(n => engine.photoByName(n, people)).filter(Boolean).slice(0, 2);
   if (c.kind === 'boasvindas') return { ...c, pessoas: (c.pessoas || []).map(p => ({ ...p, fotos: of(p.nome) })) };
   if (c.kind === 'plano26') return { ...c, lideres: (c.lideres || []).map(p => ({ ...p, fotos: of(p.nome) })) }; // os líderes da Estratégia 2026
-  return { ...c, premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => ({ ...x, fotos: of(x.nome) })) })) };
+  return { ...c, premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
 }
 // Modo confidencial: quem não entrou com a senha mestra não recebe as cenas do deck, os blocos de fala nem os créditos.
 // Enquanto um desses passos está no ar, os celulares e os outros telões veem a tela de "olhos no telão".
@@ -374,7 +374,7 @@ app.post('/api/admin/sucesso/draw', wrap(req => {
     if (l.phase !== 'done') fail('Encerre o recebimento antes de sortear.');
     const all = sucesso.responses(p), drawn = new Set(engine.drawnIds(l.roundId)), pool = all.filter(r => !drawn.has(r.id));
     if (!pool.length) fail(all.length ? 'Todos já foram sorteados.' : 'Nenhuma resposta recebida.');
-    engine.setDraw(pool[crypto.randomInt(pool.length)], l.roundId, l.talkSeconds);
+    engine.setDraw(pool[crypto.randomInt(pool.length)], l.roundId, l.talkSeconds, { n: drawn.size + 1, of: l.drawRounds }); // rodada do sorteio (1 de 2, 2 de 2…)
   } else if (action === 'close') engine.closeDraw();
   else if (['talkStart', 'talkPause', 'talkReset'].includes(action)) engine.drawTalk(action.slice(4).toLowerCase());
   else if (action === 'reveal') { // a nuvem de palavras só vai para o telão quando o Doc revela
