@@ -61,7 +61,7 @@
       const p = S.state && S.state.presentation;
       if (p && d.presentation && d.presentation.roomId === p.roomId && d.presentation.activityId === p.activityId) {
         if (S.auth !== !!d.authenticated) { S.auth = !!d.authenticated; report(); }
-        S.responses = Array.isArray(d.responses) ? d.responses : null; S.drawAnswer = d.drawAnswer || null;
+        S.responses = Array.isArray(d.responses) ? d.responses : null; S.drawAnswer = d.drawAnswer || null; S.respOf = p.roomId + p.activityId;
         patchProjection();
       }
     } catch { /* tenta de novo */ }
@@ -154,7 +154,7 @@
         <div class="tcbox timer" id="pTimerW" hidden><b id="pTimer">--:--</b><span>RECEBIMENTO</span></div>
         <div class="portal-msg" id="pDone">${p.activityId === 'd4' ? 'DESTINO: 2027 ⚡' : 'MISSÃO CUMPRIDA ⚡'}</div>
         <div class="draw" id="pDraw" hidden>
-          <div class="dk">VIAJANTE SORTEADO</div>
+          <div class="dk" id="pDk">VIAJANTE SORTEADO</div>
           <div class="reel" id="pReel">???</div>
           <div class="ans" id="pAns" hidden></div>
           ${guide ? `<div class="guide">${guide.map(g => `<span>${esc(g)}</span>`).join('<i>→</i>')}</div>` : ''}
@@ -167,11 +167,12 @@
   function resetProjection() {
     clearInterval(S.reelT);
     Object.assign(S, { seen: new Set(), roundId: null, liveCount: null, prevPhase: null, endStage: null, drawAt: null, revealed: false, talkDone: null, cloud: null });
+    S.responses = null; S.drawAnswer = null; S.respOf = ''; // as respostas guardadas eram da dinâmica anterior: a nuvem nova começa vazia e só recebe as desta pergunta
     S.endTok++;
   }
   function patchProjection() {
     const box = $('#pStage'), p = S.state && S.state.presentation; if (!box || !p) return;
-    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, texts = Array.isArray(S.responses) ? S.responses : null;
+    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, texts = Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId ? S.responses : null; // só as respostas desta pergunta
     if (!S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true });
     // rodada nova (o Doc limpou as respostas): zera nuvem e energia
     if (l && S.roundId !== l.roundId) { if (S.roundId !== null) { S.seen = new Set(); S.liveCount = null; if (S.cloud) S.cloud.reset(); } S.roundId = l.roundId; }
@@ -199,6 +200,7 @@
     if (d && S.drawAt !== d.at) {
       S.drawAt = d.at; S.revealed = false; S.talkDone = null; clearInterval(S.reelT);
       const reel = $('#pReel'), ans = $('#pAns'); ov.hidden = false; ans.hidden = true;
+      $('#pDk').textContent = d.of > 1 && d.n <= d.of ? `VIAJANTE SORTEADO · RODADA ${d.n} DE ${d.of}` : 'VIAJANTE SORTEADO'; // cada dinâmica com sorteio tem duas rodadas
       const reveal = () => { clearInterval(S.reelT); S.revealed = true; reel.classList.remove('spin'); reel.textContent = d.name; if (window.Trilha) Trilha.sfx('reveal'); patchProjection(); };
       const wait = 2400 - (serverNow() - d.at);
       if (wait > 150) {
@@ -470,8 +472,8 @@
     if (b === 'welcome') { // chegada: QR do app, o carro carregando a cada check-in e os circuitos de tempo do evento
       // cada pessoa escolhe o idioma, faz o login e já responde as duas perguntas da nuvem de palavras (as palavras só aparecem no passo da nuvem)
       const w = st.words || {};
-      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE TWO QUESTIONS' : '')}<div class="checkin-car">${carBox()}<div class="count"><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
-        ${w.open ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answered the two questions · the word cloud comes right after the welcome</div>` : ''}</div></div>`];
+      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE QUESTION' : '')}<div class="checkin-car">${carBox()}<div class="count"><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
+        ${w.open ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answers for the word cloud · it comes right after the welcome</div>` : ''}</div></div>`];
     }
     if (b === 'standby') return ['logo', `${logo()}${flux()}`]; // olhos no telão: só o logo
     if (b === 'stage') { // bloco de fala: tela calma, com o título no estilo do logo do filme

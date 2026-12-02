@@ -27,7 +27,8 @@
   const SUC_NAME = { d1: 'Antes de Partir', d2: 'Look Back', d3: 'Uso de IA', d4: 'Look Ahead' };
   const SUC_COLOR = { d1: 'var(--cyan)', d2: 'var(--yellow)', d3: 'var(--magenta)', d4: 'var(--orange)' };
   const SUC_PHASE = { idle: 'aguardando você iniciar', run: 'recebendo respostas', paused: 'recebimento pausado', done: 'recebimento encerrado' };
-  const TALK = { d2: 120, d3: 180 }; // dinâmicas com sorteio e tempo de fala (como no painel do Lucas)
+  const TALK = { d2: 60, d3: 60 }; // dinâmicas com sorteio: 1 minuto de fala para cada sorteado
+  const DRAW_ROUNDS = 2;           // e duas rodadas de sorteio (dois viajantes) em cada uma
   const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Visão 2027 · o Doc' : x.type === 'aura' ? 'AURA · voz' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
   // ("Como a IA nos ajudou" é o próprio bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada)
@@ -252,7 +253,7 @@
   // Passo aberto no painel, mas ainda fora do ar: mostra o que ele é e o botão para colocar no telão e nos celulares
   function panelPreview(x, n, total, live, detour) {
     const ed = editing(x), O = A.O;
-    const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde as duas perguntas · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
+    const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
       reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar', message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
     let body = `<p class="lead">${esc(what)}</p>`;
     if (x.type === 'stage') body += ed ? `<div class="form editstep">${editField('Nome do bloco', 'title', ed.title)}${editField('Tema (aparece no celular e no telão)', 'theme', ed.theme)}${editField('Quem fala (opcional)', 'speaker', ed.speaker)}${editActions}</div>`
@@ -313,22 +314,22 @@
     </section>`;
   }
 
-  // Nuvem de palavras: as respostas das duas perguntas (só a senha mestra vê e modera)
+  // Nuvem de palavras: as respostas da pergunta (só a senha mestra vê e modera)
   function wordsBox() {
-    const O = A.O, W = O.words || [], q = ((O.cenas && O.cenas.config.nuvem) || {}).perguntas || ['Pergunta 1', 'Pergunta 2'];
+    const O = A.O, W = O.words || [], q = ((O.cenas && O.cenas.config.nuvem) || {}).perguntas || ['Pergunta'];
     if (team() || !W.length) return '';
-    return det('words', `Ver e moderar as respostas (${W.length})`, `<div class="tblwrap" style="margin-top:8px;max-height:44vh;overflow:auto"><table class="tbl"><tr><th>Pessoa</th><th>1 · ${esc(q[0])}</th><th>2 · ${esc(q[1])}</th><th></th></tr>
-      ${W.map(w => `<tr><td>${esc(w.name)}</td><td><b>${esc(w.words[0] || '')}</b></td><td><b>${esc(w.words[1] || '')}</b></td><td class="r"><button class="btn xs ghost" data-act="wordsRemove" data-id="${w.id}" title="Tira as respostas desta pessoa das nuvens. Ela pode responder de novo enquanto o passo estiver no ar.">remover</button></td></tr>`).join('')}</table></div>
+    return det('words', `Ver e moderar as respostas (${W.length})`, `<div class="tblwrap" style="margin-top:8px;max-height:44vh;overflow:auto"><table class="tbl"><tr><th>Pessoa</th><th>${esc(q[0])}</th><th></th></tr>
+      ${W.map(w => `<tr><td>${esc(w.name)}</td><td><b>${esc(w.words[0] || '')}</b></td><td class="r"><button class="btn xs ghost" data-act="wordsRemove" data-id="${w.id}" title="Tira a resposta desta pessoa da nuvem. Ela pode responder de novo até o passo da nuvem.">remover</button></td></tr>`).join('')}</table></div>
       <div class="actions" style="margin-top:8px">${btn('🗑 Apagar todas as respostas', 'wordsClear', { cls: 'red sm' })}</div>`);
   }
   function pCheckin() {
     const O = A.O, missing = O.people.filter(p => p.active && !p.checkedInAt);
     const n = (O.words || []).length, hasCloud = O.settings.steps.some(x => x.type === 'cena' && x.cena === 'nuvem');
-    return { onair: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde as duas perguntas · Telão: QR do app e o carro carregando a cada check-in',
+    return { onair: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in',
       body: `<div class="bigstat"><b>${O.counts.checkedIn}</b><span>de ${O.counts.total} a bordo</span></div>
         <div class="bar"><i style="width:${Math.round(100 * O.counts.checkedIn / Math.max(1, O.counts.total))}%"></i></div>
         ${missing.length ? det('missing', `Quem ainda não entrou (${missing.length})`, `<p class="small" style="margin-top:6px">${esc(missing.map(p => p.name).join(' · '))}</p>`) : '<p class="ok">✔ Todo mundo a bordo</p>'}
-        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Duas perguntas</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>${wordsBox()}`}` };
+        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Pergunta da nuvem</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>${wordsBox()}`}` };
   }
   // edição rápida do passo que está no ar (tema do bloco, texto do aviso)
   const editing = step => (A.edit && A.edit.id === step.id ? A.edit : null);
@@ -363,7 +364,7 @@
   }
   /* ---------- cenas do deck do townhall: o que cada uma mostra e os comandos do Doc ---------- */
   const CENA_AIR = { abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
-    nuvem: 'Celulares: as nuvens (e as duas perguntas para quem ainda não respondeu) · Telão: uma nuvem de palavras por pergunta, já com tudo o que chegou desde o check-in',
+    nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
     capasucesso: 'Celulares: a capa do bloco Sucesso · Telão: o nome do bloco e quem conduz',
@@ -593,17 +594,16 @@
         <div class="tblwrap"><table class="tbl">${v.itens.map(x => { const h = hm(t); t += x.min; return `<tr><td class="mono">${h}</td><td><b>${esc(x.t)}</b>${PHONE_STEPS.includes(x.ref) ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td></tr>`; }).join('')}</table></div>${note}`;
     } else if (k === 'boasvindas') {
       out.body = `<div class="theme">${esc(cfg.frase.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(cfg.pessoas.map(p => p.nome).join(', '))}</div>
-        <p class="small" style="margin-top:10px">O próximo passo do roteiro é a <b>nuvem de palavras</b>: as duas perguntas aparecem nos celulares quando você avançar.</p>${note}`;
-    } else if (k === 'nuvem') { // as duas perguntas nos celulares e uma nuvem por pergunta no telão
-      const n = (O.words || []).length, f = st.foco || 0, q = cfg.perguntas || [], wc = O.wordsCloud || { clouds: [[], []] };
+        <p class="small" style="margin-top:10px">O próximo passo do roteiro é a <b>nuvem de palavras</b>: o telão mostra tudo o que foi respondido desde o login.</p>${note}`;
+    } else if (k === 'nuvem') { // a nuvem de palavras da pergunta respondida no login
+      const n = (O.words || []).length, f = st.foco || 0, q = cfg.perguntas || [], wc = O.wordsCloud || { clouds: [[]] };
       const top = i => (wc.clouds[i] || []).slice(0, 6).map(([w, c]) => `${esc(w)}${c > 1 ? ` <span class="small">×${c}</span>` : ''}`).join(' · ');
-      out.body = `<div class="phase">${f ? `No telão: a pergunta ${f} em destaque` : 'No telão: as duas nuvens, lado a lado'}</div>
+      out.body = `<div class="phase">No telão: a nuvem de palavras</div>
         <div class="bigstat"><b>${n}</b><span>de ${O.counts.checkedIn} a bordo já responderam</span></div>
         <div class="bar"><i style="width:${Math.round(100 * n / Math.max(1, O.counts.checkedIn))}%"></i></div>
-        ${q.map((t, i) => `<p style="margin-top:10px"><b>${i + 1} · ${esc(t)}</b><br><span class="small">${top(i) || 'ainda sem respostas'}</span></p>`).join('')}
-        <p class="small" style="margin-top:8px">As respostas vêm chegando desde o check-in: as duas perguntas são a primeira tela do celular depois do login, no idioma que a pessoa escolheu. Agora o telão mostra tudo o que chegou; quem ainda não respondeu vê as perguntas de novo e a nuvem vai crescendo. Quem já respondeu não vê o formulário de novo, mesmo entrando por outro aparelho (dá para trocar a resposta até este passo). As respostas param de chegar quando você avança no roteiro.</p>${wordsBox()}`;
-      out.secondary = [cenaBtn('☁️☁️ As duas nuvens', k, 'foco', { cls: f === 0 ? 'sm' : 'ghost sm', data: { n: 0 } }), cenaBtn('1 · Destacar a pergunta 1', k, 'foco', { cls: f === 1 ? 'sm' : 'ghost sm', data: { n: 1 } }), cenaBtn('2 · Destacar a pergunta 2', k, 'foco', { cls: f === 2 ? 'sm' : 'ghost sm', data: { n: 2 } })];
-      if (!n) out.warn = 'Ainda não chegou nenhuma resposta: as perguntas aparecem no celular logo depois do login (e agora, para quem ainda não respondeu).';
+        ${q.map((t, i) => `<p style="margin-top:10px"><b>${esc(t)}</b><br><span class="small">${top(i) || 'ainda sem respostas'}</span></p>`).join('')}
+        <p class="small" style="margin-top:8px">As respostas vêm chegando desde o check-in: a pergunta é a primeira tela do celular depois do login, no idioma que a pessoa escolheu. Agora o telão mostra tudo o que chegou; quem ainda não respondeu vê a pergunta de novo e a nuvem vai crescendo. Quem já respondeu não vê o formulário de novo, mesmo entrando por outro aparelho (dá para trocar a resposta até este passo). As respostas param de chegar quando você avança no roteiro.</p>${wordsBox()}`;
+      if (!n) out.warn = 'Ainda não chegou nenhuma resposta: a pergunta aparece no celular logo depois do login (e agora, para quem ainda não respondeu).';
       out.more = note;
     } else if (k === 'plano26') { // o plano estratégico 2026: tudo de uma vez, ou uma parte em destaque
       const f = st.foco || 0, parts = P26_PART(cfg);
@@ -741,7 +741,8 @@
   function pSucesso(step) {
     const O = A.O, k = step.activity, a = sucAct(k), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId, tl = O.telao || { count: 0 };
     const onScreen = !!(pres && pres.activityId === k && pres.roomId === room), ph = sucEff(a), n = a.responseCount || 0, draw = onScreen ? pres.draw : null;
-    const drawnBefore = ((O.state.drawn || {})[`${room}:${k}:${a.roundId}`] || []).length > 0;
+    const drawnN = ((O.state.drawn || {})[`${room}:${k}:${a.roundId}`] || []).length, drawnBefore = drawnN > 0, rounds = a.drawRounds || DRAW_ROUNDS;
+    const drawLabel = drawnN < rounds ? `🎲 Sortear viajante (rodada ${drawnN + 1} de ${rounds})` : '🎲 Sortear mais um (extra)';
     if (!O.sucesso) return { title: `Dinâmica ${k.slice(1)} · ${SUC_NAME[k]}`, body: '<p class="lead">As dinâmicas do Sucesso estão carregando…</p>' };
     const stats = `<div class="suc-stats"><div class="tcx"><b>${String(n).padStart(3, '0')}</b><span>RESPOSTAS</span></div>${k !== 'd1' && ph && ph !== 'done' ? `<div class="tcx ${ph === 'run' && sucLeft(a) <= 30 ? 'alert' : ''}" style="--c:var(--yellow)"><b data-timer="suc" data-k="${k}">${fmt(sucLeft(a))}</b><span>RECEBIMENTO</span></div>` : ''}<span class="suc-ph" data-phase="${ph || ''}">${ph ? SUC_PHASE[ph] : ''}</span></div>`;
     const shown = onScreen && !!pres.revealed;
@@ -755,15 +756,19 @@
       const hide = shown ? [dr('🙈 Esconder respostas', 'hide', 'ghost')] : [];
       if (draw) {
         const left = talkLeft(draw.talk), running = !!draw.talk.endsAt && left > 0;
-        body += `<div class="suc-draw on"><div class="small">🎲 VIAJANTE SORTEADO${draw.personId ? ' · avisado no celular' : ''}</div><div class="who">${esc(draw.name)}</div><div class="what">“${esc(draw.answer)}”</div>
+        body += `<div class="suc-draw on"><div class="small">🎲 VIAJANTE SORTEADO · RODADA ${Math.min(drawnN, rounds)} DE ${rounds}${drawnN > rounds ? ' (extra)' : ''}${draw.personId ? ' · avisado no celular' : ''}</div><div class="who">${esc(draw.name)}</div><div class="what">“${esc(draw.answer)}”</div>
           <div class="tcx ${running && left <= 30 ? 'alert' : ''}" style="--c:var(--orange);align-self:flex-start"><b data-timer="talk">${fmt(left)}</b><span>TEMPO DE FALA</span></div></div>`;
-        primary = running ? dr('❚❚ Pausar tempo de fala', 'talkPause', 'big') : dr('▶ Iniciar tempo de fala', 'talkStart', 'big');
-        secondary = [dr('↺ Zerar tempo', 'talkReset', 'ghost'), dr('🎲 Sortear outro', 'draw', 'ghost'), dr('Fechar o sorteio', 'close', 'ghost')];
+        // tempo de fala (1 minuto); quando ele acaba e ainda falta rodada, o botão principal já é o próximo sorteio
+        const over = !running && left <= 0;
+        primary = running ? dr('❚❚ Pausar tempo de fala', 'talkPause', 'big') : over && drawnN < rounds ? dr(drawLabel, 'draw', 'big') : over ? null : dr(`▶ Iniciar tempo de fala (${fmt(left)})`, 'talkStart', 'big');
+        secondary = [dr('↺ Zerar tempo', 'talkReset', 'ghost'), ...(over && drawnN < rounds ? [] : [dr(drawLabel, 'draw', 'ghost')]), dr('Fechar o sorteio', 'close', 'ghost')];
+        if (drawnN < rounds) busy = `Ainda falta a rodada ${drawnN + 1} de ${rounds} do sorteio. Avançar mesmo assim?`;
       } else if (n && !shown) { // primeiro a revelação; o sorteio fica à mão para quem preferir sortear antes
         primary = dr('✨ Revelar respostas no telão', 'reveal', 'big');
-        if (TALK[k]) secondary = [dr(drawnBefore ? '🎲 Sortear outro' : '🎲 Sortear viajante', 'draw', 'ghost')];
-      } else if (n && TALK[k] && !drawnBefore) { primary = dr('🎲 Sortear viajante', 'draw', 'big'); secondary = hide; }
-      else if (n) secondary = [...(TALK[k] ? [dr('🎲 Sortear outro', 'draw', 'ghost')] : []), ...hide];
+        if (TALK[k]) secondary = [dr(drawLabel, 'draw', 'ghost')];
+      } else if (n && TALK[k] && drawnN < rounds) { primary = dr(drawLabel, 'draw', 'big'); secondary = hide; busy = drawnBefore ? `Ainda falta a rodada ${drawnN + 1} de ${rounds} do sorteio. Avançar mesmo assim?` : ''; }
+      else if (n) secondary = [...(TALK[k] ? [dr(drawLabel, 'draw', 'ghost')] : []), ...hide];
+      if (TALK[k] && n) body += `<p class="small" style="margin-top:8px">🎲 Sorteio em <b>${rounds} rodadas</b>, com <b>1 minuto</b> de fala para cada viajante · ${Math.min(drawnN, rounds)} de ${rounds} já ${drawnN === 1 ? 'sorteada' : 'sorteadas'}.</p>`;
     }
     const warn = !onScreen ? '' : !tl.count ? '⚠ Nenhum telão aberto. <a href="/telao.html" target="_blank">Abrir telão ↗</a>' : !tl.auth ? '⚠ O telão está aberto sem login e não vai mostrar as respostas, a nuvem nem o sorteio. Abra-o neste navegador: <a href="/telao.html" target="_blank">abrir telão ↗</a>' : '';
     const more = `<div class="actions">${btn(`Ver e baixar as respostas (${n})`, 'sucAnswers', { cls: 'ghost sm', data: { k } })}${btn('↺ Reabrir o recebimento', 'sucCmd', { cls: 'ghost sm', data: { k, cmd: 'reset' }, disabled: !(ph === 'done' || ph === 'paused') })}${btn('🗑 Apagar as respostas', 'sucCmd', { cls: 'red sm', data: { k, cmd: 'clear' } })}</div>
@@ -1076,7 +1081,7 @@
   function resetInfo(x) {
     const O = A.O, C = O.cenas;
     if (x.type === 'checkin') return team() ? null : { scope: 'checkin', now: `${O.counts.checkedIn} de ${O.counts.total} a bordo`, dirty: O.counts.checkedIn > 0 || !!O.state.conn.generatedAt, what: 'Desfaz o check-in de todo mundo: cada pessoa escolhe o nome de novo. As respostas da nuvem de palavras e o feedback saem junto, e as Conexões são reiniciadas, porque as duplas dependem de quem está a bordo.' };
-    if (x.type === 'cena' && x.cena === 'nuvem' && C && !C.team) { const n = (O.words || []).length; return { scope: 'words', now: `${n} ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}`, dirty: n > 0 || !!(C.state.nuvem || {}).foco, what: 'Apaga as respostas das duas perguntas (cada pessoa responde de novo) e volta a mostrar as duas nuvens.' }; }
+    if (x.type === 'cena' && x.cena === 'nuvem' && C && !C.team) { const n = (O.words || []).length; return { scope: 'words', now: `${n} ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}`, dirty: n > 0 || !!(C.state.nuvem || {}).foco, what: 'Apaga as respostas da pergunta da nuvem (cada pessoa responde de novo).' }; }
     if (x.type === 'closing' && !team()) { const n = ((O.feedback || {}).stats || {}).count || 0; return { scope: 'feedback', now: `${n} ${n === 1 ? 'feedback' : 'feedbacks'}`, dirty: n > 0, what: 'Apaga as respostas do formulário de feedback (cada pessoa pode responder de novo).' }; }
     if (x.type === 'connections') { const c = O.state.conn; return { scope: 'connections', now: c.phase === 'idle' ? 'sem duplas' : c.phase === 'ready' ? 'duplas sorteadas' : c.phase === 'results' ? 'conexões enviadas' : `${PHASE_LABEL[c.phase]}${c.round ? ` · viagem ${c.round}/3` : ''}`, dirty: c.phase !== 'idle', what: 'Apaga as duplas sorteadas, as perguntas já vistas, as avaliações e as conexões calculadas. Os check-ins ficam.' }; }
     if (x.type === 'reflexao' && O.reflexao) { const R = O.reflexao, votes = R.paradas.reduce((a, p) => a + p.votes, 0), done = R.paradas.filter(p => p.top.length).length; return { scope: 'reflexao', now: `${votes} ${votes === 1 ? 'voto' : 'votos'} · ${done} de ${R.paradas.length} paradas reveladas`, dirty: votes > 0 || done > 0 || R.open !== null || R.paradas.some(p => p.phase !== 'idle'), what: 'Apaga os votos e os mais votados de todas as paradas e volta para o menu das paradas.' }; }
@@ -1191,11 +1196,10 @@
     agenda: ['🗺️ Plano de voo (agenda)', 'Os horários são calculados a partir do início e dos minutos de cada item. Os minutos servem só para essa conta: na tela aparecem os horários, não a duração de cada bloco.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), T('inicio', 'Início (HH:MM)'), LINES('itens', 'Itens, um por linha: ato (1 a 4) | título | detalhe | minutos (só para calcular os horários)', ['ato', 't', 'd', 'min'])]],
     boasvindas: ['👋 Boas-vindas e jornada', '', [T('kicker', 'Linha de cima'), AREA('frase', 'Frase de abertura'), LINES('pessoas', 'Quem fala, um por linha: nome | papel', ['nome', 'papel']), T('faixa', 'Faixa de baixo')]],
-    nuvem: ['☁️ Nuvem de palavras · duas perguntas', 'As duas perguntas são a primeira tela do celular depois do login, cada uma com um campo de texto, no idioma que a pessoa escolheu (Português ou Español); a versão em inglês é a que aparece no telão. Quando este passo entra no ar, o telão mostra uma nuvem por pergunta (com as perguntas em inglês), já com tudo o que chegou. Respostas curtas (uma ou duas palavras) deixam a nuvem mais bonita; frases longas são quebradas em palavras.',
+    nuvem: ['☁️ Nuvem de palavras', 'A pergunta é a primeira tela do celular depois do login, com um campo de texto, no idioma que a pessoa escolheu (Português ou Español); a versão em inglês é a que aparece no telão. Quando este passo entra no ar, o telão mostra a nuvem de palavras, já com tudo o que chegou. Respostas curtas (uma ou duas palavras) deixam a nuvem mais bonita; frases longas são quebradas em palavras.',
       [T('kicker', 'Linha de cima (telão)'), T('titulo', 'Título no telão'),
-        T('perguntas.0', 'Pergunta 1 · English (é a que aparece no telão)'), T('perguntasPt.0', 'Pergunta 1 · Português'), T('perguntasEs.0', 'Pergunta 1 · Español'),
-        T('perguntas.1', 'Pergunta 2 · English (é a que aparece no telão)'), T('perguntasPt.1', 'Pergunta 2 · Português'), T('perguntasEs.1', 'Pergunta 2 · Español'),
-        T('dicaPt', 'Dica embaixo dos campos · Português'), T('dicaEs', 'Dica embaixo dos campos · Español')]],
+        T('perguntas.0', 'Pergunta · English (é a que aparece no telão)'), T('perguntasPt.0', 'Pergunta · Português'), T('perguntasEs.0', 'Pergunta · Español'),
+        T('dicaPt', 'Dica embaixo do campo · Português'), T('dicaEs', 'Dica embaixo do campo · Español')]],
     plano26: ['🧭 Estratégia 2026', 'O plano estratégico LATAM GDT 2026 no visual do filme: o destino em cima, os três motores no meio e a estrada embaixo. Nas listas, um item por linha: título | detalhe. A foto dos líderes aparece quando o nome está escrito como na lista de pessoas.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), LINES('lideres', 'Líderes, um por linha: nome | cargo', ['nome', 'papel']),
         T('topo.t', 'Destino (faixa de cima) · título'), T('topo.s', 'Destino · frase'), LINES('topo.itens', 'Destino · itens (até 4): título | detalhe', ['t', 'd']),
@@ -1251,7 +1255,7 @@
       cfSet(out, f.k, f.t === 'check' ? el.checked : f.t === 'num' ? +el.value : f.t === 'list' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : f.t === 'lines' ? linesIn(el.value, f) : el.value);
     }
     const patch = { [sec]: out };
-    if (sec === 'nuvem') for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (out[k]) out[k] = [out[k][0] || '', out[k][1] || '']; // as duas perguntas (em cada idioma) vão como lista
+    if (sec === 'nuvem') for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (out[k]) out[k] = [out[k][0] || '']; // a pergunta (em cada idioma) vai como lista
     if (sec === 'agenda') patch.atos = [0, 1, 2, 3].map(i => ($(`#cf-ato${i}`) || {}).value || '');
     if (sec === 'reconhecimento') out.premios = A.O.cenas.config.reconhecimento.premios.map((p, i) => { const g = k => ($(`#pf-${i}-${k}`) || {}).value ?? '';
       return { ic: g('ic'), n: g('n'), k: g('k'), porque: g('porque'), criterios: g('criterios').split('\n').map(x => x.trim()).filter(Boolean), indicados: linesIn(g('indicados'), { cols: ['nome', 'projeto'] }), vencedor: +g('vencedor') || 1, citacao: g('citacao') }; });
@@ -1655,7 +1659,7 @@
         if (!on && !confirm('Liberar o conteúdo do townhall para todos? A partir de agora, quando uma cena entrar no ar, todos os celulares e telões vão ver (é o que se quer no dia do evento).')) return;
         return run(async () => { await act('settings', { settings: { confidencial: on } }); if ($('#dlg').open) closeDialog(); setTimeout(() => render(true), 600); }, on ? '🔒 Modo confidencial ligado' : '🔓 Conteúdo liberado para todos'); }
       case 'wordsRemove': return run(() => api('POST', '/api/admin/words', { action: 'remove', id: +id }), 'Respostas removidas das nuvens');
-      case 'wordsClear': return confirmRun('Apagar as respostas das duas perguntas de todo mundo? Cada pessoa volta a ver as perguntas no celular (do check-in até o passo da nuvem de palavras).', () => api('POST', '/api/admin/words', { action: 'clear' }), 'Respostas apagadas');
+      case 'wordsClear': return confirmRun('Apagar as respostas da pergunta da nuvem de todo mundo? Cada pessoa volta a ver a pergunta no celular (do check-in até o passo da nuvem de palavras).', () => api('POST', '/api/admin/words', { action: 'clear' }), 'Respostas apagadas');
       case 'goStep': { // coloca o passo no ar: é aqui (e só aqui) que o telão e os celulares mudam
         if (el.dataset.guard && !confirm(el.dataset.guard)) return;
         { // modo confidencial: este passo é conteúdo do townhall. Antes de pôr no ar, pergunta se é ensaio ou o evento.

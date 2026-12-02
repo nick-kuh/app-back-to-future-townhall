@@ -16,7 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BODY = 16384;
 const SQL_NOW = "CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
 // Como no painel do Lucas: depois de encerrar, as dinâmicas 2 e 3 têm sorteio e tempo de fala.
-const TALK_SECONDS = { d2: 120, d3: 180 };
+const TALK_SECONDS = { d2: 60, d3: 60 }; // dinâmicas com sorteio: 1 minuto de fala para cada viajante sorteado
+const DRAW_ROUNDS = 2;                   // e duas rodadas de sorteio em cada uma (dois viajantes)
 const GUIDE = { d3: ['DESAFIO', 'COMO USOU IA', 'IMPACTO'] };
 // Quem responde pelo app entra na API do Lucas com um "participantId" derivado do check-in:
 // assim cada resposta fica ligada à pessoa (nome certo, sorteio avisa o celular dela).
@@ -91,8 +92,8 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
       endsAt: expired ? null : row.ends_at,
       remainingSeconds: expired ? 0 : row.ends_at !== null ? Math.max(0, Math.ceil((row.ends_at - row.read_at) / 1000)) : row.remaining_seconds,
       roundId: row.round_id, responseCount: row.n, serverNow: row.read_at,
-      nameRequired: !!mod.DEFINITIONS[row.id].nameRequired,
-      talkSeconds: TALK_SECONDS[row.id] || 0, guide: GUIDE[row.id] || null,
+      nameRequired: true, // a resposta vai sempre com o nome do check-in (não há opção de enviar sem nome)
+      talkSeconds: TALK_SECONDS[row.id] || 0, drawRounds: TALK_SECONDS[row.id] ? DRAW_ROUNDS : 0, guide: GUIDE[row.id] || null,
     };
   }
   // Respostas da rodada atual (só para o apresentador logado e para o próprio servidor).
@@ -139,14 +140,14 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
       return { id: k, title: def.title, question: def.question, phase: l.phase || null, responses: responses(setting).map(r => ({ name: r.name, answer: r.answer, at: r.createdAt })) };
     }) };
   }
-  const mine = (setting, personId) => responses(setting).filter(r => r.personId === personId).map(r => ({ id: r.id, answer: r.answer, anonymous: r.name === 'Anônimo' }));
+  const mine = (setting, personId) => responses(setting).filter(r => r.personId === personId).map(r => ({ id: r.id, answer: r.answer }));
   // Resposta enviada pelo app: passa pela API original (fase, prazo, limite de 200 caracteres,
   // 2 s entre envios, reenvio sem duplicar), com o nome do check-in.
-  async function answer(setting, person, { answer: text, anonymous, clientRequestId }) {
+  async function answer(setting, person, { answer: text, clientRequestId }) {
     if (!valid(setting)) throw Object.assign(new Error('Nenhuma dinâmica está aberta agora.'), { status: 409 });
     const state = live(setting);
     if (!state) throw Object.assign(new Error('Dinâmica não encontrada.'), { status: 404 });
-    const name = anonymous && !state.nameRequired ? '' : String(person.name).slice(0, 80);
+    const name = String(person.name).slice(0, 80);
     const body = JSON.stringify({ activityId: setting.activityId, roundId: state.roundId, clientRequestId, participantId: personUuid(person.id), name, answer: String(text ?? '') });
     const result = await worker.fetch(new Request(`http://townhall.local/api/rooms/${setting.roomId}/responses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), { DB });
     const data = await result.json().catch(() => ({}));

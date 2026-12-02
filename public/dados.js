@@ -129,13 +129,13 @@
     },
     // Nuvem de palavras: o que cada pessoa respondeu nas duas perguntas, e os termos de cada nuvem
     nuvem() {
-      const N = D.data.nuvem, rows = [['Nome', `1 · ${N.perguntas[0]}`, `2 · ${N.perguntas[1]}`, 'Data/Hora']];
-      for (const r of N.respostas) rows.push([r.name, r.words[0] || '', r.words[1] || '', when(r.at)]);
+      const N = D.data.nuvem, rows = [['Nome', N.perguntas[0], 'Data/Hora']];
+      for (const r of N.respostas) rows.push([r.name, r.words[0] || '', when(r.at)]);
       return ['Nuvem_Respostas.csv', rows];
     },
     nuvemTermos() {
       const N = D.data.nuvem, rows = [['Pergunta', 'Termo', 'Pessoas']];
-      N.clouds.forEach((c, i) => c.forEach(([w, n]) => rows.push([`${i + 1} · ${N.perguntas[i]}`, w, n])));
+      N.clouds.forEach((c, i) => c.forEach(([w, n]) => rows.push([N.perguntas[i] || '', w, n])));
       return ['Nuvem_Termos.csv', rows];
     },
     // Feedback do encerramento (com o nome de quem respondeu)
@@ -204,11 +204,10 @@
     const N = D.data.nuvem, n = N.respostas.length;
     const terms = i => table(['Termo', 'Pessoas'], (N.clouds[i] || []).map(([w, c]) => `<tr><td>${esc(w)}</td><td class="n">${c}</td></tr>`), 'Ainda sem respostas.');
     return `<div class="card"><h1>☁️ Nuvem de palavras</h1>
-        <div class="stats"><div class="stat"><b>${n}</b><span>pessoas responderam</span></div><div class="stat"><b>${(N.clouds[0] || []).length}</b><span>termos na nuvem 1</span></div><div class="stat"><b>${(N.clouds[1] || []).length}</b><span>termos na nuvem 2</span></div></div>
+        <div class="stats"><div class="stat"><b>${n}</b><span>pessoas responderam</span></div><div class="stat"><b>${(N.clouds[0] || []).length}</b><span>termos na nuvem</span></div></div>
         <div class="actions">${dx('Baixar a nuvem de palavras (Excel)', 'nuvem', n)}<span class="small">ou em .csv:</span>${dl('Respostas', 'nuvem', '', n)}${dl('Termos das nuvens', 'nuvemTermos', '', n)}</div></div>
-      <div class="card"><h2>1 · O que cada pessoa respondeu</h2>${table(['Pessoa', `1 · ${esc(N.perguntas[0])}`, `2 · ${esc(N.perguntas[1])}`, 'Hora'], N.respostas.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.words[0] || '')}</td><td>${esc(r.words[1] || '')}</td><td>${esc(when(r.at))}</td></tr>`), 'Ninguém respondeu ainda.')}</div>
-      <div class="card"><h2>2 · Os termos de cada nuvem</h2><p class="small">Respostas curtas entram inteiras; frases são quebradas em palavras (sem os conectivos). O número é quantas pessoas escreveram o termo.</p>
-        <h3>1 · ${esc(N.perguntas[0])}</h3>${terms(0)}<h3>2 · ${esc(N.perguntas[1])}</h3>${terms(1)}</div>`;
+      <div class="card"><h2>1 · O que cada pessoa respondeu</h2><p class="small">Pergunta: ${esc(N.perguntas[0])}</p>${table(['Pessoa', 'Resposta', 'Hora'], N.respostas.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.words[0] || '')}</td><td>${esc(when(r.at))}</td></tr>`), 'Ninguém respondeu ainda.')}</div>
+      <div class="card"><h2>2 · Os termos da nuvem</h2><p class="small">Respostas curtas entram inteiras; frases são quebradas em palavras (sem os conectivos). O número é quantas pessoas escreveram o termo.</p>${terms(0)}</div>`;
   }
   /* ---------- Feedback do encerramento ---------- */
   function vFeedback() {

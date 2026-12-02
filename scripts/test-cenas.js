@@ -169,12 +169,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   // boas-vindas: só a frase e quem fala (a nuvem de palavras agora é um passo próprio do roteiro)
   assert.throws(() => c.command('boasvindas', { action: 'nuvem', on: true }), /não tem comandos/); assert.equal(c.publicState('boasvindas').live, undefined);
   for (const k of ['boasvindas', 'almanaque', 'ia', 'reconhecimento', 'visao', 'manifesto', 'mph', 'nuvem', 'plano26', 'capasucesso']) assert.equal(c.publicState(k).min, undefined, `${k}: sem minutos`);
-  // nuvem de palavras: duas perguntas (editáveis) e o destaque de uma por vez
-  let nv = c.publicState('nuvem'); assert.equal(nv.perguntas.length, 2); assert.equal(nv.live.foco, 0); assert.ok(nv.dica);
-  c.command('nuvem', { action: 'foco', n: 2 }); assert.equal(c.publicState('nuvem').live.foco, 2); c.command('nuvem', { action: 'foco', n: 9 }); assert.equal(c.publicState('nuvem').live.foco, 2, 'destaque fora do intervalo fica no limite');
-  c.enter('nuvem'); assert.equal(c.publicState('nuvem').live.foco, 0, 'entrar na cena mostra as duas nuvens');
-  c.setConfig({ nuvem: { perguntas: ['Como você chega?', 'Uma palavra para 2026?'] } }); assert.deepEqual(c.publicState('nuvem').perguntas, ['Como você chega?', 'Uma palavra para 2026?']);
-  assert.throws(() => c.setConfig({ nuvem: { perguntas: ['Só uma', ''] } }), /duas perguntas/); c.resetConfig('nuvem');
+  // nuvem de palavras: uma pergunta só (editável nos três idiomas)
+  let nv = c.publicState('nuvem'); assert.equal(nv.perguntas.length, 1); assert.equal(nv.perguntasPt.length, 1); assert.equal(nv.perguntasEs.length, 1); assert.ok(nv.dicaPt);
+  c.setConfig({ nuvem: { perguntas: ['Como você chega?', 'Uma segunda é ignorada'] } }); assert.deepEqual(c.publicState('nuvem').perguntas, ['Como você chega?'], 'só a primeira pergunta fica');
+  assert.throws(() => c.setConfig({ nuvem: { perguntas: [''] } }), /precisa da pergunta/); c.resetConfig('nuvem');
   // Estratégia 2026: o destino, os três motores e a estrada; uma parte em destaque por vez
   const pl = c.publicState('plano26'); assert.equal(pl.topo.t, 'Desire at Scale'); assert.deepEqual([pl.p1.t, pl.p2.t, pl.p3.t], ['Growth', 'Operational Effectiveness', 'Net Productivity']); assert.equal(pl.base.t, 'Governance & Culture');
   assert.deepEqual([pl.topo.itens.length, pl.p1.itens.length, pl.p2.itens.length, pl.p3.itens.length, pl.base.itens.length], [3, 7, 5, 6, 3]); assert.deepEqual(pl.lideres.map(x => x.nome), ['Claudia Meira', 'Fermín Grandas']);
@@ -201,7 +199,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   const old = kvGet('cenas'); old.v = 1; old.config.agenda.itens = [{ ato: 2, t: 'Como a IA nos ajudou em 2026', d: 'antigo', min: 15 }]; old.config.agenda.inicio = '09:00'; old.config.visao.quem = 'Outra pessoa'; old.config.intervalo.min = 22;
   old.config.anfitrioes = { ...old.config.anfitrioes, visao: ['Pessoa Um', 'Pessoa Dois'] }; old.config.boasvindas.frase = 'Frase antiga em português'; old.config.reconhecimento.carga = 'ambos'; kvSet('cenas', old);
   const up = createCenas(), ucfg = up.adminState().config;
-  assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'Reflection'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 2); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
+  assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'Reflection'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'ambos'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
   up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 4, 'depois de atualizado, não volta a mexer');
@@ -242,7 +240,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // o encerramento não esconde os celulares (é o formulário de feedback), mas os créditos continuam guardados
     r0 = await go('closing'); hid = await state(); assert.equal(hid.block, 'closing'); assert.equal(hid.feedback.open, true); assert.equal(hid.creditos, null, 'os créditos também são conteúdo do townhall');
     // nuvem de palavras, intervalo e a capa do Sucesso não contam nada do townhall: chegam a todos mesmo no modo confidencial
-    r0 = await go('nuvem'); hid = await state(); assert.equal(hid.block, 'cena'); assert.equal(hid.cena.kind, 'nuvem'); assert.equal(hid.cena.perguntas.length, 2); assert.equal(hid.words.open, true); assert.equal(hid.step.cena, 'nuvem');
+    r0 = await go('nuvem'); hid = await state(); assert.equal(hid.block, 'cena'); assert.equal(hid.cena.kind, 'nuvem'); assert.equal(hid.cena.perguntas.length, 1); assert.equal(hid.words.open, true); assert.equal(hid.step.cena, 'nuvem');
     r0 = await go('intervalo'); hid = await state(); assert.equal(hid.cena.kind, 'intervalo'); assert.equal(hid.cena.alertaTitulo, 'Emergency alert');
     r0 = await go('capasucesso'); hid = await state(); assert.equal(hid.cena.kind, 'capasucesso'); assert.deepEqual(hid.hosts.map(h => h.nome), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.equal(hid.step.transition, true, 'a capa do Sucesso entra com a transição');
     r0 = await go('connections'); hid = await state(); assert.equal(hid.block, 'connections', 'as dinâmicas não são confidenciais'); assert.equal(hid.hosts.length, 2);

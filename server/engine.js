@@ -35,7 +35,7 @@ function defaultSteps() {
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
     cena('abertura'),                   // quando o evento começa: o vídeo de abertura
     cena('boasvindas'),                 // boas-vindas
-    cena('nuvem'),                      // duas perguntas no celular: as respostas viram as nuvens de palavras
+    cena('nuvem'),                      // a pergunta respondida no login vira a nuvem de palavras
     cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
@@ -431,8 +431,8 @@ class Engine {
     return { ok: true };
   }
 
-  /* ---------------- nuvem de palavras: duas perguntas, texto livre ---------------- */
-  // Cada pessoa responde as duas perguntas (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
+  /* ---------------- nuvem de palavras: uma pergunta, texto livre ---------------- */
+  // Cada pessoa responde a pergunta (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
   // resposta fica ligada à pessoa: quem entrar de novo (outro celular, navegador limpo) não responde de novo. As respostas são
   // aceitas do começo do roteiro até o passo da nuvem (inclusive): é nele que o telão mostra uma nuvem por pergunta, já com tudo
   // o que chegou, e quem ainda não respondeu responde na hora. Depois dele, quem chega atrasado vai direto para o que está no ar.
@@ -442,26 +442,26 @@ class Engine {
   }
   // as nuvens estão no telão (o passo da nuvem está no ar): só aí as palavras de todo mundo aparecem
   wordsLive() { const st = this.currentStep(); return this.state.block === 'cena' && !this.state.presentation && st.type === 'cena' && st.cena === 'nuvem'; }
-  wordsOf(personId) { const r = db.prepare('SELECT w1, w2 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1, r.w2 || ''] : null; }
+  wordsOf(personId) { const r = db.prepare('SELECT w1 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1] : null; }
   setWords(personId, answers) {
-    const list = [0, 1].map(i => cleanAnswer(Array.isArray(answers) ? answers[i] : ''));
-    if (list.some(x => !x)) throw Object.assign(new Error('Answer both questions.'), { status: 400 });
-    db.prepare('INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = excluded.w2, at = excluded.at').run(Number(personId), list[0], list[1], iso());
+    const list = [cleanAnswer(Array.isArray(answers) ? answers[0] : answers)];
+    if (!list[0]) throw Object.assign(new Error('Write your answer.'), { status: 400 });
+    db.prepare("INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, '', ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = '', at = excluded.at").run(Number(personId), list[0], iso());
     this.commit();
     return list;
   }
   removeWords(personId) { db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(personId)); this.commit(); }
   clearWords({ silent = false } = {}) { db.exec('DELETE FROM words'); if (!silent) this.commit(); }
-  // As nuvens (uma por pergunta): cada termo com quantas pessoas o escreveram, sem nomes. Maiúsculas e minúsculas contam como o mesmo termo.
+  // A nuvem (da pergunta única): cada termo com quantas pessoas o escreveram, sem nomes. Maiúsculas e minúsculas contam como o mesmo termo.
   wordsCloud() {
-    const maps = [new Map(), new Map()]; let count = 0;
-    for (const r of db.prepare('SELECT w.w1, w.w2 FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all()) {
+    const maps = [new Map()]; let count = 0;
+    for (const r of db.prepare('SELECT w.w1 FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all()) {
       count++;
-      [r.w1, r.w2].forEach((ans, i) => { for (const w of termsOf(ans)) { const k = w.toLocaleLowerCase('pt-BR'), t = maps[i].get(k); if (t) t[1]++; else maps[i].set(k, [w, 1]); } });
+      for (const w of termsOf(r.w1)) { const k = w.toLocaleLowerCase('pt-BR'), t = maps[0].get(k); if (t) t[1]++; else maps[0].set(k, [w, 1]); }
     }
     return { count, clouds: maps.map(m => [...m.values()].sort((a, b) => b[1] - a[1]).slice(0, 80)) };
   }
-  wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1, r.w2 || ''], at: r.at })); }
+  wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1], at: r.at })); }
 
   /* ---------------- feedback do encerramento ---------------- */
   // No encerramento, cada pessoa conta no celular como foi o townhall: uma nota de 1 a 5 e dois textos opcionais (o que mais gostou e
@@ -1057,20 +1057,20 @@ class Engine {
     const p = this.state.presentation;
     if (!p) return null;
     const d = p.draw; // o texto da resposta sorteada não vai no estado público (só telão logado e o próprio sorteado)
-    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk } : null };
+    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk, n: d.n || 1, of: d.of || 1 } : null };
   }
   // Sorteio de viajante (dinâmicas com tempo de fala): o estado fica aqui para o Painel do Doc,
   // o telão e o celular do sorteado mostrarem a mesma coisa.
   drawKey(roundId) { const p = this.state.presentation; return `${p.roomId}:${p.activityId}:${roundId}`; }
   drawnIds(roundId) { return this.state.presentation ? (this.state.drawn[this.drawKey(roundId)] || []).slice() : []; }
-  setDraw(winner, roundId, talkSeconds) {
+  setDraw(winner, roundId, talkSeconds, round = {}) {
     const p = this.state.presentation;
     if (!p) throw new Error('Nenhuma dinâmica em exibição.');
     const key = this.drawKey(roundId), keys = Object.keys(this.state.drawn);
     if (keys.length > 40) for (const k of keys.slice(0, keys.length - 40)) delete this.state.drawn[k];
     (this.state.drawn[key] = this.state.drawn[key] || []).push(winner.id);
-    const s = Math.max(10, Number(talkSeconds) || 120);
-    p.draw = { responseId: winner.id, name: winner.name, answer: winner.answer, personId: winner.personId || null, at: now(), talk: { duration: s, remaining: s, endsAt: null } };
+    const s = Math.max(10, Number(talkSeconds) || 60);
+    p.draw = { responseId: winner.id, name: winner.name, answer: winner.answer, personId: winner.personId || null, at: now(), n: round.n || 1, of: round.of || 1, talk: { duration: s, remaining: s, endsAt: null } };
     this.commit({ title: 'Viajante sorteado', body: winner.name, es: { title: 'Viajero sorteado', body: winner.name } });
     return p.draw;
   }
@@ -1316,7 +1316,7 @@ class Engine {
       stage: this.stageInfo(),
       // nuvem de palavras: open = os celulares pedem as duas respostas a quem ainda não respondeu (do check-in até o passo da nuvem) ·
       // live = as nuvens estão no telão (só aí as palavras vão para todos); cada nuvem = [termo, quantas pessoas]
-      words: this.wordsLive() ? { open: true, live: true, ...this.wordsCloud() } : { open: this.wordsOpen(), live: false, count: db.prepare('SELECT COUNT(*) AS n FROM words').get().n, clouds: [[], []] },
+      words: this.wordsLive() ? { open: true, live: true, ...this.wordsCloud() } : { open: this.wordsOpen(), live: false, count: db.prepare('SELECT COUNT(*) AS n FROM words').get().n, clouds: [[]] },
       // feedback do encerramento: aberto enquanto o encerramento está no ar; o telão mostra só quantas pessoas já responderam
       feedback: { open: this.feedbackOpen(), count: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n },
       epoch: this.epoch,
