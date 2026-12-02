@@ -25,7 +25,7 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 // Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
 // blocos interativos de sempre; os outros passos são as cenas do deck.
 //   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
-//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · IA em 2026 + Reflexão
+//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · How AI Helped Us (no lugar da Reflexão)
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
 //   ATO IV · Avançar para 2027: Visão 2027 (capa + estratégia) · capa do Sucesso + Sucesso 01 a 04 + o Doc · 88 MPH · créditos e feedback
 // "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
@@ -40,7 +40,7 @@ function defaultSteps() {
     { type: 'connections' },
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
-    { type: 'reflexao' },
+    cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
     cena('reconhecimento'), cena('intervalo'),
     cena('visao'),                      // capa do bloco e a Estratégia 2027 em tela cheia
     cena('capasucesso'),                // capa do bloco Sucesso
@@ -102,7 +102,7 @@ const DEFAULT_SETTINGS = {
   stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
-  transitionSeconds: 8,   // quanto dura a transição entre blocos (avisos e "olhos no telão" entram em 3 s)
+  transitionSeconds: 4,   // quanto dura a transição entre blocos: 4 s = versão rápida (circuitos, 88 MPH e o raio); 7 s ou mais = a sequência completa
   // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
   // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
   // "olhe para o telão". No dia do evento o Doc libera para todos (Painel do Doc → 🔒 Confidencial).
@@ -323,6 +323,13 @@ class Engine {
     }
     // Transição entre blocos mais rápida (vale uma vez): quem estava com os 15 s de antes passa para 8 s.
     if (!this.settings.fastV1) { if ((this.settings.transitionSeconds || 15) >= 15) this.settings.transitionSeconds = 8; this.settings.fastV1 = true; }
+    // A Reflexão deu lugar ao How AI Helped Us (vale uma vez para roteiros guardados): o passo é trocado no mesmo lugar, com o mesmo id.
+    if (!this.settings.roteiroV23) {
+      steps = steps.map(x => (x.type === 'reflexao' ? { id: x.id, type: 'cena', cena: 'ia26', ...(x.transition === false ? { transition: false } : {}) } : x));
+      this.settings.roteiroV23 = true;
+    }
+    // Mais rápida ainda (vale uma vez): quem estava com 8 s ou mais passa para a versão rápida de 4 s.
+    if (!this.settings.fastV2) { if ((this.settings.transitionSeconds || 4) >= 8) this.settings.transitionSeconds = 4; this.settings.fastV2 = true; }
     delete this.settings.wordsLive;
     // O app passou para o inglês: quem ainda tem os textos padrão antigos (em português) guardados recebe os novos, uma vez.
     if (!this.settings.enV1) {
@@ -341,7 +348,7 @@ class Engine {
     // roteiros salvos antes de existir o bloco Reflexão ganham o passo uma vez (depois do primeiro bloco de fala)
     if (!this.settings.reflexaoStep) {
       const list = this.settings.steps;
-      if (!list.some(x => x.type === 'reflexao')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
+      if (!list.some(x => x.type === 'reflexao' || x.cena === 'ia26')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
       this.settings.reflexaoStep = true;
     }
     // roteiros salvos antes de existir a Visão 2027 ganham o passo uma vez (depois da última dinâmica do Sucesso)
@@ -1322,7 +1329,7 @@ class Engine {
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 8, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 4, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
         auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },

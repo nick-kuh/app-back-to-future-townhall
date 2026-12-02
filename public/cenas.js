@@ -274,8 +274,8 @@ window.Cenas = (() => {
   // A DeLorean de verdade (o modelo 3D do app, delorean-model.js) na linha do tempo: de perfil, com a frente para a direita
   // (o futuro). Quando o mês muda ela dá ré (as rodas giram para trás, luzes acesas e os rastros de fogo). Sem WebGL, entra o desenho simples.
   let carModule = null;
-  function alCar3d() {
-    const box = $('#alCar'), cv = box && box.querySelector('canvas'); if (!cv) return;
+  function alCar3d(sel = '#alCar', dir = -1) { // dir: -1 = de ré (almanaque) · 1 = para a frente (How AI Helped Us)
+    const box = $(sel), cv = box && box.querySelector('canvas'); if (!cv) return;
     const me = L.car = { raf: 0, view: null };
     const flat = () => { if (box.isConnected) box.innerHTML = `<svg viewBox="0 0 340 110">${CAR}</svg>`; };
     (carModule || (carModule = import('/delorean-model.js'))).then(m => {
@@ -286,12 +286,12 @@ window.Cenas = (() => {
         me.raf = requestAnimationFrame(frame);
         if (t - last < 33 || document.hidden) return;
         const dt = Math.min(.1, (t - last) / 1000), w = cv.clientWidth, h = cv.clientHeight; last = t; if (!w || !h || view.lost) return;
-        boost += ((box.classList.contains('mv') ? 1 : 0) - boost) * Math.min(1, dt * 6); spin -= dt * boost * 26; // parada, as rodas não giram; de ré, giram para trás
+        boost += ((box.classList.contains('mv') ? 1 : 0) - boost) * Math.min(1, dt * 6); spin += dir * dt * boost * 26; // parada, as rodas não giram; andando, giram no sentido do movimento
         view.resize(w, h, Math.min(devicePixelRatio || 1, 2)); view.setCamera({ x: 0, y: 1.45, z: 7.2 }, { x: 0, y: .66, z: 0 }, 21);
         view.update({ pos: { x: 0, y: .012 + Math.sin(t * .009) * .006, z: 0 }, ry: -.32, e: .3 + boost * .7, flash: 0, pulse: boost * .6, spin, visible: true });
         view.render();
       })(last);
-    }).catch(err => { console.warn('Carro 3D indisponível no almanaque; usando o desenho simples.', err); if (L.car === me) flat(); });
+    }).catch(err => { console.warn('Carro 3D indisponível; usando o desenho simples.', err); if (L.car === me) flat(); });
   }
   function mAlmanaque(c, first) {
     const l = c.live, p = L.al || {};
@@ -311,6 +311,72 @@ window.Cenas = (() => {
     else if (!l.pagina && pg.classList.contains('on')) pg.classList.remove('on');
     root.classList.toggle('playing', !!l.tocando);
     L.al = { mes: l.mes, off: (l.off || []).join(), fim: l.fim };
+  }
+
+  /* ================= HOW AI HELPED US (no lugar da Reflexão) =================
+   * Os 7 slides do HTML How_AI_Helped_Us_2026_dark, no visual do app. Uma trilha com as 7 paradas fica embaixo do título e a
+   * DeLorean 3D avança até a parada do slide que está no telão (no primeiro slide, as paradas são o conteúdo, em tamanho grande).
+   * O Painel do Doc passa os slides (próximo, anterior ou direto em um deles). */
+  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--green)', 'var(--yellow)', '#ff4fa3', '#b08cff', 'var(--cyan)'];
+  const iaKpis = k => `<footer>${k.map(([v, l]) => `<div><strong>${esc(v)}</strong><small>${esc(l)}</small></div>`).join('')}</footer>`;
+  const iaCard = (x, exp) => `<article class="ia-vc ${exp ? 'exp' : ''}"><header><span>${esc(x.area)}</span><mark>${esc(x.tag)}</mark></header><h4>${esc(x.t)}</h4><p>${esc(x.o)}</p><p class="imp"><b>Business impact:</b> ${esc(x.i)}</p>${iaKpis(x.k)}</article>`;
+  function iaBody(c, i) {
+    const t = (c.slides[i] || {}).tipo;
+    if (t === 'jornada') return `<div class="ia-stops">${c.paradas.map(([b, d], k) => `<article style="--c:${IA_C[k]};--i:${k}"><strong>0${k + 1}</strong><b>${esc(b)}</b><small>${esc(d)}</small></article>`).join('')}</div>`;
+    if (t === 'portfolio') {
+      const mx = Math.max(...c.areas.map(a => a[1])), em = Math.max(...c.evolucao.map(a => a[1])), tot = c.maturidade.reduce((n, m) => n + m[0], 0);
+      let acc = 0; const MC = { live: 'var(--green)', build: 'var(--orange)', ideas: '#3d8bff', hold: '#ff5c6c' };
+      const conic = c.maturidade.map(([n, , k]) => { const a = acc; acc += n / tot * 100; return `${MC[k]} ${a.toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
+      return `<div class="ia-dash">
+        <section><h3>Initiatives by area</h3><p class="ia-sm">Where the ${c.total} initiatives are concentrated</p>
+          <div class="ia-hb">${c.areas.map(([n, v], k) => `<div style="--k:${k}"><b>${esc(n)}</b><span><i style="width:${(v / mx * 100).toFixed(0)}%"></i></span><strong>${v}</strong></div>`).join('')}</div></section>
+        <section class="mid"><h3>Current maturity</h3><div class="ia-donut" style="background:conic-gradient(${conic})"><div><strong data-kpi="${c.total}">${c.total}</strong><small>AI initiatives</small></div></div>
+          <div class="ia-leg">${c.maturidade.map(([n, l, k]) => `<p><i style="background:${MC[k]}"></i><b>${n}</b> ${esc(l)}</p>`).join('')}</div><div class="ia-conv"><strong>${esc(c.conversao)}</strong><span>already Live or Scaled</span></div></section>
+        <section><h3>Portfolio evolution</h3><p class="ia-sm">Latest DevOps update recorded for each initiative</p>
+          <div class="ia-vb">${c.evolucao.map(([m, v], k) => `<div style="--k:${k}"><b>${v}</b><i style="height:${(v / em * 82).toFixed(0)}%"></i><span>${esc(m)}</span></div>`).join('')}</div><p class="ia-cav">${esc(c.ressalva)}</p></section></div>`;
+    }
+    if (t === 'valor') return `<div class="ia-vcv"><section class="lane"><div class="lab"><span>DELIVERED</span><small>Live &amp; Scaled · recorded impact</small></div><div class="ia-grid">${c.entregue.map(x => iaCard(x)).join('')}</div></section>
+        <section class="lane next"><div class="lab"><span>EXPECTED</span><small>In build · quantified targets</small></div><div class="ia-grid">${c.esperado.map(x => iaCard(x, true)).join('')}</div></section></div>`;
+    if (t === 'cadeia') return `<div class="ia-chain"><div class="row">${c.cadeia.map(([b, d], k) => `${k ? '<i>→</i>' : ''}<article style="--i:${k}"><span>0${k + 1}</span><b>${esc(b)}</b><small>${esc(d)}</small></article>`).join('')}</div>
+        <div class="out"><span>${esc(c.resultado[0])}</span><strong>${esc(c.resultado[1])}</strong><small>${esc(c.resultado[2])}</small></div>
+        <div class="read"><h3>${esc(c.leitura[0])}</h3><p>${esc(c.leitura[1])}</p></div></div>`;
+    if (t === 'pessoas') {
+      let qr = ''; if (c.qrUrl) try { const q = qrcode(0, 'M'); q.addData(c.qrUrl); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch { qr = ''; }
+      return `<div class="ia-people"><ol>${c.pessoas.map((x, k) => `<li style="--i:${k}">${esc(x)}</li>`).join('')}</ol>
+        <aside><h3>${esc(c.qr[0])}</h3><div class="qr ${qr ? '' : 'ph'}">${qr || '<span>QR</span>'}</div><b>${esc(c.qr[1])}</b><small>${esc(c.qr[2])}</small>${c.qrUrl ? '<em>📱 also in the app, on your phone</em>' : ''}</aside></div>`;
+    }
+    if (t === 'horizontes') return `<div class="ia-hz"><div class="cols">${c.horizontes.map(([k, h, l], n) => `<article style="--c:${['var(--orange)', 'var(--cyan)', 'var(--green)'][n]};--i:${n}"><small>${esc(k)}</small><h3>${esc(h)}</h3><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></article>`).join('')}</div>
+        <div class="st">${esc(c.frase)}</div></div>`;
+    if (t === 'destino') {
+      const col = (x, cls) => `<div class="col ${cls}"><span class="tag">${esc(x[0])}</span><h3>${esc(x[1])}</h3><ul>${x[2].map(([b, d]) => `<li><b>${esc(b)}</b> ${esc(d)}</li>`).join('')}</ul></div>`;
+      return `<div class="ia-fin">${col(c.passado, 'past')}<div class="arrow"><span>⚡</span><i></i></div>${col(c.futuro, 'future')}<div class="line">${esc(c.final[0])}<br><b>${esc(c.final[1])}</b></div></div>`;
+    }
+    return '';
+  }
+  const iaSlideHtml = (c, i) => { const x = c.slides[i] || {}; return `<div class="ia-head">${head(c, x.kicker)}<h1 class="cn-h1">${fire(x.titulo)}</h1>${x.sub ? `<p class="cn-sub">${esc(x.sub)}</p>` : ''}</div><div class="ia-body t-${x.tipo}">${iaBody(c, i)}</div>`; };
+  function vIa26(c) {
+    const n = c.slides.length - 1;
+    return `<div class="ia-slide" id="iaSlide"></div>
+      <div class="ia-rail" id="iaRail"><div class="line"></div><div class="fill" id="iaFill"></div>
+        ${c.paradas.map(([b], k) => `<div class="st" data-i="${k}" style="left:${k / n * 100}%;--c:${IA_C[k]}"><i></i><span>${esc(b)}</span></div>`).join('')}
+        <div class="portal"><span>AI</span><small>AI-POWERED CDIO</small></div>
+        <div class="car" id="iaCar"><i class="trail"></i><canvas aria-hidden="true"></canvas></div></div>${hostsRow(c, 'sm ia-hosts')}`;
+  }
+  function iaGo(c, i, animate) {
+    const n = c.slides.length - 1, el = $('#iaSlide'); if (!el) return;
+    root.dataset.slide = i; root.classList.toggle('ia-first', i === 0);
+    el.innerHTML = iaSlideHtml(c, i); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    const car = $('#iaCar'); car.style.left = i / n * 100 + '%'; $('#iaFill').style.width = i / n * 100 + '%';
+    document.querySelectorAll('#iaRail .st').forEach((d, k) => { d.classList.toggle('cur', k === i); d.classList.toggle('seen', k < i); });
+    if (animate) { car.classList.add('mv'); later(1100, () => car.classList.toggle('mv', false)); sfx('key', i); }
+    if (c.slides[i] && c.slides[i].tipo === 'portfolio') kpiCount();
+    if (animate && i === n) later(700, () => { sfx('reveal'); flash(); confetti(160, .5, .4); });
+  }
+  function mIa26(c, first) {
+    const i = Math.max(0, Math.min(c.slides.length - 1, (c.live && c.live.slide) || 0));
+    if (first) { alCar3d('#iaCar', 1); iaGo(c, i, false); }
+    else if (L.iaSlide !== i) iaGo(c, i, true);
+    L.iaSlide = i;
   }
 
   /* ================= IA EM 2026 ================= */
@@ -521,8 +587,8 @@ window.Cenas = (() => {
   }
 
   /* ---------- montagem ---------- */
-  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, almanaque: vAlmanaque, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), capasucesso: (c, first) => coverLive(first), almanaque: mAlmanaque, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, almanaque: vAlmanaque, ia26: vIa26, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), capasucesso: (c, first) => coverLive(first), almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
@@ -566,7 +632,7 @@ window.Cenas = (() => {
   const calm = state => { const c = state && state.cena; return !!c && c.kind === 'abertura'; };
   const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'capasucesso', 'capajornada'].includes(c.kind); };
   // nome para os circuitos de tempo da transição e a frase do deck
-  const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], capasucesso: ['speed', 'Your future is whatever you make it.'], almanaque: ['speed', 'Our year, month by month.'], ia: ['fuel', 'The butterfly effect.'], reconhecimento: ['clock', 'The lightning is coming.'],
+  const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], capasucesso: ['speed', 'Your future is whatever you make it.'], almanaque: ['speed', 'Our year, month by month.'], ia: ['fuel', 'The butterfly effect.'], reconhecimento: ['clock', 'The lightning is coming.'],
     intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], manifesto: ['speed', 'Your future is whatever you make it.'], mph: ['speed', 'Hold on…'] };
   const info = state => { const c = state && state.cena; if (!c) return null; const t = TR[c.kind] || TR.agenda; return { id: 'cena:' + c.kind, type: 'cena', name: plain(c.name), tr: { kind: t[0], ms: 3600, quote: [t[1], `${c.ato ? c.ato.n + ' · ' + c.ato.nome : 'CDIO HC + BPC · 2026 Townhall'}`] } }; };
   return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, videos: () => ({ ...Vid.has }) };

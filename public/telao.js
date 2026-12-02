@@ -381,7 +381,7 @@
   }
   function playTransition(from, to) {
     const el = $('#tr'), cfg = to.tr || TR[to.type] || TR.checkin, led = v => String(v).toUpperCase().slice(0, 26);
-    const secs = Number(S.state.settings.transitionSeconds) || 8, quick = to.type === 'message' || to.type === 'standby';
+    const secs = Number(S.state.settings.transitionSeconds) || 4, quick = to.type === 'message' || to.type === 'standby';
     stopTransition();
     $('#trLast').textContent = led(from.name); $('#trNow').textContent = ledNow(true);
     $('#trQuote').innerHTML = `“${esc(cfg.quote[0])}”<small>${esc(cfg.quote[1])}</small>`;
@@ -389,7 +389,7 @@
     const finish = ms => { later(ms, () => el.classList.add('out')); later(ms + 650, stopTransition); };      // a tela nova surge do clarão
     el.classList.remove('on', 'go', 'out', 'long'); delete el.dataset.phase;
     if (quick || secs < 7) { // versão curta (avisos, "olhos no telão" ou duração curta nos Ajustes): circuitos, mostrador e raio
-      const ms = quick ? 3000 : Math.max(2400, secs * 1000);
+      const ms = quick ? 2400 : Math.max(2400, secs * 1000);
       el.dataset.kind = cfg.kind; $('#trDest').textContent = led(to.name);
       void el.offsetWidth; el.classList.add('on');
       const num = $('#trNum'), ramp = ms - 1100, t0 = performance.now();
