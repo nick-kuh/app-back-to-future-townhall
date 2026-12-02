@@ -25,7 +25,7 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 // Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
 // blocos interativos de sempre; os outros passos são as cenas do deck.
 //   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
-//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · IA em 2026 + Reflexão
+//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · How AI Helped Us (no lugar da Reflexão)
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
 //   ATO IV · Avançar para 2027: Visão 2027 (capa + estratégia) · capa do Sucesso + Sucesso 01 a 04 + o Doc · 88 MPH · créditos e feedback
 // "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
@@ -35,12 +35,12 @@ function defaultSteps() {
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
     cena('abertura'),                   // quando o evento começa: o vídeo de abertura
     cena('boasvindas'),                 // boas-vindas
-    cena('nuvem'),                      // duas perguntas no celular: as respostas viram as nuvens de palavras
+    cena('nuvem'),                      // a pergunta respondida no login vira a nuvem de palavras
     cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
-    { type: 'reflexao' },
+    cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
     cena('reconhecimento'), cena('intervalo'),
     cena('visao'),                      // capa do bloco e a Estratégia 2027 em tela cheia
     cena('capasucesso'),                // capa do bloco Sucesso
@@ -102,7 +102,7 @@ const DEFAULT_SETTINGS = {
   stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
-  transitionSeconds: 8,   // quanto dura a transição entre blocos (avisos e "olhos no telão" entram em 3 s)
+  transitionSeconds: 4,   // quanto dura a transição entre blocos: 4 s = versão rápida (circuitos, 88 MPH e o raio); 7 s ou mais = a sequência completa
   // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
   // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
   // "olhe para o telão". No dia do evento o Doc libera para todos (Painel do Doc → 🔒 Confidencial).
@@ -323,6 +323,13 @@ class Engine {
     }
     // Transição entre blocos mais rápida (vale uma vez): quem estava com os 15 s de antes passa para 8 s.
     if (!this.settings.fastV1) { if ((this.settings.transitionSeconds || 15) >= 15) this.settings.transitionSeconds = 8; this.settings.fastV1 = true; }
+    // A Reflexão deu lugar ao How AI Helped Us (vale uma vez para roteiros guardados): o passo é trocado no mesmo lugar, com o mesmo id.
+    if (!this.settings.roteiroV23) {
+      steps = steps.map(x => (x.type === 'reflexao' ? { id: x.id, type: 'cena', cena: 'ia26', ...(x.transition === false ? { transition: false } : {}) } : x));
+      this.settings.roteiroV23 = true;
+    }
+    // Mais rápida ainda (vale uma vez): quem estava com 8 s ou mais passa para a versão rápida de 4 s.
+    if (!this.settings.fastV2) { if ((this.settings.transitionSeconds || 4) >= 8) this.settings.transitionSeconds = 4; this.settings.fastV2 = true; }
     delete this.settings.wordsLive;
     // O app passou para o inglês: quem ainda tem os textos padrão antigos (em português) guardados recebe os novos, uma vez.
     if (!this.settings.enV1) {
@@ -341,7 +348,7 @@ class Engine {
     // roteiros salvos antes de existir o bloco Reflexão ganham o passo uma vez (depois do primeiro bloco de fala)
     if (!this.settings.reflexaoStep) {
       const list = this.settings.steps;
-      if (!list.some(x => x.type === 'reflexao')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
+      if (!list.some(x => x.type === 'reflexao' || x.cena === 'ia26')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
       this.settings.reflexaoStep = true;
     }
     // roteiros salvos antes de existir a Visão 2027 ganham o passo uma vez (depois da última dinâmica do Sucesso)
@@ -431,8 +438,8 @@ class Engine {
     return { ok: true };
   }
 
-  /* ---------------- nuvem de palavras: duas perguntas, texto livre ---------------- */
-  // Cada pessoa responde as duas perguntas (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
+  /* ---------------- nuvem de palavras: uma pergunta, texto livre ---------------- */
+  // Cada pessoa responde a pergunta (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
   // resposta fica ligada à pessoa: quem entrar de novo (outro celular, navegador limpo) não responde de novo. As respostas são
   // aceitas do começo do roteiro até o passo da nuvem (inclusive): é nele que o telão mostra uma nuvem por pergunta, já com tudo
   // o que chegou, e quem ainda não respondeu responde na hora. Depois dele, quem chega atrasado vai direto para o que está no ar.
@@ -442,26 +449,26 @@ class Engine {
   }
   // as nuvens estão no telão (o passo da nuvem está no ar): só aí as palavras de todo mundo aparecem
   wordsLive() { const st = this.currentStep(); return this.state.block === 'cena' && !this.state.presentation && st.type === 'cena' && st.cena === 'nuvem'; }
-  wordsOf(personId) { const r = db.prepare('SELECT w1, w2 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1, r.w2 || ''] : null; }
+  wordsOf(personId) { const r = db.prepare('SELECT w1 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1] : null; }
   setWords(personId, answers) {
-    const list = [0, 1].map(i => cleanAnswer(Array.isArray(answers) ? answers[i] : ''));
-    if (list.some(x => !x)) throw Object.assign(new Error('Answer both questions.'), { status: 400 });
-    db.prepare('INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = excluded.w2, at = excluded.at').run(Number(personId), list[0], list[1], iso());
+    const list = [cleanAnswer(Array.isArray(answers) ? answers[0] : answers)];
+    if (!list[0]) throw Object.assign(new Error('Write your answer.'), { status: 400 });
+    db.prepare("INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, '', ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = '', at = excluded.at").run(Number(personId), list[0], iso());
     this.commit();
     return list;
   }
   removeWords(personId) { db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(personId)); this.commit(); }
   clearWords({ silent = false } = {}) { db.exec('DELETE FROM words'); if (!silent) this.commit(); }
-  // As nuvens (uma por pergunta): cada termo com quantas pessoas o escreveram, sem nomes. Maiúsculas e minúsculas contam como o mesmo termo.
+  // A nuvem (da pergunta única): cada termo com quantas pessoas o escreveram, sem nomes. Maiúsculas e minúsculas contam como o mesmo termo.
   wordsCloud() {
-    const maps = [new Map(), new Map()]; let count = 0;
-    for (const r of db.prepare('SELECT w.w1, w.w2 FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all()) {
+    const maps = [new Map()]; let count = 0;
+    for (const r of db.prepare('SELECT w.w1 FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all()) {
       count++;
-      [r.w1, r.w2].forEach((ans, i) => { for (const w of termsOf(ans)) { const k = w.toLocaleLowerCase('pt-BR'), t = maps[i].get(k); if (t) t[1]++; else maps[i].set(k, [w, 1]); } });
+      for (const w of termsOf(r.w1)) { const k = w.toLocaleLowerCase('pt-BR'), t = maps[0].get(k); if (t) t[1]++; else maps[0].set(k, [w, 1]); }
     }
     return { count, clouds: maps.map(m => [...m.values()].sort((a, b) => b[1] - a[1]).slice(0, 80)) };
   }
-  wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1, r.w2 || ''], at: r.at })); }
+  wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1], at: r.at })); }
 
   /* ---------------- feedback do encerramento ---------------- */
   // No encerramento, cada pessoa conta no celular como foi o townhall: uma nota de 1 a 5 e dois textos opcionais (o que mais gostou e
@@ -1057,20 +1064,20 @@ class Engine {
     const p = this.state.presentation;
     if (!p) return null;
     const d = p.draw; // o texto da resposta sorteada não vai no estado público (só telão logado e o próprio sorteado)
-    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk } : null };
+    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk, n: d.n || 1, of: d.of || 1 } : null };
   }
   // Sorteio de viajante (dinâmicas com tempo de fala): o estado fica aqui para o Painel do Doc,
   // o telão e o celular do sorteado mostrarem a mesma coisa.
   drawKey(roundId) { const p = this.state.presentation; return `${p.roomId}:${p.activityId}:${roundId}`; }
   drawnIds(roundId) { return this.state.presentation ? (this.state.drawn[this.drawKey(roundId)] || []).slice() : []; }
-  setDraw(winner, roundId, talkSeconds) {
+  setDraw(winner, roundId, talkSeconds, round = {}) {
     const p = this.state.presentation;
     if (!p) throw new Error('Nenhuma dinâmica em exibição.');
     const key = this.drawKey(roundId), keys = Object.keys(this.state.drawn);
     if (keys.length > 40) for (const k of keys.slice(0, keys.length - 40)) delete this.state.drawn[k];
     (this.state.drawn[key] = this.state.drawn[key] || []).push(winner.id);
-    const s = Math.max(10, Number(talkSeconds) || 120);
-    p.draw = { responseId: winner.id, name: winner.name, answer: winner.answer, personId: winner.personId || null, at: now(), talk: { duration: s, remaining: s, endsAt: null } };
+    const s = Math.max(10, Number(talkSeconds) || 60);
+    p.draw = { responseId: winner.id, name: winner.name, answer: winner.answer, personId: winner.personId || null, at: now(), n: round.n || 1, of: round.of || 1, talk: { duration: s, remaining: s, endsAt: null } };
     this.commit({ title: 'Viajante sorteado', body: winner.name, es: { title: 'Viajero sorteado', body: winner.name } });
     return p.draw;
   }
@@ -1316,13 +1323,13 @@ class Engine {
       stage: this.stageInfo(),
       // nuvem de palavras: open = os celulares pedem as duas respostas a quem ainda não respondeu (do check-in até o passo da nuvem) ·
       // live = as nuvens estão no telão (só aí as palavras vão para todos); cada nuvem = [termo, quantas pessoas]
-      words: this.wordsLive() ? { open: true, live: true, ...this.wordsCloud() } : { open: this.wordsOpen(), live: false, count: db.prepare('SELECT COUNT(*) AS n FROM words').get().n, clouds: [[], []] },
+      words: this.wordsLive() ? { open: true, live: true, ...this.wordsCloud() } : { open: this.wordsOpen(), live: false, count: db.prepare('SELECT COUNT(*) AS n FROM words').get().n, clouds: [[]] },
       // feedback do encerramento: aberto enquanto o encerramento está no ar; o telão mostra só quantas pessoas já responderam
       feedback: { open: this.feedbackOpen(), count: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n },
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 8, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 4, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
         auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },

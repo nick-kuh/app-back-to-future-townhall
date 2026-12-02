@@ -48,7 +48,7 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 ## 🌎 Idiomas
 
 - **A primeira tela do app é a escolha do idioma: Português ou Español** (não há opção em inglês). O toque já configura o
-  app e segue para o login; tudo o que a pessoa lê no celular passa para esse idioma (login, as duas perguntas, telas de
+  app e segue para o login; tudo o que a pessoa lê no celular passa para esse idioma (login, a pergunta da nuvem, telas de
   espera, intervalo, prêmios, alerta, feedback, avisos e as dinâmicas). Dá para trocar depois pela chave **PT | ES** no
   topo do app.
 - **As dinâmicas** (Conexões, Reflexão, Sucesso e a mensagem do Doc) seguem o mesmo idioma. Nas Conexões a dupla vê a
@@ -58,19 +58,19 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 - Os textos padrão que o Doc pode trocar em Ajustes (boas-vindas, encerramento, "olhos no telão", alerta do intervalo)
   aparecem traduzidos enquanto forem os originais; um texto escrito à mão aparece como foi escrito.
 - **Sempre em inglês (opcional):** em Preparar → Ajustes → "Idioma do app no celular" dá para fixar o app em inglês; aí a
-  escolha da entrada vale só para as dinâmicas e para as duas perguntas (Português ou Español).
+  escolha da entrada vale só para as dinâmicas e para a pergunta da nuvem (Português ou Español).
 - **O Painel do Doc é em português.** Os textos das cenas ficam em Preparar → Agenda e cenas (em inglês; edite à vontade).
   Cada pergunta das Conexões tem o campo "em espanhol" (Preparar → Perguntas); sem ele, a pergunta aparece em português.
 
-## ☁️ Nuvem de palavras: duas perguntas logo depois do login
+## ☁️ Nuvem de palavras: uma pergunta logo depois do login
 
-1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular são as **duas perguntas**, cada uma com
-   um **campo de texto** (até 80 letras; as duas são obrigatórias), no idioma da pessoa. Ao enviar, ela entra na tela de
-   sempre, que mostra as respostas dela (com "trocar minhas respostas"). Há um "responder depois" discreto.
+1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular é **uma pergunta** ("Como você está
+   chegando ao Townhall hoje?"), com um **campo de texto** (até 80 letras), no idioma da pessoa. Ao enviar, ela entra na
+   tela de sempre, que mostra a resposta dela (com "trocar minha resposta"). Há um "responder depois" discreto.
 2. **Enquanto isso, as palavras ficam guardadas:** o telão do check-in mostra só quantas pessoas já responderam.
-3. **No passo ☁️ Nuvem de palavras** (logo depois das Boas-vindas e antes do Plano de voo): o telão mostra uma **nuvem por
-   pergunta, já com tudo o que chegou**. Quem ainda não respondeu vê as perguntas de novo e a nuvem **vai crescendo ao
-   vivo**; quem já respondeu vê as nuvens também no celular. No painel dá para **destacar uma pergunta por vez**.
+3. **No passo ☁️ Nuvem de palavras** (logo depois das Boas-vindas e antes do Plano de voo): o telão mostra **a nuvem, já
+   com tudo o que chegou**, com a pergunta como título. Quem ainda não respondeu vê a pergunta de novo e a nuvem **vai
+   crescendo ao vivo**; quem já respondeu vê a nuvem também no celular.
 4. **Depois desse passo** as respostas fecham: quem chega atrasado vai direto para o que está no ar.
 
 Respostas curtas entram inteiras na nuvem; frases são quebradas em palavras (sem os conectivos). As perguntas são
@@ -133,7 +133,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 
 | Ato | Passo do roteiro | O que é |
 |---|---|---|
-| I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e as duas perguntas da nuvem de palavras |
+| I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e a pergunta da nuvem de palavras |
 | | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
 | | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
 | | ☁️ Nuvem de palavras 📱 | o telão mostra uma nuvem por pergunta, já com as respostas dadas desde o login; quem falta responde na hora |
@@ -142,7 +142,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
-| | 💭 Reflexão 📱 | bloco interativo: "Como a IA nos ajudou em 2026" |
+| | 🤖 How AI Helped Us | **no lugar da Reflexão**: os 7 slides do HTML `How_AI_Helped_Us_2026_dark.html` no visual do app (partida, portfólio, valor, a cadeia, pessoas e o QR, o caminho à frente, destino), com a DeLorean 3D andando pela trilha das 7 paradas |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
@@ -170,8 +170,8 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
-- **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe as duas perguntas. `☁️☁️ As duas nuvens`, `1 · Destacar a
-  pergunta 1` e `2 · Destacar a pergunta 2` escolhem o que o telão mostra.
+- **How AI Helped Us:** `Próximo slide →`, `← Slide anterior`, os 7 slides direto e `⏭ Ir para o último slide`. O painel mostra a nota de quem apresenta de cada slide (não vai para o telão). O endereço do QR da parada "People" (Power Apps) fica em Preparar → Agenda e cenas → How AI Helped Us; com ele, o celular mostra o botão para abrir. A Reflexão antiga continua existindo e pode ser acrescentada pelo editor do roteiro.
+- **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe a pergunta.
 - **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
   (ou `Destacar a próxima parte →`) deixam uma parte em destaque e apagam as outras. O conteúdo (inclusive os líderes, com
   foto) é editável em Preparar → Agenda e cenas → 🧭 Estratégia 2026. Ela vem **depois da capa da Jornada 2026** e entra
@@ -186,11 +186,12 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
-- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `Conhecer os indicados` →
-  `⚡ Carregar o Flux Capacitor` → o raio cai e o vencedor aparece. Na carga, **os aplausos da sala carregam o Flux
-  Capacitor**: quanto mais barulho, mais rápido (veja "🎤 Aplausos" abaixo). O painel tem `+15%` e `Raio agora` de reserva.
-  Os vencedores são definidos antes (Preparar → Agenda e cenas); o "sorteio" é o suspense. Os aparelhos só recebem
-  o nome do vencedor quando o sorteio daquele prêmio começa.
+- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
+  `🃏 Virar a carta do vencedor`. Os indicados aparecem como **cartas viradas, sem nome** (no telão e nos celulares,
+  "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai e **a carta
+  vira** mostrando a foto, o nome e o projeto; as outras continuam viradas. Depois entra o cartaz grande com a citação.
+  Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
+  vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
   - Vídeo-tributo: cole o endereço em Agenda e cenas → Reconhecimento, ou arraste o arquivo para a tela do telão (ele
     fica guardado no navegador do telão, como o vídeo de abertura).
@@ -204,7 +205,11 @@ item servem só para calcular os horários; não aparecem na tela), textos, iten
 (`mês | tipo | BU | benefício | texto`), prêmios (indicados, vencedor, citação), créditos.
 `*Asteriscos*` marcam palavras em destaque. Cada seção tem "Restaurar o conteúdo original".
 
-### 🎤 Aplausos carregam o Flux Capacitor
+### 🎤 Aplausos carregam o Flux Capacitor (guardado de lado)
+
+> Desde as cartas viradas, a cerimônia vai direto para a revelação, sem aplausos (padrão "Nada" em Preparar → Agenda e
+> cenas → Reconhecimento → "Antes de virar a carta…"). Se um dia quiserem a carga de volta, escolha ali os aplausos, os
+> toques nos celulares ou os dois; aí vale o que está descrito abaixo.
 
 Na cerimônia de cada prêmio, quem ouve a sala é o **microfone do aparelho em que o Painel do Doc está aberto**
 (computador ou celular). Para quem apresenta é **um clique só, uma única vez**:
@@ -226,7 +231,7 @@ Microfone → Permitir) e o plano B sem microfone (`+15% de carga` ou o modo "to
 
 O som **não é gravado nem enviado**: só o volume é medido no próprio navegador. No telão, a faixa "FAÇAM BARULHO!"
 ganha um medidor de aplausos; nos celulares aparece "aplaudam!". O painel mantém `+15%` e `Raio agora` de reserva.
-Em Preparar → Agenda e cenas → Reconhecimento dá para escolher como o capacitor carrega: **aplausos** (padrão),
+Em Preparar → Agenda e cenas → Reconhecimento dá para escolher como o capacitor carrega: **aplausos**,
 **toques no botão ⚡ CARREGAR dos celulares** (em média, 6 toques por pessoa enchem) ou **os dois**.
 
 Onde o deck dizia uma coisa no slide e outra na agenda, vale a **agenda** (ela é a versão atualizada): intervalo de
@@ -239,6 +244,12 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
 ## ⚡ Conexões: tempos e perguntas
 
 - **2 minutos** de conversa em cada viagem e **40 segundos** para a dupla se encontrar (Preparar → Ajustes muda).
+- **Quem é a sua dupla:** o celular mostra só a **foto grande** e o **nome** da dupla (sem placa). Para duplas que não se
+  conhecem, o botão `📣 Nome gigante` deixa o celular **na horizontal, em tela cheia, com o nome da dupla enorme**
+  ("PROCURANDO"), como uma placa de aeroporto: é só levantar o celular. No Android a tela trava na horizontal; no iPhone
+  (que não deixa travar) a própria tela gira 90°, então basta deitar o celular. Dá para trocar para o próprio nome
+  ("EU SOU") e fechar com `✕ Fechar`; ele fecha sozinho quando a conversa acaba. Durante a conversa há um atalho
+  "Ainda procurando? Nome gigante".
 - Banco de perguntas do **Speed Dating** (PDF da organização): 30 perguntas em três categorias,
   🟢 **Quebra-gelo**, 🟡 **Conexão** e 🔵 **Além do óbvio** (10 em cada).
 - As perguntas são **sorteadas**: cada dupla recebe a sua própria ordem, ninguém vê a mesma pergunta duas vezes e as
@@ -260,7 +271,8 @@ O botão **↺ Reiniciar…** (no "Ao vivo", embaixo do roteiro, e em Preparar �
 | Bloco | O que o reinício apaga |
 |---|---|
 | Chegada · Check-in | os check-ins de todo mundo (cada pessoa escolhe o nome de novo), as respostas da nuvem de palavras, o feedback e, junto, as Conexões |
-| Nuvem de palavras | as respostas das duas perguntas (cada pessoa responde de novo) e o destaque |
+| Nuvem de palavras | as respostas da pergunta (cada pessoa responde de novo) |
+| How AI Helped Us | volta para o primeiro slide |
 | Encerramento | as respostas do formulário de feedback |
 | Conexões | duplas, perguntas já vistas, avaliações e conexões calculadas (os check-ins ficam) |
 | Reflexão | votos e mais votados de todas as paradas |
@@ -281,7 +293,7 @@ cenas. Antes de reiniciar depois do evento, baixe os dados em 📊 Dados. No ser
 ## 📷 Fotos de perfil
 
 Cada pessoa pode ter uma foto, que aparece no lugar das iniciais: na lista e na confirmação do check-in, na polaroid
-de boas-vindas, **na polaroid da dupla das Conexões** (ajuda a achar a pessoa na sala), na avaliação e no resultado;
+de boas-vindas, **na foto grande da dupla das Conexões** (ajuda a achar a pessoa na sala), na avaliação e no resultado;
 no telão, em quem fala nas boas-vindas, nos indicados, no vencedor e no Hall da Fama dos prêmios; e no Painel do Doc.
 Quem não tem foto continua com as iniciais.
 
@@ -319,9 +331,11 @@ rodam **dentro deste mesmo app**, no mesmo servidor e com a mesma senha:
 | Dinâmica | Pergunta | Depois de encerrar |
 |---|---|---|
 | 01 · Antes de Partir | O que você considera um sucesso? | nuvem de palavras |
-| 02 · Look Back | Olhando para 2026, o que fez você pensar: "isso foi um sucesso"? | nuvem + sorteio com 2 min de fala |
-| 03 · Uso de IA | O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA? | nuvem + sorteio com 3 min de fala (desafio → IA → impacto) |
-| 04 · Look Ahead | O que precisaria ter acontecido para você dizer: "2027 foi um sucesso"? | nuvem + "Destino: 2027" (a pessoa pode enviar sem nome) |
+| 02 · Look Back | Olhando para 2026, o que fez você pensar: "isso foi um sucesso"? | nuvem + sorteio em **2 rodadas**, com **1 min** de fala para cada sorteado |
+| 03 · Uso de IA | O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA? | nuvem + sorteio em **2 rodadas**, com **1 min** de fala para cada sorteado (desafio → IA → impacto) |
+| 04 · Look Ahead | O que aconteceu para você dizer: "2027 foi um sucesso"? | nuvem + "Destino: 2027" |
+
+Toda resposta vai com o nome do check-in (não há opção de enviar sem nome). A nuvem de cada dinâmica mostra só as respostas daquela pergunta. No sorteio, o telão e o painel mostram "rodada 1 de 2" / "rodada 2 de 2"; quando o minuto de fala acaba, o botão principal do painel já é o sorteio da rodada seguinte.
 
 - **Um login só.** A pessoa escolhe o nome uma vez, no check-in, e esse nome vale para tudo: nas
   dinâmicas do Sucesso ela responde direto no app, sem digitar o nome de novo. Quem cai e volta no
@@ -464,7 +478,10 @@ antes da conclusão); a Visão 2027 do Doc continua igual.
 O código está em `server/aura.js` (fala e voz), `public/aura-cena.js` e `public/aura-cena.css` (a tela no telão) e
 `public/aura/` (esfera, nome e logo). O protótipo de escolha visual ficou no estilo "C · Onda".
 
-## 💭 Reflexão · Ato 1: O Combustível do Futuro
+## 💭 Reflexão · Ato 1: O Combustível do Futuro (fora do roteiro padrão)
+
+> Desde que o bloco **How AI Helped Us** entrou no lugar dela, a Reflexão não está mais no roteiro padrão. Ela continua
+> funcionando e pode ser acrescentada em Preparar → Roteiro.
 
 O bloco **Reflexão** veio do protótipo `Prototipo_Ato1_SORTEIO_2_PROJETOS_RESPONSAVEIS.html` e virou
 um passo do roteiro. São **6 paradas**, cada uma com uma pergunta:
@@ -516,7 +533,7 @@ e do feedback só aparecem para a senha mestra.
 | ⚡ Conexões | as **duplas** de cada viagem, as **perguntas que cada dupla pegou**, o **ranking de cada pessoa** (posição que deu e que recebeu em cada conversa, pontos) e os **matches** (conexão sugerida, pontos, se foi mútua) | `Conexoes.xlsx`: Duplas · Perguntas por dupla · Ranking de cada pessoa · Matches |
 | 💭 Reflexão | **o que cada pessoa escolheu** (uma linha por pessoa, uma coluna por parada), a contagem por projeto e os 2 mais votados de cada parada | `Reflexao.xlsx`: Escolhas por pessoa · Votos · Mais votados por parada |
 | 🚀 Sucesso | **todas as respostas de todas as perguntas** em uma tabela só (pergunta, nome, resposta, hora) | `Sucesso.xlsx`: Respostas |
-| ☁️ Nuvem de palavras | o que cada pessoa respondeu nas duas perguntas e os termos de cada nuvem (com quantas pessoas) | `Nuvem_de_palavras.xlsx`: Respostas · Termos das nuvens |
+| ☁️ Nuvem de palavras | o que cada pessoa respondeu e os termos da nuvem (com quantas pessoas) | `Nuvem_de_palavras.xlsx`: Respostas · Termos das nuvens |
 | 📝 Feedback | nota média, distribuição das notas e todas as respostas (sem o nome de quem pediu) | `Feedback.xlsx`: Feedback |
 
 No plano gratuito do Render os dados somem quando o servidor reinicia: **baixe os arquivos logo
@@ -544,10 +561,10 @@ viagens (depois do sorteio, é preciso sortear de novo).
   telão (ou do painel, se o som estiver nele) e segue o volume do painel. O botão **⏱ Bipes** no topo
   do painel liga e desliga; eles tocam mesmo com "Sem áudio". É preciso um clique na tela do telão
   para o navegador liberar o som (o painel avisa quando falta).
-- **Transições.** Ao trocar de bloco, o telão pode fazer uma "viagem no tempo" de **8 segundos** (era 15; a duração é
-  ajustável de 3 a 30 s em Preparar → Ajustes). Cada passo do roteiro escolhe se entra **com a transição** ou **direto**
+- **Transições.** Ao trocar de bloco, o telão faz uma "viagem no tempo" rápida de **4 segundos** (circuitos, velocímetro a
+  88 MPH e o raio); de 7 s para cima entra a sequência completa. A duração é ajustável de 3 a 30 s em Preparar → Ajustes. Cada passo do roteiro escolhe se entra **com a transição** ou **direto**
   (Preparar → Roteiro, botão `⚡ transição` / `⏭ direto`). No roteiro padrão a transição fica em: Plano de voo, Conexões,
-  a **capa da Jornada 2026**, Reflexão, **Visão 2027** e a **capa do Sucesso**. Entram **direto**: Vídeo de abertura, Boas-vindas,
+  a **capa da Jornada 2026**, How AI Helped Us, **Visão 2027** e a **capa do Sucesso**. Entram **direto**: Vídeo de abertura, Boas-vindas,
   Nuvem de palavras, Estratégia 2026 e o almanaque (a transição do bloco já aconteceu na capa), Reconhecimento, Intervalo, as
   quatro dinâmicas do Sucesso e o Doc (a transição do bloco acontece na capa), 88 MPH e Encerramento.
   A transição tem quatro atos, para todo mundo olhar para o telão:
@@ -691,6 +708,13 @@ aceitam o controle de volume remoto.
 
 ## Painel do Doc: como conduzir o evento
 
+**Timeline do roteiro.** No topo do "Ao vivo" fica a timeline: todos os passos agrupados nos 4 atos (✓ feito, laranja no
+ar). Clicar abre o passo no painel. Embaixo vêm os **sub-blocos** do passo aberto (ou do que está no ar): um clique coloca
+o passo no telão já naquele ponto. Serve para voltar a um bloco ou ir direto para o final dele, por exemplo: os 7 slides do
+How AI Helped Us, cada mês da Jornada 2026 e "o ano em uma página", cada parte da Estratégia 2026, abertura → tributo →
+cada prêmio → Hall da Fama no Reconhecimento, o cronômetro ou o alerta do intervalo, a capa ou a estratégia em tela cheia
+na Visão 2027, e 0 MPH ou a chegada no 88 MPH.
+
 O painel tem duas áreas.
 
 **▶ Ao vivo** (é onde você fica durante o evento)
@@ -713,8 +737,8 @@ O que cada passo faz:
 
 | Passo | Celulares | Telão | Você faz |
 |---|---|---|---|
-| Check-in | cada pessoa escolhe o idioma, digita o nome, embarca e responde as duas perguntas | QR do app + carro carregando + quantos já responderam | acompanha quem falta e as respostas |
-| Nuvem de palavras | as nuvens (e as duas perguntas para quem ainda não respondeu) | uma nuvem por pergunta, já com tudo o que chegou | destaca uma pergunta, modera |
+| Check-in | cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem | QR do app + carro carregando + quantos já responderam | acompanha quem falta e as respostas |
+| Nuvem de palavras | a nuvem (e a pergunta para quem ainda não respondeu) | a nuvem, já com tudo o que chegou | modera |
 | Cena do townhall | "olhe para o telão" (agenda, cronômetro, prêmios e 88 MPH aparecem no celular) | a cena do deck | os botões da cena (ver "Roteiro em 4 atos") |
 | Bloco de fala (opcional) | nome e tema do bloco, no estilo do logo do filme | modo calmo: título no estilo do logo (seta, rastros de fogo, placa com quem fala, circuitos de tempo) | nada (som desliga sozinho) |
 | Conexões | dupla, perguntas, avaliação e resultado | cronômetros e "88 MPH" | **Iniciar viagens**; o resto anda sozinho |
@@ -732,7 +756,7 @@ parou. A sala das dinâmicas do Sucesso é criada sozinha.
    durante o evento. **Agenda e cenas** · o conteúdo de cada cena do deck.
 2. **Pessoas** · a lista do townhall já vem carregada (48 pessoas). Dá para editar WL/área, adicionar,
    marcar ausente, fazer check-in manual, importar outra lista (colar do Excel), **importar as fotos de perfil** e **importar as respostas
-   do forms** (CSV/planilha): as respostas aparecem na tela da dupla como "para puxar assunto".
+   do forms** (CSV/planilha), que entram nas exportações (a tela da dupla mostra só a foto e o nome).
 3. **Perguntas** · banco com 30 perguntas em três categorias (Quebra-gelo, Conexão, Além do óbvio) e o modo de
    sorteio. Edite, desative ou substitua em massa (uma por linha, com prefixo `[quebra-gelo]`, `[conexão]` ou
    `[além do óbvio]`; `[off]` marca uma desativada).

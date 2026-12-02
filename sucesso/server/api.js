@@ -2,7 +2,7 @@ export const DEFINITIONS = {
  d1:{title:'Antes de Partir',question:'O que você considera um sucesso?',nameRequired:true},
  d2:{title:'Look Back',question:'Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?',nameRequired:true},
  d3:{title:'Uso de IA',question:'O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?',nameRequired:true},
- d4:{title:'Look Ahead',question:'O que precisaria ter acontecido para você dizer: “2027 foi um sucesso”?',nameRequired:false}
+ d4:{title:'Look Ahead',question:'O que aconteceu para você dizer: “2027 foi um sucesso”?',nameRequired:true}
 };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Evaluate deadlines, rate limits and response timestamps when SQLite executes

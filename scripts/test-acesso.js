@@ -1,6 +1,6 @@
 // Acesso e abertura do evento:
 //  · dois níveis de acesso ao painel (senha mestra e senha das dinâmicas) e o modo confidencial;
-//  · a nuvem de palavras (duas perguntas, texto livre, logo depois das boas-vindas) e o feedback do encerramento;
+//  · a nuvem de palavras (uma pergunta, texto livre, respondida logo depois do login) e o feedback do encerramento;
 //  · o login que não se perde (o celular refaz o check-in sozinho se o servidor esquecer todo mundo);
 //  · perguntas das Conexões e paradas da Reflexão também em espanhol; o roteiro novo (vídeo de abertura, nuvem, Estratégia 2026, capas);
 //  · o alerta de volta do intervalo, que chega a todos.
@@ -20,31 +20,31 @@ const { createReflexao } = require('../server/reflexao');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → vídeo de abertura → boas-vindas → nuvem de palavras → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'reflexao', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'mph', 'closing']);
+  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'mph', 'closing']);
   assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[3].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
-  assert.equal(e.settings.transitionSeconds, 8, 'a transição entre blocos ficou mais rápida'); assert.equal(e.publicState().settings.transitionSeconds, 8);
+  assert.equal(e.settings.transitionSeconds, 4, 'a transição entre blocos ficou mais rápida (versão de 4 s)'); assert.equal(e.publicState().settings.transitionSeconds, 4);
   const id = k => e.settings.steps.find(x => kind(x) === k).id;
 
-  // nuvem de palavras: duas perguntas, texto livre, respondidas logo depois do login; uma resposta por pessoa; as nuvens não levam nomes
+  // nuvem de palavras: uma pergunta, texto livre, respondida logo depois do login; uma resposta por pessoa; a nuvem não leva nomes
   const t1 = e.checkin(1).token; e.checkin(2); e.checkin(3);
   assert.equal(e.wordsOf(1), null); assert.equal(e.meState(1).words, null);
-  let w0 = e.publicState().words; assert.equal(w0.open, true, 'desde o check-in o celular pede as duas respostas'); assert.equal(w0.live, false, 'mas as palavras só vão para todos no passo da nuvem'); assert.deepEqual(w0.clouds, [[], []]);
-  assert.throws(() => e.setWords(1, ['Animado', '   ']), /both questions/); assert.throws(() => e.setWords(1, 'Animado'), /both questions/);
-  assert.deepEqual(e.setWords(1, ['  Muito   animado ', '<b>Entregas</b>', 'terceira']), ['Muito animado', 'b Entregas /b'], 'duas respostas, sem símbolos soltos');
-  assert.deepEqual(e.setWords(1, ['Animado', 'x'.repeat(120)]), ['Animado', 'x'.repeat(80)], 'responder de novo troca; cada resposta tem até 80 letras');
-  e.setWords(1, ['Animado', 'Transformação']); e.setWords(2, ['animado', 'Foi um ano de muito aprendizado e entregas para o time']); e.setWords(3, ['ANIMADO!', 'transformação']);
+  let w0 = e.publicState().words; assert.equal(w0.open, true, 'desde o check-in o celular pede a resposta'); assert.equal(w0.live, false, 'mas as palavras só vão para todos no passo da nuvem'); assert.deepEqual(w0.clouds, [[]]);
+  assert.throws(() => e.setWords(1, ['   ']), /Write your answer/); assert.throws(() => e.setWords(1, []), /Write your answer/);
+  assert.deepEqual(e.setWords(1, ['  <b>Muito</b>   animado ', 'segunda é ignorada']), ['b Muito /b animado'], 'uma resposta só, sem símbolos soltos');
+  assert.deepEqual(e.setWords(1, 'x'.repeat(120)), ['x'.repeat(80)], 'responder de novo troca; a resposta tem até 80 letras');
+  e.setWords(1, ['Animado']); e.setWords(2, ['animado']); e.setWords(3, ['Foi um ano de muito aprendizado e entregas para o time']);
   e.applyStep(id('nuvem'));
   let w = e.publicState().words;
   assert.equal(w.open, true); assert.equal(w.live, true, 'com o passo da nuvem no ar, as palavras de todo mundo aparecem'); assert.equal(w.count, 3);
-  assert.deepEqual(w.clouds[0], [['Animado', 3]], 'maiúsculas, minúsculas e pontuação contam juntas'); assert.deepEqual(w.clouds[1][0], ['Transformação', 2]);
-  const terms = w.clouds[1].map(x => x[0]); assert.deepEqual(terms.slice(1), ['ano', 'aprendizado', 'entregas', 'time'], 'uma frase vira palavras, sem os conectivos');
+  assert.equal(w.clouds.length, 1, 'uma nuvem só'); assert.deepEqual(w.clouds[0][0], ['Animado', 2], 'maiúsculas e minúsculas contam juntas');
+  assert.deepEqual(w.clouds[0].slice(1).map(x => x[0]), ['ano', 'aprendizado', 'entregas', 'time'], 'uma frase vira palavras, sem os conectivos');
   assert.ok(!JSON.stringify(w).includes('Claudia'), 'as nuvens não levam nomes');
-  assert.deepEqual(e.meState(1).words, ['Animado', 'Transformação']); assert.equal(e.wordsList().length, 3); assert.equal(e.adminOverview().words[0].name, e.personById(1).name); assert.equal(e.adminOverview().wordsCloud.count, 3);
+  assert.deepEqual(e.meState(1).words, ['Animado']); assert.equal(e.wordsList().length, 3); assert.equal(e.adminOverview().words[0].name, e.personById(1).name); assert.equal(e.adminOverview().wordsCloud.count, 3);
   e.removeWords(1); assert.equal(e.wordsOf(1), null); assert.equal(e.publicState().words.count, 2);
   // as respostas são aceitas do check-in até o passo da nuvem; as nuvens só aparecem nesse passo; depois dele, fecha
-  for (const k of ['checkin', 'abertura', 'boasvindas']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, true, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[], []], k); assert.equal(x.count, 2); }
-  for (const k of ['agenda', 'connections', 'almanaque', 'closing']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, false, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[], []]); assert.equal(x.count, 2); }
+  for (const k of ['checkin', 'abertura', 'boasvindas']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, true, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[]], k); assert.equal(x.count, 2); }
+  for (const k of ['agenda', 'connections', 'almanaque', 'closing']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, false, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[]]); assert.equal(x.count, 2); }
   // sem o passo da nuvem no roteiro, as perguntas não aparecem
   const full = e.settings.steps.map(x => ({ ...x })); e.updateSettings({ steps: full.filter(x => x.cena !== 'nuvem') }); e.applyStep(e.settings.steps[0].id); assert.equal(e.publicState().words.open, false);
   e.updateSettings({ steps: full }); assert.ok(e.settings.steps.some(x => x.cena === 'nuvem')); e.applyStep(id('checkin')); assert.equal(e.publicState().words.open, true);
@@ -61,7 +61,7 @@ const { createReflexao } = require('../server/reflexao');
   e.applyStep(id('closing')); assert.deepEqual(e.publicState().feedback, { open: true, count: 2 }); assert.equal(e.adminOverview().feedback.stats.count, 2);
   // reiniciar tudo apaga as respostas da nuvem e o feedback (mesmo mantendo os check-ins); reiniciar o check-in também
   e.resetEvent({ keepCheckins: true }); assert.equal(e.publicState().words.count, 0); assert.equal(e.feedbackStats().count, 0); assert.ok(e.personByToken(t1), 'os check-ins ficaram');
-  e.setWords(1, ['a', 'b']); e.setFeedback(1, { rating: 5 });
+  e.setWords(1, ['a']); e.setFeedback(1, { rating: 5 });
   e.resetCheckins(); assert.equal(e.publicState().words.count, 0); assert.equal(e.feedbackStats().count, 0); assert.equal(e.personByToken(t1), null);
 
   // o celular refaz o check-in sozinho: vale o nome guardado se o número daquela pessoa mudou
@@ -93,7 +93,9 @@ const { createReflexao } = require('../server/reflexao');
   // avisos: as dinâmicas levam a versão em espanhol; os das cenas são marcados como conteúdo do townhall
   const notes = []; e.onChange(n => { if (n) notes.push(n); });
   e.applyStep(id('connections')); assert.equal(notes.at(-1).title, 'Conexões'); assert.equal(notes.at(-1).es.title, 'Conexiones'); assert.match(notes.at(-1).body, /📱/);
+  e.updateSettings({ steps: [...e.settings.steps, { type: 'reflexao' }] }); // (a Reflexão saiu do roteiro padrão; continua disponível)
   e.applyStep(id('reflexao')); assert.equal(notes.at(-1).es.title, 'Reflexión');
+  e.applyStep(id('ia26')); assert.equal(notes.at(-1).title, 'How AI Helped Us'); assert.equal(notes.at(-1).secret, true, 'o How AI Helped Us é conteúdo do townhall');
   // os avisos das telas do townhall são em inglês, com a versão em português e em espanhol (o celular mostra no idioma da pessoa)
   e.applyStep(id('agenda')); assert.deepEqual(notes.at(-1), { title: 'Flight plan', body: 'Look at the big screen.', pt: { title: 'Flight plan', body: 'Olhe para o telão.' }, es: { title: 'Flight plan', body: 'Mira la pantalla.' }, secret: true });
   e.applyStep(id('visao')); assert.equal(notes.at(-1).secret, true); e.applyStep(id('plano26')); assert.equal(notes.at(-1).title, '2026 Strategy'); assert.equal(notes.at(-1).secret, true);
@@ -107,7 +109,7 @@ const { createReflexao } = require('../server/reflexao');
   // boas-vindas, entram a nuvem de palavras (depois das boas-vindas), a Estratégia 2026 (antes da Jornada 2026, que passa a entrar
   // direto), a capa da Jornada 2026 (antes da Estratégia 2026) e a capa do Sucesso (antes da primeira dinâmica); a Visão 2027 ganha a transição; a transição de 15 s passa para 8 s;
   // e os textos padrão antigos (português) passam para o inglês. O que foi escrito à mão fica.
-  const s = kvGet('settings'); delete s.roteiroV20; delete s.roteiroV21; delete s.roteiroV22; delete s.fastV1; delete s.enV1; s.transitionSeconds = 15;
+  const s = kvGet('settings'); delete s.roteiroV20; delete s.roteiroV21; delete s.roteiroV22; delete s.fastV1; delete s.fastV2; delete s.enV1; s.transitionSeconds = 15;
   s.steps = [{ id: 'a1', type: 'checkin' }, { id: 'a2', type: 'cena', cena: 'agenda' }, { id: 'a3', type: 'cena', cena: 'boasvindas', transition: false }, { id: 'a4', type: 'connections' }, { id: 'a6', type: 'cena', cena: 'almanaque' },
     { id: 'a7', type: 'cena', cena: 'visao', transition: false }, { id: 'a8', type: 'sucesso', activity: 'd1', transition: false }, { id: 'a5', type: 'closing', transition: false }];
   s.welcomeText = 'Aguarde: a viagem começa em breve.'; s.closingText = 'Obrigado, pessoal!'; kvSet('settings', s);
@@ -115,11 +117,11 @@ const { createReflexao } = require('../server/reflexao');
   const e2 = new Engine(), migrated = ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'visao', 'capasucesso', 'd1', 'closing'];
   assert.deepEqual(e2.settings.steps.map(kind), migrated);
   assert.deepEqual(e2.settings.steps.map(x => x.transition !== false), [true, false, false, false, true, true, true, false, false, true, true, false, false], 'quem entra com a transição do filme (a capa da Jornada 2026 sim; a Estratégia 2026 e o almanaque entram direto)');
-  assert.equal(e2.settings.transitionSeconds, 8);
+  assert.equal(e2.settings.transitionSeconds, 4);
   assert.equal(e2.state.step, 'a4', 'o passo que estava no ar continua no ar'); assert.match(e2.settings.welcomeText, /^Hang tight/); assert.equal(e2.settings.closingText, 'Obrigado, pessoal!');
   e2.updateSettings({ transitionSeconds: 15 }); e2.save();
   const e3 = new Engine(); assert.deepEqual(e3.settings.steps.map(kind), migrated, 'a mudança vale uma vez só'); assert.equal(e3.settings.transitionSeconds, 15, 'quem escolher 15 s de novo fica com 15 s');
-  console.log('OK · motor: roteiro novo, nuvem de palavras (duas perguntas), feedback, check-in refeito pelo nome, espanhol nas dinâmicas e avisos');
+  console.log('OK · motor: roteiro novo, nuvem de palavras (uma pergunta), feedback, check-in refeito pelo nome, espanhol nas dinâmicas e avisos');
 }
 
 /* ---------------- 2) pelo servidor ---------------- */
@@ -169,10 +171,10 @@ function sock({ cookie } = {}) {
     assert.equal(ovT.role, 'team'); assert.deepEqual(ovT.words, []); assert.equal(ovT.wordsCloud, null); assert.equal(ovT.feedback, null); assert.equal(ovT.hidden, false);
     // das cenas, só a capa do bloco Sucesso (o nome dela e quem conduz)
     assert.equal(ovT.cenas.team, true); assert.deepEqual(ovT.cenas.kinds, ['capasucesso']); assert.deepEqual(Object.keys(ovT.cenas.config), ['capasucesso', 'anfitrioes']); assert.deepEqual(Object.keys(ovT.cenas.config.anfitrioes), ['sucesso']); assert.deepEqual(ovT.cenas.state, {});
-    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'reflexao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc']);
+    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc']);
     assert.ok(!('confidencial' in ovT.settings) && !('agenda' in ovT.settings) && !('welcomeText' in ovT.settings), 'só os ajustes das dinâmicas');
     assert.ok(!/Monserrat|Clock Tower|Flight plan|almanac|EXECUTIVE PRODUCERS|Desire at Scale|Emergency alert|flight plan/i.test(JSON.stringify({ ...ovT, people: null })), 'nada do conteúdo do townhall vai para o painel das dinâmicas');
-    for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('intervalo') }],
+    for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('ia26') }], ['/api/admin/step', { id: id('intervalo') }],
       ['/api/admin/cena', { kind: 'intervalo', action: 'alerta' }], ['/api/admin/reset', { scope: 'feedback' }], ['/api/admin/cena', { action: 'config', config: { evento: { titulo: 'x' } } }], ['/api/admin/cena', { kind: 'mph', action: 'go' }], ['/api/admin/aura', { action: 'clear' }],
       ['/api/admin/reset', { scope: 'all' }], ['/api/admin/reset', { scope: 'checkin' }], ['/api/admin/reset', { scope: 'roteiro' }], ['/api/admin/reset', { scope: 'cenas' }], ['/api/admin/reset', { scope: 'words' }], ['/api/admin/words', { action: 'clear' }],
       ['/api/admin/action', { type: 'resetEvent' }], ['/api/admin/action', { type: 'setBlock', block: 'standby' }], ['/api/admin/action', { type: 'setMessage', message: { title: 'x' }, show: true }], ['/api/admin/action', { type: 'setScene', scene: 'logo' }]]) {
@@ -187,7 +189,10 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/step', { id: id('connections') }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/action', { type: 'startJourney' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/reset', { scope: 'connections' }, T); assert.equal(r.status, 200);
-    r = await call('POST', '/api/admin/step', { id: id('reflexao') }, T); assert.equal(r.status, 200);
+    // (a Reflexão saiu do roteiro padrão; acrescentada pela senha mestra, ela continua sendo das dinâmicas)
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...steps, { type: 'reflexao' }] } }, M); assert.equal(r.status, 200);
+    const rfId = (await call('GET', '/api/admin/overview', undefined, M)).json.settings.steps.find(x => x.type === 'reflexao').id;
+    r = await call('POST', '/api/admin/step', { id: rfId }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/reflexao', { action: 'open', idx: 0 }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/reset', { scope: 'reflexao' }, T); assert.equal(r.status, 200);
     // a capa do bloco Sucesso faz parte do Sucesso: a senha das dinâmicas coloca no ar e ela chega a todos, mesmo no modo confidencial
@@ -200,49 +205,48 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview', undefined, T)).json.questions.at(-1).es, '¿Pregunta del equipo?');
     r = await call('POST', '/api/admin/reset', { scope: 'checkin' }, M); assert.equal(r.status, 200); r = await call('POST', '/api/admin/step', { id: id('checkin') }, M);
 
-    /* ----- nuvem de palavras pelo app: as duas perguntas logo depois do login; as nuvens só no passo da nuvem ----- */
+    /* ----- nuvem de palavras pelo app: a pergunta logo depois do login; a nuvem só no passo da nuvem ----- */
     r = await call('POST', '/api/checkin', { personId: 1 }); const tok = r.json.token, epoch = r.json.epoch; assert.ok(tok); assert.ok(epoch);
     r = await call('POST', '/api/words', { token: 'não-existe', words: ['a', 'b'] }); assert.equal(r.status, 401);
-    // logo depois do login (ainda no check-in) o celular já manda as duas respostas; as perguntas vêm nos três idiomas
+    // logo depois do login (ainda no check-in) o celular já manda a resposta; a pergunta vem nos três idiomas
     let st = (await call('GET', '/api/state')).json; assert.equal(st.block, 'welcome'); assert.equal(st.words.open, true); assert.equal(st.words.live, false);
-    assert.deepEqual(Object.keys(st.words.q), ['en', 'pt', 'es']); assert.equal(st.words.q.en.length, 2); assert.match(st.words.q.pt[0], /Townhall/); assert.match(st.words.q.es[1], /2026/); assert.ok(st.words.tip.pt);
-    r = await call('POST', '/api/words', { token: tok, words: ['Curioso'] }); assert.equal(r.status, 400, 'as duas respostas são obrigatórias');
-    r = await call('POST', '/api/words', { token: tok, words: ['Curioso', 'Entregas'] }); assert.equal(r.status, 200); assert.deepEqual(r.json.me.words, ['Curioso', 'Entregas']);
-    r = await call('POST', '/api/checkin', { personId: 3 }); const tokB = r.json.token; await call('POST', '/api/words', { token: tokB, words: ['CURIOSO', 'Foi um ano de muitas entregas'] });
-    st = (await call('GET', '/api/state')).json; assert.equal(st.words.count, 2); assert.deepEqual(st.words.clouds, [[], []], 'antes do passo da nuvem, as palavras não vão para ninguém');
+    assert.deepEqual(Object.keys(st.words.q), ['en', 'pt', 'es']); assert.equal(st.words.q.en.length, 1); assert.match(st.words.q.pt[0], /Townhall/); assert.match(st.words.q.es[0], /Townhall/); assert.ok(st.words.tip.pt);
+    r = await call('POST', '/api/words', { token: tok, words: ['  '] }); assert.equal(r.status, 400, 'a resposta é obrigatória');
+    r = await call('POST', '/api/words', { token: tok, words: ['Curioso'] }); assert.equal(r.status, 200); assert.deepEqual(r.json.me.words, ['Curioso']);
+    r = await call('POST', '/api/checkin', { personId: 3 }); const tokB = r.json.token; await call('POST', '/api/words', { token: tokB, words: ['CURIOSO'] });
+    st = (await call('GET', '/api/state')).json; assert.equal(st.words.count, 2); assert.deepEqual(st.words.clouds, [[]], 'antes do passo da nuvem, as palavras não vão para ninguém');
     // o passo da nuvem entra: o telão (e os celulares) já recebem tudo o que chegou; mesmo no modo confidencial, chega a todos
     r = await call('POST', '/api/admin/step', { id: id('nuvem') }, M); assert.equal(r.status, 200);
-    st = (await call('GET', '/api/state')).json; assert.equal(st.block, 'cena'); assert.equal(st.cena.kind, 'nuvem'); assert.equal(st.cena.perguntas.length, 2); assert.equal(st.cena.perguntasPt.length, 2);
-    assert.equal(st.words.open, true); assert.equal(st.words.live, true); assert.equal(st.words.count, 2); assert.deepEqual(st.words.clouds, [[['Curioso', 2]], [['Entregas', 2], ['ano', 1]]]); assert.ok(st.build); assert.equal(st.epoch, epoch);
+    st = (await call('GET', '/api/state')).json; assert.equal(st.block, 'cena'); assert.equal(st.cena.kind, 'nuvem'); assert.equal(st.cena.perguntas.length, 1); assert.equal(st.cena.perguntasPt.length, 1);
+    assert.equal(st.words.open, true); assert.equal(st.words.live, true); assert.equal(st.words.count, 2); assert.deepEqual(st.words.clouds, [[['Curioso', 2]]]); assert.ok(st.build); assert.equal(st.epoch, epoch);
     // quem ainda não respondeu responde na hora e a nuvem cresce
-    r = await call('POST', '/api/checkin', { personId: 4 }); const tokC = r.json.token; r = await call('POST', '/api/words', { token: tokC, words: ['Feliz', 'Entregas'] }); assert.equal(r.status, 200);
-    st = (await call('GET', '/api/state')).json; assert.equal(st.words.count, 3); assert.deepEqual(st.words.clouds[1][0], ['Entregas', 3]); assert.deepEqual(st.words.clouds[0], [['Curioso', 2], ['Feliz', 1]]);
+    r = await call('POST', '/api/checkin', { personId: 4 }); const tokC = r.json.token; r = await call('POST', '/api/words', { token: tokC, words: ['Feliz'] }); assert.equal(r.status, 200);
+    st = (await call('GET', '/api/state')).json; assert.equal(st.words.count, 3); assert.deepEqual(st.words.clouds[0], [['Curioso', 2], ['Feliz', 1]]);
     r = await call('POST', '/api/admin/words', { action: 'remove', id: 4 }, M); assert.equal(r.status, 200);
     // quem entra de novo (outro celular) não responde de novo: a resposta é da pessoa
     r = await call('POST', '/api/checkin', { personId: 1 }); const tok2 = r.json.token; assert.notEqual(tok2, tok);
-    r = await call('GET', `/api/me?token=${tok2}`); assert.equal(r.json.ok, true); assert.deepEqual(r.json.me.words, ['Curioso', 'Entregas']); assert.equal(r.json.epoch, epoch);
+    r = await call('GET', `/api/me?token=${tok2}`); assert.equal(r.json.ok, true); assert.deepEqual(r.json.me.words, ['Curioso']); assert.equal(r.json.epoch, epoch);
     r = await call('GET', `/api/me?token=${tok}`); assert.equal(r.json.ok, false); assert.equal(r.json.epoch, epoch, 'a época é a mesma: foi outro aparelho que assumiu o nome, não o servidor que esqueceu'); assert.ok(r.json.state);
     // check-in refeito pelo celular (com o nome guardado)
     r = await call('POST', '/api/checkin', { personId: 77777, name: 'Felipe Resck' }); assert.equal(r.json.person.name, 'Felipe Resck');
     // o Doc vê as respostas, destaca uma pergunta e modera
-    const ovW = (await call('GET', '/api/admin/overview', undefined, M)).json; assert.deepEqual(ovW.words.map(x => x.words.join('+')), ['Curioso+Entregas', 'CURIOSO+Foi um ano de muitas entregas']); assert.equal(ovW.wordsCloud.clouds[0][0][1], 2);
-    r = await call('POST', '/api/admin/cena', { kind: 'nuvem', action: 'foco', n: 2 }, M); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.cena.live.foco, 2);
+    const ovW = (await call('GET', '/api/admin/overview', undefined, M)).json; assert.deepEqual(ovW.words.map(x => x.words.join('+')), ['Curioso', 'CURIOSO']); assert.equal(ovW.wordsCloud.clouds[0][0][1], 2);
     r = await call('POST', '/api/admin/words', { action: 'remove', id: 3 }, M); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.words.count, 1);
     // depois do passo da nuvem as perguntas fecham; só o celular que refez o check-in sozinho devolve as respostas que tinha guardado (se o servidor não as tem)
-    r = await call('POST', '/api/admin/step', { id: id('agenda') }, M); st = (await call('GET', '/api/state')).json; assert.equal(st.words.open, false); assert.equal(st.words.live, false); assert.equal(st.words.count, 1); assert.deepEqual(st.words.clouds, [[], []]);
-    r = await call('POST', '/api/words', { token: tok2, words: ['Outra', 'Coisa'] }); assert.equal(r.status, 409, 'depois do passo da nuvem, as perguntas estão fechadas');
-    r = await call('POST', '/api/words', { token: tokB, words: ['Curioso', 'Entregas'], restore: true }); assert.equal(r.status, 200);
-    r = await call('POST', '/api/words', { token: tokB, words: ['Outra', 'Coisa'], restore: true }); assert.equal(r.status, 409);
+    r = await call('POST', '/api/admin/step', { id: id('agenda') }, M); st = (await call('GET', '/api/state')).json; assert.equal(st.words.open, false); assert.equal(st.words.live, false); assert.equal(st.words.count, 1); assert.deepEqual(st.words.clouds, [[]]);
+    r = await call('POST', '/api/words', { token: tok2, words: ['Outra'] }); assert.equal(r.status, 409, 'depois do passo da nuvem, as perguntas estão fechadas');
+    r = await call('POST', '/api/words', { token: tokB, words: ['Curioso'], restore: true }); assert.equal(r.status, 200);
+    r = await call('POST', '/api/words', { token: tokB, words: ['Outra'], restore: true }); assert.equal(r.status, 409);
     // o conteúdo das três versões das perguntas é editável; o idioma do app é um ajuste só da senha mestra
-    r = await call('POST', '/api/admin/cena', { action: 'config', config: { nuvem: { perguntasPt: ['Como você chega hoje?', 'Uma palavra para 2026?'] } } }, M); assert.equal(r.status, 200);
-    st = (await call('GET', '/api/state')).json; assert.deepEqual(st.words.q.pt, ['Como você chega hoje?', 'Uma palavra para 2026?']); assert.equal(st.words.q.en.length, 2);
-    r = await call('POST', '/api/admin/cena', { action: 'config', config: { nuvem: { perguntasEs: ['Solo una', ''] } } }, M); assert.equal(r.status, 400);
+    r = await call('POST', '/api/admin/cena', { action: 'config', config: { nuvem: { perguntasPt: ['Como você chega hoje?'] } } }, M); assert.equal(r.status, 200);
+    st = (await call('GET', '/api/state')).json; assert.deepEqual(st.words.q.pt, ['Como você chega hoje?']); assert.equal(st.words.q.en.length, 1);
+    r = await call('POST', '/api/admin/cena', { action: 'config', config: { nuvem: { perguntasEs: [''] } } }, M); assert.equal(r.status, 400);
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { appLang: 'en' } }, T); assert.equal((await call('GET', '/api/state')).json.settings.appLang, 'pessoa', 'a senha das dinâmicas não muda o idioma do app');
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { appLang: 'en' } }, M); assert.equal((await call('GET', '/api/state')).json.settings.appLang, 'en');
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { appLang: 'pessoa' } }, M);
     // reiniciar a nuvem apaga as respostas e tira o destaque
     r = await call('POST', '/api/admin/reset', { scope: 'words' }, M); assert.equal(r.status, 200); const ovR = (await call('GET', '/api/admin/overview', undefined, M)).json; assert.deepEqual(ovR.words, []); assert.equal(ovR.cenas.state.nuvem.foco, 0);
-    r = await call('POST', '/api/words', { token: tok2, words: ['Curioso', 'Entregas'], restore: true }); assert.equal(r.status, 200);
+    r = await call('POST', '/api/words', { token: tok2, words: ['Curioso'], restore: true }); assert.equal(r.status, 200);
 
     /* ----- feedback do encerramento ----- */
     r = await call('POST', '/api/feedback', { token: tok2, rating: 5 }); assert.equal(r.status, 409, 'o formulário só abre no encerramento');
@@ -254,14 +258,14 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/feedback', { token: tok2, rating: 5, liked: 'Conexões', improve: '', anonymous: true }); assert.equal(r.status, 200); assert.deepEqual(r.json.me.feedback, { rating: 5, liked: 'Conexões', improve: '' });
     assert.equal((await call('GET', '/api/state')).json.feedback.count, 1);
     const ovF = (await call('GET', '/api/admin/overview', undefined, M)).json.feedback; assert.equal(ovF.stats.count, 1); assert.ok(ovF.list[0].name, 'o feedback vai com o nome de quem respondeu'); assert.equal(ovF.list[0].liked, 'Conexões');
-    r = await call('GET', '/api/admin/export', undefined, M); assert.equal(r.json.feedback.stats.avg, 5); assert.equal(r.json.nuvem.perguntas.length, 2); assert.equal(r.json.nuvem.respostas.length, 1);
+    r = await call('GET', '/api/admin/export', undefined, M); assert.equal(r.json.feedback.stats.avg, 5); assert.equal(r.json.nuvem.perguntas.length, 1); assert.equal(r.json.nuvem.respostas.length, 1);
     r = await call('POST', '/api/admin/reset', { scope: 'feedback' }, M); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.feedback.count, 0);
     r = await call('POST', '/api/admin/step', { id: id('checkin') }, M);
 
     /* ----- modo confidencial: quem recebe o quê (HTTP e WebSocket) ----- */
     const anon = sock(), team = sock({ cookie: cookieT }), master = sock({ cookie: cookieM }); socks.push(anon, team, master);
     await Promise.all([anon.opened, team.opened, master.opened]);
-    const phone = sock(); socks.push(phone); await phone.opened; const hello = await phone.emit('hello', { token: tok2 }); assert.equal(hello.ok, true); assert.equal(hello.epoch, epoch); assert.deepEqual(hello.me.words, ['Curioso', 'Entregas']); assert.equal(hello.me.feedback, null); assert.equal(hello.master, false);
+    const phone = sock(); socks.push(phone); await phone.opened; const hello = await phone.emit('hello', { token: tok2 }); assert.equal(hello.ok, true); assert.equal(hello.epoch, epoch); assert.deepEqual(hello.me.words, ['Curioso']); assert.equal(hello.me.feedback, null); assert.equal(hello.master, false);
     assert.equal((await master.emit('hello', {})).master, true); assert.equal((await team.emit('hello', {})).master, false);
     for (const x of [anon, team, master, phone]) x.clear();
     r = await call('POST', '/api/admin/step', { id: id('boasvindas') }, M); assert.equal(r.status, 200); await wait(250);
@@ -292,7 +296,7 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/cena', { kind: 'abertura', action: 'reiniciar' }, M); assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.live.play, true);
     // as dinâmicas não são confidenciais: todo mundo recebe, com o aviso também em espanhol
     for (const x of [anon, phone]) x.clear();
-    r = await call('POST', '/api/admin/step', { id: id('reflexao') }, M); await wait(250);
+    r = await call('POST', '/api/admin/step', { id: rfId }, M); await wait(250);
     assert.equal(anon.last('state').data.block, 'reflexao'); assert.ok(anon.last('state').data.reflexao.themes[0].tEs); assert.equal(phone.last('notify').data.es.title, 'Reflexión');
     // o Doc libera (dia do evento): as cenas passam a ir para todos
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false } }, M); for (const x of [anon, team, phone]) x.clear();
