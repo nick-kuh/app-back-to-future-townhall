@@ -353,14 +353,14 @@ window.Cenas = (() => {
     }
     return '';
   }
-  const iaSlideHtml = (c, i) => { const x = c.slides[i] || {}; return `<div class="ia-head">${head(c, x.kicker)}<h1 class="cn-h1">${fire(x.titulo)}</h1>${x.sub ? `<p class="cn-sub">${esc(x.sub)}</p>` : ''}</div><div class="ia-body t-${x.tipo}">${iaBody(c, i)}</div>`; };
+  const iaSlideHtml = (c, i) => { const x = c.slides[i] || {}; return `<div class="ia-head">${head(c, x.kicker)}<h1 class="cn-h1">${fire(x.titulo)}</h1>${x.sub ? `<p class="cn-sub">${esc(x.sub)}</p>` : ''}${i === 0 ? hostsRow(c, 'sm ia-hosts') : ''}</div><div class="ia-body t-${x.tipo}">${iaBody(c, i)}</div>`; };
   function vIa26(c) {
     const n = c.slides.length - 1;
     return `<div class="ia-slide" id="iaSlide"></div>
       <div class="ia-rail" id="iaRail"><div class="line"></div><div class="fill" id="iaFill"></div>
         ${c.paradas.map(([b], k) => `<div class="st" data-i="${k}" style="left:${k / n * 100}%;--c:${IA_C[k]}"><i></i><span>${esc(b)}</span></div>`).join('')}
         <div class="portal"><span>AI</span><small>AI-POWERED CDIO</small></div>
-        <div class="car" id="iaCar"><i class="trail"></i><canvas aria-hidden="true"></canvas></div></div>${hostsRow(c, 'sm ia-hosts')}`;
+        <div class="car" id="iaCar"><i class="trail"></i><canvas aria-hidden="true"></canvas></div></div>`;
   }
   function iaGo(c, i, animate) {
     const n = c.slides.length - 1, el = $('#iaSlide'); if (!el) return;

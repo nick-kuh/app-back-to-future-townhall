@@ -248,7 +248,44 @@
         <a href="#" class="small" data-go="roteiro">✎ Editar roteiro</a>
       </div>`;
     const panel = sel ? panelPreview(sel, steps.indexOf(sel), steps.length, step, detour) : detour ? panelDetour(detour, step) : step.type === 'hidden' ? panelHidden() : panelStep(step, i, steps.length, next, prev);
-    return `<div class="live"><aside class="road"><div class="road-title">Roteiro</div>${road}${extras}</aside>${panel}</div>`;
+    return `${timeline(steps, i, sel, detour)}<div class="live"><aside class="road"><div class="road-title">Roteiro</div>${road}${extras}</aside>${panel}</div>`;
+  }
+  /* ---------- timeline do roteiro: os blocos por ato e os sub-blocos de cada um ----------
+   * Em cima do "Ao vivo": todos os passos, agrupados nos 4 atos (feito / no ar / próximo). Clicar abre o passo aqui no painel.
+   * Embaixo, os sub-blocos do passo aberto (ou do que está no ar): clicar coloca o passo no ar já naquele ponto, para voltar
+   * a um bloco ou ir direto para o final dele (ex.: o ano em uma página, o último slide, o Hall da Fama). */
+  const ATOS_PADRAO = ['Reconnect', 'Rewind 2026', 'Recognize', 'Fast-forward 2027'];
+  const TYPE_ACT = { checkin: 0, connections: 0, reflexao: 1, sucesso: 3, doc: 3, aura: 3, closing: 3 };
+  function actsOf(steps) {
+    let cur = 0;
+    return steps.map(x => { const m = x.type === 'cena' ? cenaMeta(x).act : TYPE_ACT[x.type]; if (typeof m === 'number' && m >= 0) cur = m; return cur; });
+  }
+  // sub-blocos de um passo: [rótulo, comando da cena, dados, é o ponto atual?]
+  function subsOf(x) {
+    const C = A.O.cenas; if (!C || C.team || x.type !== 'cena' || !C.state) return [];
+    const k = x.cena, st = C.state[k] || {}, cfg = C.config[k] || {};
+    if (k === 'abertura') return [['Cartão do evento', 'reset', {}, !st.play && !st.fim], ['▶ Vídeo tocando', 'play', { on: 1 }, !!st.play], ['Fim do vídeo', 'fim', {}, !!st.fim && !st.play]];
+    if (k === 'plano26') return [['Tudo', 'foco', { n: 0 }, !st.foco], ...P26_PART(cfg).map((t, i) => [`${i + 1} · ${t}`, 'foco', { n: i + 1 }, st.foco === i + 1])];
+    if (k === 'almanaque') return [...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(m => [C.months[m], 'mes', { mes: m }, !st.pagina && st.mes === m]), ['★ O ano em uma página', 'pagina', { on: 1 }, !!st.pagina]];
+    if (k === 'ia26') return cfg.slides.map((y, i) => [`${i + 1} · ${cfg.paradas[i][0]}`, 'slide', { n: i }, (st.slide || 0) === i]);
+    if (k === 'reconhecimento') {
+      const P = cfg.premios || [];
+      return [['Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro'], ['Tributo', 'fase', { fase: 'tributo' }, st.fase === 'tributo'], ['Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios'],
+        ...P.map((pr, i) => [`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i]), ['★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall']];
+    }
+    if (k === 'intervalo') return [[`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta], ['🚨 Alerta de volta', 'alerta', {}, !!st.alerta]];
+    if (k === 'visao') return [['Capa do bloco', 'abrir', { on: '' }, !st.aberta], ['🔭 Estratégia em tela cheia', 'abrir', { on: 1 }, !!st.aberta]];
+    if (k === 'mph') return [['0 MPH', 'reset', {}, !st.at], ['🏁 Chegada a 2027', 'go', {}, !!st.at]];
+    return [];
+  }
+  function timeline(steps, i, sel, detour) {
+    const C = A.O.cenas, names = (C && C.config && C.config.atos) || ATOS_PADRAO, acts = actsOf(steps), focus = sel || steps[i] || null;
+    const groups = names.map((nome, a) => ({ nome, a, items: steps.map((x, n) => ({ x, n })).filter(o => acts[o.n] === a) })).filter(g => g.items.length);
+    const chip = ({ x, n }) => `<button class="tlc ${n === i ? 'now' : n < i ? 'done' : ''} ${sel && sel.id === x.id ? 'sel' : ''}" data-act="jumpStep" data-id="${x.id}" title="${esc(stepTitle(x))}${n === i ? ' · no ar' : ''}"><span>${stepIcon(x)}</span><b>${esc(stepTitle(x))}</b>${n === i ? `<em>${detour ? 'pausado' : 'no ar'}</em>` : ''}</button>`;
+    const subs = focus ? subsOf(focus) : [], live = focus && steps[i] && focus.id === steps[i].id && !detour;
+    return `<section class="tl"><div class="tl-acts">${groups.map(g => `<div class="tl-act" style="--c:${['var(--cyan)', 'var(--orange)', 'var(--yellow)', 'var(--green)'][g.a]}"><small>ATO ${['I', 'II', 'III', 'IV'][g.a]} · ${esc(g.nome)}</small><div class="tl-row">${g.items.map(chip).join('')}</div></div>`).join('')}</div>
+      ${subs.length ? `<div class="tl-subs"><span class="small">${live ? 'No ar' : 'Ir direto para'} · <b>${esc(stepTitle(focus))}</b>:</span>${subs.map(([l, a, d, cur]) => `<button class="tls ${live && cur ? 'on' : ''}" data-act="subGo" data-id="${focus.id}" data-kind="${focus.cena}" data-a="${a}" ${Object.entries(d).map(([kk, v]) => `data-${kk}="${esc(v)}"`).join(' ')} title="${live ? 'Mostrar este ponto no telão' : 'Colocar este passo no ar já neste ponto'}">${esc(l)}</button>`).join('')}</div>` : ''}
+    </section>`;
   }
   // Passo aberto no painel, mas ainda fora do ar: mostra o que ele é e o botão para colocar no telão e nos celulares
   function panelPreview(x, n, total, live, detour) {
@@ -1106,6 +1143,14 @@
       return { scope: 'cena:' + x.cena, now: cenaSub(x, true) || 'no começo', dirty, what: CENA_RESET[x.cena] }; }
     return null;
   }
+  // o pedido de um comando de cena a partir dos data-* do botão (usado pelos botões das cenas e pelos sub-blocos da timeline)
+  function cenaBody(el) {
+    const d = el.dataset, body = { kind: d.kind, action: d.a };
+    for (const f of ['mes', 'premio', 'min', 'seconds', 'v', 'n']) if (d[f] !== undefined) body[f] = +d[f];
+    for (const f of ['fase', 'key']) if (d[f] !== undefined) body[f] = d[f];
+    if (el.type === 'checkbox') body.on = el.checked; else if (d.on !== undefined) body.on = !!d.on; else if (d.a === 'pagina') body.on = false;
+    return body;
+  }
   const resetScope = (scope, extra = {}) => api('POST', '/api/admin/reset', { scope, ...extra });
   function resetDialog() {
     const O = A.O, { steps, i } = liveStep(), rows = [], seen = new Set();
@@ -1717,12 +1762,16 @@
       case 'rsDefault': if (!confirm('Trocar o roteiro pelo padrão? Você ainda precisa salvar para valer.')) return; A.stepsDraft = DEFAULT_STEPS(); return render(true);
       case 'rsSave': return run(async () => { await act('settings', { settings: { steps: A.stepsDraft } }); A.stepsDraft = null; }, 'Roteiro salvo');
       // --- cenas do deck do townhall ---
+      case 'subGo': { // sub-bloco da timeline: se o passo não está no ar, entra no ar já neste ponto
+        const d = el.dataset, live = liveStep().step, body = cenaBody(el);
+        return run(async () => {
+          if (!live || live.id !== d.id || O.state.detour) { await api('POST', '/api/admin/step', { id: d.id }); A.sel = null; }
+          await api('POST', '/api/admin/cena', body);
+        }, O.settings.confidencial !== false && confStep(liveStep().steps.find(x => x.id === d.id)) ? '🔒 No ar só para você (modo confidencial)' : 'No telão');
+      }
       case 'cena': {
-        const d = el.dataset, body = { kind: d.kind, action: d.a };
+        const d = el.dataset, body = cenaBody(el);
         if (d.confirm && !confirm(d.confirm)) return;
-        for (const f of ['mes', 'premio', 'min', 'seconds', 'v', 'n']) if (d[f] !== undefined) body[f] = +d[f];
-        for (const f of ['fase', 'key']) if (d[f] !== undefined) body[f] = d[f];
-        if (el.type === 'checkbox') body.on = el.checked; else if (d.on !== undefined) body.on = !!d.on; else if (d.a === 'pagina') body.on = false;
         // "Carregar o Flux Capacitor": se os aplausos é que carregam e o microfone ainda está desligado, este mesmo clique o liga
         // (o navegador pergunta uma vez; a carga começa depois da resposta, com ou sem microfone)
         if (d.kind === 'reconhecimento' && d.a === 'carregar' && micMode() !== 'toques' && !Mic.on) { Mic.userOff = false; await micStart(true); if (!Mic.on && Mic.err) toast(`${Mic.err} A carga começou mesmo assim: use "+15% de carga".`, true); }
