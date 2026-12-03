@@ -64,7 +64,13 @@ if (strictCount < N) { console.error(`FALHA: nem todas as execuções com ${all.
 for (const n of [2, 3, 4, 5, 6]) {
   const res = generateRounds({ people: all.slice(0, n), totalRounds: 3 });
   if (!res || res.rounds.length !== 3) { console.error('FALHA: grupo pequeno sem solução', n); process.exit(1); }
-  if ((n < 6) !== !!res.repeats) { console.error('FALHA: flag de repetição errada para', n); process.exit(1); }
+  // com 4 pessoas as 3 viagens cabem sem repetir ninguém; com 2, 3 e 5 alguma dupla se repete
+  if ([2, 3, 5].includes(n) !== !!res.repeats) { console.error('FALHA: flag de repetição errada para', n); process.exit(1); }
+  // poucas pessoas (ex.: o grupo da Argentina): todo mundo conversa com todo mundo
+  if (n < 6) {
+    const meets = {}; for (const r of res.rounds) for (const g of r.groups) for (const a of g) for (const b of g) if (a !== b) (meets[a] = meets[a] || new Set()).add(b);
+    if (!Object.values(meets).every(m => m.size === n - 1)) { console.error('FALHA: alguém não conversou com todos no grupo de', n); process.exit(1); }
+  }
   console.log(`${n} pessoas: ok · repete duplas: ${res.repeats}`);
 }
 console.log('\nOK');
