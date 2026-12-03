@@ -456,21 +456,39 @@ body.team .brand .k{color:var(--cyan)}
 .fbdist em{font-style:normal;font-weight:700;color:var(--muted)}
 
 /* timeline do roteiro (Ao vivo): os passos agrupados nos 4 atos e, embaixo, os sub-blocos do passo aberto */
-.tl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:14px}
-.tl-acts{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-.tl-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.tl-act{min-width:0;border-top:3px solid var(--c);padding-top:6px}
-.tl-act>small{display:block;font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--c);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-row{display:flex;gap:5px;flex-wrap:wrap}
-.tlc{display:inline-flex;align-items:center;gap:5px;max-width:190px;padding:5px 9px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--txt);font-size:12px;cursor:pointer}
-.tlc b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tlc.done{opacity:.55}
-.tlc.done::after{content:"✓";font-size:10px;color:var(--green)}
-.tlc.now{border-color:var(--orange);background:rgba(255,106,0,.16);opacity:1}
-.tlc.now em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#050409;background:var(--orange);border-radius:99px;padding:1px 6px}
-.tlc.sel{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(46,230,214,.25)}
-.tlc:hover{border-color:var(--cyan)}
-.tl-subs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
-.tls{padding:5px 10px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer}
-.tls:hover{border-color:var(--cyan)}
-.tls.on{background:var(--cyan);border-color:var(--cyan);color:#050409}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:14px;transition:border-color .3s}
+.tl.live{border-color:rgba(255,106,0,.45);box-shadow:0 0 0 1px rgba(255,106,0,.12),0 8px 26px -14px rgba(255,106,0,.5)}
+.tl-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.tl-tag{font-size:10px;font-weight:900;letter-spacing:1.5px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}
+.tl.live .tl-tag{background:var(--orange);color:#050409;animation:tlPulse 2s ease-in-out infinite}
+@keyframes tlPulse{50%{box-shadow:0 0 0 5px rgba(255,106,0,.18)}}
+.tl-ic{font-size:16px}
+.tl-name{font-size:15px}
+.tl-info{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+.tl-next{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+.tl-subs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2)}
+.tl-ar{font-style:normal;color:var(--line2);font-size:13px}
+.tls{padding:5px 10px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.tls:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-1px)}
+.tls:disabled{opacity:.38;cursor:not-allowed}
+.tls.done{color:var(--muted)}
+.tls.done::after{content:" ✓";color:var(--green);font-size:11px}
+.tls.info{cursor:default;border-style:dashed}
+.tls.on{background:var(--cyan);border-color:var(--cyan);color:#050409;box-shadow:0 0 14px rgba(46,230,214,.45)}
+.tls.on::after{content:""}
+
+/* How AI Helped Us: os 4 casos no painel */
+.ia-adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.ia-admc{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+.ia-admc small{color:var(--muted)}
+.ia-admc.on{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(46,230,214,.25)}
+.ia-admc.seen b::after{content:" ✓";color:var(--green)}
+
+/* atalhos e passador de slides */
+.kb-tbl td{vertical-align:top;padding:8px 10px}
+.kb-tbl .kb-keys{white-space:nowrap;width:1%}
+kbd{display:inline-block;font:700 11px 'Share Tech Mono',monospace;padding:3px 7px;margin:0 2px 3px 0;border-radius:6px;border:1px solid var(--line2);border-bottom-width:3px;background:#14162a;color:#fff}
+.tabs button.kbtab{padding:8px 11px;font-size:15px;line-height:1}
+.tabs button.kbtab.on{background:#0f2a2a;border-color:var(--cyan);box-shadow:0 0 12px rgba(46,230,214,.35)}
+/* celular: a barra de som quebra em linhas em vez de passar da tela */
+@media (max-width:700px){.audio{flex:1 1 100%;min-width:0}.top{flex-wrap:wrap}}

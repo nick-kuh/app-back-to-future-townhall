@@ -390,7 +390,7 @@
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
       const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.')].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
-        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? String(l.slide || 0) : '';
+        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? `${l.slide || 0}:${l.fw ? 1 : 0}:${l.caso}` : '';
       const content = JSON.stringify([cn.titulo, cn.kicker, cn.itens && cn.kind === 'agenda' ? cn.itens : '', cn.texto, cn.frase, cn.pessoas, cn.quem, cn.pergunta, cn.chegada, cn.premios, cn.carga, cn.hosts, cn.kind === 'nuvem' ? S.state.words.q : '', cn.sub, S.me.person, S.me.words, S.lang, fixedEn()]);
       return ['cena', cn.kind, sub, hash(content)].join('|');
     }
@@ -434,8 +434,8 @@
     S.blk = blk ? blk.id : null;
     // a transição de bloco não é interrompida por atualizações que chegam logo em seguida: a tela nova entra por baixo
     // dura o mesmo que a transição do telão (8 s por padrão), pedindo para a pessoa olhar para lá
-    const secs = Number(S.state && S.state.settings.transitionSeconds) || 4, long = secs >= 7;
-    const show = () => { if (!moved) return render(); warp._hold = true; warp(`${long ? (blk.dyn ? t('lookWarp') : L('👀 LOOK AT THE BIG SCREEN', '👀 OLHE PARA O TELÃO', '👀 MIRA LA PANTALLA')) + '\n\n' : ''}${blk.msg.toUpperCase()}`, () => { warp._hold = false; render(); }, long ? secs * 1000 - 700 : 1500); };
+    const secs = Number(S.state && S.state.settings.transitionSeconds) || 1.5, long = secs >= 7, jump = secs < 3; // no salto relâmpago do telão, o celular também é rápido
+    const show = () => { if (!moved) return render(); warp._hold = true; warp(`${long ? (blk.dyn ? t('lookWarp') : L('👀 LOOK AT THE BIG SCREEN', '👀 OLHE PARA O TELÃO', '👀 MIRA LA PANTALLA')) + '\n\n' : ''}${blk.msg.toUpperCase()}`, () => { warp._hold = false; render(); }, long ? secs * 1000 - 700 : jump ? 650 : 1500); };
     const stopWarp = () => { if (warp._hold) return; clearInterval(warp._t); $('#warp').classList.remove('on', 'go'); };
     S.jump = !prev || p.slice(0, 4).join('|') !== n.slice(0, 4).join('|');
     if (n[0] === 'presentation' || p[0] === 'presentation') {
@@ -728,10 +728,11 @@
     }
     if (c.kind === 'plano26') return cenaLook(c, plain(c.titulo), (c.lideres || []).map(x => x.nome).join(', '));
     if (c.kind === 'capajornada') return cenaLook(c, plain(c.titulo), c.quem);
-    if (c.kind === 'ia26') { // How AI Helped Us: o celular acompanha a parada que está no telão; na parada "People", o link da experiência (QR)
-      const i = l.slide || 0, x = c.slides[i] || {}, stop = c.paradas[i] || ['', ''];
-      const link = x.tipo === 'pessoas' && c.qrUrl ? `<a class="btn" href="${esc(c.qrUrl)}" target="_blank" rel="noopener" style="margin-top:14px;display:block">📱 ${esc(L('Open: where are you in our AI journey?', 'Abrir: onde você está na nossa jornada de IA?', 'Abrir: ¿dónde estás en nuestro viaje de IA?'))}</a>` : '';
-      return cenaLook(c, plain(x.titulo || c.name), c.quem, `<b style="color:var(--cyan)">${String(i + 1).padStart(2, '0')} / ${String(c.slides.length).padStart(2, '0')} · ${esc(stop[0].toUpperCase())}</b><br>${look()}${link}`);
+    if (c.kind === 'ia26') { // How AI Helped Us: o celular acompanha o slide do telão (e o AI Framework ou o caso que está passando)
+      const i = l.slide || 0, x = c.slides[i] || {}, cs = (c.casos || [])[l.caso];
+      const now = l.fw ? `◆ ${L('The AI Framework', 'O AI Framework', 'El AI Framework')}` : cs ? `🎬 ${L('Now playing', 'Passando agora', 'En pantalla')}: ${cs.nome}` : '';
+      const dots = `<span class="ia-dots">${c.slides.map((y, n) => `<i class="${n === i ? 'on' : n < i ? 'seen' : ''}"></i>`).join('')}</span>`;
+      return cenaLook(c, plain(x.tipo === 'pergunta' ? x.titulo : x.titulo || c.name), c.quem, `${dots}<b style="color:var(--cyan)">${String(i + 1).padStart(2, '0')} / ${String(c.slides.length).padStart(2, '0')} · ${esc(String(x.parada || '').toUpperCase())}</b>${now ? `<br><b style="color:var(--orange)">${esc(now)}</b>` : ''}<br>${look()}`);
     }
     if (c.kind === 'abertura') return cenaLook(c, c.name, '', l.play ? L('🎬 Now playing · look at the big screen.', '🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.') : l.fim ? L('🍿 That was the opening.', '🍿 Essa foi a abertura.', '🍿 Esa fue la apertura.') : L('🎬 The opening video is about to start.', '🎬 O vídeo de abertura já vai começar.', '🎬 El video de apertura está por comenzar.') + '<br>' + look());
     if (c.kind === 'intervalo') {

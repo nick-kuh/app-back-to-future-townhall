@@ -9,7 +9,7 @@ const { Engine, TOTAL_ROUNDS } = require('./engine');
 const { DB_PATH, DATA_DIR } = require('./db');
 const { createSucesso } = require('./sucesso');
 const { createReflexao } = require('./reflexao');
-const { createCenas, OPEN_KINDS } = require('./cenas');
+const { createCenas, OPEN_KINDS, META: CENA_META } = require('./cenas');
 const doc = require('./doc');
 const lipsync = require('./lipsync');
 const aura = require('./aura');
@@ -633,7 +633,8 @@ function telaoStatus() {
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
   const doc = list.map(t => t.doc).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null; // onde a cena do Doc está no telão
   const au = list.map(t => t.aura).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;   // o AURA no telão
-  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos: { abertura: list.some(t => t.videos && t.videos.abertura), tributo: list.some(t => t.videos && t.videos.tributo) }, doc, aura: au };
+  const clicker = Math.max(0, ...list.map(t => t.clickerAt || 0)) || null;                       // a última tecla do passador de slides no telão
+  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos: Object.fromEntries(['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar'].map(k => [k, list.some(t => t.videos && t.videos[k])])), doc, aura: au, blank: list.some(t => t.blank), clicker };
 }
 const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(), cenas: cenas.adminState(),
   doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
@@ -667,6 +668,21 @@ function bind(socket, token) {
   return p.id;
 }
 const safeAck = (ack, value) => { if (typeof ack === 'function') ack(value); };
+// Passador de slides (ou teclado) ligado no computador do telão: o telão manda "próximo"/"voltar" e quem decide o que isso
+// faz é o Painel do Doc aberto (o que foi usado por último), com a mesma lógica do botão principal de cada bloco.
+// Sem nenhum painel aberto, o servidor resolve sozinho: slides do How AI Helped Us; para trocar de bloco, aperta duas vezes.
+function pickPanel() { let best = null; for (const [, s] of io.of('/').sockets) if (s.rooms.has('admin') && (!best || (s.data.active || 0) > (best.data.active || 0))) best = s; return best; }
+const stepName = x => (!x ? '' : x.type === 'cena' ? (CENA_META[x.cena] || {}).label || x.cena : x.type === 'sucesso' ? `Sucesso ${String(x.activity).slice(1)}` : x.title || { checkin: 'Check-in', connections: 'Conexões', reflexao: 'Reflexão', doc: 'Vídeo do Doc', aura: 'AURA', closing: 'Encerramento', standby: 'Olhos no telão' }[x.type] || x.type);
+function clickerFallback(k, socket) {
+  const ack = (msg, err) => socket.emit('remote:ack', { msg, err: !!err });
+  if (cenaOnAir() === 'ia26') { cenas.command('ia26', { action: k === 'next' ? 'prox' : 'ant' }); const l = cenas.publicState('ia26').live; return ack(`${k === 'next' ? '▶' : '◀'} slide ${l.slide + 1}${l.fw ? ' · AI Framework' : ''}`); }
+  const steps = engine.settings.steps, i = steps.findIndex(x => x.id === engine.state.step), to = steps[i + (k === 'next' ? 1 : -1)];
+  if (!to) return ack(k === 'next' ? '✔ Último bloco do roteiro' : 'Este é o primeiro bloco');
+  const arm = socket.data.arm, now = Date.now();
+  if (!arm || arm.k !== k || arm.id !== to.id || now - arm.at > 4000) { socket.data.arm = { k, id: to.id, at: now }; return ack(`Aperte ${k === 'next' ? '▶' : '◀'} de novo para ir para: ${stepName(to)}`); }
+  socket.data.arm = null;
+  goStep(to.id).then(() => ack(`${k === 'next' ? '▶' : '◀'} ${stepName(to)}`)).catch(e => ack(e.message, true));
+}
 io.on('connection', socket => {
   // o navegador que fez login com a senha mestra (cookie) entra na sala "master": é assim que o telão do Doc recebe as cenas no modo confidencial
   if (sucesso.cookieRole(socket.request) === 'master') socket.join('master');
@@ -719,13 +735,39 @@ io.on('connection', socket => {
   });
   // Vídeo de abertura: o telão do Doc avisa quando o vídeo chega ao fim (o painel mostra "terminou" e oferece o próximo passo)
   socket.on('cena:fim', payload => {
-    try { if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' }); } catch (e) { /* segue */ }
+    try {
+      if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
+      // How AI Helped Us: o vídeo do caso acabou no telão → a carta mostra "visto" (só se aquela carta ainda está virada)
+      if (master() && payload && payload.kind === 'ia26' && cenaOnAir() === 'ia26' && cenas.publicState('ia26').live.caso === Number(payload.caso)) cenas.command('ia26', { action: 'visto', n: Number(payload.caso) });
+    } catch (e) { /* segue */ }
   });
+  // How AI Helped Us: dá para clicar direto no telão do Doc (abrir o AI Framework, virar a carta de um caso, pular, rever, ir para uma parada)
+  socket.on('cena:cmd', payload => {
+    try {
+      const ok = ['slide', 'prox', 'ant', 'fw', 'caso', 'visto', 'fechar', 'rever', 'limpar'];
+      if (master() && payload && payload.kind === 'ia26' && cenaOnAir() === 'ia26' && ok.includes(payload.action)) cenas.command('ia26', { action: payload.action, n: payload.n, on: payload.on });
+    } catch (e) { /* segue */ }
+  });
+  // passador de slides / teclado no telão (só o telão logado com a senha mestra)
+  socket.on('admin:active', () => { if (socket.rooms.has('admin')) socket.data.active = Date.now(); });
+  socket.on('telao:key', payload => {
+    try {
+      const k = payload && payload.k; if (!['next', 'prev'].includes(k)) return;
+      if (!master()) return socket.emit('remote:ack', { msg: '🔒 Para usar o passador, abra o telão no navegador logado no Painel do Doc (senha mestra)', err: true });
+      if (socket.data.telao && !socket.data.telao.clickerAt) { socket.data.telao.clickerAt = Date.now(); pushAdmin(); } else if (socket.data.telao) socket.data.telao.clickerAt = Date.now();
+      const panel = pickPanel();
+      if (panel) return panel.emit('remote:key', { k, from: socket.id });
+      clickerFallback(k, socket);
+    } catch (e) { socket.emit('remote:ack', { msg: e.message, err: true }); }
+  });
+  socket.on('remote:done', payload => { if (socket.rooms.has('admin') && payload && typeof payload.to === 'string') io.to(payload.to).emit('remote:ack', { msg: String(payload.msg || '').slice(0, 160), err: !!payload.err }); });
+  // "B" no painel (ou no passador): apaga/acende o telão (tela preta, como no PowerPoint)
+  socket.on('admin:blank', payload => { if (!socket.rooms.has('admin')) return; for (const [, s] of io.of('/').sockets) if (s.data.telao) s.emit('telao:blank', { on: payload && payload.on === undefined ? null : !!(payload && payload.on) }); });
   socket.on('telao:status', payload => {
     const d = payload && payload.doc && typeof payload.doc === 'object' ? { seq: Number(payload.doc.seq) || 0, part: Number(payload.doc.part) || 0, speaking: !!payload.doc.speaking, done: !!payload.doc.done, voice: String(payload.doc.voice || '').slice(0, 80), at: Date.now() } : null;
     const au = payload && payload.aura && typeof payload.aura === 'object' ? { seq: Number(payload.aura.seq) || 0, speaking: !!payload.aura.speaking, done: !!payload.aura.done, mode: String(payload.aura.mode || '').slice(0, 20), voice: String(payload.aura.voice || '').slice(0, 80), at: Date.now() } : null;
-    const v = payload && payload.videos && typeof payload.videos === 'object' ? { abertura: !!payload.videos.abertura, tributo: !!payload.videos.tributo } : null; // vídeos já carregados neste telão
-    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, aura: au }; pushAdmin();
+    const v = payload && payload.videos && typeof payload.videos === 'object' ? Object.fromEntries(['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar'].map(k => [k, !!payload.videos[k]])) : null; // vídeos já carregados neste telão (abertura, tributo e os casos do How AI Helped Us)
+    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, aura: au, blank: !!(payload && payload.blank), clickerAt: socket.data.telao ? socket.data.telao.clickerAt : 0 }; pushAdmin();
   });
   socket.on('disconnect', () => { if (socket.data.telao) pushAdmin(); });
   socket.on('time', (payload, ack) => safeAck(ack, { now: Date.now() }));

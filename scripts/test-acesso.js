@@ -20,10 +20,10 @@ const { createReflexao } = require('../server/reflexao');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → vídeo de abertura → boas-vindas → nuvem de palavras → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'mph', 'closing']);
+  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'visao', 'mph', 'closing']);
   assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[3].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
-  assert.equal(e.settings.transitionSeconds, 4, 'a transição entre blocos ficou mais rápida (versão de 4 s)'); assert.equal(e.publicState().settings.transitionSeconds, 4);
+  assert.equal(e.settings.transitionSeconds, 1.5, 'a transição entre blocos ficou mais rápida (o salto relâmpago de 1,5 s)'); assert.equal(e.publicState().settings.transitionSeconds, 1.5);
   const id = k => e.settings.steps.find(x => kind(x) === k).id;
 
   // nuvem de palavras: uma pergunta, texto livre, respondida logo depois do login; uma resposta por pessoa; a nuvem não leva nomes
@@ -109,7 +109,7 @@ const { createReflexao } = require('../server/reflexao');
   // boas-vindas, entram a nuvem de palavras (depois das boas-vindas), a Estratégia 2026 (antes da Jornada 2026, que passa a entrar
   // direto), a capa da Jornada 2026 (antes da Estratégia 2026) e a capa do Sucesso (antes da primeira dinâmica); a Visão 2027 ganha a transição; a transição de 15 s passa para 8 s;
   // e os textos padrão antigos (português) passam para o inglês. O que foi escrito à mão fica.
-  const s = kvGet('settings'); delete s.roteiroV20; delete s.roteiroV21; delete s.roteiroV22; delete s.fastV1; delete s.fastV2; delete s.enV1; s.transitionSeconds = 15;
+  const s = kvGet('settings'); delete s.roteiroV20; delete s.roteiroV21; delete s.roteiroV22; delete s.fastV1; delete s.fastV2; delete s.fastV3; delete s.enV1; s.transitionSeconds = 15;
   s.steps = [{ id: 'a1', type: 'checkin' }, { id: 'a2', type: 'cena', cena: 'agenda' }, { id: 'a3', type: 'cena', cena: 'boasvindas', transition: false }, { id: 'a4', type: 'connections' }, { id: 'a6', type: 'cena', cena: 'almanaque' },
     { id: 'a7', type: 'cena', cena: 'visao', transition: false }, { id: 'a8', type: 'sucesso', activity: 'd1', transition: false }, { id: 'a5', type: 'closing', transition: false }];
   s.welcomeText = 'Aguarde: a viagem começa em breve.'; s.closingText = 'Obrigado, pessoal!'; kvSet('settings', s);
@@ -117,10 +117,17 @@ const { createReflexao } = require('../server/reflexao');
   const e2 = new Engine(), migrated = ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'visao', 'capasucesso', 'd1', 'closing'];
   assert.deepEqual(e2.settings.steps.map(kind), migrated);
   assert.deepEqual(e2.settings.steps.map(x => x.transition !== false), [true, false, false, false, true, true, true, false, false, true, true, false, false], 'quem entra com a transição do filme (a capa da Jornada 2026 sim; a Estratégia 2026 e o almanaque entram direto)');
-  assert.equal(e2.settings.transitionSeconds, 4);
+  assert.equal(e2.settings.transitionSeconds, 1.5, 'quem estava com 15 s passa para o salto relâmpago');
   assert.equal(e2.state.step, 'a4', 'o passo que estava no ar continua no ar'); assert.match(e2.settings.welcomeText, /^Hang tight/); assert.equal(e2.settings.closingText, 'Obrigado, pessoal!');
   e2.updateSettings({ transitionSeconds: 15 }); e2.save();
   const e3 = new Engine(); assert.deepEqual(e3.settings.steps.map(kind), migrated, 'a mudança vale uma vez só'); assert.equal(e3.settings.transitionSeconds, 15, 'quem escolher 15 s de novo fica com 15 s');
+  // roteiro guardado com a Visão 2027 antes do Sucesso: o Sucesso + o vídeo do Doc + o AURA passam para antes dela (uma vez só)
+  const s4 = kvGet('settings'); delete s4.roteiroV24;
+  s4.steps = [{ id: 'b1', type: 'checkin' }, { id: 'b2', type: 'cena', cena: 'visao' }, { id: 'b3', type: 'cena', cena: 'capasucesso' }, { id: 'b4', type: 'sucesso', activity: 'd1' }, { id: 'b5', type: 'doc' }, { id: 'b6', type: 'aura' }, { id: 'b7', type: 'cena', cena: 'mph' }, { id: 'b8', type: 'closing' }];
+  kvSet('settings', s4);
+  const e4 = new Engine(); assert.deepEqual(e4.settings.steps.map(x => x.id), ['b1', 'b3', 'b4', 'b5', 'b6', 'b2', 'b7', 'b8']);
+  e4.updateSettings({ steps: [s4.steps[0], s4.steps[1], ...s4.steps.slice(2)] }); e4.save();
+  assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'], 'quem quiser a Visão 2027 antes de novo, fica com ela antes');
   console.log('OK · motor: roteiro novo, nuvem de palavras (uma pergunta), feedback, check-in refeito pelo nome, espanhol nas dinâmicas e avisos');
 }
 

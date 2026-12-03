@@ -430,3 +430,35 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 /* check-in: quantas pessoas já responderam as duas perguntas da nuvem de palavras */
 .wcount{margin-top:1.2vh;font:600 clamp(11px,1.05vw,18px) Inter;color:var(--muted)}
 .wcount b{font:700 clamp(15px,1.5vw,26px) var(--led);color:var(--yellow);margin:0 .2em}
+
+/* passador de slides: aviso discreto no canto, tela preta (B) e as teclas (?) */
+.kb-hud{position:fixed;left:50%;top:1.6vh;translate:-50% 0;z-index:9000;display:flex;align-items:center;gap:.7em;max-width:46vw;padding:.55em 1.1em .55em .8em;border-radius:999px;
+  background:rgba(8,6,20,.82);border:1px solid rgba(46,230,214,.45);box-shadow:0 0 24px rgba(46,230,214,.18);backdrop-filter:blur(6px);
+  font:600 clamp(12px,.95vw,18px)/1.25 Inter,system-ui,sans-serif;color:#e9f7ff;opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s;pointer-events:none}
+.kb-hud.on{opacity:1;transform:none}
+.kb-hud.err{border-color:rgba(255,106,0,.6);box-shadow:0 0 24px rgba(255,106,0,.2)}
+.kb-hud i{font-style:normal;font-size:1.2em}
+.tv-blank{position:fixed;inset:0;z-index:8999;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+.tv-blank.on{opacity:1;pointer-events:auto}
+.kb-help{position:fixed;left:50%;top:50%;z-index:9001;translate:-50% -50%;min-width:min(520px,80vw);padding:1.4em 1.8em;border-radius:18px;background:rgba(9,5,20,.94);
+  border:1px solid rgba(255,210,31,.45);box-shadow:0 0 60px rgba(255,106,0,.25);font:600 clamp(13px,1.05vw,20px) Inter,system-ui,sans-serif;color:#fff;opacity:0;scale:.96;transition:opacity .25s,scale .25s;pointer-events:none}
+.kb-help.on{opacity:1;scale:1}
+.kb-help h3{margin:0 0 .8em;font:700 1.1em 'Share Tech Mono',monospace;letter-spacing:.2em;color:#ffd21f}
+.kb-help div{display:flex;justify-content:space-between;gap:2em;padding:.35em 0;border-top:1px solid rgba(255,255,255,.08)}
+.kb-help b{font-family:'Share Tech Mono',monospace;letter-spacing:.14em;color:#2ee6d6}
+.kb-help kbd{display:inline-block;margin-right:.35em;padding:.1em .5em;border-radius:6px;border:1px solid rgba(255,255,255,.3);border-bottom-width:3px;font:700 .85em 'Share Tech Mono',monospace}
+
+/* ===== salto relâmpago (padrão, ~1,5 s): o nome do bloco chega em letras do logo, o fogo cruza a tela e o clarão revela a cena nova ===== */
+.tr.jump{background:radial-gradient(ellipse at 50% 50%,rgba(30,14,70,.96) 0%,rgba(5,3,12,.98) 70%)}
+.tr.jump.on{animation:trin .22s ease-out}
+.tr.jump .tr-circ,.tr.jump .tr-row,.tr.jump .tr-quote,.tr.jump .tr-step,.tr.jump .tr-end,.tr.jump .tr-mph,.tr.jump .tr-progress{display:none}
+.tr.jump .tr-lines{background:repeating-linear-gradient(90deg,transparent 0 54px,rgba(46,230,214,.2) 54px 58px);animation-duration:.09s;mask-image:radial-gradient(ellipse at 50% 50%,transparent 18%,#000 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 18%,#000 70%)}
+.tr.jump .tr-arrive{display:flex;flex-direction:column;align-items:center;gap:1.2vh;width:100%;animation:trjump var(--jd,1.5s) cubic-bezier(.16,.9,.3,1) both}
+.tr.jump .tr-top{font-size:clamp(16px,2.2vw,40px)}
+@keyframes trjump{0%{transform:scale(.55) skewX(-12deg);opacity:0;filter:blur(10px) brightness(3)}16%{transform:scale(1.05) skewX(0);opacity:1;filter:none}62%{transform:scale(1)}100%{transform:scale(1.18);opacity:1;filter:brightness(1.6)}}
+.tr.jump .tr-fire{bottom:22vh}.tr.jump .tr-fire.f2{bottom:16vh}
+.tr.jump.go .tr-fire{animation:trfire .42s ease-in forwards}
+.tr.jump.go .tr-fire.f2{animation-delay:.05s}
+.tr.jump.go .tr-flash{animation:trflash .48s ease-out forwards}
+.tr.jump.out{animation:trout .42s ease-out forwards}
+@media (prefers-reduced-motion:reduce){.tr.jump .tr-arrive{animation:none}}

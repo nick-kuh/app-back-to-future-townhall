@@ -142,12 +142,12 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
-| | 🤖 How AI Helped Us | **no lugar da Reflexão**: os 7 slides do HTML `How_AI_Helped_Us_2026_dark.html` no visual do app (partida, portfólio, valor, a cadeia, pessoas e o QR, o caminho à frente, destino), com a DeLorean 3D andando pela trilha das 7 paradas |
+| | 🤖 How AI Helped Us | **no lugar da Reflexão**: o HTML **How AI Helped Us v24** (6 slides, com os textos e números exatamente como no HTML) no visual do app: a pergunta, a jornada em capítulos (com o **AI Framework** abrindo por cima), a cadeia de valor, os **4 casos em cartas que viram e tocam o vídeo**, do treinamento ao hábito e 2027, com a DeLorean 3D andando pela trilha |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
-| IV · Avançar para 2027 | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
-| | 🚀 Sucesso · capa do bloco | a capa "De Volta para o Sucesso", com quem conduz |
-| | 🚀 Sucesso 01 a 04 📱 · 🧪 o Doc | bloco interativo: o manifesto coletivo de 2027 |
+| IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | a capa "De Volta para o Sucesso", com quem conduz |
+| | 🚀 Sucesso 01 a 04 📱 · 🧪 vídeo do Doc · 🔊 AURA | bloco interativo: o manifesto coletivo de 2027, o vídeo do Doc e o AURA |
+| | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
 | | 🏎️ 88 MPH · Encerramento | o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
 | | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
 
@@ -170,7 +170,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
-- **How AI Helped Us:** `Próximo slide →`, `← Slide anterior`, os 7 slides direto e `⏭ Ir para o último slide`. O painel mostra a nota de quem apresenta de cada slide (não vai para o telão). O endereço do QR da parada "People" (Power Apps) fica em Preparar → Agenda e cenas → How AI Helped Us; com ele, o celular mostra o botão para abrir. A Reflexão antiga continua existindo e pode ser acrescentada pelo editor do roteiro.
+- **How AI Helped Us (v24):** o botão principal percorre tudo na ordem: `Próximo slide →`, `◆ Abrir o AI Framework` (na jornada) e depois fechar, `🃏 Caso N` (vira a carta e toca o vídeo em tela grande) e `✓ Terminar` (a carta mostra "✓ Seen"). Os 6 slides e cada caso também estão na barra de detalhes do topo, e dá para clicar **direto no telão** (o botão do framework, as cartas, as paradas da trilha). O painel mostra a nota de quem apresenta de cada slide (não vai para o telão). Os vídeos dos casos: um link para cada em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o arquivo na carta virada, no telão (fica guardado naquele navegador; o painel mostra quais casos têm vídeo). Quando o vídeo acaba, a carta fica "vista" sozinha. A Reflexão antiga continua existindo e pode voltar ao roteiro.
 - **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe a pergunta.
 - **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
   (ou `Destacar a próxima parte →`) deixam uma parte em destaque e apagam as outras. O conteúdo (inclusive os líderes, com
@@ -561,8 +561,10 @@ viagens (depois do sorteio, é preciso sortear de novo).
   telão (ou do painel, se o som estiver nele) e segue o volume do painel. O botão **⏱ Bipes** no topo
   do painel liga e desliga; eles tocam mesmo com "Sem áudio". É preciso um clique na tela do telão
   para o navegador liberar o som (o painel avisa quando falta).
-- **Transições.** Ao trocar de bloco, o telão faz uma "viagem no tempo" rápida de **4 segundos** (circuitos, velocímetro a
-  88 MPH e o raio); de 7 s para cima entra a sequência completa. A duração é ajustável de 3 a 30 s em Preparar → Ajustes. Cada passo do roteiro escolhe se entra **com a transição** ou **direto**
+- **Transições.** Ao trocar de bloco, o telão faz o **salto relâmpago** de **1,5 segundo**: o nome do bloco chega em letras
+  do logo, o rastro de fogo cruza a tela e o clarão revela a cena nova (que já está montada por baixo). De 3 a 6 s entra a
+  versão com circuitos de tempo e velocímetro a 88 MPH; de 7 s para cima, a sequência completa. A duração é ajustável de
+  1 a 30 s (de meio em meio segundo) em Preparar → Ajustes. Cada passo do roteiro escolhe se entra **com a transição** ou **direto**
   (Preparar → Roteiro, botão `⚡ transição` / `⏭ direto`). No roteiro padrão a transição fica em: Plano de voo, Conexões,
   a **capa da Jornada 2026**, How AI Helped Us, **Visão 2027** e a **capa do Sucesso**. Entram **direto**: Vídeo de abertura, Boas-vindas,
   Nuvem de palavras, Estratégia 2026 e o almanaque (a transição do bloco já aconteceu na capa), Reconhecimento, Intervalo, as
@@ -576,8 +578,9 @@ viagens (depois do sorteio, é preciso sortear de novo).
      conclusão). A tela nova surge do clarão.
 
   Nos celulares, durante esse tempo, aparece **"👀 Olhe para o telão"** com o velocímetro subindo até
-  88 MPH; a tela nova só entra quando o telão termina. Avisos rápidos e "olhos no telão" entram em 3 s.
-  Em Preparar → Ajustes dá para mudar a duração (3 a 30 s; menos de 7 s usa a versão curta) ou
+  88 MPH; a tela nova só entra quando o telão termina (no salto relâmpago, o celular também troca em menos de 1 s).
+  Avisos rápidos e "olhos no telão" entram sempre no salto rápido.
+  Em Preparar → Ajustes dá para mudar a duração (1 a 30 s) ou
   desligar. No telão, a tecla **Esc** pula a transição. Os sons da transição (teclado, zumbido, motor
   e raios) tocam com a música ligada ou com os Bipes ligados.
 
@@ -708,19 +711,42 @@ aceitam o controle de volume remoto.
 
 ## Painel do Doc: como conduzir o evento
 
-**Timeline do roteiro.** No topo do "Ao vivo" fica a timeline: todos os passos agrupados nos 4 atos (✓ feito, laranja no
-ar). Clicar abre o passo no painel. Embaixo vêm os **sub-blocos** do passo aberto (ou do que está no ar): um clique coloca
-o passo no telão já naquele ponto. Serve para voltar a um bloco ou ir direto para o final dele, por exemplo: os 7 slides do
-How AI Helped Us, cada mês da Jornada 2026 e "o ano em uma página", cada parte da Estratégia 2026, abertura → tributo →
-cada prêmio → Hall da Fama no Reconhecimento, o cronômetro ou o alerta do intervalo, a capa ou a estratégia em tela cheia
-na Visão 2027, e 0 MPH ou a chegada no 88 MPH.
+**Detalhes do bloco.** No topo do "Ao vivo" fica a barra de detalhes do passo no ar (ou do que estiver aberto): **● NO AR**,
+o nome, o que está acontecendo agora, o que vem **a seguir** e as **etapas do bloco** (✓ feitas, a atual acesa). Um clique
+numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos, inclusive as dinâmicas: nas **Conexões**,
+Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Avaliação → Resultado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
+Respostas no telão → Sorteio; no **vídeo do Doc**, a mensagem e cada parte; no **AURA**, a fala, falar e o texto nos
+celulares; no **How AI Helped Us**, os 6 slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
+da Estratégia 2026, abertura → tributo → cada prêmio → Hall da Fama no Reconhecimento, o cronômetro do intervalo, a capa
+ou a estratégia em tela cheia na Visão 2027 e o 88 MPH. (A linha do tempo dos atos saiu: o roteiro, à esquerda, já mostra
+tudo.)
+
+**🎮 Atalhos e passador de slides.** Qualquer passador de slides (ou o teclado) é reconhecido sozinho na primeira tecla,
+no computador do painel **ou no do telão**:
+
+| Tecla | O que faz |
+|---|---|
+| ▶ do passador · `PageDown` · `→` | **Próximo**: o botão principal do bloco no ar (próximo slide, abrir o framework, virar a carta, iniciar a viagem, encerrar o recebimento…). Quando o bloco acaba, coloca o próximo bloco no ar. |
+| ◀ do passador · `PageUp` · `←` | **Voltar** dentro do bloco (slide, carta, fase do Reconhecimento, parte do Doc, capa da Visão). No começo do bloco, **dois toques** voltam ao bloco anterior. |
+| `B` · `.` | Apaga/acende o telão (tela preta, como no PowerPoint). Com a tela apagada, o próximo ▶ só acende. |
+| `F` · `F5` | No telão: tela cheia (o botão "apresentar" do passador não recarrega a página). |
+| `Esc` | No telão: pula a transição. |
+| `?` | A ajuda dos atalhos (no painel, também no botão 🎮 do topo). |
+
+Com o passador ligado no computador do telão, o telão manda a tecla para o Painel do Doc aberto (o último usado), que faz
+exatamente o que o botão principal faria, e o telão mostra um aviso discreto no alto ("▶ Próximo slide → Value creation").
+Para não trocar de bloco por engano, ele pede **dois toques** quando o bloco ainda tem algo rodando (um cronômetro, o Doc
+falando) e para voltar ao bloco anterior. As confirmações do painel passam direto (o passador já é a intenção) e, com o
+modo confidencial ligado, os blocos entram como ensaio. Sem nenhum painel aberto, o próprio servidor resolve: os slides do
+How AI Helped Us andam e, nos outros blocos, dois toques trocam de bloco. O botão 🎮 do topo do painel acende quando um
+passador foi reconhecido; "⬛ telão apagado" aparece no topo enquanto a tela estiver preta.
 
 O painel tem duas áreas.
 
 **▶ Ao vivo** (é onde você fica durante o evento)
 
 - À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
-  Reflexão → Reconhecimento → Intervalo → Visão 2027 → Sucesso 01 a 04 → o Doc → 88 MPH → Créditos.
+  How AI Helped Us → Reconhecimento → Intervalo → Sucesso 01 a 04 → vídeo do Doc → AURA → Visão 2027 → 88 MPH → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento
   e **um botão principal por vez** (iniciar viagens, iniciar/encerrar recebimento, sortear viajante…).
