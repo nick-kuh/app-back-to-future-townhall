@@ -276,6 +276,10 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   com o passo a passo: o sorteio, as conversas, a avaliação (1º = 3 pontos, 2º = 2, 3º = 1), como o match é calculado,
   a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
   fase muda (por exemplo, quando a viagem começa).
+  - **Entre a última viagem e a avaliação ela aparece sozinha.** No fim da 3ª viagem, o celular mostra o "88 MPH" e,
+    logo abaixo, a explicação, com o botão "✔ Entendi". Quando a avaliação abre, quem ainda não tocou em "Entendi" vê a
+    explicação primeiro (com a contagem da avaliação no topo) e o botão "Entendi, vamos avaliar →"; depois vem a tela de
+    ordenar as conversas. Em novas viagens (ensaio e depois o evento), ela volta a aparecer.
 
 ### 🗺️ Grupo da Argentina e 🌐 quem participa online
 
