@@ -20,7 +20,7 @@ const { createReflexao } = require('../server/reflexao');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → vídeo de abertura → boas-vindas → nuvem de palavras → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'visao', 'mph', 'closing']);
+  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'abertura', 'boasvindas', 'nuvem', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'doc', 'aura', 'visao', 'mph', 'closing']);
   assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[3].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
   assert.equal(e.settings.transitionSeconds, 1.5, 'a transição entre blocos ficou mais rápida (o salto relâmpago de 1,5 s)'); assert.equal(e.publicState().settings.transitionSeconds, 1.5);
@@ -103,6 +103,7 @@ const { createReflexao } = require('../server/reflexao');
   e.applyStep(id('nuvem')); assert.equal(notes.at(-1).title, 'Word cloud'); assert.equal(notes.at(-1).pt.title, 'Nuvem de palavras'); assert.match(notes.at(-1).es.body, /pantalla/); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('intervalo')); assert.equal(notes.at(-1).title, 'Break'); assert.equal(notes.at(-1).secret, false);
   e.applyStep(id('capasucesso')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.equal(notes.at(-1).es.title, 'De Vuelta al Éxito'); assert.equal(notes.at(-1).secret, undefined);
+  e.applyStep(id('sucfim')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.match(notes.at(-1).body, /encerramento/); assert.match(notes.at(-1).es.body, /cierre/); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('closing')); assert.equal(notes.at(-1).title, 'End of the journey'); assert.match(notes.at(-1).body, /📱/); assert.equal(notes.at(-1).pt.title, 'Fim da viagem'); assert.equal(notes.at(-1).secret, undefined);
 
   // roteiro e textos guardados antes destas mudanças: o vídeo de abertura entra depois do check-in, a agenda vai para depois das
@@ -128,6 +129,12 @@ const { createReflexao } = require('../server/reflexao');
   const e4 = new Engine(); assert.deepEqual(e4.settings.steps.map(x => x.id), ['b1', 'b3', 'b4', 'b5', 'b6', 'b2', 'b7', 'b8']);
   e4.updateSettings({ steps: [s4.steps[0], s4.steps[1], ...s4.steps.slice(2)] }); e4.save();
   assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'], 'quem quiser a Visão 2027 antes de novo, fica com ela antes');
+  // roteiro guardado antes do encerramento do Sucesso: ele entra logo depois da dinâmica 4, direto (uma vez só)
+  const s5 = kvGet('settings'); delete s5.roteiroV25;
+  s5.steps = [{ id: 'c1', type: 'checkin' }, { id: 'c2', type: 'cena', cena: 'capasucesso' }, { id: 'c3', type: 'sucesso', activity: 'd3' }, { id: 'c4', type: 'sucesso', activity: 'd4', transition: false }, { id: 'c5', type: 'doc' }, { id: 'c6', type: 'closing' }];
+  kvSet('settings', s5);
+  const e5 = new Engine(); assert.deepEqual(e5.settings.steps.map(kind), ['checkin', 'capasucesso', 'd3', 'd4', 'sucfim', 'doc', 'closing']); assert.equal(e5.settings.steps[4].transition, false);
+  e5.updateSettings({ steps: s5.steps }); e5.save(); assert.deepEqual(new Engine().settings.steps.map(kind), ['checkin', 'capasucesso', 'd3', 'd4', 'doc', 'closing'], 'quem tirar o encerramento do roteiro fica sem ele');
   console.log('OK · motor: roteiro novo, nuvem de palavras (uma pergunta), feedback, check-in refeito pelo nome, espanhol nas dinâmicas e avisos');
 }
 
@@ -171,14 +178,14 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview')).status, 401); assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'errada' })).status, 401);
     assert.match((await call('GET', '/dinamicas')).text, /id="loginForm"/, 'o painel das dinâmicas tem o seu endereço');
     const ovM = (await call('GET', '/api/admin/overview', undefined, M)).json, steps = ovM.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.activity || s.type) === k).id;
-    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 22);
+    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 23);
 
     /* ----- senha das dinâmicas: só Conexões, Reflexão e Sucesso ----- */
     let ovT = (await call('GET', '/api/admin/overview', undefined, T)).json;
     assert.equal(ovT.role, 'team'); assert.deepEqual(ovT.words, []); assert.equal(ovT.wordsCloud, null); assert.equal(ovT.feedback, null); assert.equal(ovT.hidden, false);
-    // das cenas, só a capa do bloco Sucesso (o nome dela e quem conduz)
-    assert.equal(ovT.cenas.team, true); assert.deepEqual(ovT.cenas.kinds, ['capasucesso']); assert.deepEqual(Object.keys(ovT.cenas.config), ['capasucesso', 'anfitrioes']); assert.deepEqual(Object.keys(ovT.cenas.config.anfitrioes), ['sucesso']); assert.deepEqual(ovT.cenas.state, {});
-    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'doc']);
+    // das cenas, só as do bloco Sucesso: o roteiro da viagem e o encerramento (slides 7 e 8, vídeos e nuvem)
+    assert.equal(ovT.cenas.team, true); assert.deepEqual(ovT.cenas.kinds, ['capasucesso', 'sucfim']); assert.deepEqual(Object.keys(ovT.cenas.config), ['capasucesso', 'sucfim', 'anfitrioes']); assert.deepEqual(Object.keys(ovT.cenas.config.anfitrioes), ['sucesso']); assert.deepEqual(Object.keys(ovT.cenas.state), ['sucfim']);
+    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'doc']);
     assert.ok(!('confidencial' in ovT.settings) && !('agenda' in ovT.settings) && !('welcomeText' in ovT.settings), 'só os ajustes das dinâmicas');
     assert.ok(!/Monserrat|Clock Tower|Flight plan|almanac|EXECUTIVE PRODUCERS|Desire at Scale|Emergency alert|flight plan/i.test(JSON.stringify({ ...ovT, people: null })), 'nada do conteúdo do townhall vai para o painel das dinâmicas');
     for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('ia26') }], ['/api/admin/step', { id: id('intervalo') }],
@@ -190,7 +197,7 @@ function sock({ cookie } = {}) {
     // os ajustes que não são das dinâmicas são ignorados (o roteiro e o modo confidencial não mudam)
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false, steps: [{ type: 'checkin' }], eventName: 'Hackeado', roundSeconds: 95, skip: { reflexao: [3] } } }, T); assert.equal(r.status, 200);
     let s2 = (await call('GET', '/api/admin/overview', undefined, M)).json.settings;
-    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, 22); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.reflexao, [3]);
+    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, 23); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.reflexao, [3]);
     // o que é das dinâmicas funciona: pôr no ar, conduzir, reiniciar, extrair os dados, pessoas e perguntas
     r = await call('POST', '/api/admin/action', { type: 'testCheckinAll' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/step', { id: id('connections') }, T); assert.equal(r.status, 200);
@@ -207,6 +214,11 @@ function sock({ cookie } = {}) {
     let cv = (await call('GET', '/api/state')).json; assert.equal(cv.cena.kind, 'capasucesso'); assert.equal(cv.cena.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(cv.step.transition, true);
     ovT = (await call('GET', '/api/admin/overview', undefined, T)).json; assert.equal(ovT.hidden, false); assert.equal(ovT.state.step, id('capasucesso'));
     r = await call('POST', '/api/admin/step', { id: id('d1') }, T); assert.equal(r.status, 200); r = await call('POST', '/api/admin/reset', { scope: 'sucesso:d1' }, T); assert.equal(r.status, 200);
+    // o encerramento do Sucesso também é da equipe: pôr no ar, andar pelas fases e reiniciar (o conteúdo continua só da senha mestra)
+    r = await call('POST', '/api/admin/step', { id: id('sucfim') }, T); assert.equal(r.status, 200);
+    r = await call('POST', '/api/admin/cena', { kind: 'sucfim', action: 'prox' }, T); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.cena.live.fase, 'slide8');
+    r = await call('POST', '/api/admin/cena', { kind: 'sucfim', action: 'config', config: { sucfim: { titulo: 'x' } } }, T); assert.equal(r.status, 403);
+    r = await call('POST', '/api/admin/reset', { scope: 'cena:sucfim' }, T); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.cena.live.fase, 'slide7');
     r = await call('GET', '/api/admin/export', undefined, T); assert.equal(r.status, 200); assert.ok(r.json.conexoes && r.json.reflexao && r.json.sucesso); assert.equal(r.json.feedback, undefined, 'o feedback e a nuvem são só da senha mestra'); assert.equal(r.json.nuvem, undefined);
     r = await call('POST', '/api/admin/questions', { text: 'Pergunta da equipe?', cat: 'alem', es: '¿Pregunta del equipo?' }, T); assert.equal(r.status, 200);
     assert.equal((await call('GET', '/api/admin/overview', undefined, T)).json.questions.at(-1).es, '¿Pregunta del equipo?');

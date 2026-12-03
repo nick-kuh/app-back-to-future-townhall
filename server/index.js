@@ -144,13 +144,13 @@ const wrapAsync = fn => (req, res) => {
 const adminOnly = (req, res, next) => { req.role = roleOf(req); return req.role ? next() : res.status(401).json({ error: 'Senha de admin inválida.' }); };
 // O que a senha das dinâmicas alcança: os passos do roteiro, os comandos, os ajustes e os reinícios de Conexões, Reflexão e Sucesso.
 const TEAM_STEPS = ['checkin', 'connections', 'reflexao', 'sucesso', 'doc']; // o check-in é a porta de entrada; o Doc fecha o Sucesso
-const TEAM_CENAS = ['capasucesso'];                                          // a capa do bloco Sucesso faz parte do Sucesso
+const TEAM_CENAS = ['capasucesso', 'sucfim'];                                // o roteiro da viagem e o encerramento fazem parte do Sucesso
 const teamStep = x => !!x && (TEAM_STEPS.includes(x.type) || (x.type === 'cena' && TEAM_CENAS.includes(x.cena)));
 const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openRanking', 'computeResults', 'resetConnections',
   'testCheckinAll', 'testRandomRankings', 'setAudio', 'settings']);
 const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
 const TEAM_SETTINGS_VIEW = [...TEAM_SETTINGS, 'eventName', 'musicUrl', 'ambientUrl', 'transitions', 'transitionSeconds'];
-const TEAM_RESET = scope => ['connections', 'reflexao', 'sucesso', 'doc'].includes(scope) || /^sucesso:d[1-4]$/.test(scope);
+const TEAM_RESET = scope => ['connections', 'reflexao', 'sucesso', 'doc', 'cena:sucfim'].includes(scope) || /^sucesso:d[1-4]$/.test(scope);
 const onlyMaster = () => Object.assign(new Error('Isto é conteúdo do townhall: só a senha mestra do Painel do Doc alcança.'), { status: 403 });
 const masterOnly = (req, res, next) => (req.role === 'master' ? next() : res.status(403).json({ error: onlyMaster().message }));
 
@@ -199,6 +199,12 @@ app.get('/api/sucesso/screen', wrap(req => {
     if (p.draw) out.drawAnswer = p.draw.answer;
   }
   return out;
+}));
+// Encerramento do Sucesso: a nuvem com as respostas da dinâmica 4 (Look Ahead). Como no telão das dinâmicas, os textos só vão
+// para o telão aberto no navegador logado no Painel do Doc; os outros veem só a contagem.
+app.get('/api/cena/sucfim/nuvem', wrap(req => {
+  const all = sucesso.ready() ? sucesso.responses({ roomId: engine.state.sucessoRoom, activityId: 'd4' }) : [];
+  return { authenticated: isAdmin(req), count: all.length, answers: isAdmin(req) ? all.map(r => ({ id: r.id, answer: r.answer })) : [] };
 }));
 // Resposta de uma dinâmica do Sucesso enviada pelo app: o nome vem do check-in, não de um formulário.
 app.post('/api/sucesso/answer', wrapAsync(async req => {
@@ -410,7 +416,9 @@ app.post('/api/admin/reflexao', wrap(req => {
   return { ok: true };
 }));
 // Cenas do deck: comandos do Doc (mês do almanaque, cerimônia dos prêmios, cronômetro do intervalo, 88 MPH) e o conteúdo.
-app.post('/api/admin/cena', masterOnly, wrap(req => {
+// A senha das dinâmicas só comanda as cenas do Sucesso (o encerramento) e não muda o conteúdo.
+const cenaRole = (req, res, next) => { const b = req.body || {}; return req.role === 'master' || (TEAM_CENAS.includes(String(b.kind || '')) && !['config', 'resetConfig', 'resetState'].includes(b.action)) ? next() : res.status(403).json({ error: onlyMaster().message }); };
+app.post('/api/admin/cena', cenaRole, wrap(req => {
   const a = req.body || {};
   if (a.action === 'config') { cenas.setConfig(a.config || {}); return { ok: true }; }
   if (a.action === 'resetConfig') { cenas.resetConfig(a.key ? String(a.key) : null); return { ok: true }; }
@@ -642,12 +650,12 @@ const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: 
   aura: (() => { const src = engine.auraSource(); return { ai: aura.hasAI(), tts: aura.hasTTS(), ttsModel: aura.TTS_MODEL(), voices: aura.VOICES, source: src ? { name: src.name, chars: src.text.length, preview: src.text.slice(0, 600) } : null }; })() });
 // O painel de quem entrou com a senha das dinâmicas: só os passos de Conexões, Reflexão e Sucesso (mais o check-in e o Doc),
 // só os ajustes delas e nada das cenas. Se o que está no ar é um passo do townhall, o painel só fica sabendo que "há outro bloco no ar".
-// Das cenas, só a capa do bloco Sucesso (o nome dela e quem conduz).
+// Das cenas, só as do bloco Sucesso: o roteiro da viagem e o encerramento (slides 7 e 8, vídeos e nuvem), que a equipe comanda.
 function teamOverview() {
   const o = adminOverview(), live = engine.currentStep(), st = o.state, C = o.cenas;
   const hidden = !st.presentation && !st.detour && !teamStep(live);
   return { ...o, role: 'team', words: [], wordsCloud: null, feedback: null, hidden,
-    cenas: { team: true, kinds: TEAM_CENAS, open: C.open, meta: Object.fromEntries(TEAM_CENAS.map(k => [k, C.meta[k]])), state: {}, config: { ...Object.fromEntries(TEAM_CENAS.map(k => [k, C.config[k]])), anfitrioes: { sucesso: C.config.anfitrioes.sucesso } } },
+    cenas: { team: true, kinds: TEAM_CENAS, open: C.open, meta: Object.fromEntries(TEAM_CENAS.map(k => [k, C.meta[k]])), state: { sucfim: C.state.sucfim }, config: { ...Object.fromEntries(TEAM_CENAS.map(k => [k, C.config[k]])), anfitrioes: { sucesso: C.config.anfitrioes.sucesso } } },
     settings: { ...Object.fromEntries(TEAM_SETTINGS_VIEW.map(k => [k, o.settings[k]])), steps: o.settings.steps.filter(teamStep) },
     state: { ...st, block: hidden ? 'hidden' : st.block, step: teamStep(live) ? st.step : null, returnStep: null, message: st.detour === 'message' ? st.message : { title: '', body: '', emoji: '' } } };
 }
@@ -676,6 +684,10 @@ const stepName = x => (!x ? '' : x.type === 'cena' ? (CENA_META[x.cena] || {}).l
 function clickerFallback(k, socket) {
   const ack = (msg, err) => socket.emit('remote:ack', { msg, err: !!err });
   if (cenaOnAir() === 'ia26') { cenas.command('ia26', { action: k === 'next' ? 'prox' : 'ant' }); const l = cenas.publicState('ia26').live; return ack(`${k === 'next' ? '▶' : '◀'} slide ${l.slide + 1}${l.fw ? ' · AI Framework' : ''}`); }
+  if (cenaOnAir() === 'sucfim') { // encerramento do Sucesso: o passador anda pelas fases (slides, vídeos, nuvem); no fim, troca de bloco
+    const f = cenas.publicState('sucfim').live.fase, NOME = { slide7: 'Slide 7', slide8: 'Slide 8', video1: '🎬 Vídeo de abertura', nuvem: '☁️ Nuvem do Look Ahead', video2: '🎬 Vídeo de encerramento', fim: '🏁 Obrigado(a)!' };
+    if (k === 'next' ? f !== 'fim' : f !== 'slide7') { cenas.command('sucfim', { action: k === 'next' ? 'prox' : 'ant' }); return ack(`${k === 'next' ? '▶' : '◀'} ${NOME[cenas.publicState('sucfim').live.fase]}`); }
+  }
   const steps = engine.settings.steps, i = steps.findIndex(x => x.id === engine.state.step), to = steps[i + (k === 'next' ? 1 : -1)];
   if (!to) return ack(k === 'next' ? '✔ Último bloco do roteiro' : 'Este é o primeiro bloco');
   const arm = socket.data.arm, now = Date.now();
@@ -737,6 +749,8 @@ io.on('connection', socket => {
   socket.on('cena:fim', payload => {
     try {
       if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
+      // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → a tela final
+      if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || '') });
       // How AI Helped Us: o vídeo do caso acabou no telão → a carta mostra "visto" (só se aquela carta ainda está virada)
       if (master() && payload && payload.kind === 'ia26' && cenaOnAir() === 'ia26' && cenas.publicState('ia26').live.caso === Number(payload.caso)) cenas.command('ia26', { action: 'visto', n: Number(payload.caso) });
     } catch (e) { /* segue */ }
