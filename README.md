@@ -280,14 +280,15 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
 ### 🗺️ Grupo da Argentina e 🌐 quem participa online
 
 - **Grupo à parte:** quem está reunido em outro lugar faz as duplas **só entre si**; o resto do time, entre o resto.
-  Já vem com o grupo **Argentina**: Fermin Grandas, Estela Tiscornia, Liliana Marchueta, Horacio Mendez e Maximiliano
-  Lalla. Com 5 pessoas, cada viagem tem uma dupla e um trio; o app testa todas as combinações e escolhe uma em que
-  **cada um conversa com os outros 4** (uma dupla se encontra mais de uma vez, o mínimo possível). No celular, essas
-  pessoas veem "Grupo Argentina: as suas duplas são com quem está aí com você", e o painel marca as duplas do grupo.
-  Se só uma pessoa do grupo estiver a bordo, ela fica sem dupla (o painel avisa).
-- **Online:** as duplas são presenciais, então quem participa online **não entra no sorteio**. Já vem com o
-  **Francisco Navarrete**. No celular aparece "Você está online" (com o botão "Como funciona o match?"); nas outras
-  dinâmicas (Sucesso, Reflexão) a pessoa participa normalmente.
+  Já vem com o grupo **Argentina**: Fermin Grandas, Estela Tiscornia, Liliana Marchueta, Horacio Mendez, Maximiliano
+  Lalla e **Francisco Navarrete**. Com 6 pessoas, cada viagem tem 3 duplas e ninguém repete dupla (cada um conversa com
+  3 pessoas diferentes). Com 5 pessoas ou menos, o app testa todas as combinações e escolhe a que mais espalha as
+  conversas (com 5, cada um conversa com os outros 4). No celular, essas pessoas veem "Grupo Argentina: as suas duplas
+  são com quem está no seu grupo", e o painel marca as duplas do grupo. Se só uma pessoa do grupo estiver a bordo, ela
+  fica sem dupla (o painel avisa).
+- **Online:** as duplas são presenciais, então quem for marcado como online **não entra no sorteio**. A lista começa
+  **vazia**. No celular aparece "Você está online" (com o botão "Como funciona o match?"); nas outras dinâmicas
+  (Sucesso, Reflexão) a pessoa participa normalmente.
 - As duas listas ficam no passo **Conexões** do "Ao vivo" (antes de iniciar as viagens): `🌐 Participam online` →
   Editar, `🗺️ Grupo à parte` → Editar (nome + pessoas; desmarque todos para apagar) e `＋ Grupo à parte`. A senha
   das dinâmicas também edita. Mude **antes** do sorteio (depois dele, sorteie de novo).

@@ -1239,7 +1239,7 @@
   function connGroupDialog(i) {
     const gs = (A.O.settings.connGroups || []).map(g => ({ name: g.name, ids: g.ids.slice() })), g = gs[i] || { name: '', ids: [] };
     pickPeopleDialog({ title: '🗺️ Grupo à parte · Conexões',
-      desc: 'Para quem está reunido em outro lugar (ex.: o time na Argentina): as pessoas deste grupo só fazem duplas entre si, e o resto, entre o resto. Com 5 pessoas, nas 3 viagens todo mundo conversa com todo mundo (alguma dupla se repete). Desmarque todos para apagar o grupo.',
+      desc: 'Para quem está reunido em outro lugar (ex.: o time na Argentina): as pessoas deste grupo só fazem duplas entre si, e o resto, entre o resto. Com 6 pessoas, as 3 viagens saem sem repetir dupla; com menos, o app escolhe a combinação em que cada um conversa com o máximo de gente. Desmarque todos para apagar o grupo.',
       selected: g.ids, groupName: g.name, save: (ids, name) => { gs[i] = { name: name || 'Grupo à parte', ids }; return act('settings', { settings: { connGroups: gs } }); } });
   }
   /* ====================== REINICIAR: tudo ou um bloco ======================
