@@ -148,7 +148,7 @@ const TEAM_CENAS = ['capasucesso', 'sucfim'];                                // 
 const teamStep = x => !!x && (TEAM_STEPS.includes(x.type) || (x.type === 'cena' && TEAM_CENAS.includes(x.cena)));
 const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openRanking', 'computeResults', 'resetConnections',
   'testCheckinAll', 'testRandomRankings', 'setAudio', 'settings']);
-const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
+const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'online', 'connGroups', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
 const TEAM_SETTINGS_VIEW = [...TEAM_SETTINGS, 'eventName', 'musicUrl', 'ambientUrl', 'transitions', 'transitionSeconds'];
 const TEAM_RESET = scope => ['connections', 'reflexao', 'sucesso', 'doc', 'cena:sucfim'].includes(scope) || /^sucesso:d[1-4]$/.test(scope);
 const onlyMaster = () => Object.assign(new Error('Isto é conteúdo do townhall: só a senha mestra do Painel do Doc alcança.'), { status: 403 });
