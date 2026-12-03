@@ -401,7 +401,7 @@
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
     const content = JSON.stringify([docKey, auraKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
-    return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', hash(content)].join('|');
+    return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
   // do filme: o velocímetro sobe até 88 MPH com o destino escrito embaixo. Avisos e "olhos no telão" entram direto.
@@ -1060,7 +1060,7 @@
   function bigDraw() {
     if (!S.bigName) return;
     if (!bigOk()) return bigClose();
-    const me = S.bigName === 'me', people = me ? [{ name: S.me.name }] : S.me.group.partners;
+    const me = S.bigName === 'me', people = me ? [{ name: S.me.person.name }] : S.me.group.partners;
     let o = $('#bigName');
     if (!o) { o = document.createElement('div'); o.id = 'bigName'; o.className = 'bigname'; document.body.appendChild(o); }
     document.body.classList.add('bn-on');
@@ -1137,15 +1137,65 @@
     });
     const btn = $('[data-action=submit]'); if (btn && S.me) btn.disabled = S.draft.length !== (S.me.conversations || []).length;
   }
+  /* ---- Conexões: a mini página "como funciona o match" (abre por um botão; some sozinha quando a fase muda) ---- */
+  const howBtn = (cls = '') => `<button class="btn ghost ${cls}" data-action="howMatch">❓ ${esc(L('How does the match work?', 'Como funciona o match?', '¿Cómo funciona el match?'))}</button>`;
+  const dur = s => { s = Number(s) || 0; const m = Math.floor(s / 60), r = s % 60; return s < 60 ? `${s} s` : r ? `${m} min ${r} s` : `${m} min`; };
+  function vHowMatch() {
+    const st = S.state.settings || {}, grp = S.me.connGroup;
+    const steps = [
+      ['🎲', L('The draw', 'O sorteio', 'El sorteo'),
+        L('The app pairs people from different areas and levels (WL), so you meet someone you don\'t know yet. If someone is left over, a trio is formed. There are 3 trips, always with someone new.',
+          'O app forma duplas com pessoas de áreas e níveis (WL) diferentes, para você conhecer quem ainda não conhece. Se sobrar alguém, vira um trio. São 3 viagens, sempre com gente nova.',
+          'La app forma parejas con personas de áreas y niveles (WL) diferentes, para que conozcas a quien aún no conoces. Si sobra alguien, se forma un trío. Son 3 viajes, siempre con gente nueva.')
+        + (grp ? `\n${L(`You are in the ${grp} group: your partners are only the people in your group.`, `Você está no grupo ${grp}: as suas duplas são só com quem está no seu grupo.`, `Estás en el grupo ${grp}: tus parejas son solo con quienes están en tu grupo.`)}` : '')],
+      ['🗣️', L('The conversations', 'As conversas', 'Las conversaciones'),
+        L(`Find your partner (the giant name button helps) and talk using the questions on your phone: ${dur(st.roundSeconds)} per trip.`,
+          `Ache a sua dupla (o botão do nome gigante ajuda) e conversem com as perguntas que aparecem no celular: ${dur(st.roundSeconds)} por viagem.`,
+          `Encuentra a tu pareja (el botón del nombre gigante ayuda) y conversen con las preguntas que aparecen en el celular: ${dur(st.roundSeconds)} por viaje.`)],
+      ['🏆', L('The rating', 'A avaliação', 'La evaluación'),
+        L('At the end, put your 3 conversations in order: 1st place = 3 points, 2nd = 2 points, 3rd = 1 point. The other travellers don\'t see your order.',
+          'No fim, coloque as 3 conversas em ordem: 1º lugar = 3 pontos, 2º = 2 pontos, 3º = 1 ponto. Os outros viajantes não veem a sua ordem.',
+          'Al final, ordena las 3 conversaciones: 1.º lugar = 3 puntos, 2.º = 2 puntos, 3.º = 1 punto. Los demás viajeros no ven tu orden.')],
+      ['⚡', L('The match', 'O match', 'El match'),
+        L('For each person you talked to, the app adds the points you gave them to the points they gave you. The highest total is your connection from the future. A tie? The one who ranked you higher wins.',
+          'Para cada pessoa com quem você conversou, o app soma os pontos que você deu com os pontos que ela te deu. A maior soma é a sua conexão do futuro. Empate? Vale quem te colocou mais alto.',
+          'Por cada persona con la que conversaste, la app suma los puntos que tú le diste con los que ella te dio. La suma más alta es tu conexión del futuro. ¿Empate? Gana quien te puso más arriba.')],
+      ['🤝', L('Mutual connection', 'Conexão mútua', 'Conexión mutua'),
+        L('If you are each other\'s match, you\'ll see ⚡ MUTUAL CONNECTION. Then all that\'s left is to book that coffee ☕.',
+          'Se vocês dois forem o match um do outro, aparece ⚡ CONEXÃO MÚTUA. Aí é só marcar o café ☕.',
+          'Si ustedes dos son el match del otro, aparece ⚡ CONEXIÓN MUTUA. Entonces solo falta agendar el café ☕.')],
+    ];
+    const o = n => L(`${n}${['st', 'nd', 'rd'][n - 1]}`, `${n}º`, `${n}.º`), row = (who, gave, got, win) => `<tr class="${win ? 'win' : ''}"><td>${esc(who)}</td><td>${o(gave)} · ${4 - gave}</td><td>${o(got)} · ${4 - got}</td><td class="n">${8 - gave - got}${win ? ' ⚡' : ''}</td></tr>`;
+    return `${vHeader()}
+      <div class="panel howm">
+        <div class="kicker">${esc(L('CONNECTIONS · HOW IT WORKS', 'CONEXÕES · COMO FUNCIONA', 'CONEXIONES · CÓMO FUNCIONA'))}</div>
+        <h2>${esc(L('How the match works ⚡', 'Como funciona o match ⚡', 'Cómo funciona el match ⚡'))}</h2>
+        <ol>${steps.map(([i, h, p]) => `<li><span class="i">${i}</span><div><b>${esc(h)}</b><p>${esc(p)}</p></div></li>`).join('')}</ol>
+        <div class="ex"><div class="kicker">${esc(L('EXAMPLE', 'EXEMPLO', 'EJEMPLO'))}</div>
+          <table><tr><th></th><th>${esc(L('you gave', 'você deu', 'tú diste'))}</th><th>${esc(L('they gave', 'te deu', 'te dio'))}</th><th class="n">${esc(L('total', 'total', 'total'))}</th></tr>
+            ${row('Ana', 1, 2, false)}${row('Bruno', 2, 1, true)}${row('Carla', 3, 3, false)}</table>
+          <p class="note muted">${esc(L('Ana and Bruno tie on 5: Bruno wins, because he ranked you 1st. Your connection from the future: Bruno.', 'Ana e Bruno empatam com 5: vence o Bruno, que te colocou em 1º. A sua conexão do futuro: Bruno.', 'Ana y Bruno empatan con 5: gana Bruno, que te puso en 1.º. Tu conexión del futuro: Bruno.'))}</p>
+        </div>
+      </div>
+      <button class="btn" data-action="howMatchClose">← ${esc(L('Back', 'Voltar', 'Volver'))}</button>`;
+  }
   function vConnections() {
     const c = S.state.conn, g = S.me.group, r = c.round, tm = c.timer;
+    if (S.howMatch) { if (S.howMatch === c.phase) return vHowMatch(); S.howMatch = null; } // a fase mudou: volta para a dinâmica
     const head = vHeader() + here();
+    // participa online: as duplas são presenciais, então fica fora do sorteio (e pode ver como funciona o match)
+    if (S.me.online && !(S.me.conversations || []).length && (!g || g.missing)) {
+      return `${vHeader()}<div class="panel glow msgbox"><div class="e">🌐</div><h2>${esc(L('You\'re online', 'Você está online', 'Estás en línea'))}</h2>
+        <p>${esc(L('Connections happen in person, in pairs in the room, so you are not in the draw. Follow along on the broadcast; in the other activities you take part right here.', 'As Conexões são presenciais, em duplas na sala, então você não entra no sorteio. Acompanhe pela transmissão; nas outras dinâmicas você participa por aqui.', 'Las Conexiones son presenciales, en parejas en la sala, así que no entras en el sorteo. Síguelas por la transmisión; en las otras dinámicas participas por aquí.'))}</p></div>
+        ${howBtn()}`;
+    }
     if (sitsOut('connections') && !(S.me.conversations || []).length && (!g || g.missing)) return `${vHeader()}${coordinating('connections')}`; // coordena as Conexões: sem dupla
     if (c.phase === 'idle' || c.phase === 'ready') {
       return `${head}
         <div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div>
           <h2>${esc(t('prep'))}</h2>
-        </div></div>`;
+          ${S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people in your group.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está no seu grupo.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están en tu grupo.`))}</p>` : ''}
+        </div></div>${howBtn()}`;
     }
     if (c.phase === 'matching' || c.phase === 'talk' || c.phase === 'roundEnd') {
       if (!g || g.missing) {
@@ -1194,7 +1244,7 @@
         <div class="panel glow msgbox"><div class="e">📡</div><h2>${esc(t('rankSent'))}</h2><p class="small" id="rankProgress">${esc(t('ranked', S.state.conn.rankingDone, S.state.conn.rankingTotal))}</p>
           ${tm && tm.kind === 'ranking' ? `<div style="margin-top:14px">${countdown('ranking', t('resultIn'))}</div>` : ''}</div>
         <div class="panel">${order.map(cv => `<div class="ritem">${av(cv.partners[0] || me.person)}<div class="grow"><div class="nm">${me.ranking[cv.round]}º · ${esc(cv.partners.map(p => p.name).join(' & '))}</div></div></div>`).join('')}</div>
-        <button class="btn ghost" data-action="edit">${esc(t('change'))}</button>`;
+        <button class="btn ghost" data-action="edit">${esc(t('change'))}</button>${howBtn()}`;
     }
     const pos = round => { const i = S.draft.indexOf(round); return i < 0 ? null : i + 1; };
     const done = S.draft.length === convs.length;
@@ -1203,7 +1253,7 @@
       ${tm && tm.kind === 'ranking' ? countdown('ranking', t('rankCloses')) : ''}
       ${convs.map(cv => { const p = pos(cv.round), era = roundEra(cv.round); return `<button class="rank ${p ? 'on' : ''}" data-action="rank" data-round="${cv.round}"><div class="pos">${p ? p + 'º' : '—'}</div>${av(cv.partners[0] || me.person)}<div><div class="nm">${esc(cv.partners.map(x => x.name).join(' & '))}</div><div class="th">${esc(t('tripN', cv.round))} · ${esc(era.label)} ${esc(era.year)}</div></div></button>`; }).join('')}
       <div class="row"><button class="btn ghost" data-action="clear">${esc(t('redo'))}</button><button class="btn" data-action="submit" ${done ? '' : 'disabled'}>${esc(t('sendRank'))}</button></div>
-      <p class="small center" id="rankProgress">${esc(t('ranked', S.state.conn.rankingDone, S.state.conn.rankingTotal))}</p>`;
+      <p class="small center" id="rankProgress">${esc(t('ranked', S.state.conn.rankingDone, S.state.conn.rankingTotal))}</p>${howBtn()}`;
   }
   function vResults() {
     const r = S.me.result;
@@ -1217,7 +1267,7 @@
         <div class="pname">${esc(r.match.name)}</div>
         ${r.mutual ? `<div class="mutual">${esc(t('mutual'))}</div>` : ''}
         <p class="muted" style="margin-top:14px">${esc(t('coffee', first(r.match.name)))}</p>
-      </div>`;
+      </div>${howBtn()}`;
   }
 
   /* ---------------- timer ---------------- */
@@ -1367,6 +1417,8 @@
         case 'alertOk': dismissAlert(); break;
         // --- nome gigante (Conexões) ---
         case 'bigOpen': bigOpen(); break;
+        case 'howMatch': S.howMatch = S.state.conn.phase; maybeRender(true); window.scrollTo(0, 0); break;
+        case 'howMatchClose': S.howMatch = null; maybeRender(true); window.scrollTo(0, 0); break;
         case 'bigClose': bigClose(); break;
         case 'bigSwap': S.bigName = S.bigName === 'me' ? 'partner' : 'me'; buzz(20); bigDraw(); break;
         case 'pick': S.pick = S.people.find(p => p.id === +el.dataset.id) || null; maybeRender(true); break;

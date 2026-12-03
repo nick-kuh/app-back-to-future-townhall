@@ -40,6 +40,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
 
     // viagem em andamento (timer correndo)
     const people = (await call('GET', '/api/people')).json, tokens = [];
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { online: [], connGroups: [] } }); assert.equal(r.status, 200); // aqui, todos juntos nas duplas
     for (const p of people.slice(0, 8)) tokens.push((await call('POST', '/api/checkin', { personId: p.id })).json.token);
     r = await call('POST', '/api/admin/action', { type: 'startJourney' }); assert.equal(r.status, 200, JSON.stringify(r.json));
     let st = (await call('GET', '/api/state')).json; assert.equal(st.conn.phase, 'matching'); assert.equal(st.conn.timer.paused, false);

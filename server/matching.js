@@ -90,17 +90,70 @@ function matchRound(people, used, ok, trioHistory, deadline, allowRepeats) {
   return null;
 }
 
+// Todas as formas de dividir poucas pessoas em duplas (e um trio, se o número for ímpar): 2 → 1, 3 → 1, 4 → 3, 5 → 10.
+function partitions(ids) {
+  if (ids.length <= 3) return ids.length >= 2 ? [[ids.slice()]] : [];
+  const out = [], [a, ...rest] = ids;
+  if (ids.length % 2) { // ímpar: a primeira pessoa vai para o trio ou para uma dupla
+    for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) for (const p of partitions(rest.filter((_, k) => k !== i && k !== j))) out.push([[a, rest[i], rest[j]], ...p]);
+  }
+  for (let i = 0; i < rest.length; i++) {
+    const others = rest.filter((_, k) => k !== i);
+    if (others.length % 2 && ids.length % 2 === 0) continue;
+    for (const p of partitions(others)) out.push([[a, rest[i]], ...p]);
+  }
+  return out;
+}
+
+// Grupos com menos de 6 pessoas (ex.: as 5 pessoas da Argentina): não existem 3 viagens sem repetir alguém, então o app
+// testa todas as combinações e escolhe a que mais espalha as conversas (cada um conhece o máximo de pessoas; a mesma
+// dupla se repete o mínimo). Desempate: área e WL diferentes e, depois, sorte.
+function smallRounds({ people, totalRounds, fromRound, usedPairs }) {
+  const byId = Object.fromEntries(people.map(p => [p.id, p]));
+  const options = shuffle(partitions(shuffle(people.map(p => p.id)))).map(groups => {
+    const pairs = groups.flatMap(g => g.flatMap((x, i) => g.slice(i + 1).map(y => [x, y])));
+    const li = Math.max(0, ...pairs.map(([x, y]) => LEVELS.findIndex(L => L.ok(byId[x], byId[y]))));
+    return { groups, keys: pairs.map(([x, y]) => pairKey(x, y)), li };
+  });
+  const n = totalRounds - fromRound + 1;
+  const count = new Map(); for (const k of usedPairs) count.set(k, 1);
+  let best = null;
+  // custo: dupla nova = −2 (conhecer gente nova vem primeiro); dupla que se repete = +(2c + 1), ou seja, soma de c², para
+  // espalhar as repetições; o nível (área e WL) só desempata. São no máximo 10³ combinações: dá para testar todas.
+  const walk = (depth, chosen, cost) => {
+    if (depth === n) { if (!best || cost < best.cost) best = { cost, chosen: chosen.slice() }; return; }
+    for (const o of options) {
+      let add = o.li * 0.01;
+      for (const k of o.keys) { const c = count.get(k) || 0; add += c ? 2 * c + 1 : -2; count.set(k, c + 1); }
+      chosen.push(o); walk(depth + 1, chosen, cost + add); chosen.pop();
+      for (const k of o.keys) count.set(k, count.get(k) - 1);
+    }
+  };
+  walk(0, [], 0);
+  if (!best) return null;
+  const rounds = best.chosen.map((o, i) => ({ round: fromRound + i, level: LEVELS[o.li].id, groups: o.groups.map(g => g.slice()) }));
+  const seen = new Set(usedPairs); let repeats = false;
+  for (const o of best.chosen) for (const k of o.keys) { if (seen.has(k)) repeats = true; seen.add(k); }
+  return { rounds, repeats };
+}
+
 /**
  * Gera as rodadas `fromRound..totalRounds`.
  * - Níveis sem solução possível são pulados (ver feasible).
  * - timeLimitMs: depois desse tempo, devolve a melhor solução já encontrada; a busca é
  *   abortada de vez em 2,5x esse tempo (o servidor nunca fica travado por minutos).
- * - Com menos de 6 pessoas não existem 3 rodadas sem repetir dupla: repete (ensaios).
+ * - Com menos de 6 pessoas (ensaios, ou um grupo à parte como o da Argentina): busca exata, a que menos repete dupla (smallRounds).
  * @returns {{rounds:{round:number, level:string, groups:number[][]}[], worstLevel:string, worstLabel:string, repeats:boolean}|null}
  */
 function generateRounds({ people, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set(), attempts = 20, timeLimitMs = 2000 }) {
   if (people.length < 2) return null;
   const allowRepeats = people.length < 6;
+  if (allowRepeats) { // poucas pessoas: a busca exata (ver smallRounds)
+    const t0 = Date.now(), small = smallRounds({ people, totalRounds, fromRound, usedPairs });
+    if (!small) return null;
+    const worst = small.rounds.reduce((w, r) => Math.max(w, LEVELS.findIndex(L => L.id === r.level)), 0);
+    return { rounds: small.rounds, worstLevel: LEVELS[worst].id, worstLabel: LEVELS[worst].label, repeats: small.repeats, ms: Date.now() - t0 };
+  }
   const firstLevel = Math.max(0, LEVELS.findIndex(L => feasible(people, L)));
   const bestPossible = (totalRounds - fromRound + 1) * firstLevel;
   const start = Date.now();
@@ -155,4 +208,4 @@ function checkGroups(groups, byId) {
   return { ok, total, detail };
 }
 
-module.exports = { generateRounds, checkGroups, pairKey, LEVELS, shuffle, WL_ORDER, feasible };
+module.exports = { generateRounds, checkGroups, pairKey, LEVELS, shuffle, WL_ORDER, feasible, partitions };
