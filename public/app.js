@@ -400,7 +400,7 @@
     const au = S.state.aura || {}, auraKey = S.state.block === 'aura' ? [!!au.play, au.phones, au.phones ? au.rev : 0] : ''; // AURA: espera, falando no telão, texto no celular
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
-    const content = JSON.stringify([docKey, auraKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.room, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
+    const content = JSON.stringify([docKey, auraKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
     return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
@@ -1027,15 +1027,12 @@
   }
   const countdown = (kind, label) => `<div class="cdbox" id="cdbox" data-kind="${kind}"><div class="countdown ${kind === 'matching' ? 'amber' : kind === 'ranking' ? 'green' : ''}" id="cd">--:--</div><div class="kicker" style="margin-top:8px">${esc(label)}</div><div class="ptag" id="pauseTag" style="display:none">${esc(t('pausedDoc'))}</div></div>`;
   // quem é a sua dupla: só a foto grande e o nome (sem placa), e o botão do "nome gigante" para levantar o celular
-  // sala virtual (Teams) da dupla de um grupo à parte: o link abre o Teams; a dupla se encontra lá
-  const teamsName = u => (/teams\.(microsoft|live)\.com/i.test(u) ? ' (Teams)' : '');
-  const roomBtn = (r, mini) => `<a class="btn ${mini ? 'ghost bigname-mini' : 'bigname-btn room-btn'}" href="${esc(r.url)}" target="_blank" rel="noopener">🎥 ${esc(L(`Join Room ${r.n}`, `Entrar na Sala ${r.n}`, `Entrar a la Sala ${r.n}`))}${teamsName(r.url)}${mini ? '' : `<small>${esc(L('your partner will be there: the link opens the meeting', 'a sua dupla vai estar lá: o link abre a reunião', 'tu pareja estará ahí: el enlace abre la reunión'))}</small>`}</a>`;
   function partnerCard(g) {
     const ps = g.partners;
     return `<div class="panel glow match duo">
       <div class="kicker">${esc(L('YOUR PARTNER', ps.length > 1 ? 'SUA DUPLA (TRIO)' : 'SUA DUPLA', ps.length > 1 ? 'TU PAREJA (TRÍO)' : 'TU PAREJA'))}</div>
       <div class="duo-list ${ps.length > 1 ? 'multi' : ''}">${ps.map(p => `<div class="duo-p"><div class="duo-photo">${av(p)}</div><div class="pname">${esc(p.name)}</div></div>`).join('')}</div>
-      ${g.room ? roomBtn(g.room) : bigBtn()}
+      ${bigBtn()}
     </div>`;
   }
   const bigBtn = (cls = '') => `<button class="btn bigname-btn ${cls}" data-action="bigOpen">📣 ${esc(L('Giant name', 'Nome gigante', 'Nombre gigante'))}<small>${esc(L('phone sideways, name huge: hold it up so your partner finds you', 'celular na horizontal, nome enorme: levante para a sua dupla te achar', 'celular en horizontal, nombre enorme: levántalo para que tu pareja te encuentre'))}</small></button>`;
@@ -1209,7 +1206,7 @@
         return `${vHeader()}${tripBar(r)}${partnerCard(g)}
           <div class="panel cyan center">
             ${tm && tm.kind === 'matching' ? countdown('matching', t('talkIn')) : `<div class="sync"><i></i> ${esc(t('waiting'))}</div>`}
-            <p class="muted" style="margin-top:12px">${g.room ? esc(L(`Go to Room ${g.room.n}: ${g.partners.map(p => first(p.name)).join(' & ')} will meet you there.`, `Entre na Sala ${g.room.n}: ${g.partners.map(p => first(p.name)).join(' e ')} vai te encontrar lá.`, `Entra a la Sala ${g.room.n}: ${g.partners.map(p => first(p.name)).join(' y ')} te encontrará ahí.`)) : t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)))}</p>
+            <p class="muted" style="margin-top:12px">${t('find', esc(g.partners.map(p => first(p.name)).join(` ${t('and')} `)))}</p>
           </div>`;
       }
       if (c.phase === 'talk') {
@@ -1220,7 +1217,7 @@
             <div class="kicker" style="margin-top:10px">${esc(t('with'))} ${esc(ps)}</div>
             <div class="ptag" id="pauseTag" style="display:none">${esc(t('paused'))}</div>
           </div>
-          ${g.room ? roomBtn(g.room, true) : `<button class="btn ghost bigname-mini" data-action="bigOpen">📣 ${esc(L('Still looking? Giant name', 'Ainda procurando? Nome gigante', '¿Aún buscando? Nombre gigante'))}</button>`}
+          <button class="btn ghost bigname-mini" data-action="bigOpen">📣 ${esc(L('Still looking? Giant name', 'Ainda procurando? Nome gigante', '¿Aún buscando? Nombre gigante'))}</button>
           <div id="qbox">${questionCard(g)}</div>
           <div class="qnav">
             <button class="btn ghost prev" id="qprev" data-action="prev" ${g.position <= 0 ? 'disabled' : ''}>←</button>
