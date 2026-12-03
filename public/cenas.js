@@ -1,7 +1,8 @@
 /* ===== Cenas do deck do townhall no telão =====
  * O conteúdo do deck "CDIO HC + BPC · 2026 Townhall" (agenda v18), em INGLÊS (como no deck) e com a cara do app:
  * vídeo de abertura, boas-vindas, nuvem de palavras (duas perguntas), plano de voo, Estratégia 2026, almanaque 2026, reconhecimento
- * (prêmios), intervalo, Visão 2027 (a estratégia, no arquivo original) e 88 MPH. ("IA em 2026" e "Manifesto 2027" continuam
+ * (prêmios), intervalo, Visão 2027 (a estratégia, no arquivo original), o roteiro da viagem e o encerramento do Sucesso
+ * (slides 7 e 8, os dois vídeos e a nuvem do Look Ahead) e 88 MPH. ("IA em 2026" e "Manifesto 2027" continuam
  * disponíveis como cenas avulsas, mas no roteiro padrão são os próprios blocos Reflexão e Sucesso.)
  * O telão segue o estado do servidor: quem comanda é o Painel do Doc (server/cenas.js guarda conteúdo e estado).
  *   Cenas.html(state) → HTML da cena · Cenas.mount(el, state, hooks) · Cenas.update(state) · Cenas.unmount()
@@ -663,8 +664,96 @@ window.Cenas = (() => {
    * O bloco começa pela capa (o nome e quem conduz); depois vêm a Estratégia 2026 e o almanaque de dezembro a janeiro. */
   const vCapaJornada = c => cover(c, { title: c.titulo, sub: c.sub });
 
-  /* ================= CAPA DO BLOCO SUCESSO (em português, como a dinâmica) ================= */
-  const vCapaSucesso = c => cover(c, { title: c.titulo, sub: c.sub, label: 'COM', note: '<span>📱</span><b>Em instantes, as dinâmicas acontecem no celular</b>' });
+  /* ================= O ROTEIRO DA VIAGEM (abre o bloco Sucesso: o slide 2 do PPT) =================
+   * A linha do tempo com as 5 paradas (ícone no círculo colorido e o cartão com o mostrador de LED), em português como a
+   * dinâmica. A linha se desenha da esquerda para a direita e as paradas acendem uma a uma; quem conduz fica embaixo. */
+  const RV_C = ['var(--cyan)', 'var(--yellow)', 'var(--magenta)', 'var(--orange)', 'var(--yellow)', 'var(--green)'];
+  const vCapaSucesso = c => {
+    const ps = c.paradas || [];
+    return `<div class="rv">${head(c)}<h1 class="rv-title"><span class="bttf">${esc(plain(c.titulo))}</span></h1>${c.sub ? `<p class="rv-sub">${esc(c.sub)}</p>` : ''}
+      <div class="rv-road" style="--n:${ps.length}"><div class="rv-line"><i></i><i></i></div>
+        ${ps.map((p, i) => `<div class="rv-stop" style="--i:${i};--c:${RV_C[i % RV_C.length]}"><div class="rv-ic"><img src="/img/sucesso/${esc(p.ic)}.png" alt=""></div>
+          <div class="rv-card"><div class="rv-led">${esc(p.quando)}</div><b>${pad(i + 1)} · ${esc(p.tag)}</b><span>${esc(p.txt)}</span></div></div>`).join('')}</div>
+      ${hostsRow(c, 'sm rv-hosts', 'COM')}</div>`;
+  };
+
+  /* ================= ENCERRAMENTO DO SUCESSO (depois da dinâmica 4) =================
+   * slide 7 → slide 8 → vídeo de abertura (tela cheia) → a nuvem com as respostas da dinâmica 4 (Look Ahead) por 30 s →
+   * vídeo de encerramento → "Obrigado(a)! Destino: 2027" por cima da nuvem. Tudo fica montado de uma vez (os vídeos já vão
+   * carregando durante os slides); a fase vem do servidor. Quando um vídeo acaba, o telão do Doc avisa e a próxima fase entra
+   * sozinha; a nuvem conta os segundos no servidor. As respostas só chegam ao telão logado no Painel do Doc. */
+  const SF_C = ['var(--yellow)', 'var(--magenta)', 'var(--orange)', 'var(--cyan)'];
+  function vSucFim(c) {
+    const R = 46, C = (2 * Math.PI * R).toFixed(1);
+    return `<div class="sf" id="sf" data-fase="${esc((c.live || {}).fase || 'slide7')}">
+      <div class="sf-l sf-s7"><div class="sf-tag">${esc(String(c.tag || '').toUpperCase())}</div><h1 class="sf-h1">${esc(c.titulo)}</h1>
+        <div class="sf-cards">${(c.cards || []).map((x, i) => `<div class="sf-card" style="--c:${SF_C[i % SF_C.length]};--i:${i}"><div class="sf-led">${esc(x.k)}</div><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div></div>`).join('')}</div>
+        <p class="sf-txt"><b class="o">${esc(c.destaque)}</b> <b>${esc(c.destaque2)}</b> ${esc(c.texto)}</p>
+        <p class="sf-q"><i>${esc(c.pergunta)}</i> <b>${esc(c.pergunta2)}</b></p></div>
+      <div class="sf-l sf-s8"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div>
+        <p class="sf-f1">${esc(c.frase)}</p><p class="sf-f2">${esc(c.frase2)}</p><div class="sf-thanks">${esc(c.obrigado)}</div></div>
+      <div class="sf-l sf-cloud"><div class="sf-ctop"><div><div class="cn-head"><span class="cn-kick">${esc(String(c.nuvemFaixa || '').toUpperCase())}</span></div><h1 class="cn-h1">${fire(c.nuvemTitulo)}</h1></div>
+          <div class="sf-side"><div class="sf-timer" id="sfTimer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}"/><circle class="arc" id="sfArc" cx="50" cy="50" r="${R}" style="stroke-dasharray:${C};stroke-dashoffset:0"/></svg><b id="sfLeft">${esc((c.live || {}).seg || 30)}</b><small>SEG</small></div>
+            <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div></div>
+        <div class="sf-cv"><canvas id="sfCloud"></canvas></div>
+        <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'COM')}</div></div>
+      ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" src="${esc(c.videoAbertura)}"></video>` : ''}
+      ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" src="${esc(c.videoFinal)}"></video>` : ''}
+      <div class="sf-hint" id="sfHint"></div></div>`;
+  }
+  function sfLeft(c) { const l = c.live || {}; return l.ate ? Math.max(0, Math.ceil((l.ate - now()) / 1000)) : l.resta == null ? l.seg || 30 : l.resta; }
+  function tSucFim(c) { // a contagem da nuvem (a cada 0,5 s)
+    const el = $('#sfLeft'), arc = $('#sfArc'), l = c.live || {}; if (!el || !arc) return;
+    const left = sfLeft(c), seg = l.seg || 30; el.textContent = left;
+    arc.style.strokeDashoffset = (2 * Math.PI * 46 * (1 - Math.max(0, Math.min(1, left / seg)))).toFixed(1);
+    const t = $('#sfTimer'); if (t) { t.classList.toggle('held', l.fase === 'nuvem' && !l.ate); t.classList.toggle('low', !!l.ate && left <= 5); }
+  }
+  function mSucFim(c, first) {
+    const box = $('#sf'), l = c.live || {}, f = l.fase || 'slide7'; if (!box) return;
+    const hint = $('#sfHint'), vids = [$('#sfV1'), $('#sfV2')].filter(Boolean);
+    const want = vids.find(v => v.dataset.fase === f) || null, video = f === 'video1' || f === 'video2';
+    const say = html => { hint.innerHTML = html || ''; hint.classList.toggle('on', !!html); };
+    if (first) {
+      L.sfSeen = new Set(); L.sfFase = f;
+      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { scale: 1.7, wide: true, radius: .32, cy: .5, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
+      const poll = () => fetch('/api/cena/sucfim/nuvem', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json()).then(d => {
+        if (!root || !root.isConnected || !L.sfCloud) return;
+        if (!d.authenticated) L.sfCloud.o.empty = 'ABRA O TELÃO NO NAVEGADOR LOGADO NO PAINEL DO DOC PARA VER AS RESPOSTAS';
+        let novas = 0; for (const r of d.answers || []) if (!L.sfSeen.has(r.id)) { L.sfSeen.add(r.id); L.sfCloud.add(r.answer); novas++; }
+        const n = $('#sfCount'); if (n) n.textContent = d.count;
+        const box2 = $('#sf'); if (novas && L.sfPolled && box2 && box2.dataset.fase === 'nuvem') sfx('blip'); // resposta nova com a nuvem no ar
+        L.sfPolled = true;
+      }).catch(() => { /* tenta de novo no próximo ciclo */ });
+      poll(); every(3000, poll);
+      for (const v of vids) {
+        v.addEventListener('ended', () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === v.dataset.fase && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: v.dataset.fase }); });
+        v.addEventListener('error', () => { const cc = cena(); if (cc && cc.kind === 'sucfim') mSucFim(cc, false); });
+        v.addEventListener('playing', () => { L.sfBlocked = false; say(''); });
+      }
+      root.addEventListener('click', () => { const cc = cena(); if (L.sfBlocked && cc) { L.sfBlocked = false; mSucFim(cc, false); } }); // sem um clique na tela, o navegador não deixa tocar com som
+    }
+    box.dataset.fase = f;
+    if (L.sfFase !== f) { // entrou numa fase nova: o clarão e o som de revelação (a nuvem e o final)
+      if (['nuvem', 'fim'].includes(f)) { flash(); sfx('reveal'); } else if (!video) sfx('blip');
+      L.sfFase = f;
+    }
+    if (L.sfCloud) L.sfCloud.dim = f === 'fim';
+    for (const v of vids) if (v !== want && !v.paused) v.pause();
+    document.body.classList.toggle('ab-playing', video);                                      // em tela cheia: sem o relógio e as linhas de TV por cima
+    if (hooks.duck && !!L.sfDuck !== video) { L.sfDuck = video; hooks.duck(video); }            // a trilha abaixa enquanto o vídeo toca
+    if (!video) { say(''); return tSucFim(c); }
+    if (!want) { say(`<b>SEM VÍDEO CONFIGURADO</b><small>Preparar → Agenda e cenas → Sucesso · encerramento</small>`); return; }
+    if (want.error) { // o arquivo não abriu: avisa e segue o roteiro (a nuvem ou o final) em vez de ficar na tela preta
+      say(`<b>NÃO FOI POSSÍVEL ABRIR O VÍDEO</b><small>${esc(want.getAttribute('src'))} · seguindo em instantes</small>`);
+      if (L.sfErr !== l.at) { L.sfErr = l.at; later(2500, () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === f && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: f }); }); }
+      return;
+    }
+    if (L.sfAt !== l.at) { L.sfAt = l.at; try { want.currentTime = 0; } catch { /* ainda carregando */ } }
+    if (want.paused && !want.ended) {
+      want.volume = 1; const p = want.play();
+      if (p && p.catch) p.catch(() => { L.sfBlocked = true; say('<em>CLIQUE NA TELA PARA TOCAR O VÍDEO</em>'); });
+    }
+  }
 
   /* ================= MANIFESTO 2027 ================= */
   const vManifesto = c => `<div class="cn-split"><div class="cn-col">${head(c)}
@@ -704,8 +793,8 @@ window.Cenas = (() => {
   }
 
   /* ---------- montagem ---------- */
-  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, almanaque: vAlmanaque, ia26: vIa26, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), capasucesso: (c, first) => coverLive(first), almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
@@ -717,6 +806,7 @@ window.Cenas = (() => {
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
     if (L.iaUrls) Object.values(L.iaUrls).forEach(u => URL.revokeObjectURL(u));                 // os vídeos dos casos (How AI Helped Us)
     if (L.iaPlaying && hooks.duck) hooks.duck(false);
+    if (L.sfDuck && hooks.duck) hooks.duck(false);                                              // (o vídeo do encerramento do Sucesso)
     L = {};
   }
   function start(first) {
@@ -743,15 +833,15 @@ window.Cenas = (() => {
     if (LIVE[c.kind]) LIVE[c.kind](c, false);
   }
   function unmount() { clear(); confetti.run++; const cv = $('#cnConfetti'); if (cv) cv.remove(); document.body.classList.remove('vs-open', 'iv-alerting', 'ab-playing'); root = null; kind = null; sig = ''; }
-  function tick() { const c = cena(); if (c && root && c.kind === 'intervalo') tIntervalo(c); }
+  function tick() { const c = cena(); if (c && root && c.kind === 'intervalo') tIntervalo(c); if (c && root && c.kind === 'sucfim') tSucFim(c); }
   function pulse(p) { if (p && p.kind === 'reconhecimento' && kind === 'reconhecimento') { const c = cena(); if (c && c.live.passo === 'carga') { c.live.carga = p.carga; c.live.nivel = p.nivel || 0; rcCharge(p.carga, p.nivel); } } }
   // O céu e a estrada continuam rodando no fundo em todas as cenas (parado, parecia que o telão tinha travado).
   // No vídeo de abertura o fundo fica bem escuro e sem raios (calm); nas cenas com texto, um pouco mais escuro (dim);
   // no intervalo, nas capas dos blocos e nos 88 MPH, com o céu vivo.
   const calm = state => { const c = state && state.cena; return !!c && c.kind === 'abertura'; };
-  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'capasucesso', 'capajornada'].includes(c.kind); };
+  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'capajornada'].includes(c.kind); };
   // nome para os circuitos de tempo da transição e a frase do deck
-  const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], capasucesso: ['speed', 'Your future is whatever you make it.'], almanaque: ['speed', 'Our year, month by month.'], ia: ['fuel', 'The butterfly effect.'], reconhecimento: ['clock', 'The lightning is coming.'],
+  const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], capasucesso: ['speed', 'Your future is whatever you make it.'], sucfim: ['speed', 'Your future hasn\'t been written yet.'], almanaque: ['speed', 'Our year, month by month.'], ia: ['fuel', 'The butterfly effect.'], reconhecimento: ['clock', 'The lightning is coming.'],
     intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], manifesto: ['speed', 'Your future is whatever you make it.'], mph: ['speed', 'Hold on…'] };
   const info = state => { const c = state && state.cena; if (!c) return null; const t = TR[c.kind] || TR.agenda; return { id: 'cena:' + c.kind, type: 'cena', name: plain(c.name), tr: { kind: t[0], ms: 3600, quote: [t[1], `${c.ato ? c.ato.n + ' · ' + c.ato.nome : 'CDIO HC + BPC · 2026 Townhall'}`] } }; };
   return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, videos: () => ({ ...Vid.has }) };

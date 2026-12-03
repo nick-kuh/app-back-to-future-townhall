@@ -27,7 +27,8 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 //   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
 //   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · How AI Helped Us (no lugar da Reflexão)
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
-//   ATO IV · Avançar para 2027: Visão 2027 (capa + estratégia) · capa do Sucesso + Sucesso 01 a 04 + o Doc · 88 MPH · créditos e feedback
+//   ATO IV · Avançar para 2027: o roteiro da viagem (slide 2) + Sucesso 01 a 04 + encerramento do Sucesso (slides 7 e 8, vídeos e
+//   nuvem) · o vídeo do Doc · AURA · Visão 2027 (capa + estratégia) · 88 MPH · créditos e feedback
 // "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
 function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
@@ -42,8 +43,9 @@ function defaultSteps() {
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
     cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
     cena('reconhecimento'), cena('intervalo'),
-    cena('capasucesso'),                // capa do bloco Sucesso
+    cena('capasucesso'),                // abre o bloco Sucesso: o roteiro da viagem (slide 2 do PPT)
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
+    cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento
     { type: 'doc' },                    // o vídeo do Doc: fecha o Sucesso com o resumo do que todo mundo escreveu
     { type: 'aura' },                   // AURA: fala no telão a partir do .txt enviado no painel
     cena('visao'),                      // depois do Sucesso + vídeo do Doc + AURA: a capa do bloco e a Estratégia 2027 em tela cheia
@@ -54,7 +56,7 @@ function defaultSteps() {
 // Passos que entram direto, sem a "viagem no tempo" de transição (pedido da organização): vídeo de abertura, boas-vindas, nuvem de palavras,
 // Estratégia 2026 e almanaque (a transição do bloco acontece antes, na capa da Jornada 2026), reconhecimento, intervalo, as dinâmicas do
 // Sucesso (a transição acontece na capa do bloco) e o Doc, 88 MPH e os créditos. Em Preparar → Roteiro dá para ligar e desligar em cada passo.
-const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'mph'];
+const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
 function noTransition(x) { return ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
 // Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões, Reflexão,
 // Visão 2027 e cada dinâmica do Sucesso só entram uma vez (o estado delas é um só).
@@ -375,6 +377,15 @@ class Engine {
       const tail = list.map((x, i) => ((x.type === 'cena' && x.cena === 'capasucesso') || ['sucesso', 'doc', 'aura'].includes(x.type) ? i : -1)).filter(i => i >= 0);
       if (vi >= 0 && tail.length && vi < tail[0]) { const [v] = list.splice(vi, 1); list.splice(tail[tail.length - 1], 0, v); } // (o índice do último já andou uma casa)
       this.settings.roteiroV24 = true;
+    }
+    // O encerramento do Sucesso (slides 7 e 8, vídeos e a nuvem do Look Ahead) entra logo depois da dinâmica 4 (vale uma vez).
+    if (!this.settings.roteiroV25) {
+      const list = this.settings.steps;
+      if (!list.some(x => x.type === 'cena' && x.cena === 'sucfim') && list.some(x => x.type === 'sucesso')) {
+        const d4 = list.findIndex(x => x.type === 'sucesso' && x.activity === 'd4'), last = d4 >= 0 ? d4 : list.map(x => x.type).lastIndexOf('sucesso');
+        list.splice(last + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'sucfim', transition: false });
+      }
+      this.settings.roteiroV25 = true;
     }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
     this.listeners = [];
@@ -1279,6 +1290,7 @@ class Engine {
         if (this.settings.stageMutes) this.state.audio.mode = step.cena === 'intervalo' ? (this.settings.spotifyBreak ? 'spotify' : 'music') : 'off';
         notice = step.cena === 'nuvem' ? NOTICES.nuvem()
           : step.cena === 'capasucesso' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o bloco Sucesso vai começar.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el bloque Éxito va a comenzar.' } }
+          : step.cena === 'sucfim' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o encerramento do Sucesso.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el cierre del bloque Éxito.' } }
           : lookNotice(CENA_META[step.cena].name, confidentialStep(step)); // secret: no modo confidencial, só quem tem a senha mestra recebe
         break;
       case 'aura': this.state.block = 'aura'; notice = { title: 'AURA', body: 'Olhe para o telão: o AURA vai falar.', es: { title: 'AURA', body: 'Mira la pantalla: AURA va a hablar.' } }; break;

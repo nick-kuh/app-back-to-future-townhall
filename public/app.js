@@ -390,7 +390,7 @@
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
       const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.')].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
-        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? `${l.slide || 0}:${l.fw ? 1 : 0}:${l.caso}` : '';
+        : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? `${l.slide || 0}:${l.fw ? 1 : 0}:${l.caso}` : cn.kind === 'sucfim' ? l.fase || '' : '';
       const content = JSON.stringify([cn.titulo, cn.kicker, cn.itens && cn.kind === 'agenda' ? cn.itens : '', cn.texto, cn.frase, cn.pessoas, cn.quem, cn.pergunta, cn.chegada, cn.premios, cn.carga, cn.hosts, cn.kind === 'nuvem' ? S.state.words.q : '', cn.sub, S.me.person, S.me.words, S.lang, fixedEn()]);
       return ['cena', cn.kind, sub, hash(content)].join('|');
     }
@@ -716,11 +716,26 @@
         ${q.map((text, i) => `<div class="panel wc"><div class="kicker">${esc(text)}</div><div class="wcloud" id="wcloud${i}">${cloudHtml(i)}</div></div>`).join('')}
         <p class="small center"><b id="wcN">${w.count}</b> ${esc(L('travelers answered · 👀 the word cloud is on the big screen', 'viajantes responderam · 👀 a nuvem de palavras está no telão', 'viajeros respondieron · 👀 la nube de palabras está en la pantalla'))}</p>`;
     }
-    if (c.kind === 'capasucesso') { // capa do bloco Sucesso (em português ou espanhol, como a dinâmica)
+    if (c.kind === 'sucfim') { // encerramento do Sucesso (em português ou espanhol, como a dinâmica): acompanha a fase do telão
+      const f = l.fase || 'slide7', vid = f === 'video1' || f === 'video2';
+      const msg = f === 'nuvem' ? tx('☁️ No telão: a nuvem com as respostas de todo mundo sobre o sucesso em 2027.', '☁️ En la pantalla: la nube con las respuestas de todos sobre el éxito en 2027.')
+        : vid ? tx('🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.')
+        : f === 'fim' ? tx('⚡ Obrigado(a)! Destino: 2027.', '⚡ ¡Gracias! Destino: 2027.')
+        : tx('👀 Olhe para o telão.', '👀 Mira la pantalla.');
+      const big = f === 'slide8' || f === 'fim' ? tx(c.frase2 || plain(c.name), 'Es sobre lo que podemos lograr con ella.') : f === 'nuvem' ? tx(c.nuvemTitulo || plain(c.name), '¿Qué será el éxito en 2027?') : tx('De Volta ao Presente', 'De Vuelta al Presente');
       return `<div class="spacer"></div>${logo(true, 'dim')}
         <div class="standby cena-look">
-          <div class="kicker">${esc(tx(c.kicker, 'Frente 3 · Compromiso 2027'))}</div><i class="st-arrow"></i>
-          <div class="st-theme long"><span>${esc(tx(plain(c.titulo), 'De Vuelta al Éxito'))}</span></div>
+          <div class="kicker">${esc(tx('Frente 3 · De Volta para o Sucesso', 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>
+          <div class="st-theme ${big.length > 22 ? 'long' : ''}"><span>${esc(big)}</span></div>
+          ${hostFaces(c)}${c.quem ? `<p class="st-speaker">${esc(tx('com', 'con'))} ${esc(c.quem)}</p>` : ''}
+          <p class="muted">${esc(msg)}</p>
+        </div><div class="spacer"></div>`;
+    }
+    if (c.kind === 'capasucesso') { // abre o bloco Sucesso: o roteiro da viagem (em português ou espanhol, como a dinâmica)
+      return `<div class="spacer"></div>${logo(true, 'dim')}
+        <div class="standby cena-look">
+          <div class="kicker">${esc(tx(c.kicker, 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>
+          <div class="st-theme ${plain(c.titulo).length > 22 ? 'long' : ''}"><span>${esc(tx(plain(c.titulo), 'La ruta del viaje'))}</span></div>
           ${hostFaces(c)}${c.quem ? `<p class="st-speaker">${esc(tx('com', 'con'))} ${esc(c.quem)}</p>` : ''}
           <p class="muted">${esc(tx('👀 Olhe para o telão. Em instantes, a dinâmica acontece aqui no celular.', '👀 Mira la pantalla. En instantes, la dinámica ocurre aquí en el celular.'))}</p>
           <div class="phonechip" style="margin-top:12px">${esc(tx('📱 Deixe o celular por perto', '📱 Ten el celular a mano'))}</div>
