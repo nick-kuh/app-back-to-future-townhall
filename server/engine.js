@@ -9,10 +9,11 @@ const { KINDS: CENA_KINDS, META: CENA_META, OPEN_KINDS } = require('./cenas');
 const { createFotos } = require('./fotos');
 
 const TOTAL_ROUNDS = 3;
-// Conexões, a pedido da organização (vale na primeira vez; depois quem manda é o painel): quem está na Argentina faz as
-// duplas só entre si, e quem participa online fica fora das duplas (elas são presenciais). Os nomes são os da lista de pessoas.
-const CONN_ARGENTINA = ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla'];
-const CONN_ONLINE = ['Francisco Navarrete'];
+// Conexões, a pedido da organização (vale na primeira vez; depois quem manda é o painel): o grupo da Argentina (com o Francisco
+// Navarrete) faz as duplas só entre si. A lista de quem participa online (fora das duplas, que são presenciais) começa vazia.
+// Os nomes são os da lista de pessoas.
+const CONN_ARGENTINA = ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete'];
+const CONN_ONLINE = [];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc', 'aura', 'cena'];
 const AUDIO_MODES = ['off', 'music', 'ambient', 'spotify']; // spotify: a música vem do Spotify de quem está no Painel do Doc (o telão fica sem a trilha do app)
 

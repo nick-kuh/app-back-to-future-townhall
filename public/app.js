@@ -1147,7 +1147,7 @@
         L('The app pairs people from different areas and levels (WL), so you meet someone you don\'t know yet. If someone is left over, a trio is formed. There are 3 trips, always with someone new.',
           'O app forma duplas com pessoas de áreas e níveis (WL) diferentes, para você conhecer quem ainda não conhece. Se sobrar alguém, vira um trio. São 3 viagens, sempre com gente nova.',
           'La app forma parejas con personas de áreas y niveles (WL) diferentes, para que conozcas a quien aún no conoces. Si sobra alguien, se forma un trío. Son 3 viajes, siempre con gente nueva.')
-        + (grp ? `\n${L(`You are in the ${grp} group: your partners are only the people who are there with you (it's a small group, so someone may repeat).`, `Você está no grupo ${grp}: as suas duplas são só com quem está aí com você (como o grupo é pequeno, alguém pode repetir).`, `Estás en el grupo ${grp}: tus parejas son solo con quienes están ahí contigo (como el grupo es pequeño, alguien puede repetirse).`)}` : '')],
+        + (grp ? `\n${L(`You are in the ${grp} group: your partners are only the people in your group.`, `Você está no grupo ${grp}: as suas duplas são só com quem está no seu grupo.`, `Estás en el grupo ${grp}: tus parejas son solo con quienes están en tu grupo.`)}` : '')],
       ['🗣️', L('The conversations', 'As conversas', 'Las conversaciones'),
         L(`Find your partner (the giant name button helps) and talk using the questions on your phone: ${dur(st.roundSeconds)} per trip.`,
           `Ache a sua dupla (o botão do nome gigante ajuda) e conversem com as perguntas que aparecem no celular: ${dur(st.roundSeconds)} por viagem.`,
@@ -1194,7 +1194,7 @@
       return `${head}
         <div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div>
           <h2>${esc(t('prep'))}</h2>
-          ${S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people who are there with you.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está aí com você.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están ahí contigo.`))}</p>` : ''}
+          ${S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people in your group.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está no seu grupo.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están en tu grupo.`))}</p>` : ''}
         </div></div>${howBtn()}`;
     }
     if (c.phase === 'matching' || c.phase === 'talk' || c.phase === 'roundEnd') {

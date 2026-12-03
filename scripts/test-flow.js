@@ -6,10 +6,10 @@ const { Engine } = require('../server/engine');
 const e = new Engine();
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
 const people = e.listPeople();
-// Conexões: a organização pediu o grupo da Argentina (só fazem duplas entre si) e o Francisco Navarrete online (fora das duplas)
+// Conexões: a organização pediu o grupo da Argentina (com o Francisco Navarrete; só fazem duplas entre si). Ninguém online.
 const nameOf = id => e.personById(id).name;
-assert.deepStrictEqual(e.settings.online.map(nameOf), ['Francisco Navarrete'], 'Francisco Navarrete participa online');
-assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.ids.map(nameOf)]), [['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla']]], 'grupo da Argentina');
+assert.deepStrictEqual(e.settings.online, [], 'a lista de quem participa online começa vazia');
+assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.ids.map(nameOf)]), [['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo da Argentina');
 const CONN_LOCAIS = { online: e.settings.online.slice(), connGroups: e.settings.connGroups.map(g => ({ ...g, ids: g.ids.slice() })) };
 e.updateSettings({ online: [], connGroups: [] }); // o fluxo geral abaixo: todo mundo junto
 assert.strictEqual(people.length, 48, '48 pessoas na lista inicial');
@@ -282,12 +282,12 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
 // Conexões com o grupo da Argentina e quem participa online
 {
   e.resetConnections();
-  e.updateSettings(CONN_LOCAIS);
-  const ar = new Set(CONN_LOCAIS.connGroups[0].ids), fran = CONN_LOCAIS.online[0];
+  const ar = new Set(CONN_LOCAIS.connGroups[0].ids), fran = 2; // alguém de fora da Argentina participando online
+  e.updateSettings({ ...CONN_LOCAIS, online: [fran] });
   for (const p of e.listPeople()) if (!p.checkedInAt) e.checkin(p.id);
   const gen2 = e.generate();
   assert.strictEqual(gen2.rounds, 3);
-  assert.deepStrictEqual(e.state.conn.repeatsIn, ['Argentina'], 'só o grupo pequeno repete dupla');
+  assert.deepStrictEqual(e.state.conn.repeatsIn, [], 'com 6 pessoas na Argentina, ninguém repete dupla');
   const meets = {};
   for (let r = 1; r <= 3; r++) {
     const groups = e.groupsOfRound(r), ids = groups.flatMap(g => g.members);
@@ -298,7 +298,8 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
       for (const a of g.members) for (const b of g.members) if (a !== b) (meets[a] = meets[a] || new Set()).add(b);
     }
   }
-  for (const id of ar) assert.strictEqual(meets[id].size, 4, `${nameOf(id)} conversa com as outras 4 pessoas da Argentina`);
+  for (const id of ar) assert.strictEqual(meets[id].size, 3, `${nameOf(id)} conversa com 3 pessoas diferentes da Argentina`);
+  assert(meets[e.listPeople().find(p => p.name === 'Francisco Navarrete').id], 'o Francisco participa (no grupo da Argentina)');
   const mf = e.meState(fran);
   assert.strictEqual(mf.online, true, 'o celular sabe que a pessoa está online');
   assert.strictEqual(e.meState([...ar][0]).connGroup, 'Argentina', 'o celular sabe o grupo à parte');
