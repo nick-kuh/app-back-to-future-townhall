@@ -498,3 +498,9 @@ body.bn-on{overflow:hidden}
   background:repeating-linear-gradient(45deg,rgba(255,210,31,.08) 0 6px,transparent 6px 12px),radial-gradient(circle at 50% 35%,#3a1f78,#140a33 70%);transform:rotate(calc((var(--j) - 1.5) * 4deg));animation:rcDeal .5s calc(var(--j) * .12s) both}
 .rc-cards b{font:900 28px var(--display);color:var(--yellow);text-shadow:0 0 12px rgba(255,210,31,.7);font-style:normal}
 @keyframes rcDeal{from{transform:translateY(-30px) rotate(0) scale(.6);opacity:0}}
+
+/* How AI Helped Us: os slides como pontinhos (o do telão aceso) */
+.ia-dots{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}
+.ia-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .3s,transform .3s}
+.ia-dots i.seen{background:rgba(46,230,214,.5)}
+.ia-dots i.on{background:var(--orange);transform:scale(1.35);box-shadow:0 0 10px var(--orange)}

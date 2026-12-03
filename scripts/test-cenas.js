@@ -25,17 +25,18 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   // plano de voo: 14:00 às 17:00, 180 minutos em 4 atos (40 · 50 · 40 · 50), como na agenda do deck
   // ("Como a IA nos ajudou em 2026" é o bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um item e um passo para cada)
   const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'reconhecimento' },
-    { type: 'cena', cena: 'intervalo' }, { type: 'cena', cena: 'visao' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
+    { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
-  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'Recognition 2026', 'Break', '2027 transition & vision', 'Success', '88 MPH · Closing']);
-  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
-  assert.match(ag.itens[4].d, /AI-powered CDIO/); assert.match(ag.itens[8].d, /2027 Manifesto/);
+  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
+  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, true, false, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
+  assert.match(ag.itens[4].d, /AI-powered CDIO/); assert.match(ag.itens[7].d, /2027 Manifesto.*Doc.*AURA/, 'o Sucesso fecha com o vídeo do Doc e o AURA, antes da Visão 2027');
   assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '17:00'); assert.equal(ag.total, 180);
   assert.deepEqual(ag.atos.map(a => [a.n, a.nome, a.de, a.ate, a.min]), [['ACT I', 'Reconnect', '14:00', '14:40', 40], ['ACT II', 'Rewind 2026', '14:40', '15:30', 50], ['ACT III', 'Recognize', '15:30', '16:10', 40], ['ACT IV', 'Fast-forward 2027', '16:10', '17:00', 50]]);
-  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:10', '14:20', '14:40', '15:15', '15:30', '15:55', '16:10', '16:40', '16:55']);
-  assert.deepEqual(ag.itens.map(x => x.min), [10, 10, 20, 35, 15, 25, 15, 30, 15, 5]);
+  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:10', '14:20', '14:40', '15:15', '15:30', '15:55', '16:10', '16:25', '16:55']);
+  assert.deepEqual(ag.itens.map(x => x.min), [10, 10, 20, 35, 15, 25, 15, 15, 30, 5]);
   assert.deepEqual(ag.itens.map(x => x.estado), ['feito', 'feito', 'feito', 'feito', 'agora', '', '', '', '', ''], 'o item How AI Helped Us acompanha o bloco');
-  for (const i of [10, 11, 12]) assert.deepEqual(c.publicState('agenda', { steps, index: i }).itens.map(x => x.estado).slice(7), ['feito', 'agora', ''], 'as dinâmicas do Sucesso e o Doc contam para o item Sucesso');
+  for (const i of [9, 10, 11]) assert.deepEqual(c.publicState('agenda', { steps, index: i }).itens.map(x => x.estado).slice(6), ['feito', 'agora', '', ''], 'as dinâmicas do Sucesso e o Doc contam para o item Sucesso');
+  assert.deepEqual(c.publicState('agenda', { steps, index: 12 }).itens.map(x => x.estado).slice(6), ['feito', 'feito', 'agora', ''], 'depois do Sucesso, a Visão 2027');
   assert.ok(c.publicState('agenda').itens.every(x => x.estado === ''), 'sem roteiro, nada marcado');
 
   // almanaque: os mesmos números do deck (41 entregas · €51,3M · HC 15 · BPC 10 · CROSS BU 16)
@@ -213,7 +214,8 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 5, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 6, 'depois de atualizado, não volta a mexer');
+  assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'v6: o Sucesso (com o vídeo do Doc e o AURA) vem antes da Visão 2027');
   // conteúdo guardado na versão 3: o Aldo Medina sai dos líderes da Estratégia 2026 (o resto do que foi escrito fica)
   const v3 = kvGet('cenas'); v3.v = 3; v3.config.plano26.lideres = [{ nome: 'Claudia Meira', papel: 'CDIO BPC LATAM' }, { nome: 'Aldo Medina', papel: 'CDIO Foods LATAM' }, { nome: 'Outra Pessoa', papel: 'Convidada' }]; v3.config.plano26.p1.t = 'Growth!'; kvSet('cenas', v3);
   const up4 = createCenas().adminState().config; assert.deepEqual(up4.plano26.lideres.map(x => x.nome), ['Claudia Meira', 'Outra Pessoa']); assert.equal(up4.plano26.p1.t, 'Growth!');
@@ -278,7 +280,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.step.transition, true, 'o plano de voo entra com a transição do filme'); assert.deepEqual(st.hosts, [], 'a agenda não tem anfitrião'); assert.deepEqual(st.cena.hosts, []);
     // roteiro padrão (* = entra com a transição do filme): a capa da Jornada 2026 abre o bloco; a Estratégia 2026 e o almanaque entram direto; a Visão 2027 e a
     // capa do Sucesso entram com transição; boas-vindas, nuvem de palavras, reconhecimento, intervalo, as dinâmicas do Sucesso, o Doc, 88 MPH e os créditos entram direto
-    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'boasvindas', 'nuvem', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'reconhecimento', 'intervalo', 'visao*', 'capasucesso*', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'mph', 'closing']);
+    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'boasvindas', 'nuvem', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'reconhecimento', 'intervalo', 'capasucesso*', 'd1', 'd2', 'd3', 'd4', 'doc', 'aura', 'visao*', 'mph', 'closing']);
     // vídeo de abertura: entra direto e já tocando; os comandos são do Doc
     r = await go('abertura'); st = await state(); assert.equal(st.cena.kind, 'abertura'); assert.equal(st.step.transition, false); assert.equal(st.cena.live.play, true); assert.equal(st.cena.name, 'Opening video');
     r = await cena('abertura', { action: 'play', on: false }); assert.equal((await state()).cena.live.play, false); r = await cena('abertura', { action: 'fim' }); assert.equal((await state()).cena.live.fim, true);
@@ -288,13 +290,29 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.deepEqual(st.especial.pessoas.map(p => p.nome), ['Vinicius Santos']); assert.match(st.especial.nota, /organização/); // participação especial, só nas Conexões
     // How AI Helped Us (no lugar da Reflexão): quem conduz é quem conduzia a Reflexão; um slide por vez; as notas de quem apresenta não saem do servidor
     r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira']); assert.equal(st.especial, undefined);
-    assert.equal(st.cena.slides.length, 7); assert.equal(st.cena.live.slide, 0); assert.equal(st.step.transition, true); assert.ok(!JSON.stringify(st.cena).includes('Open with the journey'), 'a nota de quem apresenta fica só no painel');
+    // o conteúdo é o do HTML v24: 6 slides (a pergunta, a jornada, a cadeia, os casos, o hábito e 2027)
+    assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'cadeia', 'casos', 'habito', 'destino']); assert.equal(st.cena.slides[0].titulo, 'How AI Helped Us in 2026?');
+    assert.equal(st.cena.live.slide, 0); assert.equal(st.step.transition, true); assert.ok(!JSON.stringify(st.cena).includes('Pause on the question'), 'a nota de quem apresenta fica só no painel');
+    assert.deepEqual(st.cena.capitulos.map(x => x.t), ['Setting the dial', 'Reset & foundations', 'Rules of the road', 'Scale & build', 'From pilots to a portfolio']);
+    assert.equal(st.cena.cadeia.cards.length, 8); assert.deepEqual(st.cena.casos.map(x => x.nome), ['AURA', 'Hermes AI', 'Community AI', 'Radar OMO']); assert.equal(st.cena.casos[0].kpis[0][0], '43.8h');
+    assert.equal(st.cena.habito.bigs[0][1], '4,805'); assert.equal(st.cena.destino.final, '2027 is the year AI becomes how we work.');
     r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 2);
-    r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 6, 'direto no último slide');
-    r = await cena('ia26', { action: 'ant' }); assert.equal((await state()).cena.live.slide, 5);
-    assert.match((await call('GET', '/api/admin/overview')).json.cenas.config.ia26.slides[0].nota, /journey/, 'o painel recebe as notas');
-    r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { qrUrl: 'ftp://x' } } }); assert.equal(r.status, 400);
-    r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { qrUrl: 'https://apps.powerapps.com/play/teste' } } }); assert.equal(r.status, 200); assert.equal((await state()).cena.qrUrl, 'https://apps.powerapps.com/play/teste');
+    r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 5, 'direto no último slide');
+    r = await cena('ia26', { action: 'ant' }); assert.equal((await state()).cena.live.slide, 4);
+    // o AI Framework abre por cima da jornada; "voltar" primeiro fecha o que está aberto
+    r = await cena('ia26', { action: 'fw', on: true }); let lv = (await state()).cena.live; assert.equal(lv.slide, 1, 'o framework leva para a jornada'); assert.equal(lv.fw, true); assert.equal(lv.fwVisto, true);
+    r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.fw, false); assert.equal(lv.slide, 1);
+    // os casos: a carta vira (vídeo), "visto" quando acaba; o telão avisa o fim do vídeo
+    r = await cena('ia26', { action: 'caso', n: 1 }); lv = (await state()).cena.live; assert.equal(lv.slide, 3, 'virar uma carta leva para o slide dos casos'); assert.equal(lv.caso, 1);
+    r = await cena('ia26', { action: 'visto' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1); assert.deepEqual(lv.vistos, [1]);
+    r = await cena('ia26', { action: 'caso', n: 2 }); r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1, '"voltar" fecha a carta virada'); assert.equal(lv.slide, 3); assert.deepEqual(lv.vistos, [1]);
+    r = await cena('ia26', { action: 'rever', n: 1 }); assert.deepEqual((await state()).cena.live.vistos, []);
+    r = await cena('ia26', { action: 'x' }); assert.equal(r.status, 400);
+    assert.match((await call('GET', '/api/admin/overview')).json.cenas.config.ia26.slides[0].nota, /Pause on the question/, 'o painel recebe as notas');
+    r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { videos: { aura: 'ftp://x' } } } }); assert.equal(r.status, 400);
+    r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { videos: { aura: 'https://exemplo.com/aura.mp4', radar: '/videos/radar.mp4' } } } }); assert.equal(r.status, 200);
+    assert.deepEqual((await state()).cena.videos, { aura: 'https://exemplo.com/aura.mp4', herm: '', comm: '', radar: '/videos/radar.mp4' });
+    r = await go('almanaque'); r = await go('ia26'); lv = (await state()).cena.live; assert.deepEqual([lv.slide, lv.fw, lv.fwVisto, lv.caso, lv.vistos], [0, false, false, -1, []], 'o bloco recomeça pela pergunta');
     r = await go('almanaque'); st = await state(); assert.equal(st.cena.kind, 'almanaque'); assert.equal(st.cena.ato.n, 'ACT II'); assert.equal(st.cena.live.mes, 11, 'o almanaque entra em dezembro');
     assert.deepEqual(st.cena.hosts.map(h => h.nome), ['Claudia Meira', 'Fermín Grandas']); assert.equal(st.cena.quem, 'Claudia Meira & Fermín Grandas');
     r = await cena('almanaque', { action: 'mes', mes: 8 }); assert.equal(r.status, 200); assert.equal((await state()).cena.live.mes, 8);
