@@ -462,3 +462,25 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 .tr.jump.go .tr-flash{animation:trflash .48s ease-out forwards}
 .tr.jump.out{animation:trout .42s ease-out forwards}
 @media (prefers-reduced-motion:reduce){.tr.jump .tr-arrive{animation:none}}
+
+/* Conexões: o slide "como funciona o match" (entre a última viagem e a avaliação) */
+.scene[data-key=explain]{gap:2.4vh;padding-top:7vh;padding-bottom:9vh}
+.scene[data-key=explain] .title{font-size:clamp(30px,5vw,84px)}
+.hm-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw;width:min(92vw,1700px);margin-top:1vh}
+.hm{position:relative;text-align:left;background:rgba(8,5,22,.84);border:2px solid rgba(255,210,31,.4);border-radius:18px;padding:3vh 1.3vw 2.4vh;box-shadow:0 0 26px rgba(255,106,0,.18);opacity:0;animation:hmin .6s ease forwards}
+.hm .n{position:absolute;top:-1.8vh;left:1.1vw;font:900 clamp(14px,1.5vw,26px) var(--led);color:#1a0b00;background:var(--yellow);border-radius:99px;padding:.2vh .9vw;box-shadow:0 0 14px rgba(255,210,31,.7)}
+.hm i{display:block;font-style:normal;font-size:clamp(28px,3.4vw,60px);line-height:1}
+.hm b{display:block;margin-top:1.3vh;font:800 clamp(14px,1.45vw,27px) Inter;color:var(--yellow);letter-spacing:.5px;line-height:1.2}
+.hm p{margin-top:1vh;font:500 clamp(13px,1.3vw,23px) Inter;line-height:1.42;color:var(--txt)}
+.hm em{font-style:normal;font-weight:800;color:var(--cyan)}
+.hm-ex{display:flex;align-items:center;gap:2.2vw;width:min(92vw,1700px);background:rgba(0,0,0,.5);border:2px dashed rgba(46,230,214,.5);border-radius:18px;padding:1.8vh 2vw;opacity:0;animation:hmin .6s ease 1.3s forwards}
+.hm-ex small{font:400 clamp(10px,1vw,16px) var(--pixel);letter-spacing:2px;color:var(--cyan);writing-mode:vertical-rl;transform:rotate(180deg)}
+.hm-ex table{border-collapse:collapse;font:600 clamp(13px,1.35vw,24px) Inter}
+.hm-ex th{font-weight:600;color:var(--muted);font-size:.78em;padding:0 1.3vw .7vh;text-align:left}
+.hm-ex td{padding:.6vh 1.3vw;border-top:1px solid rgba(255,255,255,.12);text-align:left;white-space:nowrap}
+.hm-ex .s{text-align:right;font-weight:900}
+.hm-ex tr.win td{color:var(--yellow)}
+.hm-ex p{flex:1;text-align:left;font:600 clamp(14px,1.5vw,26px) Inter;line-height:1.5}
+.hm-ex p b{color:var(--yellow)}
+.hm-next{font:800 clamp(14px,1.5vw,26px) Inter;letter-spacing:3px;color:var(--yellow);text-shadow:0 0 10px rgba(255,210,31,.6);opacity:0;animation:hmin .6s ease 1.7s forwards}
+@keyframes hmin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}

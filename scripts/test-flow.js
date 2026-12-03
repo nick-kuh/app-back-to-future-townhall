@@ -131,6 +131,9 @@ for (let r = 2; r <= 3; r++) {
 
 // avaliação
 assert.throws(() => e.submitRanking(1, { 1: 1, 2: 2, 3: 3 }), /não está aberta/);
+e.explainMatch(); // modo manual: o painel põe "como funciona o match" no telão
+assert.strictEqual(e.state.conn.phase, 'explain');
+assert.throws(() => e.submitRanking(1, { 1: 1, 2: 2, 3: 3 }), /não está aberta/, 'durante a explicação a avaliação ainda está fechada');
 e.openRanking();
 assert.strictEqual(e.state.conn.timer, null, 'modo manual: avaliação sem timer');
 assert.throws(() => e.submitRanking(1, { 1: 1, 2: 1, 3: 3 }), /sem repetir/);
@@ -224,6 +227,9 @@ e.skip(); assert.strictEqual(e.state.conn.phase, 'roundEnd');
 e.skip(); assert.strictEqual(e.state.conn.round, 3); assert.strictEqual(e.state.conn.phase, 'matching');
 e.skip(); e.skip(); // conversa 3 e intervalo
 assert.strictEqual(e.state.conn.phase, 'roundEnd');
+// depois da última viagem: o slide "como funciona o match" no telão, sem cronômetro, até o painel liberar a avaliação
+e.skip(); assert.strictEqual(e.state.conn.phase, 'explain'); assert.strictEqual(e.state.conn.timer, null, 'a explicação espera o painel, mesmo no automático');
+assert.strictEqual(e.meState(1).group, null, 'na explicação o celular não mostra mais a dupla');
 e.skip(); assert.strictEqual(e.state.conn.phase, 'ranking'); assert.strictEqual(e.state.conn.timer.kind, 'ranking');
 e.testRandomRankings();
 assert.strictEqual(e.state.conn.phase, 'results', 'todos avaliaram → resultados automáticos');
@@ -235,6 +241,8 @@ assert.strictEqual(e.state.conn.phase, 'matching'); assert.strictEqual(e.state.c
 e.skip(); assert.strictEqual(e.state.conn.phase, 'talk');
 e.skip(); assert.strictEqual(e.state.conn.phase, 'matching', 'breakSeconds 0 → próxima viagem na hora'); assert.strictEqual(e.state.conn.round, 2);
 e.skip(); e.skip(); e.skip(); e.skip();
+assert.strictEqual(e.state.conn.phase, 'explain', 'breakSeconds 0 → explicação no telão na hora');
+e.openRanking();
 assert.strictEqual(e.state.conn.phase, 'ranking');
 e.submitRanking(1, { 1: 1, 2: 2, 3: 3 });
 assert.strictEqual(e.state.conn.phase, 'ranking');
