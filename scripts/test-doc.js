@@ -134,7 +134,7 @@ async function serverFlow() {
     for (let i = 0; i < 30 && !ov.sucesso; i++) { await new Promise(r => setTimeout(r, 100)); ov = (await call('GET', '/api/admin/overview')).json; }
     assert.equal(ov.doc.ai, true); assert.equal(ov.state.doc.status, 'idle');
     const steps = ov.settings.steps, docStep = steps.find(x => x.type === 'doc');
-    assert.ok(docStep, 'o roteiro padrão tem a Visão 2027 do Doc'); assert.equal(steps[steps.indexOf(docStep) - 1].activity, 'd4'); assert.equal(steps[steps.indexOf(docStep) + 1].type, 'aura'); assert.equal(steps[steps.indexOf(docStep) + 2].cena, 'visao'); // fecha o Sucesso, depois o AURA e a Visão 2027
+    assert.ok(docStep, 'o roteiro padrão tem a Visão 2027 do Doc'); assert.equal(steps[steps.indexOf(docStep) - 2].activity, 'd4'); assert.equal(steps[steps.indexOf(docStep) - 1].cena, 'sucfim', 'entre a dinâmica 4 e o Doc: o encerramento do Sucesso'); assert.equal(steps[steps.indexOf(docStep) + 1].type, 'aura'); assert.equal(steps[steps.indexOf(docStep) + 2].cena, 'visao'); // fecha o Sucesso, depois o AURA e a Visão 2027
 
     // respostas nas dinâmicas pelo app (com o nome do check-in)
     const people = (await call('GET', '/api/people')).json, tokens = [];
