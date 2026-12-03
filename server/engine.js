@@ -86,7 +86,8 @@ function cleanSteps(list) {
   }
   return out;
 }
-const PHASES = ['idle', 'ready', 'matching', 'talk', 'roundEnd', 'ranking', 'results'];
+// explain: depois da última viagem, o telão mostra "como funciona o match" e a avaliação só abre quando o painel liberar
+const PHASES = ['idle', 'ready', 'matching', 'talk', 'roundEnd', 'explain', 'ranking', 'results'];
 
 // Vídeos do Doc feitos no Gemini (public/videos): falando e parado/sorrindo. O telão corta entre eles ao vivo.
 const DOC_TALK = ['/videos/doc-falando-4.mp4', '/videos/doc-falando-5.mp4', '/videos/doc-falando-6.mp4', '/videos/doc-falando-7.mp4', '/videos/doc-falando-1.mp4', '/videos/doc-falando-2.mp4', '/videos/doc-falando-3.mp4'].join(' ');
@@ -865,6 +866,7 @@ class Engine {
     if (c.phase === 'matching') return this.startTalk();
     if (c.phase === 'talk') return this.endTalk();
     if (c.phase === 'roundEnd') return this.afterBreak();
+    if (c.phase === 'explain') return this.openRanking();
     if (c.phase === 'ranking') return this.computeResults();
     throw new Error('Nada para pular nesta fase.');
   }
@@ -888,14 +890,25 @@ class Engine {
       const brk = Number(this.settings.breakSeconds);
       if (brk > 0) this.startTimer('break', brk); else { this.commit(); return this.afterBreak(); }
     }
-    this.commit({ title: '88 MPH!', body: last ? 'Fim das viagens. Avalie as conversas no celular.' : 'Tempo esgotado. Próxima viagem chegando!', es: { title: '88 MPH!', body: last ? 'Fin de los viajes. Evalúa las conversaciones en tu celular.' : '¡Se acabó el tiempo! Ya viene el próximo viaje.' } });
+    this.commit({ title: '88 MPH!', body: last ? 'Fim das viagens! Olhe para o telão: a avaliação abre em seguida.' : 'Tempo esgotado. Próxima viagem chegando!', es: { title: '88 MPH!', body: last ? '¡Fin de los viajes! Mira la pantalla: la evaluación se abre enseguida.' : '¡Se acabó el tiempo! Ya viene el próximo viaje.' } });
   }
   afterBreak() {
     const c = this.state.conn;
     if (c.phase !== 'roundEnd') return;
     this.stopTimer();
     if (c.round < TOTAL_ROUNDS) return this.reveal(c.round + 1);
-    return this.openRanking();
+    return this.explainMatch();
+  }
+  // Depois da última viagem: o telão mostra "como funciona o match" (um slide). Fica nele, mesmo no modo automático,
+  // até o painel liberar a avaliação (openRanking).
+  explainMatch() {
+    const c = this.state.conn;
+    if (c.phase === 'talk') this.finishTalk();
+    if (!(c.played >= 1)) throw new Error('Nenhuma viagem foi realizada ainda.');
+    this.stopTimer();
+    c.phase = 'explain';
+    this.state.block = 'connections';
+    this.commit();
   }
 
   openRanking() {

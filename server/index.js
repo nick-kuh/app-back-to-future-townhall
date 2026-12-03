@@ -146,7 +146,7 @@ const adminOnly = (req, res, next) => { req.role = roleOf(req); return req.role 
 const TEAM_STEPS = ['checkin', 'connections', 'reflexao', 'sucesso', 'doc']; // o check-in é a porta de entrada; o Doc fecha o Sucesso
 const TEAM_CENAS = ['capasucesso', 'sucfim'];                                // o roteiro da viagem e o encerramento fazem parte do Sucesso
 const teamStep = x => !!x && (TEAM_STEPS.includes(x.type) || (x.type === 'cena' && TEAM_CENAS.includes(x.cena)));
-const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openRanking', 'computeResults', 'resetConnections',
+const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'explainMatch', 'openRanking', 'computeResults', 'resetConnections',
   'testCheckinAll', 'testRandomRankings', 'setAudio', 'settings']);
 const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'online', 'connGroups', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
 const TEAM_SETTINGS_VIEW = [...TEAM_SETTINGS, 'eventName', 'musicUrl', 'ambientUrl', 'transitions', 'transitionSeconds'];
@@ -240,7 +240,7 @@ app.get('/api/admin/overview', wrap(req => overviewFor(req.role)));
 
 // Enquanto uma dinâmica do Sucesso está no telão, a viagem fica congelada (como no projeto do Lucas).
 const JOURNEY_ACTIONS = new Set(['setBlock', 'generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip',
-  'startJourney', 'openRanking', 'computeResults', 'resetConnections', 'testRandomRankings']);
+  'startJourney', 'explainMatch', 'openRanking', 'computeResults', 'resetConnections', 'testRandomRankings']);
 // Tela avulsa (mensagem rápida, olhos no telão): tira a dinâmica do Sucesso do ar; o Doc volta ao roteiro depois.
 const isDetour = a => (a.type === 'setMessage' && a.show) || (a.type === 'setBlock' && (a.block === 'message' || a.block === 'standby'));
 function dropPresentation() {
@@ -270,6 +270,7 @@ app.post('/api/admin/action', wrap(req => {
     case 'startJourney': engine.startJourney(); break;
     case 'setScene': engine.setScene(a.scene); break;
     case 'setAudio': engine.setAudio({ mode: a.mode, volume: a.volume, out: a.out, beeps: a.beeps }); break;
+    case 'explainMatch': engine.explainMatch(); break;
     case 'openRanking': engine.openRanking(); break;
     case 'computeResults': engine.computeResults(); break;
     case 'resetConnections': engine.resetConnections(); break;

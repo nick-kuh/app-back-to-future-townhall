@@ -10,7 +10,7 @@
   const color = area => FIXED[area] || PALETTE[[...String(area || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
   const av = p => `<span class="av ${p.photo ? 'foto' : ''}" style="--c:${color(p.area)}">${esc(ini(p.name))}${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : ''}</span>`;
   const WLS = ['Estag', 'WL1', 'WL2', 'WL3'];
-  const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', ranking: 'avaliação aberta', results: 'resultados publicados' };
+  const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', explain: 'como funciona o match (telão)', ranking: 'avaliação aberta', results: 'resultados publicados' };
   const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'avaliação' };
   // roteiro do evento
   const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', aura: '🔊', reflexao: '💭', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
@@ -243,7 +243,7 @@
     const sel = A.sel && A.sel !== step.id ? steps.find(x => x.id === A.sel) : null;
     if (A.sel && !sel && !detour) A.sel = null;
     // viagem interrompida no meio (o evento saiu do passo Conexões): fica marcada como em pausa, não como feita
-    const held = x => x.type === 'connections' && ['matching', 'talk', 'roundEnd', 'ranking'].includes(O.state.conn.phase);
+    const held = x => x.type === 'connections' && ['matching', 'talk', 'roundEnd', 'explain', 'ranking'].includes(O.state.conn.phase);
     const road = steps.map((x, n) => `<button class="rs ${n === i ? 'now' : held(x) ? 'held' : n < i ? 'done' : ''} ${sel && sel.id === x.id ? 'sel' : ''}" data-act="jumpStep" data-id="${x.id}" title="${n === i ? 'Este passo está no ar' : 'Abrir este passo aqui no painel (o telão só muda quando você clicar em Mostrar)'}">
         <span class="n">${n === i ? n + 1 : held(x) ? '⏸' : n < i ? '✓' : n + 1}</span><span class="ic">${stepIcon(x)}</span>
         <span class="tx"><b>${esc(stepTitle(x))}${phoneStep(x) ? ' <i class="fone" title="Este passo acontece no celular: o telão mostra o ícone do celular no canto">📱</i>' : ''}</b><small>${esc(stepSub(x))}</small></span>${n === i ? `<span class="air">${detour ? 'pausado' : 'no ar'}</span>` : ''}</button>`).join('');
@@ -272,10 +272,11 @@
   function subsOf(x) {
     const O = A.O, C = O.cenas;
     if (x.type === 'connections') {
-      const c = O.state.conn, ph = c.phase, pos = ['idle', 'ready'].includes(ph) ? 0 : ph === 'ranking' ? 4 : ph === 'results' ? 5 : c.round || 1, gen = !!c.generatedAt, played = c.played >= 1;
+      const c = O.state.conn, ph = c.phase, pos = ['idle', 'ready'].includes(ph) ? 0 : ph === 'explain' ? 4 : ph === 'ranking' ? 5 : ph === 'results' ? 6 : c.round || 1, gen = !!c.generatedAt, played = c.played >= 1;
       return [SUB('🧭 Preparação', pos === 0, pos > 0, null),
         ...[1, 2, 3].map(r => SUB(`👥 Viagem ${r}${pos === r ? ` · ${PHASE_LABEL[ph]}` : ''}`, pos === r, pos > r || (pos >= 4 && c.played >= r), r === 1 && pos === 0 ? { via: 'startJourney' } : { via: 'reveal', round: r }, r > 1 && !gen)),
-        SUB('📋 Avaliação', pos === 4, pos > 4, { via: 'openRanking' }, !played), SUB('🔮 Resultado', pos === 5, false, { via: 'computeResults' }, !played)];
+        SUB('📺 Como funciona o match', pos === 4, pos > 4, { via: 'explainMatch' }, !played),
+        SUB('📋 Avaliação', pos === 5, pos > 5, { via: 'openRanking' }, !played), SUB('🔮 Resultado', pos === 6, false, { via: 'computeResults' }, !played)];
     }
     if (x.type === 'sucesso') {
       const k = x.activity, a = sucAct(k), ph = sucEff(a), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId;
@@ -836,7 +837,7 @@
 
   function pConnections() {
     const O = A.O, s = O.state, c = s.conn, ph = c.phase, t = c.timer, S = O.settings;
-    const late = O.people.filter(p => p.late), inProgress = ['matching', 'talk', 'roundEnd', 'ranking'].includes(ph);
+    const late = O.people.filter(p => p.late), inProgress = ['matching', 'talk', 'roundEnd', 'explain', 'ranking'].includes(ph);
     const ranked = O.people.filter(p => p.ranked).length, rankTotal = O.people.filter(p => p.inRounds && p.active && p.checkedInAt).length;
     const notRanked = O.people.filter(p => p.active && p.checkedInAt && p.inRounds && !p.ranked);
     const regenFrom = ph === 'matching' ? c.round : c.round + 1, round = O.rounds[A.round - 1];
@@ -845,9 +846,12 @@
     const timerBtns = t ? [t.paused ? btn('▶ Retomar', 'resume', { cls: 'cyan' }) : btn('⏸ Pausar', 'pause', { cls: 'ghost' }), btn('+30 s', 'addTime', { cls: 'ghost' }), btn('⏭ Pular etapa', 'skip', { cls: 'ghost' })] : [];
     let body, primary = null, secondary = [];
     if (ph === 'idle' || ph === 'ready') {
-      body = `<p class="lead">${O.counts.checkedIn} pessoas a bordo. O app sorteia as duplas (área e WL diferentes) e conduz as 3 viagens${S.autoFlow ? ' sozinho' : ''}: ${fmt(S.findSeconds)} para a dupla se encontrar, ${fmt(S.roundSeconds)} de conversa e, no fim, a avaliação.</p>`;
+      body = `<p class="lead">${O.counts.checkedIn} pessoas a bordo. O app sorteia as duplas (área e WL diferentes) e conduz as 3 viagens${S.autoFlow ? ' sozinho' : ''}: ${fmt(S.findSeconds)} para a dupla se encontrar e ${fmt(S.roundSeconds)} de conversa. No fim, o telão explica como funciona o match e a avaliação abre quando você liberar.</p>`;
       body += skipLine('connections') + connPlacesLine();
       primary = btn('▶ Iniciar viagens', 'startJourney', { cls: 'big', disabled: O.counts.checkedIn < 2 });
+    } else if (ph === 'explain') { // depois da última viagem: o slide no telão; a avaliação espera o painel
+      body = `<div class="phase">📺 Telão: como funciona o match</div><p class="lead">As 3 viagens terminaram. O telão mostra como o match é calculado e os celulares pedem para olhar o telão. Quando terminar de explicar, libere a avaliação.</p>`;
+      primary = btn('📋 Liberar a avaliação', 'openRanking', { cls: 'big' });
     } else if (ph === 'ranking') {
       body = `<div class="phase">Avaliação aberta nos celulares</div>${clock}<p>${ranked} de ${rankTotal} avaliaram</p><div class="bar"><i style="width:${Math.round(100 * ranked / Math.max(1, rankTotal))}%"></i></div>
         ${notRanked.length ? det('notranked', `Quem falta avaliar (${notRanked.length})`, `<p class="small" style="margin-top:6px">${esc(notRanked.map(p => p.name).join(' · '))}</p>`) : '<p class="ok">✔ Todos avaliaram</p>'}`;
@@ -859,7 +863,8 @@
     } else {
       body = `<div class="phase">Viagem ${c.round} de 3 · ${PHASE_LABEL[ph]}</div>${clock}${S.autoFlow ? '<p class="small">Avança sozinho quando o tempo acaba.</p>' : ''}`;
       secondary = timerBtns;
-      if (!S.autoFlow) primary = ph === 'matching' ? btn('▶ Iniciar conversa', 'startTalk', { cls: 'big' }) : ph === 'talk' ? btn('⏹ Encerrar conversa', 'endTalk', { cls: 'big' }) : c.round < 3 ? btn(`👥 Revelar viagem ${c.round + 1}`, 'reveal', { cls: 'big', data: { round: c.round + 1 } }) : btn('📋 Abrir avaliação', 'openRanking', { cls: 'big' });
+      if (!S.autoFlow) primary = ph === 'matching' ? btn('▶ Iniciar conversa', 'startTalk', { cls: 'big' }) : ph === 'talk' ? btn('⏹ Encerrar conversa', 'endTalk', { cls: 'big' }) : c.round < 3 ? btn(`👥 Revelar viagem ${c.round + 1}`, 'reveal', { cls: 'big', data: { round: c.round + 1 } }) : btn('📺 Como funciona o match (telão)', 'explainMatch', { cls: 'big' });
+      if (ph === 'roundEnd' && c.round >= 3) secondary = [...secondary, btn('📋 Pular a explicação e abrir a avaliação', 'openRanking', { cls: 'ghost' })];
     }
     const repIn = c.repeatsIn || [''], repGroups = repIn.filter(Boolean), alone = O.people.filter(p => p.alone && p.active && p.checkedInAt);
     const warn = [c.repeats && repIn.includes('') ? '⚠ Com menos de 6 pessoas algumas duplas se repetem (modo ensaio).' : '',
@@ -877,7 +882,7 @@
         ${btn('Zerar as Conexões', 'resetConnections', { cls: 'red sm' })}
       </div>${pairs}${results}<p class="small" style="margin-top:8px">Tempos e modo manual em <a href="#" data-go="config">Ajustes</a>.</p>`;
     return { body, primary, secondary, warn, more, busy: inProgress ? 'As viagens ainda não terminaram. Elas ficam em pausa até você voltar para este passo. Avançar mesmo assim?' : '',
-      onair: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetro' };
+      onair: ph === 'explain' ? 'Celulares: "olhe para o telão" · Telão: como funciona o match' : 'Celulares: dupla, perguntas e avaliação · Telão: cronômetro e, antes da avaliação, como funciona o match' };
   }
   function pSucesso(step) {
     const O = A.O, k = step.activity, a = sucAct(k), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId, tl = O.telao || { count: 0 };
@@ -1778,6 +1783,7 @@
       case 'addTime': return run(() => act('addTime', { seconds: 30 }), '+30 segundos');
       case 'skip': return confirmRun('Pular a etapa atual agora?', () => act('skip'));
       case 'endTalk': return confirmRun('Encerrar a conversa agora?', () => act('endTalk'));
+      case 'explainMatch': return run(() => act('explainMatch'), 'No telão: como funciona o match');
       case 'openRanking': return confirmRun('Abrir a avaliação em todos os celulares?', () => act('openRanking'), 'Avaliação aberta');
       case 'computeResults': return confirmRun('Calcular as conexões e notificar todos os celulares agora?', () => act('computeResults'), 'Conexões enviadas ⚡');
       case 'setBlock': return run(() => act('setBlock', { block: el.dataset.block }));

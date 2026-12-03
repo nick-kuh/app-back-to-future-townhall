@@ -276,10 +276,13 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   com o passo a passo: o sorteio, as conversas, a avaliação (1º = 3 pontos, 2º = 2, 3º = 1), como o match é calculado,
   a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
   fase muda (por exemplo, quando a viagem começa).
-  - **Entre a última viagem e a avaliação ela aparece sozinha.** No fim da 3ª viagem, o celular mostra o "88 MPH" e,
-    logo abaixo, a explicação, com o botão "✔ Entendi". Quando a avaliação abre, quem ainda não tocou em "Entendi" vê a
-    explicação primeiro (com a contagem da avaliação no topo) e o botão "Entendi, vamos avaliar →"; depois vem a tela de
-    ordenar as conversas. Em novas viagens (ensaio e depois o evento), ela volta a aparecer.
+- **📺 Como funciona o match, no telão (antes de liberar a avaliação).** Depois do "88 MPH" da 3ª viagem, o telão mostra
+  um slide: os 4 passos (ordene as 3 conversas: 1º = 3 pontos, 2º = 2, 3º = 1 · soma dos dois lados · a maior soma é o
+  match, empate vale quem te colocou mais alto · conexão mútua) e um exemplo com empate. Os celulares mostram "Olhe para
+  o telão" (em espanhol, "Mira la pantalla"). **A avaliação só abre quando o painel liberar**, mesmo no modo automático:
+  `📋 Liberar a avaliação`. No modo manual, no fim da 3ª viagem, o botão é `📺 Como funciona o match (telão)` (ou
+  `📋 Pular a explicação e abrir a avaliação`). A etapa também aparece na barra de detalhes do bloco, entre a Viagem 3 e
+  a Avaliação.
 
 ### 🗺️ Grupo da Argentina e 🌐 quem participa online
 
@@ -805,7 +808,7 @@ O que cada passo faz:
 | Nuvem de palavras | a nuvem (e a pergunta para quem ainda não respondeu) | a nuvem, já com tudo o que chegou | modera |
 | Cena do townhall | "olhe para o telão" (agenda, cronômetro, prêmios e 88 MPH aparecem no celular) | a cena do deck | os botões da cena (ver "Roteiro em 4 atos") |
 | Bloco de fala (opcional) | nome e tema do bloco, no estilo do logo do filme | modo calmo: título no estilo do logo (seta, rastros de fogo, placa com quem fala, circuitos de tempo) | nada (som desliga sozinho) |
-| Conexões | dupla, perguntas, avaliação e resultado | cronômetros e "88 MPH" | **Iniciar viagens**; o resto anda sozinho |
+| Conexões | dupla, perguntas, avaliação e resultado | cronômetros, "88 MPH" e, depois da 3ª viagem, o slide "Como funciona o match" | **Iniciar viagens**; as viagens andam sozinhas; depois do slide do match, **Liberar a avaliação** |
 | Reflexão | escolher 1 projeto por parada | menu das paradas, Flux Capacitor, os 2 mais votados (com suspense) | **Abrir parada**, **Iniciar / Encerrar votação**, **Revelar os 2 mais votados**, **Próxima parada** |
 | Sucesso 01–04 | pergunta e resposta, com o nome do check-in | carro carregando; nuvem só ao revelar; sorteio | **Iniciar / Encerrar recebimento**, **Revelar respostas**, **Sortear**, tempo de fala |
 | Aviso / intervalo | o aviso | o aviso | nada |

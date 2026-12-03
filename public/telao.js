@@ -501,11 +501,27 @@
     if (!st || ((st.screen && st.screen.scene) || 'auto') !== 'auto') return false;
     if (st.presentation) return sucPhase(st.presentation.live) !== 'done';               // depois de encerrar: nuvem e sorteio são no telão
     if (st.reflexao) { const c = st.reflexao.cur; return !c || rfPhase(c) !== 'done'; }  // votação encerrada: os mais votados são no telão
-    return st.block === 'connections';
+    return st.block === 'connections' && !(st.conn && st.conn.phase === 'explain'); // no slide do match, os olhos ficam no telão
   }
   // (o selo só entra depois que a transição do bloco termina, para a animação de entrada dele ser vista)
   function phoneTag() { const el = $('#phoneTag'), on = !!S.state && phoneNeeded(S.state) && !$('#tr').classList.contains('on'); if (el.hidden === on) el.hidden = !on; }
 
+  // Conexões: o slide "como funciona o match", entre a última viagem e a avaliação (a avaliação só abre quando o painel liberar)
+  function howSlide() {
+    const steps = [
+      ['🏆', 'ORDENE AS 3 CONVERSAS', 'No celular: 1º lugar = <em>3 pontos</em>, 2º = <em>2</em>, 3º = <em>1</em>. Ninguém vê a sua ordem.'],
+      ['➕', 'SOMA DOS DOIS LADOS', 'Para cada pessoa: os pontos que <em>você deu</em> + os pontos que <em>ela te deu</em>.'],
+      ['⚡', 'A MAIOR SOMA É O MATCH', 'É a sua conexão do futuro. Empate? Vale quem te colocou mais alto.'],
+      ['🤝', 'CONEXÃO MÚTUA', 'Se um é o match do outro, aparece <em>⚡ conexão mútua</em>. Aí é só marcar o café ☕'],
+    ];
+    const row = (who, gave, got, win) => `<tr class="${win ? 'win' : ''}"><td>${who}</td><td>${gave}º · ${4 - gave}</td><td>${got}º · ${4 - got}</td><td class="s">${8 - gave - got}${win ? ' ⚡' : ''}</td></tr>`;
+    return `<div class="kicker">CONEXÕES · ANTES DE AVALIAR</div><div class="title">COMO FUNCIONA O MATCH</div>
+      <div class="hm-steps">${steps.map(([i, h, p], n) => `<div class="hm" style="animation-delay:${0.2 + n * 0.25}s"><span class="n">${n + 1}</span><i>${i}</i><b>${h}</b><p>${p}</p></div>`).join('')}</div>
+      <div class="hm-ex"><small>EXEMPLO</small>
+        <table><tr><th></th><th>você deu</th><th>te deu</th><th class="s">soma</th></tr>${row('Ana', 1, 2)}${row('Bruno', 2, 1, true)}${row('Carla', 3, 3)}</table>
+        <p>Ana e Bruno empatam com 5: vence o <b>Bruno</b>, que te colocou em 1º.<br>A sua conexão do futuro: <b>Bruno ⚡</b></p></div>
+      <div class="hm-next">📱 EM SEGUIDA: A AVALIAÇÃO ABRE NO CELULAR</div>`;
+  }
   /* ---------- cenas ---------- */
   function sceneFor() {
     const st = S.state, c = st.conn, sc = (st.screen && st.screen.scene) || 'auto';
@@ -542,6 +558,7 @@
     if (c.phase === 'idle' || c.phase === 'ready') return ['prep', `<div class="kicker">BLOCO CONEXÕES</div><div class="title">ROTAS TEMPORAIS</div>${flux()}${hosts()}${guests()}`];
     if (c.phase === 'matching') return ['matching', `<div class="kicker">VIAGEM ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="title">ENCONTRE SUA DUPLA</div>${t && t.kind === 'matching' ? huge('matching', 'amber') : ''}<div class="sub">Encontre quem tem a mesma placa no celular.</div>`];
     if (c.phase === 'talk') return ['talk', `<div class="kicker">VIAGEM ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="rowx">${gauge()}${huge('talk')}</div>`];
+    if (c.phase === 'explain') return ['explain', howSlide()];
     if (c.phase === 'roundEnd') return ['roundEnd', `<div class="title">88 MPH!</div>${carBox('warp')}${t && t.kind === 'break' ? huge('break', 'amber') : ''}`];
     if (c.phase === 'ranking') return ['ranking', `<div class="kicker">AVALIAÇÃO</div><div class="title cy">AVALIE NO CELULAR</div><div class="count"><span id="rankDone">${c.rankingDone}</span><small> / ${c.rankingTotal} avaliaram</small></div><div class="bar"><i id="rankBar" style="width:${Math.round(100 * c.rankingDone / Math.max(1, c.rankingTotal))}%"></i></div>${t && t.kind === 'ranking' ? huge('ranking', 'green') : ''}`];
     if (c.phase === 'results') return ['results', `<div class="kicker">CONEXÕES CALCULADAS</div><div class="title">OLHE O CELULAR</div><div class="sub"><b>${c.mutualCount}</b> conexões mútuas</div>${c.mutualPairs && c.mutualPairs.length ? `<div class="mutual">${c.mutualPairs.map(p => `<span>${esc(p[0].split(' ')[0])} ⚡ ${esc(p[1].split(' ')[0])}</span>`).join('')}</div>` : ''}`];
