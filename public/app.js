@@ -401,7 +401,7 @@
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
     const content = JSON.stringify([docKey, auraKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
-    return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
+    return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.matchInfoOk ? 'info-ok' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
   // do filme: o velocímetro sobe até 88 MPH com o destino escrito embaixo. Avisos e "olhos no telão" entram direto.
@@ -1141,6 +1141,10 @@
   const howBtn = (cls = '') => `<button class="btn ghost ${cls}" data-action="howMatch">❓ ${esc(L('How does the match work?', 'Como funciona o match?', '¿Cómo funciona el match?'))}</button>`;
   const dur = s => { s = Number(s) || 0; const m = Math.floor(s / 60), r = s % 60; return s < 60 ? `${s} s` : r ? `${m} min ${r} s` : `${m} min`; };
   function vHowMatch() {
+    return `${vHeader()}${howMatchPanel()}
+      <button class="btn" data-action="howMatchClose">← ${esc(L('Back', 'Voltar', 'Volver'))}</button>`;
+  }
+  function howMatchPanel(kicker) {
     const st = S.state.settings || {}, grp = S.me.connGroup;
     const steps = [
       ['🎲', L('The draw', 'O sorteio', 'El sorteo'),
@@ -1166,9 +1170,8 @@
           'Si ustedes dos son el match del otro, aparece ⚡ CONEXIÓN MUTUA. Entonces solo falta agendar el café ☕.')],
     ];
     const o = n => L(`${n}${['st', 'nd', 'rd'][n - 1]}`, `${n}º`, `${n}.º`), row = (who, gave, got, win) => `<tr class="${win ? 'win' : ''}"><td>${esc(who)}</td><td>${o(gave)} · ${4 - gave}</td><td>${o(got)} · ${4 - got}</td><td class="n">${8 - gave - got}${win ? ' ⚡' : ''}</td></tr>`;
-    return `${vHeader()}
-      <div class="panel howm">
-        <div class="kicker">${esc(L('CONNECTIONS · HOW IT WORKS', 'CONEXÕES · COMO FUNCIONA', 'CONEXIONES · CÓMO FUNCIONA'))}</div>
+    return `<div class="panel howm">
+        <div class="kicker">${esc(kicker || L('CONNECTIONS · HOW IT WORKS', 'CONEXÕES · COMO FUNCIONA', 'CONEXIONES · CÓMO FUNCIONA'))}</div>
         <h2>${esc(L('How the match works ⚡', 'Como funciona o match ⚡', 'Cómo funciona el match ⚡'))}</h2>
         <ol>${steps.map(([i, h, p]) => `<li><span class="i">${i}</span><div><b>${esc(h)}</b><p>${esc(p)}</p></div></li>`).join('')}</ol>
         <div class="ex"><div class="kicker">${esc(L('EXAMPLE', 'EXEMPLO', 'EJEMPLO'))}</div>
@@ -1176,9 +1179,9 @@
             ${row('Ana', 1, 2, false)}${row('Bruno', 2, 1, true)}${row('Carla', 3, 3, false)}</table>
           <p class="note muted">${esc(L('Ana and Bruno tie on 5: Bruno wins, because he ranked you 1st. Your connection from the future: Bruno.', 'Ana e Bruno empatam com 5: vence o Bruno, que te colocou em 1º. A sua conexão do futuro: Bruno.', 'Ana y Bruno empatan con 5: gana Bruno, que te puso en 1.º. Tu conexión del futuro: Bruno.'))}</p>
         </div>
-      </div>
-      <button class="btn" data-action="howMatchClose">← ${esc(L('Back', 'Voltar', 'Volver'))}</button>`;
+      </div>`;
   }
+  const beforeRank = () => L('BEFORE YOU RATE · HOW THE MATCH WORKS', 'ANTES DE AVALIAR · COMO FUNCIONA O MATCH', 'ANTES DE EVALUAR · CÓMO FUNCIONA EL MATCH');
   function vConnections() {
     const c = S.state.conn, g = S.me.group, r = c.round, tm = c.timer;
     if (S.howMatch) { if (S.howMatch === c.phase) return vHowMatch(); S.howMatch = null; } // a fase mudou: volta para a dinâmica
@@ -1191,6 +1194,7 @@
     }
     if (sitsOut('connections') && !(S.me.conversations || []).length && (!g || g.missing)) return `${vHeader()}${coordinating('connections')}`; // coordena as Conexões: sem dupla
     if (c.phase === 'idle' || c.phase === 'ready') {
+      S.matchInfoOk = false; // viagens novas: a explicação volta a aparecer antes da avaliação
       return `${head}
         <div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div>
           <h2>${esc(t('prep'))}</h2>
@@ -1224,11 +1228,11 @@
             <button class="btn" id="qnext" data-action="next" ${g.position >= g.queue.length - 1 ? 'disabled' : ''}>${esc(t('next'))}</button>
           </div>`;
       }
-      const last = r >= c.totalRounds;
+      const last = r >= c.totalRounds, info = last && !S.matchInfoOk;
       return `${vHeader()}${tripBar(r)}
-        <div class="panel glow msgbox"><div class="e">⚡</div><h2>${esc(t('mph'))}</h2>
+        <div class="panel glow msgbox ${info ? 'slim' : ''}"><div class="e">⚡</div><h2>${esc(t('mph'))}</h2>
           ${tm && tm.kind === 'break' ? `<div style="margin-top:14px">${countdown('break', last ? t('rankIn') : t('nextTripIn'))}</div>` : `<div class="sync" style="margin-top:12px"><i></i> ${esc(t('waiting'))}</div>`}
-        </div>`;
+        </div>${info ? `${howMatchPanel(beforeRank())}<button class="btn" data-action="matchInfoOk">✔ ${esc(L('Got it', 'Entendi', 'Entendido'))}</button>` : ''}`;
     }
     if (c.phase === 'ranking') return vRanking();
     if (c.phase === 'results') return vResults();
@@ -1238,6 +1242,10 @@
     const me = S.me, convs = me.conversations || [], tm = S.state.conn.timer;
     const sent = me.ranking && !S.editing;
     if (!convs.length) return `${vHeader()}<div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('noTrips'))}</h2><p>${esc(t('noTripsBody'))}</p></div>`;
+    if (!sent && !S.matchInfoOk) { // antes de avaliar: como funciona o match (uma vez; depois fica no botão)
+      return `${vHeader()}${tm && tm.kind === 'ranking' ? countdown('ranking', t('rankCloses')) : ''}${howMatchPanel(beforeRank())}
+        <button class="btn" data-action="matchInfoOk">${esc(L('Got it, let\'s rate →', 'Entendi, vamos avaliar →', 'Entendido, ¡a evaluar! →'))}</button>`;
+    }
     if (sent) {
       const order = convs.slice().sort((a, b) => me.ranking[a.round] - me.ranking[b.round]);
       return `${vHeader()}
@@ -1419,6 +1427,7 @@
         case 'bigOpen': bigOpen(); break;
         case 'howMatch': S.howMatch = S.state.conn.phase; maybeRender(true); window.scrollTo(0, 0); break;
         case 'howMatchClose': S.howMatch = null; maybeRender(true); window.scrollTo(0, 0); break;
+        case 'matchInfoOk': S.matchInfoOk = true; buzz(20); maybeRender(true); window.scrollTo(0, 0); break;
         case 'bigClose': bigClose(); break;
         case 'bigSwap': S.bigName = S.bigName === 'me' ? 'partner' : 'me'; buzz(20); bigDraw(); break;
         case 'pick': S.pick = S.people.find(p => p.id === +el.dataset.id) || null; maybeRender(true); break;
