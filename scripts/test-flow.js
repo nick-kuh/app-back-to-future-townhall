@@ -307,18 +307,6 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   const ov = e.adminOverview(), pf = ov.people.find(p => p.id === fran);
   assert.deepStrictEqual([pf.online, pf.late, pf.inRounds], [true, false, false], 'online não aparece como "entrou depois do sorteio"');
   assert(ov.rounds[0].groups.some(g => g.pool === 'Argentina') && ov.rounds[0].groups.some(g => g.pool === null), 'o painel marca as duplas da Argentina');
-  // salas virtuais (Teams) do grupo: em cada viagem, a 1ª dupla vai para a Sala 1, a 2ª para a Sala 2…
-  const links = ['https://teams.microsoft.com/l/meetup-join/sala-1', 'https://teams.microsoft.com/l/meetup-join/sala-2', 'https://teams.microsoft.com/l/meetup-join/sala-3'];
-  e.updateSettings({ connGroups: [{ ...CONN_LOCAIS.connGroups[0], rooms: [...links, 'http://inseguro', 'javascript:alert(1)'] }] });
-  assert.deepStrictEqual(e.settings.connGroups[0].rooms, links, 'só links https');
-  for (const r of e.adminOverview().rounds) assert.deepStrictEqual(r.groups.filter(g => g.pool === 'Argentina').map(g => g.room && g.room.n).sort(), [1, 2, 3], `viagem ${r.round}: uma sala para cada dupla da Argentina`);
-  e.startJourney();
-  const mine = e.meState([...ar][0]).group;
-  assert(mine.room && links[mine.room.n - 1] === mine.room.url, 'o celular recebe o link da sala da dupla');
-  const presencial = e.groupsOfRound(1).find(g => !g.members.some(id => ar.has(id))).members[0];
-  assert.strictEqual(e.meState(presencial).group.room, null, 'quem está na sala presencial não tem sala virtual');
-  e.updateSettings({ connGroups: [{ ...CONN_LOCAIS.connGroups[0], rooms: links.slice(0, 2) }] });
-  assert.strictEqual(e.adminOverview().rounds[0].groups.filter(g => g.pool === 'Argentina' && !g.room).length, 1, 'faltou sala: uma dupla fica sem link (o painel avisa)');
   // só uma pessoa do grupo a bordo: fica sem dupla (não vai para o grupo geral) e não conta como atrasada
   e.resetConnections();
   const [solo, ...resto] = [...ar];

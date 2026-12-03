@@ -289,13 +289,6 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
 - **Online:** as duplas são presenciais, então quem for marcado como online **não entra no sorteio**. A lista começa
   **vazia**. No celular aparece "Você está online" (com o botão "Como funciona o match?"); nas outras dinâmicas
   (Sucesso, Reflexão) a pessoa participa normalmente.
-- **🎥 Salas virtuais (Teams)** para quem está remoto: criem uma reunião no Teams (ou no Outlook) para cada sala e colem
-  os links no grupo à parte (Editar o grupo → "Salas virtuais", um link por linha). Em cada viagem, a 1ª dupla do grupo
-  vai para a Sala 1, a 2ª para a Sala 2, e assim por diante; as mesmas salas servem para as 3 viagens. No celular, no
-  lugar do "Nome gigante", a dupla vê o botão **"🎥 Entrar na Sala N (Teams)"**, que abre a reunião; o cronômetro e as
-  perguntas continuam no app. Com 6 pessoas, 3 salas bastam (se faltar sala, o painel avisa). Só links `https://`.
-  O app não cria as reuniões sozinho: isso exigiria o TI da Unilever registrar o app no Azure e aprovar a permissão,
-  e as salas de grupo (breakout rooms) do Teams não podem ser criadas por um app de fora.
 - As duas listas ficam no passo **Conexões** do "Ao vivo" (antes de iniciar as viagens): `🌐 Participam online` →
   Editar, `🗺️ Grupo à parte` → Editar (nome + pessoas; desmarque todos para apagar) e `＋ Grupo à parte`. A senha
   das dinâmicas também edita. Mude **antes** do sorteio (depois dele, sorteie de novo).

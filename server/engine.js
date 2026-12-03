@@ -121,7 +121,7 @@ const DEFAULT_SETTINGS = {
   skip: { connections: [], reflexao: [], sucesso: [] },
   // Conexões: quem participa online (fora das duplas, que são presenciais) e os grupos à parte, que só formam duplas entre si
   online: [],
-  connGroups: [],         // [{ name: 'Argentina', ids: [ids das pessoas], rooms: [links das salas virtuais (Teams), opcional] }]
+  connGroups: [],         // [{ name: 'Argentina', ids: [ids das pessoas] }]
   musicUrl: '',           // opcional: arquivo de áudio próprio para "Música" (senão, toca a trilha gerada no navegador)
   ambientUrl: '',         // opcional: arquivo de áudio próprio para "Trilha sonora"
   // Visão 2027 (o Doc no telão): voz do navegador do telão lendo a fala, e um vídeo de abertura opcional
@@ -454,24 +454,13 @@ class Engine {
     const ids = list => this.cleanIds(list);
     return { connections: ids(v && v.connections), reflexao: ids(v && v.reflexao), sucesso: ids(v && v.sucesso) };
   }
-  // grupos à parte das Conexões: nome + pessoas (cada pessoa em um grupo só; grupo sem ninguém sai da lista) + as salas
-  // virtuais (links de reuniões do Teams, só https; um por linha no painel)
+  // grupos à parte das Conexões: nome + pessoas (cada pessoa em um grupo só; grupo sem ninguém sai da lista)
   cleanConnGroups(v) {
     const seen = new Set();
-    const links = r => (Array.isArray(r) ? r : String(r || '').split(/\s+/)).map(u => String(u || '').trim()).filter(u => u.length <= 2000 && /^https:\/\/[^\s"'<>]+$/i.test(u)).slice(0, 20);
     return (Array.isArray(v) ? v : []).slice(0, 10).map(g => ({
       name: clip(g && g.name, 40) || 'Grupo à parte',
       ids: this.cleanIds(g && g.ids).filter(id => !seen.has(id) && seen.add(id)),
-      rooms: links(g && g.rooms),
     })).filter(g => g.ids.length);
-  }
-  // Sala virtual (Teams) de uma dupla de grupo à parte: em cada viagem, a 1ª dupla do grupo vai para a Sala 1, a 2ª para a
-  // Sala 2… (as mesmas salas servem para as 3 viagens). null = grupo sem salas, ou faltou sala para esta dupla.
-  roomOf(g) {
-    const cg = this.settings.connGroups.find(x => x.ids.includes(g.members[0]));
-    if (!cg || !cg.rooms.length || !g.members.every(id => cg.ids.includes(id))) return null;
-    const k = this.groupsOfRound(g.round).filter(x => x.members.every(id => cg.ids.includes(id))).findIndex(x => x.id === g.id);
-    return k >= 0 && k < cg.rooms.length ? { n: k + 1, url: cg.rooms[k] } : null;
   }
   skips(block, personId) { return (this.settings.skip[block] || []).includes(Number(personId)); }
   // full=true só para o painel do admin: os viajantes não veem área, WL nem time uns dos outros.
@@ -1448,7 +1437,6 @@ class Engine {
           queue: g.queue.map(id => questions[id]).filter(Boolean).map(q => ({ id: q.id, text: q.text, ...(q.es ? { es: q.es } : {}), cat: q.cat })),
           position: Math.min(g.position, Math.max(0, g.queue.length - 1)),
           flags: checkGroups([g.members], people).detail[0],
-          room: this.roomOf(g),
         };
       } else group = { missing: true, round: c.round };
     }
@@ -1509,7 +1497,7 @@ class Engine {
       rounds.push({
         round: r, era: eraOfRound(r), cat: catOfRound(r), level: (c.levels || {})[r] || null, check: { ok: chk.ok, total: chk.total },
         groups: groups.map((g, i) => ({
-          id: g.id, code: String(g.idx + 1).padStart(2, '0'), position: g.position, queueLen: g.queue.length, pool: poolOf(g.members), room: this.roomOf(g),
+          id: g.id, code: String(g.idx + 1).padStart(2, '0'), position: g.position, queueLen: g.queue.length, pool: poolOf(g.members),
           currentQuestion: g.queue.length ? (db.prepare('SELECT text FROM questions WHERE id = ?').get(g.queue[Math.min(g.position, g.queue.length - 1)]) || {}).text : null,
           flags: chk.detail[i], members: g.members.map(id => this.publicPerson(byId[id], false, true) || { id, name: '(removido)', area: '', wl: '' }),
         })),
