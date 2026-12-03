@@ -42,11 +42,11 @@ function defaultSteps() {
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
     cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
     cena('reconhecimento'), cena('intervalo'),
-    cena('visao'),                      // capa do bloco e a Estratégia 2027 em tela cheia
     cena('capasucesso'),                // capa do bloco Sucesso
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
-    { type: 'doc' },                    // Visão 2027 do Doc: fecha o Sucesso com o resumo do que todo mundo escreveu
+    { type: 'doc' },                    // o vídeo do Doc: fecha o Sucesso com o resumo do que todo mundo escreveu
     { type: 'aura' },                   // AURA: fala no telão a partir do .txt enviado no painel
+    cena('visao'),                      // depois do Sucesso + vídeo do Doc + AURA: a capa do bloco e a Estratégia 2027 em tela cheia
     cena('mph'),
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
@@ -102,7 +102,7 @@ const DEFAULT_SETTINGS = {
   stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
-  transitionSeconds: 4,   // quanto dura a transição entre blocos: 4 s = versão rápida (circuitos, 88 MPH e o raio); 7 s ou mais = a sequência completa
+  transitionSeconds: 1.5, // quanto dura a transição entre blocos: até 2,5 s = o salto relâmpago (padrão); 3 a 6 s = circuitos, 88 MPH e o raio; 7 s ou mais = a sequência completa
   // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
   // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
   // "olhe para o telão". No dia do evento o Doc libera para todos (Painel do Doc → 🔒 Confidencial).
@@ -330,6 +330,8 @@ class Engine {
     }
     // Mais rápida ainda (vale uma vez): quem estava com 8 s ou mais passa para a versão rápida de 4 s.
     if (!this.settings.fastV2) { if ((this.settings.transitionSeconds || 4) >= 8) this.settings.transitionSeconds = 4; this.settings.fastV2 = true; }
+    // E mais rápida ainda (vale uma vez): quem estava no padrão de 4 s passa para o salto relâmpago de 1,5 s.
+    if (!this.settings.fastV3) { if ((this.settings.transitionSeconds || 4) === 4) this.settings.transitionSeconds = 1.5; this.settings.fastV3 = true; }
     delete this.settings.wordsLive;
     // O app passou para o inglês: quem ainda tem os textos padrão antigos (em português) guardados recebe os novos, uma vez.
     if (!this.settings.enV1) {
@@ -366,6 +368,13 @@ class Engine {
       const list = this.settings.steps;
       if (!list.some(x => x.type === 'aura')) { const d = list.findIndex(x => x.type === 'doc'), closing = list.findIndex(x => x.type === 'closing'); list.splice(d >= 0 ? d + 1 : closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'aura' }); } // logo depois da Visão 2027
       this.settings.auraStep = true;
+    }
+    // Nova ordem do fim do evento (vale uma vez para roteiros guardados): Sucesso + vídeo do Doc + AURA e, só depois, a Visão 2027.
+    if (!this.settings.roteiroV24) {
+      const list = this.settings.steps, vi = list.findIndex(x => x.type === 'cena' && x.cena === 'visao');
+      const tail = list.map((x, i) => ((x.type === 'cena' && x.cena === 'capasucesso') || ['sucesso', 'doc', 'aura'].includes(x.type) ? i : -1)).filter(i => i >= 0);
+      if (vi >= 0 && tail.length && vi < tail[0]) { const [v] = list.splice(vi, 1); list.splice(tail[tail.length - 1], 0, v); } // (o índice do último já andou uma casa)
+      this.settings.roteiroV24 = true;
     }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
     this.listeners = [];
@@ -949,7 +958,7 @@ class Engine {
     if (partial.confidencial !== undefined) s.confidencial = !!partial.confidencial; // modo confidencial (só a senha mestra muda)
     if (partial.appLang !== undefined) s.appLang = partial.appLang === 'en' ? 'en' : 'pessoa';
     if (partial.transitions !== undefined) s.transitions = !!partial.transitions;
-    if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(3, Math.min(30, Math.round(Number(partial.transitionSeconds) || 8)));
+    if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(1, Math.min(30, Math.round((Number(partial.transitionSeconds) || 1.5) * 2) / 2)); // de meio em meio segundo
     if (partial.skip !== undefined) s.skip = this.cleanSkip({ ...s.skip, ...(partial.skip && typeof partial.skip === 'object' ? partial.skip : {}) });
     // áudio próprio: só endereços http(s) ou caminhos do próprio site
     // vídeos do Doc parado/falando: um ou mais endereços (separados por espaço, vírgula ou linha)
@@ -1329,7 +1338,7 @@ class Engine {
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 4, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
         auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },

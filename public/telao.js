@@ -38,9 +38,11 @@
     S.socket.on('doc:test', () => { if (window.DocCena) { DocCena.testVoice(S.state); setTimeout(report, 300); } }); // Painel do Doc: "Testar a voz no telão"
     S.socket.on('aura:test', () => { if (window.AuraCena) { AuraCena.testVoice(S.state); setTimeout(report, 300); } }); // AURA: "Testar a voz no telão"
     S.socket.on('connect', () => pollScreen());
+    S.socket.on('remote:ack', a => { if (a && a.msg) kbHud(esc(a.msg), a.err); });              // o que o passador fez (o Painel do Doc respondeu)
+    S.socket.on('telao:blank', p => { setBlank(p ? p.on : null); kbHud(S.blank ? '⬛ Telão apagado · B para acender' : '▶ Telão aceso'); }); // "B" no painel
   }
   // Avisa o Painel do Doc como este telão está: logado (pode mostrar respostas) e com o som liberado.
-  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null, aura: window.AuraCena ? AuraCena.progress() : null }); }
+  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, blank: !!S.blank, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null, aura: window.AuraCena ? AuraCena.progress() : null }); }
   // O telão sabe se este navegador está logado no Painel do Doc e com qual senha. No modo confidencial, as cenas do townhall
   // só chegam ao telão logado com a senha mestra: se o login foi feito depois de o telão abrir, a conexão é refeita para valer.
   async function checkAuth() {
@@ -381,15 +383,26 @@
   }
   function playTransition(from, to) {
     const el = $('#tr'), cfg = to.tr || TR[to.type] || TR.checkin, led = v => String(v).toUpperCase().slice(0, 26);
-    const secs = Number(S.state.settings.transitionSeconds) || 4, quick = to.type === 'message' || to.type === 'standby';
+    const secs = Number(S.state.settings.transitionSeconds) || 1.5, quick = to.type === 'message' || to.type === 'standby';
     stopTransition();
+    if (quick || secs < 3) { // salto relâmpago (padrão, ~1,5 s): rastro de luz, o nome do bloco em letras do logo, o fogo e o clarão
+      const D = quick ? 1100 : Math.max(900, secs * 1000), later = (ms, fn) => S.trT.push(setTimeout(fn, ms));
+      el.dataset.kind = 'jump'; el.classList.add('jump'); el.style.setProperty('--jd', D + 'ms');
+      $('#trName').textContent = to.name; $('#trName').classList.toggle('long', to.name.length > 18);
+      $('#trJumpTo').textContent = to.type === 'closing' ? 'TO BE CONTINUED…' : 'DESTINATION';
+      void el.offsetWidth; el.classList.add('on');
+      if (window.Trilha) Trilha.sfx('warp', Math.max(.4, (D - 500) / 1000));
+      later(D - 480, () => { el.classList.add('go'); if (window.Trilha) Trilha.sfx('thunder'); });
+      later(D, () => el.classList.add('out')); later(D + 420, stopTransition);
+      return;
+    }
     $('#trLast').textContent = led(from.name); $('#trNow').textContent = ledNow(true);
     $('#trQuote').innerHTML = `“${esc(cfg.quote[0])}”<small>${esc(cfg.quote[1])}</small>`;
     const later = (ms, fn) => S.trT.push(setTimeout(fn, ms));
     const finish = ms => { later(ms, () => el.classList.add('out')); later(ms + 650, stopTransition); };      // a tela nova surge do clarão
     el.classList.remove('on', 'go', 'out', 'long'); delete el.dataset.phase;
-    if (quick || secs < 7) { // versão curta (avisos, "olhos no telão" ou duração curta nos Ajustes): circuitos, mostrador e raio
-      const ms = quick ? 2400 : Math.max(2400, secs * 1000);
+    if (secs < 7) { // versão curta (avisos, "olhos no telão" ou duração curta nos Ajustes): circuitos, mostrador e raio
+      const ms = Math.max(2400, secs * 1000);
       el.dataset.kind = cfg.kind; $('#trDest').textContent = led(to.name);
       void el.offsetWidth; el.classList.add('on');
       const num = $('#trNum'), ramp = ms - 1100, t0 = performance.now();
@@ -441,10 +454,45 @@
   function stopTransition() {
     const el = $('#tr');
     S.trT.forEach(clearTimeout); S.trT = []; clearInterval(S.trI);
-    el.classList.remove('on', 'go', 'out', 'long', 'shake'); delete el.dataset.phase; $('.tr-lines').style.animationDuration = '';
+    el.classList.remove('on', 'go', 'out', 'long', 'shake', 'jump'); delete el.dataset.phase; $('.tr-lines').style.animationDuration = '';
   }
   // Esc pula a transição (se o apresentador quiser ir direto para a tela)
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tr').classList.contains('on')) stopTransition(); });
+
+  /* ---------- passador de slides e teclado ----------
+   * Qualquer passador (ele manda PageDown/PageUp, setas, B ou F5) é reconhecido na primeira tecla. O telão não decide nada:
+   * manda "próximo"/"voltar" ao servidor, o Painel do Doc aberto faz o mesmo que o botão principal do bloco e a resposta
+   * aparece aqui num aviso discreto. B (ou .) apaga/acende a tela, F ou F5 põe em tela cheia, ? mostra as teclas. */
+  const KEYS = { PageDown: 'next', ArrowRight: 'next', ArrowDown: 'next', ' ': 'next', n: 'next', N: 'next', PageUp: 'prev', ArrowLeft: 'prev', ArrowUp: 'prev', Backspace: 'prev', p: 'prev', P: 'prev' };
+  function kbHud(html, err, ms = 2800) {
+    let h = $('#kbHud'); if (!h) { h = document.createElement('div'); h.id = 'kbHud'; h.className = 'kb-hud'; document.body.appendChild(h); }
+    h.innerHTML = `<i>🎮</i><span>${html}</span>`; h.classList.toggle('err', !!err); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
+    clearTimeout(kbHud.t); kbHud.t = setTimeout(() => h.classList.remove('on'), ms);
+  }
+  function setBlank(on) {
+    let b = $('#tvBlank'); if (!b) { b = document.createElement('div'); b.id = 'tvBlank'; b.className = 'tv-blank'; document.body.appendChild(b); }
+    S.blank = on === null || on === undefined ? !S.blank : !!on; b.classList.toggle('on', S.blank); report();
+  }
+  function kbHelp() {
+    let h = $('#kbHelp'); if (!h) { h = document.createElement('div'); h.id = 'kbHelp'; h.className = 'kb-help'; document.body.appendChild(h); }
+    const row = (k, t) => `<div><span>${k.map(x => `<kbd>${x}</kbd>`).join('')}</span><b>${t}</b></div>`;
+    h.innerHTML = `<h3>🎮 CLICKER · KEYS</h3>${row(['▶', 'PgDn', '→'], 'NEXT')}${row(['◀', 'PgUp', '←'], 'BACK')}${row(['B', '.'], 'BLACK SCREEN')}${row(['F', 'F5'], 'FULL SCREEN')}${row(['Esc'], 'SKIP TRANSITION')}`;
+    h.classList.add('on'); clearTimeout(kbHelp.t); kbHelp.t = setTimeout(() => h.classList.remove('on'), 6000);
+  }
+  function fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch { /* o navegador não deixou */ } }
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'F5' || e.key === 'f' || e.key === 'F') { e.preventDefault(); if (!e.repeat) fullscreen(); return; } // o botão "apresentar" do passador não recarrega o telão
+    if (e.key === 'b' || e.key === 'B' || e.key === '.') { e.preventDefault(); if (e.repeat) return; setBlank(); kbHud(S.blank ? '⬛ Black screen · press B again' : '▶ Back on screen'); return; }
+    if (e.key === '?' || e.key === 'h' || e.key === 'H') { kbHelp(); return; }
+    const k = KEYS[e.key]; if (!k) return;
+    e.preventDefault(); if (e.repeat) return;
+    const now = Date.now(); if (now - (S.kbAt || 0) < 300) return; S.kbAt = now;            // passador com "repique" não pula dois passos
+    if (S.blank) { setBlank(false); return kbHud('▶ Back on screen'); }                     // como no PowerPoint: com a tela apagada, a primeira tecla só acende
+    if (!S.clicker) { S.clicker = true; kbHud('Clicker connected · ▶ next · ◀ back · B black screen', false, 3200); }
+    if (S.socket && S.socket.connected) S.socket.emit('telao:key', { k }); else kbHud('No connection to the server', true);
+  });
 
   /* ---------- dinâmicas no celular ----------
    * Conexões, Reflexão e Sucesso acontecem no app. Enquanto o celular é necessário, um selo animado (o celular vibrando) fica

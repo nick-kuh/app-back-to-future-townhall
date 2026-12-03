@@ -29,17 +29,18 @@
   const SUC_PHASE = { idle: 'aguardando você iniciar', run: 'recebendo respostas', paused: 'recebimento pausado', done: 'recebimento encerrado' };
   const TALK = { d2: 60, d3: 60 }; // dinâmicas com sorteio: 1 minuto de fala para cada sorteado
   const DRAW_ROUNDS = 2;           // e duas rodadas de sorteio (dois viajantes) em cada uma
-  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Visão 2027 · o Doc' : x.type === 'aura' ? 'AURA · voz' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
+  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Vídeo do Doc · 2027' : x.type === 'aura' ? 'AURA · voz' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
   // ("Como a IA nos ajudou" é o próprio bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada)
   const NO_TRANSITION = x => ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
     return [{ type: 'checkin' }, cena('abertura'), cena('boasvindas'), cena('nuvem'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('reconhecimento'), cena('intervalo'),
-      cena('visao'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), { type: 'doc' }, { type: 'aura' }, cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+      cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), { type: 'doc' }, { type: 'aura' }, cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { music: '🎵 Música', ambient: '🎼 Trilha', spotify: '🎧 Spotify', off: '🔇 Sem áudio' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
 
+  const KB = { at: 0, arm: null, local: false, remote: false, act: 0 }; // teclado e passador de slides (lá embaixo)
   const A = { key: localStorage.getItem('bttf.admin') || '', O: null, tab: 'live', prep: 'roteiro', sel: null, open: new Set(), edit: null, stepsDraft: null, round: 1, offset: 0, socket: null, peopleQ: '', connected: false, lastHtml: '', pressing: false };
 
   function toast(msg, err) {
@@ -72,6 +73,7 @@
     A.socket.on('connect', () => A.socket.emit('admin:hello', { key: A.key }, onHello));
     A.socket.on('disconnect', () => { A.connected = false; renderStatus(); });
     A.socket.on('admin:overview', o => { A.O = o; A.offset = o.now - Date.now(); render(); });
+    A.socket.on('remote:key', p => { if (!p || !['next', 'prev'].includes(p.k)) return; if (!KB.remote) { KB.remote = true; toast('🎮 Passador de slides reconhecido no telão: ▶ próximo · ◀ voltar · B apaga o telão'); } kbRun(p.k, p.from); });
     A.socket.on('cena:pulse', p => { // carga do Flux Capacitor subindo com os toques dos celulares
       if (!A.O || !A.O.cenas || !A.O.cenas.state.reconhecimento || !p || p.kind !== 'reconhecimento') return; A.O.cenas.state.reconhecimento.carga = p.carga;
       const n = $('#recPct'), b = $('#recBar'); if (n) n.textContent = Math.round(p.carga * 100) + '%'; if (b) b.style.width = Math.round(p.carga * 100) + '%';
@@ -84,7 +86,7 @@
       const next = new URLSearchParams(location.search).get('next');
       if (next && next.startsWith('/') && !next.startsWith('//')) location.assign(next);
     }).catch(() => { A.cookie = false; }); }
-    A.connected = true; A.O = res.overview; A.offset = res.overview.now - Date.now(); brand(); render(true);
+    A.connected = true; A.O = res.overview; A.offset = res.overview.now - Date.now(); brand(); render(true); kbActive(true);
   }
   // Dois níveis de acesso: a senha mestra abre o Painel do Doc completo; a senha das dinâmicas abre o "segundo app",
   // só com Conexões, Reflexão e Sucesso (o servidor não envia o resto e recusa os comandos).
@@ -163,8 +165,11 @@
       ${(() => { // o telão precisa estar aberto neste navegador (logado). No modo confidencial, só o telão logado com a senha mestra mostra as cenas.
         const noMaster = !team() && O.settings.confidencial !== false && tl.count && tl.auth && !tl.master;
         const tip = !tl.count ? 'Nenhum telão aberto. Clique para abrir.' : !tl.auth ? 'Telão aberto sem login: não mostra as respostas do Sucesso' + (team() ? '' : ' nem as cenas do townhall (modo confidencial)') : noMaster ? 'O telão está logado com a senha das dinâmicas: no modo confidencial ele não mostra as cenas do townhall. Abra o telão neste navegador.' : 'Telão aberto e logado';
-        return `<a class="pill ${tl.count ? (tl.auth && !noMaster ? 'on' : 'hot') : 'off'}" href="/telao.html" target="_blank" title="${tip}">📽 Telão ${tl.count ? (!tl.auth ? 'sem login' : noMaster ? 'sem a senha mestra' : '✓') : 'fechado'}</a>`; })()}`;
+        return `<a class="pill ${tl.count ? (tl.auth && !noMaster ? 'on' : 'hot') : 'off'}" href="/telao.html" target="_blank" title="${tip}">📽 Telão ${tl.count ? (!tl.auth ? 'sem login' : noMaster ? 'sem a senha mestra' : '✓') : 'fechado'}</a>`; })()}
+      ${tl.blank ? '<button type="button" class="pill off" data-act="kbBlank" data-on="" title="O telão está apagado (tela preta). Clique ou aperte B para acender.">⬛ telão apagado</button>' : ''}`;
     if (html !== A.statusHtml) { A.statusHtml = html; $('#status').innerHTML = html; }
+    const kt = $('#kbTab'), seen = !!(tl.clicker || KB.remote || KB.local); // o botão dos atalhos acende quando um passador (ou o teclado) foi reconhecido
+    if (kt && kt.classList.contains('on') !== seen) { kt.classList.toggle('on', seen); kt.title = seen ? 'Passador de slides reconhecido ✓ · atalhos (?)' : 'Atalhos do teclado e passador de slides (?)'; }
   }
   setInterval(renderStatus, 500);
 
@@ -248,44 +253,76 @@
         <a href="#" class="small" data-go="roteiro">✎ Editar roteiro</a>
       </div>`;
     const panel = sel ? panelPreview(sel, steps.indexOf(sel), steps.length, step, detour) : detour ? panelDetour(detour, step) : step.type === 'hidden' ? panelHidden() : panelStep(step, i, steps.length, next, prev);
-    return `${timeline(steps, i, sel, detour)}<div class="live"><aside class="road"><div class="road-title">Roteiro</div>${road}${extras}</aside>${panel}</div>`;
+    return `${detailsBar(steps, i, sel, detour)}<div class="live"><aside class="road"><div class="road-title">Roteiro</div>${road}${extras}</aside>${panel}</div>`;
   }
-  /* ---------- timeline do roteiro: os blocos por ato e os sub-blocos de cada um ----------
-   * Em cima do "Ao vivo": todos os passos, agrupados nos 4 atos (feito / no ar / próximo). Clicar abre o passo aqui no painel.
-   * Embaixo, os sub-blocos do passo aberto (ou do que está no ar): clicar coloca o passo no ar já naquele ponto, para voltar
-   * a um bloco ou ir direto para o final dele (ex.: o ano em uma página, o último slide, o Hall da Fama). */
-  const ATOS_PADRAO = ['Reconnect', 'Rewind 2026', 'Recognize', 'Fast-forward 2027'];
-  const TYPE_ACT = { checkin: 0, connections: 0, reflexao: 1, sucesso: 3, doc: 3, aura: 3, closing: 3 };
-  function actsOf(steps) {
-    let cur = 0;
-    return steps.map(x => { const m = x.type === 'cena' ? cenaMeta(x).act : TYPE_ACT[x.type]; if (typeof m === 'number' && m >= 0) cur = m; return cur; });
-  }
-  // sub-blocos de um passo: [rótulo, comando da cena, dados, é o ponto atual?]
+  /* ---------- os detalhes de cada bloco (em cima do "Ao vivo") ----------
+   * A barra mostra o passo aberto no painel (ou o que está no ar): o estado dele e as etapas de dentro, na ordem em que
+   * acontecem (feito ✓ / agora / a seguir). Clicar numa etapa coloca o passo no ar (se ainda não está) já naquele ponto:
+   * as viagens das Conexões, as fases de cada dinâmica do Sucesso, as partes do Doc, os slides e os casos do How AI…
+   * (A timeline com os atos saiu: o roteiro do lado esquerdo já mostra a ordem dos blocos.) */
+  const SUB = (l, cur, done, ds, off) => ({ l, cur: !!cur, done: !!done, ds, off: !!off });
+  const subCena = (x, a, d, cur, done) => SUB(a[0], cur, done, { via: 'cena', kind: x.cena, a: a[1], ...d });
   function subsOf(x) {
-    const C = A.O.cenas; if (!C || C.team || x.type !== 'cena' || !C.state) return [];
-    const k = x.cena, st = C.state[k] || {}, cfg = C.config[k] || {};
-    if (k === 'abertura') return [['Cartão do evento', 'reset', {}, !st.play && !st.fim], ['▶ Vídeo tocando', 'play', { on: 1 }, !!st.play], ['Fim do vídeo', 'fim', {}, !!st.fim && !st.play]];
-    if (k === 'plano26') return [['Tudo', 'foco', { n: 0 }, !st.foco], ...P26_PART(cfg).map((t, i) => [`${i + 1} · ${t}`, 'foco', { n: i + 1 }, st.foco === i + 1])];
-    if (k === 'almanaque') return [...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(m => [C.months[m], 'mes', { mes: m }, !st.pagina && st.mes === m]), ['★ O ano em uma página', 'pagina', { on: 1 }, !!st.pagina]];
-    if (k === 'ia26') return cfg.slides.map((y, i) => [`${i + 1} · ${cfg.paradas[i][0]}`, 'slide', { n: i }, (st.slide || 0) === i]);
-    if (k === 'reconhecimento') {
-      const P = cfg.premios || [];
-      return [['Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro'], ['Tributo', 'fase', { fase: 'tributo' }, st.fase === 'tributo'], ['Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios'],
-        ...P.map((pr, i) => [`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i]), ['★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall']];
+    const O = A.O, C = O.cenas;
+    if (x.type === 'connections') {
+      const c = O.state.conn, ph = c.phase, pos = ['idle', 'ready'].includes(ph) ? 0 : ph === 'ranking' ? 4 : ph === 'results' ? 5 : c.round || 1, gen = !!c.generatedAt, played = c.played >= 1;
+      return [SUB('🧭 Preparação', pos === 0, pos > 0, null),
+        ...[1, 2, 3].map(r => SUB(`👥 Viagem ${r}${pos === r ? ` · ${PHASE_LABEL[ph]}` : ''}`, pos === r, pos > r || (pos >= 4 && c.played >= r), r === 1 && pos === 0 ? { via: 'startJourney' } : { via: 'reveal', round: r }, r > 1 && !gen)),
+        SUB('📋 Avaliação', pos === 4, pos > 4, { via: 'openRanking' }, !played), SUB('🔮 Resultado', pos === 5, false, { via: 'computeResults' }, !played)];
     }
-    if (k === 'intervalo') return [[`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta], ['🚨 Alerta de volta', 'alerta', {}, !!st.alerta]];
-    if (k === 'visao') return [['Capa do bloco', 'abrir', { on: '' }, !st.aberta], ['🔭 Estratégia em tela cheia', 'abrir', { on: 1 }, !!st.aberta]];
-    if (k === 'mph') return [['0 MPH', 'reset', {}, !st.at], ['🏁 Chegada a 2027', 'go', {}, !!st.at]];
+    if (x.type === 'sucesso') {
+      const k = x.activity, a = sucAct(k), ph = sucEff(a), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId;
+      const onScreen = !!(pres && pres.activityId === k && pres.roomId === room), shown = onScreen && !!pres.revealed, draw = onScreen ? pres.draw : null, n = a.responseCount || 0;
+      return [SUB('❓ Pergunta na tela', onScreen && (!ph || ph === 'idle'), ph && ph !== 'idle', null),
+        SUB(`▶ Recebendo${n ? ` · ${n}` : ''}`, ph === 'run' || ph === 'paused', ph === 'done', { via: 'sucCmd', k, cmd: 'start' }, ph === 'done' || ph === 'run'),
+        SUB('⏹ Encerrar', ph === 'done' && !shown && !draw, ph === 'done' && (shown || !!draw), { via: 'sucCmd', k, cmd: 'end' }, ph !== 'run' && ph !== 'paused'),
+        SUB('✨ Respostas no telão', shown && !draw, false, { via: 'sucDraw', cmd: 'reveal' }, ph !== 'done' || !n),
+        ...(TALK[k] ? [SUB('🎲 Sorteio de viajantes', !!draw, false, { via: 'sucDraw', cmd: 'draw' }, ph !== 'done' || !n)] : [])];
+    }
+    if (x.type === 'doc') {
+      const d = O.state.doc || {}, m = d.message, info = O.doc || { parts: [] }, play = d.play, tp = (O.telao || {}).doc, here = tp && play && tp.seq === play.seq ? tp : null, cur = play ? (here ? here.part : play.part) : -1;
+      return [SUB(d.status === 'generating' ? '📝 Escrevendo…' : '📝 Mensagem', !m && !play, !!m, null),
+        ...(m ? (info.parts || []).map((pt, i) => SUB(`▶ ${pt.label}`, play && cur === i, play && i < cur, play ? { via: 'docCmd', cmd: 'goto', part: i } : { via: 'docCmd', cmd: 'start' }, !play && i > 0)) : []),
+        SUB('📱 Nos celulares', !!d.phones, false, { via: 'docPhones', on: '1' }, !m)];
+    }
+    if (x.type === 'aura') {
+      const a = O.state.aura || {};
+      return [SUB(a.status === 'generating' ? '📄 Montando a fala…' : '📄 Fala pronta', !a.text, !!a.text, null), SUB(a.play ? (a.play.paused ? '❚❚ Pausado' : '🔊 Falando no telão') : '🔊 Falar no telão', !!a.play, false, { via: 'auraCmd', cmd: 'start' }, !a.text),
+        SUB('📱 Texto nos celulares', !!a.phones, false, { via: 'auraPhones', on: '1' }, !a.text)];
+    }
+    if (x.type !== 'cena' || !C || C.team || !C.state) return [];
+    const k = x.cena, st = C.state[k] || {}, cfg = C.config[k] || {}, S = (l, a, d, cur, done) => subCena(x, [l, a], d, cur, done);
+    if (k === 'abertura') return [S('Cartão do evento', 'reset', {}, !st.play && !st.fim, st.play || st.fim), S('▶ Vídeo tocando', 'play', { on: 1 }, !!st.play, !!st.fim), S('Fim do vídeo', 'fim', {}, !!st.fim && !st.play)];
+    if (k === 'plano26') return [S('Tudo', 'foco', { n: 0 }, !st.foco), ...P26_PART(cfg).map((t, i) => S(`${i + 1} · ${t}`, 'foco', { n: i + 1 }, st.foco === i + 1, (st.foco || 0) > i + 1))];
+    if (k === 'almanaque') return [...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(m => S(C.months[m], 'mes', { mes: m }, !st.pagina && st.mes === m, st.mes >= 0 && m > st.mes)), S('★ O ano em uma página', 'pagina', { on: 1 }, !!st.pagina)];
+    if (k === 'ia26') {
+      const sl = cfg.slides || [], i = st.slide || 0, vis = st.vistos || [], out = [];
+      sl.forEach((y, n) => {
+        out.push(S(`${n + 1} · ${y.parada}`, 'slide', { n }, i === n && !st.fw && !(y.tipo === 'casos' && st.caso >= 0), n < i));
+        if (y.tipo === 'jornada') out.push(S('◆ AI Framework', 'fw', { on: 1 }, i === n && !!st.fw, false));
+        if (y.tipo === 'casos') (cfg.casos || []).forEach((c, j) => out.push(S(`🃏 ${c.nome}`, 'caso', { n: j }, i === n && st.caso === j, vis.includes(j))));
+      });
+      return out;
+    }
+    if (k === 'reconhecimento') {
+      const P = cfg.premios || [], F = ['intro', 'tributo', 'premios', 'cerimonia', 'hall'], fi = F.indexOf(st.fase), feitos = st.feitos || [];
+      return [S('Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro', fi > 0), S('Tributo', 'fase', { fase: 'tributo' }, st.fase === 'tributo', fi > 1), S('Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios', fi > 2),
+        ...P.map((pr, i) => S(`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i, feitos.includes(i))), S('★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall')];
+    }
+    if (k === 'intervalo') return [S(`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta, st.phase === 'done' || !!st.alerta), S('🚨 Alerta de volta', 'alerta', {}, !!st.alerta)];
+    if (k === 'visao') return [S('Capa do bloco', 'abrir', { on: '' }, !st.aberta, !!st.aberta), S('🔭 Estratégia em tela cheia', 'abrir', { on: 1 }, !!st.aberta)];
+    if (k === 'mph') return [S('0 MPH', 'reset', {}, !st.at, !!st.at), S('🏁 Chegada a 2027', 'go', {}, !!st.at)];
     return [];
   }
-  function timeline(steps, i, sel, detour) {
-    const C = A.O.cenas, names = (C && C.config && C.config.atos) || ATOS_PADRAO, acts = actsOf(steps), focus = sel || steps[i] || null;
-    const groups = names.map((nome, a) => ({ nome, a, items: steps.map((x, n) => ({ x, n })).filter(o => acts[o.n] === a) })).filter(g => g.items.length);
-    const chip = ({ x, n }) => `<button class="tlc ${n === i ? 'now' : n < i ? 'done' : ''} ${sel && sel.id === x.id ? 'sel' : ''}" data-act="jumpStep" data-id="${x.id}" title="${esc(stepTitle(x))}${n === i ? ' · no ar' : ''}"><span>${stepIcon(x)}</span><b>${esc(stepTitle(x))}</b>${n === i ? `<em>${detour ? 'pausado' : 'no ar'}</em>` : ''}</button>`;
-    const subs = focus ? subsOf(focus) : [], live = focus && steps[i] && focus.id === steps[i].id && !detour;
-    return `<section class="tl"><div class="tl-acts">${groups.map(g => `<div class="tl-act" style="--c:${['var(--cyan)', 'var(--orange)', 'var(--yellow)', 'var(--green)'][g.a]}"><small>ATO ${['I', 'II', 'III', 'IV'][g.a]} · ${esc(g.nome)}</small><div class="tl-row">${g.items.map(chip).join('')}</div></div>`).join('')}</div>
-      ${subs.length ? `<div class="tl-subs"><span class="small">${live ? 'No ar' : 'Ir direto para'} · <b>${esc(stepTitle(focus))}</b>:</span>${subs.map(([l, a, d, cur]) => `<button class="tls ${live && cur ? 'on' : ''}" data-act="subGo" data-id="${focus.id}" data-kind="${focus.cena}" data-a="${a}" ${Object.entries(d).map(([kk, v]) => `data-${kk}="${esc(v)}"`).join(' ')} title="${live ? 'Mostrar este ponto no telão' : 'Colocar este passo no ar já neste ponto'}">${esc(l)}</button>`).join('')}</div>` : ''}
-    </section>`;
+  function detailsBar(steps, i, sel, detour) {
+    const focus = sel || steps[i] || null; if (!focus) return '';
+    const live = steps[i] && focus.id === steps[i].id && !detour, subs = subsOf(focus), n = steps.indexOf(focus);
+    const info = stepSub(focus), next = live ? steps[i + 1] : null;
+    const dsAttr = ds => Object.entries(ds || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
+    const item = (s2, k) => `${k ? '<i class="tl-ar">›</i>' : ''}<button class="tls ${live && s2.cur ? 'on' : ''} ${s2.done ? 'done' : ''} ${s2.ds ? '' : 'info'}" ${s2.ds || !live ? `data-act="subGo" data-id="${focus.id}" ${dsAttr(s2.ds)}` : 'tabindex="-1"'} ${s2.off ? 'disabled' : ''} title="${live ? (s2.ds ? 'Ir para este ponto' : '') : 'Colocar este passo no ar já neste ponto'}">${esc(s2.l)}</button>`;
+    return `<section class="tl ${live ? 'live' : ''}"><div class="tl-top"><span class="tl-tag">${live ? '● NO AR' : `PASSO ${n + 1}`}</span><span class="tl-ic">${stepIcon(focus)}</span><b class="tl-name">${esc(stepTitle(focus))}</b>${info ? `<span class="tl-info">${esc(info)}</span>` : ''}
+        ${next ? `<span class="tl-next">a seguir: ${stepIcon(next)} ${esc(stepTitle(next))}</span>` : ''}</div>
+      ${subs.length ? `<div class="tl-subs">${subs.map(item).join('')}</div>` : ''}</section>`;
   }
   // Passo aberto no painel, mas ainda fora do ar: mostra o que ele é e o botão para colocar no telão e nos celulares
   function panelPreview(x, n, total, live, detour) {
@@ -403,7 +440,7 @@
   const CENA_AIR = { abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
     nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
-    ia26: 'Celulares: "olhe para o telão" (acompanhando a parada) · Telão: How AI Helped Us, 7 slides com a DeLorean percorrendo as paradas',
+    ia26: 'Celulares: "olhe para o telão" (acompanhando o slide e o caso) · Telão: How AI Helped Us (v24), 6 slides com a DeLorean, o AI Framework e as cartas dos casos com vídeo',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
     capasucesso: 'Celulares: a capa do bloco Sucesso · Telão: o nome do bloco e quem conduz',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
@@ -422,7 +459,7 @@
     if (x.cena === 'abertura') { const s = C.state.abertura || {}; return s.play ? 'vídeo tocando' : s.fim ? 'o vídeo terminou' : live ? 'vídeo parado' : ''; }
     if (x.cena === 'nuvem') { const n = (A.O.words || []).length, f = (C.state.nuvem || {}).foco || 0; return n || live ? `${n} ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}${f ? ` · pergunta ${f} em destaque` : ''}` : ''; }
     if (x.cena === 'plano26') { const f = (C.state.plano26 || {}).foco || 0; return f ? `em destaque: ${P26_PART(C.config.plano26)[f - 1]}` : live ? 'o plano inteiro' : ''; }
-    if (x.cena === 'ia26') { const v = C.state.ia26 || {}, sl = C.config.ia26.slides; return live || v.slide ? `slide ${(v.slide || 0) + 1} de ${sl.length}` : `${sl.length} slides`; }
+    if (x.cena === 'ia26') { const v = C.state.ia26 || {}, sl = C.config.ia26.slides, cs = C.config.ia26.casos || []; return live || v.slide ? `slide ${(v.slide || 0) + 1} de ${sl.length}${v.fw ? ' · AI Framework' : v.caso >= 0 ? ` · ${cs[v.caso].nome}` : ''}${(v.vistos || []).length ? ` · ${(v.vistos || []).length}/${cs.length} casos vistos` : ''}` : `${sl.length} slides · ${cs.length} casos`; }
     if (x.cena === 'visao') { const v = C.state.visao || {}; return v.aberta ? 'estratégia em tela cheia' : live ? 'capa do bloco' : ''; }
     if (x.cena === 'almanaque') { const s = C.state.almanaque; return s.pagina ? 'o ano em uma página' : live || s.mes !== 11 ? `${C.months[Math.max(0, s.mes)]}${s.tocando ? ' · voltando no tempo' : ''}` : ''; }
     if (x.cena === 'reconhecimento') { const s = C.state.reconhecimento, n = C.config.reconhecimento.premios.length; return s.feitos.length || live ? `${live ? REC_FASE[s.fase] + ' · ' : ''}${s.feitos.length} de ${n} prêmios revelados` : ''; }
@@ -654,16 +691,31 @@
         <p class="small">O bloco vem nesta ordem: a <b>capa da Jornada 2026</b> (passo anterior), esta <b>Estratégia 2026</b> e, no próximo passo, o <b>almanaque de dezembro a janeiro</b> (com a DeLorean), que entra direto, sem transição.</p>`;
       out.secondary = [cenaBtn(f === 5 ? '↺ Mostrar tudo' : `Destacar a próxima parte → ${esc(parts[f])}`, k, 'prox', { cls: 'ghost' })];
       out.more = note;
-    } else if (k === 'ia26') { // How AI Helped Us: um slide por vez, com o roteiro de quem apresenta
-      const sl = cfg.slides, i = st.slide || 0, x = sl[i] || {}, last = i >= sl.length - 1;
-      out.body = `<div class="phase">No telão: slide ${i + 1} de ${sl.length} · ${esc(cfg.paradas[i][0])}</div>
-        <div class="theme">${esc(String(x.titulo || '').replace(/\*/g, ''))}</div>${hostNames('reflexao') ? `<div class="speaker">com ${esc(hostNames('reflexao'))}</div>` : ''}
-        <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${sl.map((y, n) => `<button class="${n === i ? 'on' : ''}" data-act="cena" data-kind="ia26" data-a="slide" data-n="${n}" title="${esc(String(y.titulo || '').replace(/\*/g, ''))}">${n + 1} · ${esc(cfg.paradas[n][0])}</button>`).join('')}</div>
-        ${x.nota ? `<div class="sb-warn">📝 Para quem apresenta (não aparece no telão): ${esc(x.nota)}</div>` : ''}
-        ${x.tipo === 'pessoas' && !cfg.qrUrl ? `<p class="small warn" style="margin-top:8px">⚠ O QR desta parada ainda é um espaço reservado. Coloque o endereço do Power Apps em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')}.</p>` : ''}
-        <p class="small" style="margin-top:8px">O conteúdo é o do HTML <b>How_AI_Helped_Us_2026</b>, no visual do app. A DeLorean anda até a parada de cada slide; os celulares acompanham.</p>`;
-      out.primary = last ? null : cenaBtn(`Próximo slide → ${esc(cfg.paradas[i + 1][0])}`, k, 'prox', { cls: 'big' });
-      out.secondary = [cenaBtn('← Slide anterior', k, 'ant', { cls: 'ghost', disabled: i === 0 }), ...(last ? [] : [cenaBtn('⏭ Ir para o último slide', k, 'slide', { cls: 'ghost', data: { n: sl.length - 1 } })])];
+    } else if (k === 'ia26') { // How AI Helped Us (HTML v24): um slide por vez; o AI Framework e as cartas dos casos com vídeo
+      const sl = cfg.slides, i = st.slide || 0, x = sl[i] || {}, last = i >= sl.length - 1, vis = st.vistos || [], casos = cfg.casos || [], vt = (O.telao || {}).videos || {};
+      const vidOf = c => (cfg.videos && cfg.videos[c.id] ? 'link' : vt['ia-' + c.id] ? 'telão' : '');
+      const nextCase = casos.findIndex((c, j) => !vis.includes(j)), plainT = t => String(t || '').replace(/\*/g, '');
+      const where = st.fw ? ' · ◆ AI Framework aberto' : x.tipo === 'casos' && st.caso >= 0 ? ` · 🃏 ${casos[st.caso].nome} (vídeo)` : '';
+      let extra = '';
+      if (x.tipo === 'jornada') extra = `<p class="small" style="margin-top:8px">◆ O <b>AI Framework</b> abre por cima da jornada (o botão do capítulo 2). O "próximo" abre o framework, depois fecha e só então vai para o próximo slide.</p>`;
+      if (x.tipo === 'casos') extra = `<div class="ia-adm">${casos.map((c, j) => { const v = vidOf(c), seen = vis.includes(j), on = st.caso === j;
+        return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ virada no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>'}</small>
+          <div class="actions">${on ? cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '🃏 Virar', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
+        <p class="small">Cada carta vira e o vídeo do caso toca em tela grande; quando acaba, a carta mostra "✓ Seen" e o próximo caso. Sem vídeo, use "Terminar". Os vídeos: link em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')} ou arraste o arquivo na carta virada, no telão (fica guardado naquele navegador).</p>`;
+      out.body = `<div class="phase">No telão: slide ${i + 1} de ${sl.length} · ${esc(x.parada)}${esc(where)}</div>
+        <div class="theme">${esc(plainT(x.titulo))}</div>${hostNames('reflexao') ? `<div class="speaker">com ${esc(hostNames('reflexao'))}</div>` : ''}
+        <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${sl.map((y, n) => `<button class="${n === i ? 'on' : ''}" data-act="cena" data-kind="ia26" data-a="slide" data-n="${n}" title="${esc(plainT(y.titulo))}">${n + 1} · ${esc(y.parada)}</button>`).join('')}</div>
+        ${extra}${x.nota ? `<div class="sb-warn">📝 Para quem apresenta (não aparece no telão): ${esc(x.nota)}</div>` : ''}
+        <p class="small" style="margin-top:8px">O conteúdo é o do HTML <b>How AI Helped Us v24</b>, no visual do app. A DeLorean anda até a parada de cada slide; dá para clicar direto no telão (framework, cartas, paradas) e os celulares acompanham.</p>`;
+      // o "próximo" (e o passador de slides) percorre tudo: slides, o AI Framework e cada caso
+      if (st.fw) out.primary = cenaBtn('← Fechar o AI Framework (voltar à jornada)', k, 'fw', { cls: 'big', data: { on: '' } });
+      else if (x.tipo === 'jornada' && !st.fwVisto) out.primary = cenaBtn('◆ Abrir o AI Framework', k, 'fw', { cls: 'big', data: { on: '1' } });
+      else if (x.tipo === 'casos' && st.caso >= 0) out.primary = cenaBtn(`✓ Terminar ${esc(casos[st.caso].nome)} (visto)`, k, 'visto', { cls: 'big' });
+      else if (x.tipo === 'casos' && nextCase >= 0) out.primary = cenaBtn(`🃏 Caso ${nextCase + 1}: ${esc(casos[nextCase].nome)} (virar e tocar o vídeo)`, k, 'caso', { cls: 'big', data: { n: nextCase } });
+      else out.primary = last ? null : cenaBtn(`Próximo slide → ${esc(sl[i + 1].parada)}`, k, 'prox', { cls: 'big' });
+      out.back = i > 0 || st.fw || st.caso >= 0 ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
+      out.secondary = [out.back, x.tipo === 'jornada' && !st.fw && st.fwVisto ? cenaBtn('◆ Abrir o AI Framework de novo', k, 'fw', { cls: 'ghost', data: { on: '1' } }) : '',
+        x.tipo === 'casos' && vis.length ? cenaBtn('↺ Virar todas de volta', k, 'limpar', { cls: 'ghost' }) : '', ...(last ? [] : [cenaBtn('⏭ Ir para o último slide', k, 'slide', { cls: 'ghost', data: { n: sl.length - 1 } })])];
       out.busy = last ? '' : `Ainda faltam ${sl.length - 1 - i} slide(s) do How AI Helped Us. Avançar mesmo assim?`;
       out.more = note;
     } else if (k === 'capajornada') {
@@ -678,8 +730,8 @@
         <p class="small">A viagem é de trás para a frente: começa em <b>dezembro</b> e a DeLorean vai de ré, mês a mês, até <b>janeiro</b>. ${C.stats.entregues} entregas · ${esc(C.stats.beneficiosTxt)} em benefícios · com ${esc(hostNames(k) || cfg.quem)}</p>
         <div class="subtabs" style="margin:10px 0">${C.months.map((n, i) => `<button class="${m === i && !st.pagina ? 'on' : ''}" data-act="cena" data-kind="almanaque" data-a="mes" data-mes="${i}" title="${cfg.itens.filter(x => x.m === i).length} itens">${n}</button>`).join('')}</div>
         ${m >= 0 && !st.pagina ? det('almItens', `O que aparece em ${C.months[m]} (${its.length})`, `<ul class="small" style="margin:6px 0 0 18px">${its.map(x => `<li><b>${esc(C.tipos[x.k])}${x.bu ? ' · ' + esc(C.bus[x.bu]) : ''}</b> · ${esc(x.t)}</li>`).join('')}</ul>`) : ''}`;
-      out.primary = st.pagina ? cenaBtn('← Voltar ao almanaque', k, 'pagina', { cls: 'big' }) : st.tocando ? cenaBtn('⏸ Pausar a viagem', k, 'tocar', { cls: 'big' }) : cenaBtn(m === 0 ? '★ Mostrar o ano em uma página' : m > 0 && m < 11 ? '◀◀ Continuar voltando no tempo' : '◀◀ Voltar no tempo: de dezembro a janeiro (um mês a cada 3 s)', k, m === 0 ? 'pagina' : 'tocar', { cls: 'big', data: m === 0 ? { on: 1 } : {} });
-      out.secondary = st.pagina ? [] : [cenaBtn(m < 0 ? '◀ Começar em dezembro' : '◀ Mês anterior (de ré)', k, 'prox', { cls: 'ghost', disabled: m === 0 }), cenaBtn('Mês seguinte ▶', k, 'ant', { cls: 'ghost', disabled: m < 0 || m >= 11 }), cenaBtn('★ O ano em uma página', k, 'pagina', { cls: 'ghost', data: { on: 1 } })];
+      out.primary = st.pagina ? cenaBtn('← Voltar ao almanaque', k, 'pagina', { cls: 'big', data: { kb: 'hold' } }) : st.tocando ? cenaBtn('⏸ Pausar a viagem', k, 'tocar', { cls: 'big' }) : cenaBtn(m === 0 ? '★ Mostrar o ano em uma página' : m > 0 && m < 11 ? '◀◀ Continuar voltando no tempo' : '◀◀ Voltar no tempo: de dezembro a janeiro (um mês a cada 3 s)', k, m === 0 ? 'pagina' : 'tocar', { cls: 'big', data: m === 0 ? { on: 1 } : {} });
+      out.secondary = st.pagina ? [] : [cenaBtn(m < 0 ? '◀ Começar em dezembro' : '◀ Mês anterior (de ré)', k, 'prox', { cls: 'ghost', disabled: m === 0 }), cenaBtn('Mês seguinte ▶', k, 'ant', { cls: 'ghost', disabled: m < 0 || m >= 11, data: { kb: 'back' } }), cenaBtn('★ O ano em uma página', k, 'pagina', { cls: 'ghost', data: { on: 1 } })];
       out.busy = st.tocando ? 'A viagem pelo ano ainda está passando no telão. Avançar mesmo assim?' : '';
       out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.bus).map(u => [u, C.bus[u]]), ['E', 'Entregue'], ['M', 'Marco'], ['C', 'Contexto']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
         ${note}`;
@@ -689,18 +741,18 @@
     } else if (k === 'reconhecimento') {
       const P = cfg.premios, done = new Set(st.feitos), p = st.premio !== null ? P[st.premio] : null, w = p ? p.indicados[p.vencedor - 1] : null, next = P.findIndex((x, i) => !done.has(i));
       const list = `<div class="tblwrap"><table class="tbl">${P.map((x, i) => `<tr><td>${done.has(i) ? '🏆' : '✉️'} <b>${esc(x.n)}</b><div class="small">${esc(x.k)}</div></td><td class="small">${done.has(i) ? `revelado: <b>${esc(x.indicados[x.vencedor - 1].nome)}</b>` : `lacrado · vencedor definido: ${esc(x.indicados[x.vencedor - 1].nome)}`}</td><td class="r">${cenaBtn(done.has(i) ? 'Refazer a cerimônia' : 'Abrir a cerimônia', k, 'abrir', { cls: 'ghost xs', data: { premio: i } })}</td></tr>`).join('')}</table></div>`;
-      const back = cenaBtn('← Todos os prêmios', k, 'fase', { cls: 'ghost', data: { fase: 'premios' } });
+      const back = cenaBtn('← Todos os prêmios', k, 'fase', { cls: 'ghost', data: { fase: 'premios', kb: 'back' } });
       const mode = cfg.carga || 'nenhum', byMic = mode === 'mic' || mode === 'ambos', how = mode === 'mic' ? 'os aplausos da sala (microfone deste painel) carregam' : mode === 'ambos' ? 'os aplausos (microfone deste painel) e os toques nos celulares carregam' : 'cada toque nos celulares soma energia';
       if (st.fase === 'intro') { out.body = `<div class="phase">No telão: a abertura</div><p class="lead">${esc(cfg.abertura.join(' ').replace(/\*/g, ''))}</p><p class="small">${esc(cfg.aberturaSub)}${hostNames(k) ? ` · com ${esc(hostNames(k))}` : ''}</p>`; out.primary = cenaBtn('▶ Tributo', k, 'fase', { cls: 'big', data: { fase: 'tributo' } }); out.secondary = [cenaBtn('Pular para os prêmios ⚡', k, 'fase', { cls: 'ghost', data: { fase: 'premios' } })]; }
       else if (st.fase === 'tributo') {
         out.body = `<div class="phase">No telão: o tributo</div><p class="lead">${esc(cfg.tributo.replace(/\*/g, ''))}</p><p class="small">Fala: ${esc(cfg.fala)}</p>
           <p class="small" style="margin-top:6px">${cfg.video ? `Vídeo-tributo configurado · ${st.video ? 'tocando no telão' : 'pausado'}.` : `Sem vídeo configurado: arraste o arquivo do vídeo para a tela do telão, ou cole o endereço dele em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}. Sem vídeo, este espaço fica para a fala da liderança.`}</p>`;
         out.primary = cenaBtn('Abrir os Prêmios Torre do Relógio ⚡', k, 'fase', { cls: 'big', data: { fase: 'premios' } });
-        out.secondary = [cfg.video ? cenaBtn(st.video ? '⏸ Pausar o vídeo' : '▶ Tocar o vídeo', k, 'video', { cls: 'ghost', data: { on: st.video ? '' : 1 } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro' } })];
+        out.secondary = [cfg.video ? cenaBtn(st.video ? '⏸ Pausar o vídeo' : '▶ Tocar o vídeo', k, 'video', { cls: 'ghost', data: { on: st.video ? '' : 1 } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro', kb: 'back' } })];
       } else if (st.fase === 'premios') {
         out.body = `<div class="phase">No telão: os ${P.length} envelopes · ${done.size} de ${P.length} revelados</div>${list}`;
         out.primary = next >= 0 ? cenaBtn(`Abrir a cerimônia: ${esc(P[next].n)} →`, k, 'abrir', { cls: 'big', data: { premio: next } }) : cenaBtn('Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: 'hall' } });
-        out.secondary = [next >= 0 && done.size ? cenaBtn('Hall da Fama ★', k, 'fase', { cls: 'ghost', data: { fase: 'hall' } }) : '', cenaBtn('← Tributo', k, 'fase', { cls: 'ghost', data: { fase: 'tributo' } })];
+        out.secondary = [next >= 0 && done.size ? cenaBtn('Hall da Fama ★', k, 'fase', { cls: 'ghost', data: { fase: 'hall' } }) : '', cenaBtn('← Tributo', k, 'fase', { cls: 'ghost', data: { fase: 'tributo', kb: 'back' } })];
       } else if (st.fase === 'hall') {
         out.body = `<div class="phase">No telão: o Hall da Fama 2026</div>${list}`; out.secondary = [back];
       } else if (p) {
@@ -737,7 +789,7 @@
         <div class="actions"><a class="btn ghost sm" href="/estrategia-2027.html" target="_blank">Abrir a estratégia em outra aba ↗</a><span class="small">${O.settings.confidencial !== false ? '🔒 No modo confidencial, este endereço só abre no navegador logado com a senha mestra.' : ''}</span></div>
         <label class="sw" style="margin-top:10px"><input type="checkbox" data-act="cena" data-kind="visao" data-a="intro" ${st.intro ? 'checked' : ''}> Começar pela abertura em vídeo da página (senão, vai direto para o mapa da estratégia, como no deck)</label>${note}`;
       out.primary = st.aberta ? null : cenaBtn('🔭 Abrir a estratégia em tela cheia', k, 'abrir', { cls: 'big', data: { on: 1 } });
-      out.secondary = st.aberta ? [cenaBtn('← Voltar para a capa do bloco', k, 'abrir', { cls: 'ghost', data: { on: '' } })] : [];
+      out.secondary = st.aberta ? [cenaBtn('← Voltar para a capa do bloco', k, 'abrir', { cls: 'ghost', data: { on: '', kb: 'back' } })] : [];
     } else if (k === 'manifesto') {
       out.body = `<div class="theme">${esc(cfg.titulo)} ${esc(cfg.pergunta)}</div><div class="speaker">com ${esc(cfg.quem)}</div><p class="small">O telão mostra o calendário de ${esc(cfg.dia)} ${esc(cfg.mes)} ${esc(cfg.ano)}, a pergunta e o QR do app. O manifesto coletivo acontece nos próximos passos: as dinâmicas do Sucesso e a mensagem do Doc.</p>${note}`;
     } else if (k === 'mph') {
@@ -886,7 +938,7 @@
     if (!m) primary = btn(d.status === 'generating' ? '🧪 Escrevendo…' : '✨ Gerar a mensagem do Doc', 'docGen', { cls: 'big', disabled: d.status === 'generating' });
     else if (!play) { primary = cmd('🎬 Começar a cena no telão', 'start', 'big'); secondary = [btn('✎ Editar o texto', 'docEdit', { cls: 'ghost' }), btn('↻ Gerar de novo', 'docGen', { cls: 'ghost', disabled: d.status === 'generating' })]; }
     else if (play.paused) { primary = cmd('▶ Retomar a cena', 'resume', 'big'); secondary = [cmd('⏹ Parar a cena', 'stop', 'ghost')]; busy = 'A cena do Doc está pausada no telão. Avançar mesmo assim?'; }
-    else if (!done) { primary = cmd('❚❚ Pausar', 'pause', 'big'); secondary = [cmd('⏭ Próxima parte', 'next', 'ghost'), cmd('⏮ Parte anterior', 'prev', 'ghost'), cmd('↺ Recomeçar', 'start', 'ghost')]; busy = 'A cena do Doc ainda está no telão. Avançar mesmo assim?'; }
+    else if (!done) { primary = cmd('❚❚ Pausar', 'pause', 'big'); secondary = [cmd('⏭ Próxima parte', 'next', 'ghost', { kb: 'next' }), cmd('⏮ Parte anterior', 'prev', 'ghost', { kb: 'back' }), cmd('↺ Recomeçar', 'start', 'ghost')]; busy = 'A cena do Doc ainda está no telão. Avançar mesmo assim?'; }
     else if (!d.phones) { primary = btn('📱 Enviar a mensagem para os celulares', 'docPhones', { cls: 'big', data: { on: '1' } }); secondary = [cmd('↺ Repetir a cena', 'start', 'ghost')]; }
     else secondary = [cmd('↺ Repetir a cena', 'start', 'ghost')];
     if (m && play && !(done && !d.phones)) secondary.push(d.phones ? btn('📱 Tirar dos celulares', 'docPhones', { cls: 'ghost' }) : btn('📱 Enviar aos celulares', 'docPhones', { cls: 'ghost', data: { on: '1' } }));
@@ -913,7 +965,7 @@
         <div class="actions">${btn('Salvar', 'docSaveCfg', { cls: 'sm' })}${btn('🔈 Testar a voz no telão', 'docTestVoice', { cls: 'ghost sm' })}</div>
         <p class="small">${tp && tp.voice ? `Voz em uso no telão: <b>${esc(tp.voice)}</b>.` : 'O telão escolhe a voz quando abre. No Windows, o Microsoft Edge tem as vozes mais naturais (ex.: "Antonio").'}</p>
       </div>`;
-    return { title: 'Visão 2027 · o Doc', body, primary, secondary, more, warn, busy, color: 'var(--orange)', onair: 'Celulares: olhe para o telão · Telão: o Doc chega de 2027' };
+    return { title: 'Vídeo do Doc · 2027', body, primary, secondary, more, warn, busy, color: 'var(--orange)', onair: 'Celulares: olhe para o telão · Telão: o Doc chega de 2027' };
   }
   /* ---------- AURA · voz no telão ---------- */
   const AURA_SRC = { ia: '🤖 montada pela IA (Claude) a partir do arquivo', auto: '⚙ resumo automático do arquivo', editado: '✎ editada por você' };
@@ -1129,7 +1181,7 @@
   /* ====================== REINICIAR: tudo ou um bloco ======================
    * Reiniciar apaga o que foi feito durante o evento ou o ensaio; não mexe no que foi preparado (pessoas, fotos,
    * perguntas, roteiro, textos e conteúdo das cenas). Cada bloco do roteiro tem o seu "escopo" no servidor. */
-  const CENA_RESET = { abertura: 'Volta o vídeo de abertura para o começo (parado).', ia26: 'Volta para o primeiro slide (a partida).', plano26: 'Tira o destaque: o telão volta a mostrar o plano inteiro.', almanaque: 'Volta o almanaque para dezembro (sem filtros).', reconhecimento: 'Lacra todos os prêmios de novo e volta para a abertura.', intervalo: 'Zera o cronômetro do intervalo e tira o alerta de volta.', visao: 'Volta para a capa do bloco e a página da estratégia para o modo padrão (direto no mapa).', mph: 'Volta o velocímetro para 0 MPH.' };
+  const CENA_RESET = { abertura: 'Volta o vídeo de abertura para o começo (parado).', ia26: 'Volta para o primeiro slide (a pergunta), com o AI Framework fechado e as cartas dos casos viradas de volta.', plano26: 'Tira o destaque: o telão volta a mostrar o plano inteiro.', almanaque: 'Volta o almanaque para dezembro (sem filtros).', reconhecimento: 'Lacra todos os prêmios de novo e volta para a abertura.', intervalo: 'Zera o cronômetro do intervalo e tira o alerta de volta.', visao: 'Volta para a capa do bloco e a página da estratégia para o modo padrão (direto no mapa).', mph: 'Volta o velocímetro para 0 MPH.' };
   // o que dá para reiniciar em um passo do roteiro: escopo, como está agora, se há algo para apagar e o que o reinício faz
   function resetInfo(x) {
     const O = A.O, C = O.cenas;
@@ -1141,7 +1193,7 @@
     if (x.type === 'sucesso') { const a = sucAct(x.activity), n = a.responseCount || 0; return { scope: 'sucesso:' + x.activity, now: `${n} ${n === 1 ? 'resposta' : 'respostas'}`, dirty: n > 0 || ['paused', 'done'].includes(a.phase) || (a.phase === 'run' && !!a.endsAt), what: 'Apaga as respostas desta dinâmica, o sorteio e a nuvem revelada. O recebimento volta ao começo.' }; }
     if (x.type === 'doc') { const d = O.state.doc || {}; return { scope: 'doc', now: d.message ? `mensagem pronta${d.play ? ' · cena no telão' : ''}` : 'sem mensagem', dirty: !!d.message || d.status === 'generating', what: 'Apaga a mensagem do Doc e tira a cena do telão. Dá para gerar de novo.' }; }
     if (x.type === 'cena' && C && CENA_RESET[x.cena]) { const st = C.state[x.cena] || {};
-      const dirty = x.cena === 'abertura' ? !!st.play || !!st.fim : x.cena === 'plano26' ? !!st.foco : x.cena === 'ia26' ? !!st.slide : x.cena === 'almanaque' ? st.mes !== 11 || !!st.pagina || (st.off || []).length > 0 : x.cena === 'reconhecimento' ? (st.feitos || []).length > 0 || st.fase !== 'intro' : x.cena === 'intervalo' ? st.phase !== 'idle' || !!st.alerta : x.cena === 'visao' ? !!st.intro || !!st.aberta : !!st.at;
+      const dirty = x.cena === 'abertura' ? !!st.play || !!st.fim : x.cena === 'plano26' ? !!st.foco : x.cena === 'ia26' ? !!st.slide || !!st.fw || (st.vistos || []).length > 0 : x.cena === 'almanaque' ? st.mes !== 11 || !!st.pagina || (st.off || []).length > 0 : x.cena === 'reconhecimento' ? (st.feitos || []).length > 0 || st.fase !== 'intro' : x.cena === 'intervalo' ? st.phase !== 'idle' || !!st.alerta : x.cena === 'visao' ? !!st.intro || !!st.aberta : !!st.at;
       return { scope: 'cena:' + x.cena, now: cenaSub(x, true) || 'no começo', dirty, what: CENA_RESET[x.cena] }; }
     return null;
   }
@@ -1282,8 +1334,8 @@
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), NUM('min', 'Duração (minutos)'), AREA('texto', 'Texto'), T('alertaTitulo', '🚨 Alerta de volta · título'), AREA('alertaTexto', '🚨 Alerta de volta · mensagem'), T('alertaOrigem', '🚨 Alerta de volta · quem assina')]],
     visao: ['🔭 Visão 2027 · Estratégia', 'O bloco começa por uma capa (o nome do bloco e quem conduz) e depois a estratégia abre em tela cheia. A página da estratégia é o arquivo original (public/estrategia-2027.html), sem alterações: aqui só mudam os textos da capa.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('nota', 'Frase embaixo do título')]],
-    ia26: ['🤖 How AI Helped Us', 'No lugar da Reflexão: os 7 slides do HTML How_AI_Helped_Us_2026, no visual do app, com a DeLorean percorrendo as paradas. Os textos e números vêm do HTML; aqui fica o endereço do QR da parada "People" (a experiência no Power Apps). Quem apresenta: "Quem conduz cada bloco" → Reflexão.',
-      [T('qrUrl', 'Endereço do QR da parada "People" (https://…; vazio = espaço reservado no telão)')]],
+    ia26: ['🤖 How AI Helped Us', 'No lugar da Reflexão: o HTML How AI Helped Us v24 (6 slides), no visual do app: a pergunta, a jornada em capítulos (com o AI Framework), a cadeia de valor, os 4 casos em cartas com vídeo, do treinamento ao hábito e 2027. Os textos e números são os do HTML. Aqui ficam os vídeos dos casos (um link para cada; vazio = escolher ou arrastar o arquivo na carta virada, no telão). Quem apresenta: "Quem conduz cada bloco" → Reflexão.',
+      [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.herm', 'Vídeo do caso Hermes AI'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
     capajornada: ['📅 Jornada 2026 · capa do bloco', 'A capa que abre o bloco, antes da Estratégia 2026 e do almanaque. Quem conduz vem de "Quem conduz cada bloco" → Jornada 2026.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco'), T('sub', 'Frase embaixo do título')]],
     capasucesso: ['🚀 Sucesso · capa do bloco', 'A capa que entra antes da primeira dinâmica do Sucesso, em português (como a dinâmica). Quem conduz vem de "Quem conduz cada bloco" → Sucesso.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco'), T('sub', 'Frase embaixo do título')]],
     manifesto: ['📜 Manifesto 2027', '', [T('kicker', 'Linha de cima'), T('mes', 'Calendário · mês'), T('dia', 'Calendário · dia'), T('ano', 'Calendário · ano'), T('titulo', 'Título'), T('pergunta', 'Pergunta (aparece sendo digitada)'), T('faixa', 'Faixa de baixo'), T('quem', 'Quem conduz')]],
@@ -1520,7 +1572,7 @@
           <label class="sw"><input type="checkbox" id="cfgTransitions" ${s.transitions !== false ? 'checked' : ''}> Transições do filme ao trocar de bloco (alguns segundos, no telão e nos celulares)</label>
           <p class="small">Com isto ligado, cada passo decide se entra com a transição ou direto: escolha em <a href="#" data-go="roteiro">Roteiro</a> (botão ⚡ transição / ⏭ direto).</p>
           <label class="f">Idioma do app no celular<select class="input" id="cfgAppLang"><option value="pessoa" ${s.appLang === 'en' ? '' : 'selected'}>O que cada pessoa escolhe na entrada: Português ou Español</option><option value="en" ${s.appLang === 'en' ? 'selected' : ''}>Sempre em inglês (a escolha vale só para as dinâmicas e para as duas perguntas)</option></select><span class="small">A escolha do idioma (Português ou Español) é a primeira tela do app e vale para tudo o que a pessoa lê no celular, inclusive as dinâmicas. O telão e o conteúdo do deck continuam em inglês.</span></label>
-          <label class="f">Duração da transição entre blocos (segundos)<input class="input" id="cfgTransSecs" type="number" min="3" max="30" value="${s.transitionSeconds || 4}"><span class="small">4 = versão rápida (padrão: circuitos, velocímetro a 88 MPH e o raio). 7 ou mais = a sequência completa (programar o destino, Flux Capacitor, 88 MPH, raios). Avisos e "olhos no telão" entram sempre em 2,4 s. No telão, a tecla Esc pula a transição.</span></label>
+          <label class="f">Duração da transição entre blocos (segundos)<input class="input" id="cfgTransSecs" type="number" min="1" max="30" step="0.5" value="${s.transitionSeconds || 1.5}"><span class="small">1,5 = salto relâmpago (padrão: o nome do bloco em letras do logo, rastro de fogo e o clarão). 3 a 6 = circuitos de tempo, velocímetro a 88 MPH e o raio. 7 ou mais = a sequência completa (programar o destino, Flux Capacitor, 88 MPH, raios). Avisos e "olhos no telão" entram sempre no salto rápido. No telão, a tecla Esc pula a transição.</span></label>
           <div class="actions"><button class="btn" data-act="saveSettings">Salvar</button></div>
         </div></div>
         <div class="card"><h2>🎧 Spotify</h2><div class="form">
@@ -1681,7 +1733,7 @@
         const spId = $('#cfgSpotifyId').value.trim();
         if (spId && !/^[0-9a-zA-Z]{20,64}$/.test(spId)) return toast('O Client ID do Spotify tem 32 letras e números, sem espaços. Copie de novo da página do app.', true);
         if (!spId) { A.spRestored = true; try { localStorage.removeItem('bttf.spotify.cid'); } catch { /* segue */ } } // apagou de propósito: o navegador não devolve
-        return run(async () => { await act('settings', { settings: { spotifyClientId: spId, spotifyBreak: $('#cfgSpotifyBreak').checked, autoFlow: $('#cfgAuto').checked, roundSeconds: secs, findSeconds: find, breakSeconds: brk, rankingSeconds: rk, eventName: $('#cfgName').value, showFormHints: $('#cfgHints').checked, welcomeText: $('#cfgWelcome').value, closingText: $('#cfgClosing').value, standbyText: $('#cfgStandby').value, stageText: $('#cfgStageText').value, stageMutes: $('#cfgStageMutes').checked, transitions: $('#cfgTransitions').checked, transitionSeconds: +$('#cfgTransSecs').value || 8, appLang: $('#cfgAppLang').value, musicUrl: $('#cfgMusicUrl').value, ambientUrl: $('#cfgAmbientUrl').value } }); await act('setAudio', { out: $('#cfgAudioOut').value }); setTimeout(() => render(true), 600); }, 'Configurações salvas');
+        return run(async () => { await act('settings', { settings: { spotifyClientId: spId, spotifyBreak: $('#cfgSpotifyBreak').checked, autoFlow: $('#cfgAuto').checked, roundSeconds: secs, findSeconds: find, breakSeconds: brk, rankingSeconds: rk, eventName: $('#cfgName').value, showFormHints: $('#cfgHints').checked, welcomeText: $('#cfgWelcome').value, closingText: $('#cfgClosing').value, standbyText: $('#cfgStandby').value, stageText: $('#cfgStageText').value, stageMutes: $('#cfgStageMutes').checked, transitions: $('#cfgTransitions').checked, transitionSeconds: +$('#cfgTransSecs').value || 1.5, appLang: $('#cfgAppLang').value, musicUrl: $('#cfgMusicUrl').value, ambientUrl: $('#cfgAmbientUrl').value } }); await act('setAudio', { out: $('#cfgAudioOut').value }); setTimeout(() => render(true), 600); }, 'Configurações salvas');
       }
       case 'saveMessage': case 'showMessage': return run(() => act('setMessage', { message: { emoji: $('#msgEmoji').value, title: $('#msgTitle').value, body: $('#msgBody').value }, show: act_ === 'showMessage' }), act_ === 'showMessage' ? 'Mensagem exibida nos celulares' : 'Mensagem salva');
       case 'logout': localStorage.removeItem('bttf.admin'); api('POST', '/api/admin/logout').finally(() => location.reload()); return;
@@ -1736,6 +1788,8 @@
         A.edit = null;
         return run(async () => { await api('POST', '/api/admin/step', { id }); A.sel = null; render(true); });
       }
+      case 'kbHelp': return kbHelp();
+      case 'kbBlank': if (A.socket) A.socket.emit('admin:blank', { on: el.dataset.on === undefined ? undefined : !!el.dataset.on }); return;
       case 'jumpStep': { // abre o passo no painel, sem mexer no telão
         const { step } = liveStep();
         A.edit = null; A.sel = id === step.id ? null : id;
@@ -1764,12 +1818,16 @@
       case 'rsDefault': if (!confirm('Trocar o roteiro pelo padrão? Você ainda precisa salvar para valer.')) return; A.stepsDraft = DEFAULT_STEPS(); return render(true);
       case 'rsSave': return run(async () => { await act('settings', { settings: { steps: A.stepsDraft } }); A.stepsDraft = null; }, 'Roteiro salvo');
       // --- cenas do deck do townhall ---
-      case 'subGo': { // sub-bloco da timeline: se o passo não está no ar, entra no ar já neste ponto
-        const d = el.dataset, live = liveStep().step, body = cenaBody(el);
+      case 'subGo': { // etapa de um bloco (barra de detalhes): se o passo não está no ar, entra no ar já neste ponto
+        const d = { ...el.dataset }, live = liveStep().step, onAir = live && live.id === d.id && !O.state.detour, via = d.via;
+        const conf = O.settings.confidencial !== false && confStep(liveStep().steps.find(x => x.id === d.id));
+        const fake = { dataset: { ...d, act: via }, type: '', closest: () => null };
+        delete fake.dataset.id; delete fake.dataset.via;
         return run(async () => {
-          if (!live || live.id !== d.id || O.state.detour) { await api('POST', '/api/admin/step', { id: d.id }); A.sel = null; }
-          await api('POST', '/api/admin/cena', body);
-        }, O.settings.confidencial !== false && confStep(liveStep().steps.find(x => x.id === d.id)) ? '🔒 No ar só para você (modo confidencial)' : 'No telão');
+          if (!onAir) { await api('POST', '/api/admin/step', { id: d.id }); A.sel = null; }
+          if (via === 'cena') await api('POST', '/api/admin/cena', cenaBody(fake));
+          else if (via) await onAction(fake);
+        }, !onAir ? (conf ? '🔒 No ar só para você (modo confidencial)' : 'No ar') : via === 'cena' ? 'No telão' : '');
       }
       case 'cena': {
         const d = el.dataset, body = cenaBody(el);
@@ -1915,6 +1973,84 @@
   document.addEventListener('pointerdown', () => { A.pressing = true; }, true);
   document.addEventListener('pointerup', () => { A.pressing = false; }, true);
   document.addEventListener('pointercancel', () => { A.pressing = false; }, true);
+
+  /* ---------- atalhos do teclado e passador de slides ----------
+   * ▶ (PageDown ou →) é o "próximo" do bloco no ar: o botão principal, o mesmo que se clicaria. Quando o principal é "pausar",
+   *   vale o próximo do bloco (a próxima parte) ou o próximo bloco, apertando duas vezes. ◀ (PageUp ou ←) é o "voltar" do bloco
+   *   (slide, carta, fase, parte); no começo do bloco, duas vezes volta para o bloco anterior. B apaga/acende o telão. ? = ajuda.
+   * O passador ligado no computador do telão funciona igual: o telão manda a tecla, este painel executa e o telão mostra o que
+   * aconteceu. O passador não responde janelas: o que ele pede já é a intenção (as confirmações passam; o modo confidencial
+   * fica como ensaio). Com mais de um painel aberto, quem executa é o último que foi usado. */
+  const holdish = el => /^(⏸|❚❚)/.test(el.textContent.trim());
+  const kbLabel = el => el.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\((virar e tocar o vídeo|um mês a cada 3 s)\)/, '').replace(/^Mostrar o próximo:\s*/, '').replace(/^[←◀▶⏭⏮]+\s*/, '').replace(/\s*[▶→]$/, '').slice(0, 90);
+  function kbPlan(k) {
+    if (A.tab !== 'live' || A.sel || A.edit) { A.tab = 'live'; A.sel = null; A.edit = null; render(true); }
+    const box = document.querySelector('#main .stepbox:not(.preview)'); if (!box) return null;
+    const ok = sel => box.querySelector(sel + ':not([disabled])');
+    if (k === 'next') {
+      const fwd = ok('[data-kb=next]'), prim = ok('.sb-actions > .big'), nxt = ok('[data-act=goStep].next');
+      if (fwd) return { el: fwd };
+      if (prim && prim.dataset.kb !== 'hold' && !holdish(prim)) return { el: prim };
+      if (nxt) return { el: nxt, arm: !!(prim && holdish(prim)) || !!nxt.dataset.guard };
+      return null;
+    }
+    const back = ok('[data-kb=back]'); if (back) return { el: back };
+    const { prev } = liveStep(); if (!prev) return null;
+    return { step: prev.id, label: stepTitle(prev), arm: true };
+  }
+  function kbRun(k, from) {
+    const now = Date.now(), arrow = k === 'next' ? '▶' : '◀';
+    const say = (msg, err) => { toast(`🎮 ${msg}`, err); if (from && A.socket) A.socket.emit('remote:done', { to: from, msg, err: !!err }); };
+    if (now - KB.at < 300) return; KB.at = now;
+    if (!A.O || !A.connected) return say('O Painel do Doc está sem conexão', true);
+    if ($('#dlg').open) return say('Há uma janela aberta no Painel do Doc: responda por lá', true);
+    const plan = kbPlan(k);
+    if (!plan) return say(k === 'next' ? '✔ Último passo do roteiro' : 'Este é o começo do roteiro');
+    const label = plan.label || kbLabel(plan.el), goes = plan.step || (plan.el && plan.el.dataset.act === 'goStep' ? plan.el.dataset.id : '');
+    const key = `${k}|${goes || label}`;
+    if (plan.arm && !(KB.arm && KB.arm.key === key && now - KB.arm.at < 4000)) { KB.arm = { key, at: now }; return say(`Aperte ${arrow} de novo para ir para: ${label}`); }
+    KB.arm = null;
+    const conf = goes && !team() && O_conf() && confStep(A.O.settings.steps.find(x => x.id === goes));
+    if (goes) onAction({ dataset: { act: 'goStep', id: goes, ok: '1' }, tagName: 'BUTTON', closest: () => null }); // troca de bloco: como o botão, sem a janela (fica como ensaio no modo confidencial)
+    else { const c0 = window.confirm; window.confirm = () => true; try { plan.el.click(); } finally { window.confirm = c0; } }
+    setTimeout(() => { if ($('#dlg').open) say('Responda a janela aberta no Painel do Doc', true); else say(`${arrow} ${label}${conf ? ' · 🔒 só no seu telão (ensaio)' : ''}`); }, 80);
+  }
+  const O_conf = () => A.O && A.O.settings.confidencial !== false;
+  function kbBlank() { if (A.socket) A.socket.emit('admin:blank', {}); toast((A.O && A.O.telao && A.O.telao.blank) ? '▶ Telão aceso de novo' : '⬛ Telão apagado (tela preta) · aperte B de novo para acender'); }
+  function kbHelp() {
+    const row = (keys, what) => `<tr><td class="kb-keys">${keys.map(x => `<kbd>${x}</kbd>`).join(' ')}</td><td>${what}</td></tr>`;
+    dialog(`<h3>🎮 Atalhos e passador de slides</h3>
+      <p class="small">Funciona com o teclado deste computador e com qualquer passador de slides (ele é reconhecido sozinho, aqui ou no computador do telão). No telão, as teclas vêm para este painel, que faz o mesmo que o botão principal do bloco no ar.</p>
+      <div class="tblwrap" style="margin-top:10px"><table class="tbl kb-tbl">
+        ${row(['▶ passador', 'PageDown', '→'], '<b>Próximo</b>: o botão principal do bloco no ar (próximo slide, virar a carta, abrir a viagem, revelar…). Quando o bloco termina, coloca o próximo bloco no ar.')}
+        ${row(['◀ passador', 'PageUp', '←'], '<b>Voltar</b> dentro do bloco (slide, carta, fase, parte do Doc). No começo do bloco, aperte <b>duas vezes</b> para voltar ao bloco anterior.')}
+        ${row(['B', '.'], 'Apaga / acende o telão (tela preta, como no PowerPoint). Um ▶ no telão apagado só acende.')}
+        ${row(['F', 'F5'], 'No telão: tela cheia (o botão "apresentar" do passador).')}
+        ${row(['Esc'], 'No telão: pula a transição entre os blocos.')}
+        ${row(['?'], 'Esta ajuda (no telão, mostra as teclas por alguns segundos).')}
+      </table></div>
+      <p class="small" style="margin-top:10px">Para não trocar de bloco por engano, o passador pede <b>dois toques</b> quando o bloco ainda tem algo rodando (um cronômetro, o Doc falando) e para voltar ao bloco anterior. As confirmações do painel passam direto: o passador já é a intenção. Com o modo confidencial ligado, os blocos entram como ensaio (só no seu telão).</p>
+      <div class="actions" style="margin-top:12px"><button class="btn ghost" data-act="kbBlank">⬛ Apagar / acender o telão</button><button class="btn" data-close>Entendi</button></div>`);
+  }
+  function kbActive(force) { const now = Date.now(); if (A.socket && A.connected && (force || now - KB.act > 1500)) { KB.act = now; A.socket.emit('admin:active'); } }
+  ['pointerdown', 'keydown', 'focus'].forEach(ev => window.addEventListener(ev, () => kbActive(), true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kbActive(true); });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !A.O) return;
+    const t = e.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+    if ($('#dlg').open && !['PageDown', 'PageUp'].includes(e.key)) return;
+    let k = null;
+    if (e.key === 'PageDown') k = 'next'; else if (e.key === 'PageUp') k = 'prev';
+    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && A.tab === 'live') k = e.key === 'ArrowRight' ? 'next' : 'prev';
+    if (k) {
+      e.preventDefault(); if (e.repeat) return;
+      if (!KB.local) { KB.local = true; toast('🎮 Passador de slides / teclado reconhecido: ▶ próximo · ◀ voltar · B apaga o telão · ? ajuda'); renderStatus(); }
+      return kbRun(k);
+    }
+    if (team()) return;
+    if (e.key === 'b' || e.key === 'B' || e.key === '.') { e.preventDefault(); return kbBlank(); }
+    if (e.key === '?') { e.preventDefault(); return kbHelp(); }
+  });
 
   if (A.key) { $('#login').classList.add('hidden'); connect(); }
 })();
