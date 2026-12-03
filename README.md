@@ -272,6 +272,25 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
     óbvio; se a dupla passar por todas, entram as das outras categorias.
   - **As três categorias misturadas**: em toda viagem, uma pergunta de cada categoria, em ordem sorteada.
 - No celular aparece **só a pergunta** (com o nome da categoria): não há "pergunta 2 de 10" nem quantas faltam.
+- **❓ Como funciona o match?** Um botão no celular (na preparação, na avaliação e no resultado) abre uma mini página
+  com o passo a passo: o sorteio, as conversas, a avaliação (1º = 3 pontos, 2º = 2, 3º = 1), como o match é calculado,
+  a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
+  fase muda (por exemplo, quando a viagem começa).
+
+### 🗺️ Grupo da Argentina e 🌐 quem participa online
+
+- **Grupo à parte:** quem está reunido em outro lugar faz as duplas **só entre si**; o resto do time, entre o resto.
+  Já vem com o grupo **Argentina**: Fermin Grandas, Estela Tiscornia, Liliana Marchueta, Horacio Mendez e Maximiliano
+  Lalla. Com 5 pessoas, cada viagem tem uma dupla e um trio; o app testa todas as combinações e escolhe uma em que
+  **cada um conversa com os outros 4** (uma dupla se encontra mais de uma vez, o mínimo possível). No celular, essas
+  pessoas veem "Grupo Argentina: as suas duplas são com quem está aí com você", e o painel marca as duplas do grupo.
+  Se só uma pessoa do grupo estiver a bordo, ela fica sem dupla (o painel avisa).
+- **Online:** as duplas são presenciais, então quem participa online **não entra no sorteio**. Já vem com o
+  **Francisco Navarrete**. No celular aparece "Você está online" (com o botão "Como funciona o match?"); nas outras
+  dinâmicas (Sucesso, Reflexão) a pessoa participa normalmente.
+- As duas listas ficam no passo **Conexões** do "Ao vivo" (antes de iniciar as viagens): `🌐 Participam online` →
+  Editar, `🗺️ Grupo à parte` → Editar (nome + pessoas; desmarque todos para apagar) e `＋ Grupo à parte`. A senha
+  das dinâmicas também edita. Mude **antes** do sorteio (depois dele, sorteie de novo).
 
 ## ↺ Reiniciar: tudo ou um bloco
 
@@ -813,7 +832,8 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 ## Regras da dinâmica
 
 - **Duplas**: área diferente **e** WL diferente (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3/Estag), nunca a mesma dupla
-  em duas viagens. Número ímpar de pessoas forma um trio. Só se for impossível, o app relaxa a regra
+  em duas viagens. Número ímpar de pessoas forma um trio. Cada grupo à parte (ex.: Argentina) é sorteado só entre si,
+  e quem participa online fica fora (ver "Grupo da Argentina e quem participa online"). Só se for impossível, o app relaxa a regra
   (primeiro libera WL, depois área) e avisa no painel. Com a lista atual (48 pessoas) as três rodadas saem
   sem relaxar nada.
 - **Perguntas**: sorteadas para cada dupla (ver "Conexões: tempos e perguntas"); ninguém recebe uma pergunta que
