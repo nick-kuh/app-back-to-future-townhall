@@ -130,7 +130,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     let ov = (await call('GET', '/api/admin/overview')).json; let steps = ov.settings.steps;
     // roteiro padrão: a agenda do townhall em 4 atos (cenas do deck + Conexões, Reflexão e Sucesso)
     assert.deepEqual(steps.map(x => (x.type === 'cena' ? 'cena:' + x.cena : x.type === 'sucesso' ? x.activity : x.type)),
-      ['checkin', 'cena:abertura', 'cena:boasvindas', 'cena:nuvem', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'cena:ia26', 'cena:reconhecimento', 'cena:intervalo', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'cena:sucfim', 'doc', 'aura', 'cena:visao', 'cena:mph', 'closing']);
+      ['checkin', 'cena:abertura', 'cena:boasvindas', 'cena:nuvem', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'cena:ia26', 'cena:univoice', 'cena:reconhecimento', 'cena:intervalo', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'cena:sucfim', 'cena:visao', 'cena:mph', 'closing']);
     const of = (type, activity) => steps.find(x => x.type === type && (!activity || x.activity === activity)).id;
     assert.equal(ov.state.step, of('connections'));                 // as viagens levaram o cursor para o passo Conexões
     assert.ok(ov.sucesso.roomId); assert.equal(ov.sucesso.acts.d3.responseCount, 3);
@@ -214,6 +214,10 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     let me = (await call('GET', '/api/me?token=' + tokens[5], undefined, { auth: false })).json.me; assert.deepEqual(me.skip, { connections: false, reflexao: true, sucesso: false });
     r = await rf({ action: 'end' });
     r = await step(of('sucesso', 'd1')); r = await answer(tokens[6], 'não entra'); assert.equal(r.status, 403); r = await answer(tokens[5], 'Entregar valor'); assert.equal(r.status, 200);
+    r = await step(steps.find(x => x.cena === 'sucfim').id); assert.equal(r.status, 200);
+    const cloud = (await call('GET', '/api/cena/sucfim/nuvem')).json;
+    assert.equal(cloud.count, 1);
+    assert.deepEqual(cloud.answers.map(x => x.answer), ['IA em todos os processos'], 'a nuvem só usa as respostas da pergunta 4, mesmo com respostas nas perguntas 1 e 3');
     r = await step(of('connections'));
     // o modo "relógio" do telão não existe mais
     r = await call('POST', '/api/admin/action', { type: 'setScene', scene: 'clock' }); st = await state(); assert.equal(st.screen.scene, 'auto');

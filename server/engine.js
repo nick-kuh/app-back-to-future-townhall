@@ -30,10 +30,10 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 // Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
 // blocos interativos de sempre; os outros passos são as cenas do deck.
 //   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
-//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 (almanaque, de dezembro a janeiro) · How AI Helped Us (no lugar da Reflexão)
+//   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 · How AI Helped Us · UniVoice
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
 //   ATO IV · Avançar para 2027: o roteiro da viagem (slide 2) + Sucesso 01 a 04 + encerramento do Sucesso (slides 7 e 8, vídeos e
-//   nuvem) · o vídeo do Doc · AURA · Visão 2027 (capa + estratégia) · 88 MPH · créditos e feedback
+//   nuvem) · Visão 2027 (capa + estratégia) · 88 MPH · créditos e feedback
 // "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
 function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
@@ -47,13 +47,12 @@ function defaultSteps() {
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
     cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
+    cena('univoice'),
     cena('reconhecimento'), cena('intervalo'),
     cena('capasucesso'),                // abre o bloco Sucesso: o roteiro da viagem (slide 2 do PPT)
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento
-    { type: 'doc' },                    // o vídeo do Doc: fecha o Sucesso com o resumo do que todo mundo escreveu
-    { type: 'aura' },                   // AURA: fala no telão a partir do .txt enviado no painel
-    cena('visao'),                      // depois do Sucesso + vídeo do Doc + AURA: a capa do bloco e a Estratégia 2027 em tela cheia
+    cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
     cena('mph'),
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
@@ -61,7 +60,7 @@ function defaultSteps() {
 // Passos que entram direto, sem a "viagem no tempo" de transição (pedido da organização): vídeo de abertura, boas-vindas, nuvem de palavras,
 // Estratégia 2026 e almanaque (a transição do bloco acontece antes, na capa da Jornada 2026), reconhecimento, intervalo, as dinâmicas do
 // Sucesso (a transição acontece na capa do bloco) e o Doc, 88 MPH e os créditos. Em Preparar → Roteiro dá para ligar e desligar em cada passo.
-const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'reconhecimento', 'intervalo', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
+const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
 function noTransition(x) { return ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
 // Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões, Reflexão,
 // Visão 2027 e cada dinâmica do Sucesso só entram uma vez (o estado delas é um só).
@@ -374,22 +373,7 @@ class Engine {
       if (!list.some(x => x.type === 'reflexao' || x.cena === 'ia26')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
       this.settings.reflexaoStep = true;
     }
-    // roteiros salvos antes de existir a Visão 2027 ganham o passo uma vez (depois da última dinâmica do Sucesso)
     for (const [k, v] of Object.entries(DOC_OLD)) if (this.settings[k] === v) this.settings[k] = DEFAULT_SETTINGS[k]; // vídeos novos no lugar do padrão antigo
-    if (!this.settings.docStep) {
-      const list = this.settings.steps;
-      if (!list.some(x => x.type === 'doc')) {
-        const lastSuc = list.map(x => x.type).lastIndexOf('sucesso'), closing = list.findIndex(x => x.type === 'closing');
-        list.splice(lastSuc >= 0 ? lastSuc + 1 : closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'doc' });
-      }
-      this.settings.docStep = true;
-    }
-    // roteiros salvos antes de existir o AURA ganham o passo uma vez (antes da conclusão)
-    if (!this.settings.auraStep) {
-      const list = this.settings.steps;
-      if (!list.some(x => x.type === 'aura')) { const d = list.findIndex(x => x.type === 'doc'), closing = list.findIndex(x => x.type === 'closing'); list.splice(d >= 0 ? d + 1 : closing >= 0 ? closing : list.length, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'aura' }); } // logo depois da Visão 2027
-      this.settings.auraStep = true;
-    }
     // Nova ordem do fim do evento (vale uma vez para roteiros guardados): Sucesso + vídeo do Doc + AURA e, só depois, a Visão 2027.
     if (!this.settings.roteiroV24) {
       const list = this.settings.steps, vi = list.findIndex(x => x.type === 'cena' && x.cena === 'visao');
@@ -406,9 +390,33 @@ class Engine {
       }
       this.settings.roteiroV25 = true;
     }
+    let resumeStep = null;
+    if (!this.settings.roteiroV26) {
+      const list = this.settings.steps, keep = x => x.type !== 'doc' && x.type !== 'aura';
+      const active = list.findIndex(x => x.id === this.state.step);
+      this.settings.steps = list.filter(keep);
+      if (!this.settings.steps.length) this.settings.steps = defaultSteps();
+      const updated = this.settings.steps;
+      if (active >= 0 && !keep(list[active])) {
+        const canResume = x => keep(x) && x.type !== 'sucesso';
+        resumeStep = list.slice(active + 1).find(canResume) || list.slice(0, active).findLast(canResume) || updated[0];
+      }
+      const ai = updated.findIndex(x => x.cena === 'ia26');
+      if (ai >= 0 && !updated.some(x => x.cena === 'univoice')) {
+        updated.splice(ai + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'univoice', transition: false });
+      }
+      this.settings.roteiroV26 = true;
+    }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
     this.listeners = [];
     this.timer = null;
+    if (resumeStep) {
+      if (this.state.detour || this.state.presentation) this.state.step = resumeStep.id;
+      else {
+        this.state.block = 'standby';
+        this.applyStep(resumeStep.id, { silent: true });
+      }
+    }
     this.rearmTimer();
   }
 

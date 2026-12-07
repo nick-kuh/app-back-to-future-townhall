@@ -714,16 +714,35 @@ window.Cenas = (() => {
     const want = vids.find(v => v.dataset.fase === f) || null, video = f === 'video1' || f === 'video2';
     const say = html => { hint.innerHTML = html || ''; hint.classList.toggle('on', !!html); };
     if (first) {
-      L.sfSeen = new Set(); L.sfFase = f;
+      L.sfFase = f;
       if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { scale: 1.7, wide: true, radius: .32, cy: .5, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
-      const poll = () => fetch('/api/cena/sucfim/nuvem', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json()).then(d => {
-        if (!root || !root.isConnected || !L.sfCloud) return;
-        if (!d.authenticated) L.sfCloud.o.empty = 'ABRA O TELÃO NO NAVEGADOR LOGADO NO PAINEL DO DOC PARA VER AS RESPOSTAS';
-        let novas = 0; for (const r of d.answers || []) if (!L.sfSeen.has(r.id)) { L.sfSeen.add(r.id); L.sfCloud.add(r.answer); novas++; }
-        const n = $('#sfCount'); if (n) n.textContent = d.count;
-        const box2 = $('#sf'); if (novas && L.sfPolled && box2 && box2.dataset.fase === 'nuvem') sfx('blip'); // resposta nova com a nuvem no ar
-        L.sfPolled = true;
-      }).catch(() => { /* tenta de novo no próximo ciclo */ });
+      const cloud = L.sfCloud;
+      let previous = new Map(), polled = false, pending = false;
+      const poll = async () => {
+        if (pending) return;
+        pending = true;
+        try {
+          const response = await fetch('/api/cena/sucfim/nuvem', { credentials: 'same-origin', cache: 'no-store' });
+          if (!response.ok) return;
+          const d = await response.json();
+          if (!box.isConnected || L.sfCloud !== cloud) return;
+          box.querySelector('#sfCount').textContent = d.count;
+          if (!cloud) return;
+          const empty = d.authenticated ? 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' : 'ABRA O TELÃO NO NAVEGADOR LOGADO NO PAINEL DO DOC PARA VER AS RESPOSTAS';
+          if (cloud.o.empty !== empty) { cloud.o.empty = empty; cloud.dirty = true; }
+          const answers = new Map(d.answers.map(r => [r.id, r.answer]));
+          const added = [...answers.keys()].some(id => !previous.has(id));
+          if ([...previous].some(([id, answer]) => answers.get(id) !== answer)) {
+            cloud.reset();
+            previous.clear();
+          }
+          for (const [id, answer] of answers) if (!previous.has(id)) cloud.add(answer);
+          previous = answers;
+          if (added && polled && box.dataset.fase === 'nuvem') sfx('blip');
+          polled = true;
+        } catch { /* tenta de novo no próximo ciclo */ }
+        finally { pending = false; }
+      };
       poll(); every(3000, poll);
       for (const v of vids) {
         v.addEventListener('ended', () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === v.dataset.fase && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: v.dataset.fase }); });
@@ -793,7 +812,26 @@ window.Cenas = (() => {
   }
 
   /* ---------- montagem ---------- */
-  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
+  function vUniVoice(c) {
+    const panel = (title, items, tone) => `<section class="uv-panel ${tone}">
+      <h2>${esc(title)}</h2>
+      <ul>${items.map(item => `<li><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></li>`).join('')}</ul>
+    </section>`;
+    return `<div class="uv-slide">
+      <header>${head(c, 'Unilever · Employee survey')}<h1 class="cn-h1">UniVoice <span class="fire">2026</span> CDIO LATAM</h1></header>
+      <div class="uv-metrics">${c.metrics.map(m => `<div class="uv-metric">
+        <div><b>${esc(m.value)}</b><strong>${esc(m.label)}</strong></div>
+        <p>${esc(m.comparison)}</p>
+      </div>`).join('')}</div>
+      <div class="uv-panels">${panel('Momentum to build on', c.momentum, '')}${panel('Priorities to unlock', c.priorities, 'uv-priorities')}</div>
+      <section class="uv-panel uv-tools">
+        <div><h2>Tools &amp; Technology</h2><p>${esc(c.tools)}</p></div>
+        <div class="uv-gains"><b>BR <span>+14 pp</span></b><b>RP <span>+10 pp</span></b></div>
+      </section>
+      <footer>${esc(c.source)}</footer>
+    </div>`;
+  }
+  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
   const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {

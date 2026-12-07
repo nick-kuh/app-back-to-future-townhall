@@ -20,7 +20,7 @@ créditos) é **confidencial até o evento**. O app separa quem vê o quê:
 | Quem entra com… | Vê e controla |
 |---|---|
 | **Senha mestra** (`ADMIN_PASSWORD`) | o Painel do Doc completo: roteiro inteiro, Agenda e cenas, prêmios, tudo |
-| **Senha das dinâmicas** (`DINAMICAS_PASSWORD`) | o "segundo app": só os passos de **Conexões, Reflexão e Sucesso** (mais o check-in, o roteiro da viagem e o encerramento do Sucesso, com os vídeos e a nuvem, e o Doc), as pessoas, as perguntas, a Reflexão, os tempos das viagens e os dados dessas três dinâmicas |
+| **Senha das dinâmicas** (`DINAMICAS_PASSWORD`) | o "segundo app": só os passos de **Conexões, Reflexão e Sucesso** (mais o check-in, o roteiro da viagem e o encerramento do Sucesso, com os vídeos e a nuvem), as pessoas, as perguntas, a Reflexão, os tempos das viagens e os dados dessas três dinâmicas |
 
 - O bloqueio é **no servidor**: para a senha das dinâmicas ele nem envia o roteiro completo, as cenas, a agenda ou os prêmios,
   e recusa os comandos (pôr uma cena no ar, editar conteúdo, reiniciar tudo). Não é só um botão escondido.
@@ -143,12 +143,12 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
 | | 🤖 How AI Helped Us | **no lugar da Reflexão**: o HTML **How AI Helped Us v24** (6 slides, com os textos e números exatamente como no HTML) no visual do app: a pergunta, a jornada em capítulos (com o **AI Framework** abrindo por cima), a cadeia de valor, os **4 casos em cartas que viram e tocam o vídeo**, do treinamento ao hábito e 2027, com a DeLorean 3D andando pela trilha |
+| | 📊 UniVoice 2026 CDIO LATAM | resultados da pesquisa no visual do telão, com os principais avanços, prioridades e resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · roteiro da viagem | o **slide 2** do deck: "O roteiro da viagem", com as 5 paradas (Definir, Look Back, Compartilhar, Look Ahead, Refletir) e quem conduz |
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
 | | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da dinâmica 4 por **30 s** → **vídeo de encerramento** → "Obrigado(a)! Destino: 2027" |
-| | 🧪 vídeo do Doc · 🔊 AURA | o vídeo do Doc e o AURA (continuam no roteiro; dá para mover ou tirar em Preparar → Roteiro) |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
 | | 🏎️ 88 MPH · Encerramento | o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
 | | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
@@ -397,10 +397,9 @@ O código do Lucas está em [`sucesso/`](sucesso/) (API, banco, páginas e teste
 alterações); a ponte com este servidor está em `server/sucesso.js`. As respostas ficam em
 `data/sucesso.db` (SQLite).
 
-## 🧪 Visão 2027 · o Doc (encerramento do Sucesso)
+## 🧪 Vídeo do Doc (cena legada)
 
-Depois da dinâmica 04 e do encerramento do Sucesso (slides 7 e 8, vídeos e nuvem), o passo **Visão 2027 · o Doc** vem em seguida: o Doc (um cientista desenhado só
-para este app) chega de 2027, lê tudo o que foi escrito nas quatro dinâmicas e conta o que "viu" no futuro.
+Na cena legada **Vídeo do Doc**, o Doc chega de 2027, lê tudo o que foi escrito nas quatro dinâmicas e conta o que "viu" no futuro. O roteiro atual segue do encerramento do Sucesso para **Visão 2027 · Estratégia**.
 
 1. **Gerar a mensagem** (no Painel do Doc, no passo Visão 2027; dá para gerar antes de colocar no ar).
    - Com a variável **`ANTHROPIC_API_KEY`** no Render, quem escreve o texto é a IA (Claude). Ela recebe
@@ -487,12 +486,11 @@ O código está em `server/doc.js` (palavras, IA, roteiro automático, .txt e ki
 (clipes com a boca sincronizada), `public/doc-cena.js` e
 `public/doc-cena.css` (a cena no telão) e `public/doc-retrato.js` (o personagem).
 
-## 🔊 AURA · voz no telão
+## 🔊 AURA · voz no telão (cena legada)
 
 O AURA (AI Unified Reporting Agent) é uma tela de voz no estilo "assistente de filme": o administrador envia um
 arquivo **.txt** pelo Painel, a fala é montada e o AURA fala no telão, com a esfera brilhando, a **onda de voz**
-subindo com o som e a **legenda acendendo palavra por palavra**. É um passo próprio do roteiro ("AURA · voz",
-antes da conclusão); a Visão 2027 do Doc continua igual.
+subindo com o som e a **legenda acendendo palavra por palavra**.
 
 1. **Arquivo:** no passo AURA, **📄 Enviar o arquivo .txt** (até 300 KB). O arquivo cru fica só no servidor.
 2. **Fala:** **✨ Montar a fala**. Com `ANTHROPIC_API_KEY`, a IA (Claude) escreve 120 a 220 palavras a partir do arquivo,
@@ -749,8 +747,8 @@ aceitam o controle de volume remoto.
 o nome, o que está acontecendo agora, o que vem **a seguir** e as **etapas do bloco** (✓ feitas, a atual acesa). Um clique
 numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos, inclusive as dinâmicas: nas **Conexões**,
 Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Avaliação → Resultado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
-Respostas no telão → Sorteio; no **vídeo do Doc**, a mensagem e cada parte; no **AURA**, a fala, falar e o texto nos
-celulares; no **How AI Helped Us**, os 6 slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
+Respostas no telão → Sorteio; no **encerramento do Sucesso**, slides 7 e 8 → primeiro vídeo → nuvem da pergunta 4 → segundo vídeo;
+no **How AI Helped Us**, os 6 slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
 da Estratégia 2026, abertura → tributo → cada prêmio → Hall da Fama no Reconhecimento, o cronômetro do intervalo, a capa
 ou a estratégia em tela cheia na Visão 2027 e o 88 MPH. (A linha do tempo dos atos saiu: o roteiro, à esquerda, já mostra
 tudo.)
@@ -780,7 +778,7 @@ O painel tem duas áreas.
 **▶ Ao vivo** (é onde você fica durante o evento)
 
 - À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
-  How AI Helped Us → Reconhecimento → Intervalo → Sucesso 01 a 04 → vídeo do Doc → AURA → Visão 2027 → 88 MPH → Créditos.
+  How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → 88 MPH → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento
   e **um botão principal por vez** (iniciar viagens, iniciar/encerrar recebimento, sortear viajante…).

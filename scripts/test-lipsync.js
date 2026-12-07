@@ -171,7 +171,9 @@ async function serverFlow() {
 
     // estado público: os clipes só com a cena no telão, como a mensagem
     let st = (await call('GET', '/api/state')).json; assert.equal(st.doc.lip, null);
-    const docStep = ov.settings.steps.find(x => x.type === 'doc');
+    const docStep = { id: 'testedoc', type: 'doc' };
+    const script = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...ov.settings.steps, docStep] } });
+    assert.equal(script.status, 200);
     await call('POST', '/api/admin/step', { id: docStep.id }); await call('POST', '/api/admin/doc', { action: 'start' });
     st = (await call('GET', '/api/state')).json;
     assert.equal(st.doc.lip.rev, st.doc.rev); assert.deepEqual(st.doc.lip.clips.abertura[0], { url: first.url, text: first.text, seconds: first.seconds });

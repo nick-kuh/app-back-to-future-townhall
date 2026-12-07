@@ -133,8 +133,9 @@ async function serverFlow() {
     let ov = (await call('GET', '/api/admin/overview')).json;
     for (let i = 0; i < 30 && !ov.sucesso; i++) { await new Promise(r => setTimeout(r, 100)); ov = (await call('GET', '/api/admin/overview')).json; }
     assert.equal(ov.doc.ai, true); assert.equal(ov.state.doc.status, 'idle');
-    const steps = ov.settings.steps, docStep = steps.find(x => x.type === 'doc');
-    assert.ok(docStep, 'o roteiro padrão tem a Visão 2027 do Doc'); assert.equal(steps[steps.indexOf(docStep) - 2].activity, 'd4'); assert.equal(steps[steps.indexOf(docStep) - 1].cena, 'sucfim', 'entre a dinâmica 4 e o Doc: o encerramento do Sucesso'); assert.equal(steps[steps.indexOf(docStep) + 1].type, 'aura'); assert.equal(steps[steps.indexOf(docStep) + 2].cena, 'visao'); // fecha o Sucesso, depois o AURA e a Visão 2027
+    const docStep = { id: 'testedoc', type: 'doc' };
+    const script = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...ov.settings.steps, docStep] } });
+    assert.equal(script.status, 200);
 
     // respostas nas dinâmicas pelo app (com o nome do check-in)
     const people = (await call('GET', '/api/people')).json, tokens = [];
@@ -142,7 +143,7 @@ async function serverFlow() {
     const room = ov.sucesso.roomId;
     // (cada pessoa responde uma vez: a API do Sucesso pede 2 s entre envios da mesma pessoa)
     for (const [k, texts, from] of [['d1', ['Equipe unida', 'Clientes felizes'], 0], ['d4', ['Inovação em tudo', 'Crescimento e inovação'], 2]]) {
-      await call('POST', '/api/admin/step', { id: steps.find(x => x.type === 'sucesso' && x.activity === k).id });
+      await call('POST', '/api/admin/step', { id: ov.settings.steps.find(x => x.type === 'sucesso' && x.activity === k).id });
       await call('POST', `/api/rooms/${room}/activities/${k}/command`, { action: 'start' });
       for (let i = 0; i < texts.length; i++) { const r = await call('POST', '/api/sucesso/answer', { token: tokens[from + i], answer: texts[i], clientRequestId: crypto.randomUUID() }, { 'Content-Type': 'application/json' }); assert.equal(r.status, 200, JSON.stringify(r.json)); }
     }

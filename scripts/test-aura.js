@@ -120,9 +120,9 @@ async function serverFlow() {
   try {
     for (let i = 0; i < 60; i++) { try { await fetch(B + '/health'); break; } catch { await wait(100); } }
     let ov = await overview();
-    const steps = ov.settings.steps, auraStep = steps.find(x => x.type === 'aura');
-    assert.ok(auraStep, 'o roteiro padrão tem o AURA'); assert.equal(steps[steps.indexOf(auraStep) - 1].type, 'doc'); assert.equal(steps[steps.indexOf(auraStep) + 1].cena, 'visao'); // depois do vídeo do Doc, antes da Visão 2027
-    assert.ok(steps.some(x => x.type === 'doc'), 'a Visão 2027 continua no roteiro');
+    const auraStep = { id: 'testeaura', type: 'aura' };
+    const script = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...ov.settings.steps, auraStep] } });
+    assert.equal(script.status, 200);
     assert.equal(ov.aura.ai, true); assert.equal(ov.aura.tts, true); assert.equal(ov.aura.ttsModel, 'gemini-3.8-flash-tts'); assert.equal(ov.aura.source, null);
     assert.equal(ov.settings.auraEngine, 'gemini'); assert.equal(ov.settings.auraVoice, 'Charon');
 

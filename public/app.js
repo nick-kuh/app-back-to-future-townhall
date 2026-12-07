@@ -718,7 +718,7 @@
     }
     if (c.kind === 'sucfim') { // encerramento do Sucesso (em português ou espanhol, como a dinâmica): acompanha a fase do telão
       const f = l.fase || 'slide7', vid = f === 'video1' || f === 'video2';
-      const msg = f === 'nuvem' ? tx('☁️ No telão: a nuvem com as respostas de todo mundo sobre o sucesso em 2027.', '☁️ En la pantalla: la nube con las respuestas de todos sobre el éxito en 2027.')
+      const msg = f === 'nuvem' ? tx('☁️ No telão: a nuvem com as respostas da pergunta 4 (Look Ahead).', '☁️ En la pantalla: la nube con las respuestas de la pregunta 4 (Look Ahead).')
         : vid ? tx('🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.')
         : f === 'fim' ? tx('⚡ Obrigado(a)! Destino: 2027.', '⚡ ¡Gracias! Destino: 2027.')
         : tx('👀 Olhe para o telão.', '👀 Mira la pantalla.');
