@@ -403,7 +403,7 @@ window.Cenas = (() => {
     L.iaUrls = L.iaUrls || {};
     $$('#iaCases .ia-case').forEach(card => {
       const id = card.dataset.id, inp = card.querySelector('input[type=file]');
-      const set = f => { if (!isVideo(f)) return; if (L.iaUrls[id]) URL.revokeObjectURL(L.iaUrls[id]); L.iaUrls[id] = URL.createObjectURL(f); card.classList.add('has'); Vid.set(iaVidKey(id), f).then(() => hooks.report && hooks.report()); const cc = cena(); if (cc && cc.live.caso === +card.dataset.i) iaPlay(cc, true); };
+      const set = f => { if (!isVideo(f)) return; if (L.iaUrls[id]) URL.revokeObjectURL(L.iaUrls[id]); L.iaUrls[id] = URL.createObjectURL(f); card.classList.add('has'); Vid.set(iaVidKey(id), f).then(() => hooks.report && hooks.report()); const cc = cena(); if (cc && cc.live.caso === +card.dataset.i) { L.iaPlaying = null; iaPlay(cc, true); } };
       inp.addEventListener('change', () => set(inp.files[0]));
       card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
       card.addEventListener('dragleave', () => card.classList.remove('drop'));
@@ -413,21 +413,44 @@ window.Cenas = (() => {
     const tv = $('#iaTheater video');
     if (tv) {
       tv.addEventListener('play', () => hooks.duck && hooks.duck(true)); ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => hooks.duck && hooks.duck(false)));
-      tv.addEventListener('ended', () => { const cc = cena(); if (cc && cc.live.caso >= 0 && hooks.emit) hooks.emit('cena:fim', { kind: 'ia26', caso: cc.live.caso }); });
+      tv.addEventListener('ended', () => { const cc = cena(); if (cc?.kind === 'ia26' && tv.isConnected && cc.live.caso >= 0 && !cc.live.paused && hooks.emit) hooks.emit('cena:fim', { kind: 'ia26', caso: cc.live.caso }); });
     }
   }
   // a carta virada toca o vídeo do caso em tela grande (o "cinema"); sem vídeo, a carta mostra onde escolher o arquivo
+  function iaVideoPlayback(video, live) {
+    if (live.paused) { video.pause(); return; }
+    if (!video.paused || video.ended) return;
+    video.play().catch(err => {
+      const current = cena();
+      if (err.name !== 'NotAllowedError' || !video.isConnected || current?.kind !== 'ia26' || current.live.caso !== live.caso || current.live.paused) return;
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
   function iaPlay(c, fresh) {
     const th = $('#iaTheater'), tv = th && th.querySelector('video'); if (!th) return;
     const i = c.live.caso, x = c.casos[i];
-    if (!x) { th.classList.remove('on'); if (tv && !tv.paused) tv.pause(); L.iaPlaying = null; return; }
-    if (L.iaPlaying === x.id) return; L.iaPlaying = x.id;
+    if (!x) { th.classList.remove('on'); tv.pause(); L.iaPlaying = null; return; }
+    const current = L.iaPlaying;
+    if (current?.id === x.id) {
+      if (th.classList.contains('on')) iaVideoPlayback(tv, c.live);
+      return;
+    }
+    const playback = { id: x.id };
+    L.iaPlaying = playback;
+    tv.pause(); th.classList.remove('on');
     iaVideoSrc(c, x.id).then(u => {
-      const cc = cena(); if (!cc || cc.live.caso !== i || !th.isConnected) return;
-      if (!u) { th.classList.remove('on'); L.iaPlaying = null; return; } // sem vídeo: a carta virada pede o arquivo (ou "pular")
+      if (L.iaPlaying !== playback || !th.isConnected) return;
+      if (!u) { L.iaPlaying = null; return; }
       th.style.setProperty('--c', IA_CC[x.cor]); th.querySelector('.cap b').textContent = x.nome;
       if (tv.getAttribute('src') !== u) tv.src = u;
-      later(fresh ? 650 : 0, () => { const c2 = cena(); if (!c2 || c2.live.caso !== i) return; th.classList.add('on'); try { tv.currentTime = 0; } catch { /* segue */ } tv.play().catch(() => { tv.muted = true; tv.play().catch(() => {}); }); });
+      later(fresh ? 650 : 0, () => {
+        const active = cena();
+        if (L.iaPlaying !== playback || !th.isConnected || active?.live.caso !== i) return;
+        th.classList.add('on');
+        try { tv.currentTime = 0; } catch { /* ainda carregando */ }
+        iaVideoPlayback(tv, active.live);
+      });
     });
   }
   function iaCases(c, fresh) {
@@ -478,7 +501,8 @@ window.Cenas = (() => {
         if ((l.vistos || []).length > (p.vistos ? p.vistos.split(',').filter(Boolean).length : 0)) sfx('key', 3);
       }
     }
-    L.ia = { i, fw: !!l.fw, caso: l.caso, vistos: (l.vistos || []).join() };
+    if (p.i === i && p.caso === l.caso && p.paused !== l.paused && l.caso >= 0) iaPlay(c, false);
+    L.ia = { i, fw: !!l.fw, caso: l.caso, vistos: (l.vistos || []).join(), paused: l.paused };
   }
 
   /* ================= IA EM 2026 ================= */
@@ -594,22 +618,32 @@ window.Cenas = (() => {
     const l = c.live, p = L.rc || {};
     if (l.fase === 'tributo') { // vídeo-tributo: endereço configurado no painel ou arquivo arrastado para a tela
       const v = $('#rcVideo'), hint = $('#rcHint'), box = $('#rcVid');
+      const apply = () => {
+        if (v.hidden) return;
+        if (cena()?.live.video) v.play().catch(() => {});
+        else v.pause();
+      };
       if (first) {
-        const load = (f, play) => { if (!isVideo(f)) return; if (L.vurl) URL.revokeObjectURL(L.vurl); L.vurl = URL.createObjectURL(f); v.src = L.vurl; v.hidden = false; hint.hidden = true; if (play) v.play().catch(() => {}); };
+        const load = f => { if (!isVideo(f)) return; if (L.vurl) URL.revokeObjectURL(L.vurl); L.vurl = URL.createObjectURL(f); v.src = L.vurl; v.hidden = false; hint.hidden = true; apply(); };
         ['dragenter', 'dragover'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.add('drag'); }));
         ['dragleave', 'drop'].forEach(t => box.addEventListener(t, () => box.classList.remove('drag')));
-        box.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!isVideo(f)) return; load(f, true); Vid.set('tributo', f).then(() => hooks.report && hooks.report()); }); // fica guardado neste navegador
-        v.addEventListener('play', () => hooks.duck && hooks.duck(true)); ['pause', 'ended'].forEach(t => v.addEventListener(t, () => hooks.duck && hooks.duck(false)));
+        box.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!isVideo(f)) return; load(f); v.play().catch(() => {}); Vid.set('tributo', f).then(() => hooks.report && hooks.report()); });
+        v.addEventListener('play', () => { L.rcDuck = true; if (hooks.duck) hooks.duck(true); });
+        ['pause', 'ended'].forEach(t => v.addEventListener(t, () => { L.rcDuck = false; if (hooks.duck) hooks.duck(false); }));
+        for (const event of ['play', 'pause', 'ended']) v.addEventListener(event, () => {
+          const live = cena()?.live, on = !v.paused && !v.ended;
+          if (v.isConnected && live?.fase === 'tributo' && on !== live.video && hooks.emit) hooks.emit('cena:cmd', { kind: 'reconhecimento', action: 'video', on });
+        });
         if (c.video) { v.src = c.video; v.hidden = false; hint.hidden = true; }
-        else Vid.get('tributo').then(f => { if (f && v.isConnected && !v.getAttribute('src')) load(f, false); }); // o vídeo arrastado em outra hora (ensaio) continua aqui
+        else Vid.get('tributo').then(f => { if (f && v.isConnected && !v.getAttribute('src')) load(f); });
       }
-      if (c.video && v.getAttribute('src') === c.video) { if (l.video) v.play().catch(() => {}); else v.pause(); }
+      if (first || p.video !== l.video) apply();
     }
     if (l.fase === 'hall' && first) { sfx('reveal'); c.premios.forEach((x, i) => later(500 + i * 350, () => confetti(90, .12 + i * (.76 / Math.max(1, c.premios.length - 1)), .62))); }
     if (l.fase === 'intro' && first) later(700, () => sfx('hum', 3));
     if (l.fase === 'cerimonia' && (first || p.passo !== l.passo || p.at !== l.at)) rcPasso(c);
     else if (l.fase === 'cerimonia' && l.passo === 'carga') rcCharge(l.carga, l.nivel);
-    L.rc = { passo: l.passo, at: l.at };
+    L.rc = { passo: l.passo, at: l.at, video: l.video };
   }
 
   /* ================= INTERVALO ================= */
@@ -649,14 +683,31 @@ window.Cenas = (() => {
     // só se clica no botão "Go to 2027 Strategy" dele depois de carregar.
     const skip = () => { try { const d = fr.contentDocument, w = fr.contentWindow; if (!d || !d.head || L.vsIntro) return; const s = d.createElement('style'); s.textContent = '#intro,#replay{display:none!important}'; d.head.appendChild(s); const k = d.getElementById('intro-skip'); if (k) k.click(); d.documentElement.classList.remove('intro-on'); setTimeout(() => { try { if (typeof w.fit === 'function') w.fit(); } catch { /* segue */ } }, 1000); } catch { /* outra origem: fica como está */ } };
     // Sem a abertura, a página já carrega atrás da capa (abre na hora). Com a abertura em vídeo, só carrega quando o Doc abre.
-    if (first) { L.vsIntro = intro; L.vsOpen = false; fr.addEventListener('load', skip); if (!intro) fr.src = c.src; }
+    const playback = () => {
+      const active = cena();
+      if (active?.kind !== 'visao' || !active.live.aberta || !active.live.intro || !active.live.video) return;
+      const doc = fr.contentDocument, video = doc?.getElementById('intro-video');
+      if (!video?.getAttribute('src') || !doc.documentElement.classList.contains('intro-on')) return;
+      if (active.live.video.play) video.play().catch(() => {});
+      else video.pause();
+    };
+    if (first) {
+      L.vsIntro = intro; L.vsOpen = false;
+      fr.addEventListener('load', () => { skip(); playback(); });
+      if (!intro) fr.src = c.src;
+    }
     else if (L.vsIntro !== intro) { L.vsIntro = intro; if (!intro || open) fr.src = c.src; } // o Doc ligou/desligou a abertura: carrega de novo
     if (open !== L.vsOpen) {
       L.vsOpen = open;
       if (open && intro) fr.src = c.src;
+      if (!open) fr.contentDocument?.getElementById('intro-video')?.pause();
       full.classList.toggle('on', open); full.setAttribute('aria-hidden', String(!open)); document.body.classList.toggle('vs-open', open);
       if (open && !first) flash();
       if (open) later(700, () => { try { const w = fr.contentWindow; if (w && typeof w.fit === 'function') w.fit(); } catch { /* segue */ } });
+    }
+    if (L.vsVideoAt !== c.live.video?.at) {
+      L.vsVideoAt = c.live.video?.at;
+      playback();
     }
   }
 
@@ -678,13 +729,12 @@ window.Cenas = (() => {
   };
 
   /* ================= ENCERRAMENTO DO SUCESSO (depois da dinâmica 4) =================
-   * slide 7 → slide 8 → vídeo de abertura (tela cheia) → a nuvem com as respostas da dinâmica 4 (Look Ahead) por 30 s →
+   * slide 7 → slide 8 → vídeo de abertura (tela cheia) → a nuvem com as respostas da dinâmica 4 (Look Ahead) até o apresentador avançar →
    * vídeo de encerramento → "Obrigado(a)! Destino: 2027" por cima da nuvem. Tudo fica montado de uma vez (os vídeos já vão
    * carregando durante os slides); a fase vem do servidor. Quando um vídeo acaba, o telão do Doc avisa e a próxima fase entra
-   * sozinha; a nuvem conta os segundos no servidor. As respostas só chegam ao telão logado no Painel do Doc. */
+   * sozinha. O painel avança da nuvem para o segundo vídeo. As respostas só chegam ao telão logado no Painel do Doc. */
   const SF_C = ['var(--yellow)', 'var(--magenta)', 'var(--orange)', 'var(--cyan)'];
   function vSucFim(c) {
-    const R = 46, C = (2 * Math.PI * R).toFixed(1);
     return `<div class="sf" id="sf" data-fase="${esc((c.live || {}).fase || 'slide7')}">
       <div class="sf-l sf-s7"><div class="sf-tag">${esc(String(c.tag || '').toUpperCase())}</div><h1 class="sf-h1">${esc(c.titulo)}</h1>
         <div class="sf-cards">${(c.cards || []).map((x, i) => `<div class="sf-card" style="--c:${SF_C[i % SF_C.length]};--i:${i}"><div class="sf-led">${esc(x.k)}</div><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div></div>`).join('')}</div>
@@ -693,20 +743,12 @@ window.Cenas = (() => {
       <div class="sf-l sf-s8"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div>
         <p class="sf-f1">${esc(c.frase)}</p><p class="sf-f2">${esc(c.frase2)}</p><div class="sf-thanks">${esc(c.obrigado)}</div></div>
       <div class="sf-l sf-cloud"><div class="sf-ctop"><div><div class="cn-head"><span class="cn-kick">${esc(String(c.nuvemFaixa || '').toUpperCase())}</span></div><h1 class="cn-h1">${fire(c.nuvemTitulo)}</h1></div>
-          <div class="sf-side"><div class="sf-timer" id="sfTimer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}"/><circle class="arc" id="sfArc" cx="50" cy="50" r="${R}" style="stroke-dasharray:${C};stroke-dashoffset:0"/></svg><b id="sfLeft">${esc((c.live || {}).seg || 30)}</b><small>SEG</small></div>
-            <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div></div>
+          <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div>
         <div class="sf-cv"><canvas id="sfCloud"></canvas></div>
         <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'COM')}</div></div>
       ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" src="${esc(c.videoAbertura)}"></video>` : ''}
       ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" src="${esc(c.videoFinal)}"></video>` : ''}
       <div class="sf-hint" id="sfHint"></div></div>`;
-  }
-  function sfLeft(c) { const l = c.live || {}; return l.ate ? Math.max(0, Math.ceil((l.ate - now()) / 1000)) : l.resta == null ? l.seg || 30 : l.resta; }
-  function tSucFim(c) { // a contagem da nuvem (a cada 0,5 s)
-    const el = $('#sfLeft'), arc = $('#sfArc'), l = c.live || {}; if (!el || !arc) return;
-    const left = sfLeft(c), seg = l.seg || 30; el.textContent = left;
-    arc.style.strokeDashoffset = (2 * Math.PI * 46 * (1 - Math.max(0, Math.min(1, left / seg)))).toFixed(1);
-    const t = $('#sfTimer'); if (t) { t.classList.toggle('held', l.fase === 'nuvem' && !l.ate); t.classList.toggle('low', !!l.ate && left <= 5); }
   }
   function mSucFim(c, first) {
     const box = $('#sf'), l = c.live || {}, f = l.fase || 'slide7'; if (!box) return;
@@ -745,7 +787,7 @@ window.Cenas = (() => {
       };
       poll(); every(3000, poll);
       for (const v of vids) {
-        v.addEventListener('ended', () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === v.dataset.fase && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: v.dataset.fase }); });
+        v.addEventListener('ended', () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === v.dataset.fase && !cc.live.paused && v.isConnected && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: v.dataset.fase, at: L.sfAt }); });
         v.addEventListener('error', () => { const cc = cena(); if (cc && cc.kind === 'sucfim') mSucFim(cc, false); });
         v.addEventListener('playing', () => { L.sfBlocked = false; say(''); });
       }
@@ -759,18 +801,20 @@ window.Cenas = (() => {
     if (L.sfCloud) L.sfCloud.dim = f === 'fim';
     for (const v of vids) if (v !== want && !v.paused) v.pause();
     document.body.classList.toggle('ab-playing', video);                                      // em tela cheia: sem o relógio e as linhas de TV por cima
-    if (hooks.duck && !!L.sfDuck !== video) { L.sfDuck = video; hooks.duck(video); }            // a trilha abaixa enquanto o vídeo toca
-    if (!video) { say(''); return tSucFim(c); }
+    const duck = !!want && !l.paused && !want.error;
+    if (hooks.duck && !!L.sfDuck !== duck) { L.sfDuck = duck; hooks.duck(duck); }
+    if (!video) { say(''); return; }
     if (!want) { say(`<b>SEM VÍDEO CONFIGURADO</b><small>Preparar → Agenda e cenas → Sucesso · encerramento</small>`); return; }
+    if (l.paused) { want.pause(); say(''); return; }
     if (want.error) { // o arquivo não abriu: avisa e segue o roteiro (a nuvem ou o final) em vez de ficar na tela preta
       say(`<b>NÃO FOI POSSÍVEL ABRIR O VÍDEO</b><small>${esc(want.getAttribute('src'))} · seguindo em instantes</small>`);
-      if (L.sfErr !== l.at) { L.sfErr = l.at; later(2500, () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === f && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: f }); }); }
+      if (L.sfErr !== l.at) { L.sfErr = l.at; later(2500, () => { L.sfErr = null; const cc = cena(); if (cc?.kind === 'sucfim' && cc.live.fase === f && cc.live.at === l.at && !cc.live.paused && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: f, at: l.at }); }); }
       return;
     }
     if (L.sfAt !== l.at) { L.sfAt = l.at; try { want.currentTime = 0; } catch { /* ainda carregando */ } }
     if (want.paused && !want.ended) {
       want.volume = 1; const p = want.play();
-      if (p && p.catch) p.catch(() => { L.sfBlocked = true; say('<em>CLIQUE NA TELA PARA TOCAR O VÍDEO</em>'); });
+      if (p && p.catch) p.catch(err => { if (err.name === 'NotAllowedError' && want.isConnected && cena()?.live.at === l.at && !cena().live.paused) { L.sfBlocked = true; say('<em>CLIQUE NA TELA PARA TOCAR O VÍDEO</em>'); } });
     }
   }
 
@@ -844,6 +888,7 @@ window.Cenas = (() => {
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
     if (L.iaUrls) Object.values(L.iaUrls).forEach(u => URL.revokeObjectURL(u));                 // os vídeos dos casos (How AI Helped Us)
     if (L.iaPlaying && hooks.duck) hooks.duck(false);
+    if (L.rcDuck && hooks.duck) hooks.duck(false);
     if (L.sfDuck && hooks.duck) hooks.duck(false);                                              // (o vídeo do encerramento do Sucesso)
     L = {};
   }
@@ -871,7 +916,7 @@ window.Cenas = (() => {
     if (LIVE[c.kind]) LIVE[c.kind](c, false);
   }
   function unmount() { clear(); confetti.run++; const cv = $('#cnConfetti'); if (cv) cv.remove(); document.body.classList.remove('vs-open', 'iv-alerting', 'ab-playing'); root = null; kind = null; sig = ''; }
-  function tick() { const c = cena(); if (c && root && c.kind === 'intervalo') tIntervalo(c); if (c && root && c.kind === 'sucfim') tSucFim(c); }
+  function tick() { const c = cena(); if (c && root && c.kind === 'intervalo') tIntervalo(c); }
   function pulse(p) { if (p && p.kind === 'reconhecimento' && kind === 'reconhecimento') { const c = cena(); if (c && c.live.passo === 'carga') { c.live.carga = p.carga; c.live.nivel = p.nivel || 0; rcCharge(p.carga, p.nivel); } } }
   // O céu e a estrada continuam rodando no fundo em todas as cenas (parado, parecia que o telão tinha travado).
   // No vídeo de abertura o fundo fica bem escuro e sem raios (calm); nas cenas com texto, um pouco mais escuro (dim);

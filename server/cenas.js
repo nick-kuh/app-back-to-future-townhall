@@ -5,7 +5,7 @@
 //   no lugar da Reflexão: os 7 slides do HTML How_AI_Helped_Us_2026) · ia (IA em 2026, cena avulsa antiga)
 //   reconhecimento (prêmios) · intervalo (cronômetro e o alerta de volta) · visao (capa e a Estratégia 2027 em tela cheia)
 //   capasucesso (o roteiro da viagem: o slide 2 do PPT do Sucesso, abre o bloco) · sucfim (encerramento do Sucesso, depois
-//   da dinâmica 4: slides 7 e 8, vídeo de abertura, nuvem do Look Ahead por 30 s e vídeo de encerramento) · manifesto · mph (88 MPH)
+//   da dinâmica 4: slides 7 e 8, vídeo de abertura, nuvem do Look Ahead e vídeo de encerramento) · manifesto · mph (88 MPH)
 // Aqui ficam o conteúdo (editável em Preparar → Agenda e cenas), o estado ao vivo de cada cena (mês do almanaque,
 // fase da cerimônia, cronômetro do intervalo…) e os comandos do Painel do Doc. Tudo guardado no banco.
 // As dinâmicas (Conexões, Reflexão e Sucesso) continuam em português e não ficam neste arquivo.
@@ -32,7 +32,7 @@ const META = {
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
   capasucesso: { name: 'De Volta para o Sucesso', label: 'Sucesso · roteiro da viagem', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: o slide 2 do PPT (o roteiro da viagem em 5 paradas), com quem conduz', tr: 'Your future is whatever you make it' },
-  sucfim: { name: 'De Volta para o Sucesso', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead (30 s) e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
+  sucfim: { name: 'De Volta para o Sucesso', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
   manifesto: { name: '2027 Manifesto', label: 'Manifesto 2027', icon: '📜', act: 3, hint: 'abertura da Frente 3 (antes das dinâmicas do Sucesso)', tr: 'Your future is whatever you make it' },
   mph: { name: '88 MPH', label: '88 MPH · Encerramento', icon: '🏎️', act: 3, hint: 'o velocímetro chega a 88 e todo mundo chega a 2027', tr: 'Hold on…' },
 };
@@ -54,7 +54,7 @@ const UNIVOICE = {
   tools: 'Employee feedback on two Tools & Technology questions showed significant improvements, reflecting the positive impact of AI integration and technology enablement.',
   source: 'Source: UniVoice 2026 Custom Report · CDIO LA results table · pp = percentage points',
 };
-const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
+const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'ia26', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'reflexao', 'sucesso'];                                        // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const BUS = { HC: 'HC', BPC: 'BPC', X: 'CROSS BU' };
@@ -348,7 +348,7 @@ const DEFAULT_CONFIG = () => ({
       { quando: 'FUTURO', tag: 'REFLETIR', txt: 'Pessoas + IA = futuro', ic: 'refletir' },
     ] },
   // Encerramento do Sucesso (depois da dinâmica 4): os slides 7 e 8 do PPT, o vídeo de abertura, a nuvem com as respostas da
-  // dinâmica 4 (Look Ahead) por nuvemSeg segundos e o vídeo de encerramento. Os vídeos ficam em /videos (ou num link).
+  // dinâmica 4 (Look Ahead) com avanço manual e o vídeo de encerramento. Os vídeos ficam em /videos (ou num link).
   sucfim: {
     tag: '05 · De volta ao presente', titulo: 'Hoje começamos com uma pergunta: o que significa sucesso para você?',
     cards: [{ k: '2026', t: 'Olhamos para trás', d: 'O que construímos' }, { k: 'IA', t: 'Compartilhamos', d: 'Como a IA já faz parte da jornada' }, { k: '2027', t: 'Imaginamos', d: 'Onde queremos chegar' }],
@@ -356,7 +356,7 @@ const DEFAULT_CONFIG = () => ({
     pergunta: 'Não apenas “O que a IA pode fazer por nós?”,', pergunta2: 'mas “O que podemos alcançar com a IA que antes não imaginávamos ser possível?”',
     frase: 'O futuro não é somente sobre o que a IA pode fazer.', frase2: 'É sobre o que nós podemos alcançar com ela.', obrigado: 'Obrigado(a)! Destino: 2027',
     videoAbertura: '/videos/sucesso-encerramento.mp4', videoFinal: '/videos/sucesso-abertura.mp4',
-    nuvemTitulo: 'O que será sucesso em 2027?', nuvemFaixa: 'Destino: 2027 ⚡ Look Ahead', nuvemSeg: 30, auto: true,
+    nuvemTitulo: 'O que será sucesso em 2027?', nuvemFaixa: 'Destino: 2027 ⚡ Look Ahead',
   },
   manifesto: { kicker: 'Front 3 · 2027 Commitment', mes: 'DEC', dia: '11', ano: '2027', titulo: 'We know the 2027 destination.', pergunta: 'What made it a success?', faixa: 'INTERACTIVE QR / APP · COLLECTIVE 2027 MANIFESTO', quem: 'Lucas & Giovana' },
   mph: { kicker: 'Closing', antes: '2026 gave us the momentum.', chegada: 'Welcome to 2027', depois: 'Where we\'re going, we build the road together.', quem: 'Young voices · accelerate together' },
@@ -366,7 +366,8 @@ const DEFAULT_CONFIG = () => ({
     connections: ['Nicolas Kuhnast', 'Douglas Hamasaki'],
     almanaque: ['Claudia Meira', 'Fermín Grandas'],
     reflexao: ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira'],
-    reconhecimento: ['Felipe Resck'],
+    ia26: ['Felipe Resck'],
+    reconhecimento: ['Fermín Grandas'],
     visao: ['Claudia Meira', 'Fermín Grandas'],
     sucesso: ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda'],
     // participação especial nas Conexões: quem ajudou a organizar e merece o crédito, mesmo sem estar na sala
@@ -452,8 +453,6 @@ function cleanSection(key, cur, p) {
       txt('frase', 140); txt('frase2', 140); txt('obrigado', 60); txt('nuvemTitulo', 100); txt('nuvemFaixa', 80);
       if (Array.isArray(p.cards)) out.cards = p.cards.slice(0, 4).map(x => ({ k: clip(x && x.k, 8), t: clip(x && x.t, 40), d: clip(x && x.d, 80) })).filter(x => x.k || x.t);
       for (const k of ['videoAbertura', 'videoFinal']) if (p[k] !== undefined) { const u = url(p[k]); if (String(p[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// ou /videos/.', 400); out[k] = u; }
-      if (p.nuvemSeg !== undefined) out.nuvemSeg = int(p.nuvemSeg, 5, 600, cur.nuvemSeg);
-      if (p.auto !== undefined) out.auto = !!p.auto;
       break;
     case 'almanaque':
       txt('kicker', 80); txt('titulo', 80); txt('sub', 160); txt('quem', 80); txt('kpiEntregas', 60); txt('kpiBeneficios', 60); txt('fonte', 400);
@@ -519,13 +518,13 @@ const PLAY_MS = 3200;      // "tocar o ano": um mês a cada 3,2 s (como no deck)
 const defaultState = () => ({
   abertura: { play: false, at: 0, fim: false },                                                 // vídeo de abertura: tocando, desde quando, terminou
   nuvem: { foco: 0 },                                                                           // (destaque da nuvem: sem uso com uma pergunta só)
-  ia26: { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [] },                         // How AI Helped Us: o slide no telão, o AI Framework (aberto / já visto), a carta virada (vídeo) e os casos já vistos
+  ia26: { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [], paused: false },                         // How AI Helped Us: o slide no telão, o AI Framework (aberto / já visto), a carta virada (vídeo) e os casos já vistos
   plano26: { foco: 0 },                                                                         // Estratégia 2026: 0 = tudo · 1 a 5 = uma parte em destaque
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
   reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], video: false },
   intervalo: { phase: 'idle', endsAt: null, remaining: null, alerta: null },                 // alerta: quando o "alerta de emergência" de volta do intervalo foi disparado
-  visao: { intro: false, aberta: false },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
-  sucfim: { fase: 'slide7', at: 0, ate: null, resta: null },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2 → fim), desde quando e, na nuvem, até quando (ou os segundos que faltam, se o Doc segurou)
+  visao: { intro: false, aberta: false, video: null },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
+  sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2 → fim), desde quando e se o vídeo está pausado
   mph: { at: null },
 });
 
@@ -536,7 +535,8 @@ const defaultState = () => ({
 // v6: na agenda, o Sucesso (com o vídeo do Doc e o AURA) passou para antes da Visão 2027; o How AI Helped Us passou para a v24 (6 slides)
 // v7: a capa do Sucesso virou o slide 2 do PPT (o roteiro da viagem): os textos da capa antiga dão lugar aos do slide
 // v8: os vídeos padrão do Sucesso trocam de posição e as descrições padrão da agenda acompanham o roteiro
-const CONFIG_VERSION = 8;
+// v9: novos apresentadores e avanço manual na nuvem do Look Ahead
+const CONFIG_VERSION = 9;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -574,14 +574,20 @@ function createCenas() {
       if (it.ref === 'sucesso' && it.d === '2027 Manifesto in the app · the Doc’s video · AURA') it.d = '2027 Manifesto in the app · Look Ahead word cloud';
     }
   }
+  if (savedV < 9) {
+    config.anfitrioes.reconhecimento = [...new Set(config.anfitrioes.reconhecimento.map(nome =>
+      /^felipe resck$/i.test(nome) ? 'Fermín Grandas' : nome))];
+  }
   const state = defaultState();
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);
   { const x = state.ia26; x.slide = int(x.slide, 0, config.ia26.slides.length - 1, 0); x.fw = !!x.fw; x.fwVisto = !!x.fwVisto; x.caso = -1; x.vistos = Array.isArray(x.vistos) ? x.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < config.ia26.casos.length) : []; } // (a v24 tem 6 slides)
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
   if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
   const listeners = [], pulses = [];
-  let playT = null, drawT = null, breakT = null, pulseT = null, pageT = null, sucT = null;
-  { const x = state.sucfim; if (!SF.includes(x.fase)) Object.assign(x, defaultState().sucfim); }
+  let playT = null, drawT = null, breakT = null, pulseT = null, pageT = null;
+  delete state.sucfim.ate;
+  delete state.sucfim.resta;
+  if (!SF.includes(state.sucfim.fase)) state.sucfim = defaultState().sucfim;
 
   const save = () => kvSet('cenas', { v: CONFIG_VERSION, config, state });
   const emit = notice => { save(); for (const fn of listeners) fn(notice || null); };
@@ -626,7 +632,7 @@ function createCenas() {
       case 'nuvem': return { ...base, ...config.nuvem, live: { ...state.nuvem } };
       case 'plano26': return { ...base, ...config.plano26, live: { ...state.plano26 } };
       case 'capasucesso': return { ...base, ...config.capasucesso, quem: names(hosts('sucesso')) };
-      case 'sucfim': { const s = state.sucfim; return { ...base, ...config.sucfim, quem: names(hosts('sucesso')), live: { fase: s.fase, at: s.at, ate: s.ate, resta: s.resta === null ? config.sucfim.nuvemSeg : s.resta, seg: config.sucfim.nuvemSeg } }; }
+      case 'sucfim': return { ...base, ...config.sucfim, quem: names(hosts('sucesso')), live: { ...state.sucfim } };
       case 'capajornada': return { ...base, ...config.capajornada, quem: names(hosts('almanaque')) };
       case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, kpis: c.kpis, kpiEntregas: c.kpiEntregas, kpiBeneficios: c.kpiBeneficios, itens: c.itens, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, bus: BUS, tipos: TIPOS, live: { ...s } }; }
       case 'ia26': { const c = config.ia26; return { ...base, ...c, quem: names(hosts('ia26')), slides: c.slides.map(({ nota, ...x }) => x), live: { ...state.ia26 } }; } // as notas de quem apresenta ficam só no painel
@@ -651,7 +657,7 @@ function createCenas() {
     }
   }
   // quem conduz um bloco (nomes): o servidor junta a foto de perfil de cada um
-  const hosts = key => { const k = { capasucesso: 'sucesso', sucfim: 'sucesso', capajornada: 'almanaque', ia26: 'reflexao' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
+  const hosts = key => { const k = { capasucesso: 'sucesso', sucfim: 'sucesso', capajornada: 'almanaque' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
   // a pergunta (e a dica) em cada idioma: os celulares precisam dela desde o check-in, antes de a cena entrar no ar
   const nuvemTexts = () => { const n = config.nuvem; return { q: { en: n.perguntas, pt: n.perguntasPt, es: n.perguntasEs }, tip: { en: n.dica, pt: n.dicaPt, es: n.dicaEs } }; };
   const especial = () => ({ nomes: (config.anfitrioes.especial || []).slice(), nota: config.anfitrioes.especialNota || '' }); // participação especial (Conexões)
@@ -718,7 +724,7 @@ function createCenas() {
         s.fase = a.fase; s.premio = null; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.video = a.fase === 'tributo' && !!c.video;
         break;
       }
-      case 'video': if (s.fase !== 'tributo') fail('O vídeo toca na fase do tributo.'); s.video = !!a.on; s.at = now(); break;
+      case 'video': if (s.fase !== 'tributo') fail('O vídeo toca na fase do tributo.'); s.video = !!a.on; break;
       case 'abrir': {
         const i = int(a.premio, 0, c.premios.length - 1, -1); if (i < 0) fail('Prêmio inválido.', 400);
         clearTimeout(drawT); drawT = null;
@@ -782,39 +788,29 @@ function createCenas() {
     armBreak(); emit();
   }
 
-  /* ---------- encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento ---------- */
-  // Cada vídeo chama o próximo passo sozinho quando acaba (o telão do Doc avisa); a nuvem fica nuvemSeg segundos e chama o
-  // vídeo de encerramento (o servidor conta o tempo). O Doc pode pular, voltar, segurar a nuvem ou dar mais tempo.
+  /* ---------- encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento ---------- */
+  // Os vídeos sinalizam seu fim. A nuvem só avança por comando do apresentador.
+  const sucVideo = f => f === 'video1' || f === 'video2';
   function sucGo(f) {
-    const s = state.sucfim, seg = config.sucfim.nuvemSeg;
-    s.fase = f; s.at = now(); s.ate = f === 'nuvem' && config.sucfim.auto ? now() + seg * 1000 : null; s.resta = f === 'nuvem' && !config.sucfim.auto ? seg : null;
-  }
-  function armSuc() {
-    clearTimeout(sucT); sucT = null;
     const s = state.sucfim;
-    if (s.fase === 'nuvem' && s.ate) sucT = setTimeout(() => { sucT = null; if (state.sucfim.fase === 'nuvem' && state.sucfim.ate) { sucGo('video2'); emit(); } }, Math.max(0, s.ate - now()) + 50);
+    s.fase = f; s.at = Math.max(now(), s.at + 1); s.paused = false;
   }
   function sucfim(a) {
-    const s = state.sucfim, i = SF.indexOf(s.fase), seg = config.sucfim.nuvemSeg;
-    const left = () => (s.ate ? Math.max(0, Math.ceil((s.ate - now()) / 1000)) : s.resta === null ? seg : s.resta);
+    const s = state.sucfim, i = SF.indexOf(s.fase);
     switch (a.action) {
       case 'fase': if (!SF.includes(a.fase)) fail('Fase inválida.', 400); sucGo(a.fase); break;
       case 'prox': sucGo(SF[Math.min(SF.length - 1, i + 1)]); break;
       case 'ant': sucGo(SF[Math.max(0, i - 1)]); break;
-      case 'videoFim': // o vídeo acabou no telão do Doc: abre a nuvem (vídeo de abertura) ou a tela final (vídeo de encerramento)
-        if (s.fase !== a.fase || !['video1', 'video2'].includes(a.fase)) return;
+      case 'video':
+        if (!sucVideo(s.fase) || (a.fase && s.fase !== a.fase)) fail('Coloque o vídeo no ar antes.');
+        s.paused = !a.on; break;
+      case 'videoFim':
+        if (s.fase !== a.fase || !sucVideo(s.fase) || (a.at !== undefined && a.at !== s.at) || s.paused) return;
         sucGo(a.fase === 'video1' ? 'nuvem' : 'fim'); break;
-      case 'segurar': { // segura (ou solta) a contagem da nuvem
-        if (s.fase !== 'nuvem') break;
-        const on = a.on === undefined ? !!s.ate : !!a.on;
-        if (on && s.ate) { s.resta = left(); s.ate = null; } else if (!on && !s.ate) { s.ate = now() + Math.max(1, left()) * 1000; s.resta = null; }
-        break;
-      }
-      case 'mais': { if (s.fase !== 'nuvem') break; const d = int(a.seconds, -300, 300, 15), r = Math.max(1, left() + d); if (s.ate) s.ate = now() + r * 1000; else s.resta = r; break; }
       case 'reset': Object.assign(s, defaultState().sucfim); break;
       default: fail('Comando inválido.', 400);
     }
-    armSuc(); emit();
+    emit();
   }
 
   /* ---------- vídeo de abertura: tocar, pausar, recomeçar, terminou ---------- */
@@ -841,7 +837,8 @@ function createCenas() {
       case 'prox': go(Math.min(n, s.slide + 1)); break;
       case 'ant': if (s.fw) s.fw = false; else if (s.caso >= 0) s.caso = -1; else go(Math.max(0, s.slide - 1)); break; // "voltar" primeiro fecha o que está aberto
       case 'fw': go(jornada >= 0 ? jornada : s.slide); s.fw = a.on === undefined ? !s.fw : !!a.on; if (s.fw) s.fwVisto = true; break;
-      case 'caso': { const i = int(a.n, 0, nc - 1, 0); go(casos >= 0 ? casos : s.slide); s.caso = i; s.vistos = s.vistos.filter(x => x !== i); break; } // vira a carta (e toca o vídeo)
+      case 'caso': { const i = int(a.n, 0, nc - 1, 0); go(casos >= 0 ? casos : s.slide); s.caso = i; s.paused = false; s.vistos = s.vistos.filter(x => x !== i); break; } // vira a carta (e toca o vídeo)
+      case 'video': if (s.caso < 0 || (a.n !== undefined && a.n !== s.caso)) fail('Abra a carta do caso antes.'); s.paused = !a.on; break;
       case 'visto': { const i = a.n === undefined ? s.caso : int(a.n, 0, nc - 1, 0); if (i < 0) break; if (!s.vistos.includes(i)) s.vistos.push(i); if (s.caso === i) s.caso = -1; break; } // o vídeo acabou (ou pulou)
       case 'fechar': s.caso = -1; break;                                                             // volta para os detalhes sem marcar como visto
       case 'rever': { const i = int(a.n, 0, nc - 1, 0); s.vistos = s.vistos.filter(x => x !== i); if (s.caso === i) s.caso = -1; break; }
@@ -865,7 +862,10 @@ function createCenas() {
       case 'intervalo': return intervalo(a);
       case 'sucfim': return sucfim(a);
       case 'visao': // capa do bloco → a estratégia em tela cheia; a página pode começar pela abertura em vídeo dela
-        if (a.action === 'intro') state.visao.intro = !!a.on; else if (a.action === 'abrir') state.visao.aberta = a.on === undefined ? true : !!a.on; else fail('Comando inválido.', 400);
+        if (a.action === 'intro') Object.assign(state.visao, { intro: !!a.on, video: null });
+        else if (a.action === 'abrir') Object.assign(state.visao, { aberta: a.on === undefined ? true : !!a.on, video: null });
+        else if (a.action === 'video' && state.visao.aberta && state.visao.intro) state.visao.video = { play: !!a.on, at: Math.max(now(), (state.visao.video?.at || 0) + 1) };
+        else fail('Comando inválido.', 400);
         return emit();
       case 'mph': if (a.action === 'go') state.mph.at = now(); else if (a.action === 'reset') state.mph.at = null; else fail('Comando inválido.', 400); return emit(a.action === 'go' ? { title: '88 MPH!', body: config.mph.chegada } : null);
       default: fail('Esta cena não tem comandos.', 400);
@@ -878,20 +878,18 @@ function createCenas() {
     if (kind === 'nuvem') state.nuvem.foco = 0;
     if (kind === 'ia26') Object.assign(state.ia26, { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [] }); // o bloco começa pela pergunta
     if (kind === 'plano26') state.plano26.foco = 0;
-    if (kind === 'visao') state.visao.aberta = false;                                                // o bloco começa pela capa
+    if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela
     if (kind === 'almanaque') { stopPlay(); Object.assign(state.almanaque, { mes: 11, tocando: false, pagina: false, fim: 0 }); } // entra em dezembro, pronto para voltar no tempo
     if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), video: false }); }
     if (kind === 'mph') state.mph.at = null;
-    if (kind === 'sucfim') { Object.assign(state.sucfim, defaultState().sucfim, { at: now() }); armSuc(); } // começa pelo slide 7
+    if (kind === 'sucfim') sucGo('slide7'); // começa pelo slide 7
     save();
   }
   // O evento saiu de uma cena (outro passo, aviso, dinâmica): o que estava "tocando" para. O cronômetro do intervalo segue contando.
   function sync(onAir) {
     if (onAir !== 'abertura' && state.abertura.play) { state.abertura.play = false; save(); }
     if (onAir !== 'almanaque' && state.almanaque.tocando) { stopPlay(); save(); }
-    const sf = state.sucfim; // saiu do encerramento com a nuvem contando: a contagem fica parada (não troca de fase fora do ar)
-    if (onAir !== 'sucfim' && sf.fase === 'nuvem' && sf.ate) { sf.resta = Math.max(1, Math.ceil((sf.ate - now()) / 1000)); sf.ate = null; armSuc(); save(); }
     const s = state.reconhecimento;
     if (onAir !== 'reconhecimento' && (s.passo === 'carga' || s.passo === 'sorteio') && s.fase === 'cerimonia') { clearTimeout(drawT); drawT = null; s.passo = 'indicados'; s.carga = 0; save(); }
   }
@@ -919,7 +917,7 @@ function createCenas() {
   }
   // Recomeça as cenas (ensaio, reset do evento): volta tudo ao início, sem mexer no conteúdo
   function resetState({ silent = false } = {}) {
-    stopPlay(); clearTimeout(drawT); drawT = null; clearTimeout(breakT); breakT = null; clearTimeout(sucT); sucT = null;
+    stopPlay(); clearTimeout(drawT); drawT = null; clearTimeout(breakT); breakT = null;
     Object.assign(state, defaultState());
     if (silent) save(); else emit();
   }
@@ -930,13 +928,12 @@ function createCenas() {
     if (kind === 'almanaque') stopPlay();
     if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; }
     if (kind === 'intervalo') { clearTimeout(breakT); breakT = null; }
-    if (kind === 'sucfim') { clearTimeout(sucT); sucT = null; }
     for (const k of Object.keys(state[kind])) delete state[kind][k];
     Object.assign(state[kind], defaultState()[kind]);
     emit();
   }
 
-  armBreak(); armSuc();
+  armBreak();
   return { publicState, adminState, evento, creditos, hosts, especial, nuvemTexts, command, tap, mic, enter, sync, setConfig, resetConfig, resetState, resetKind,
     onChange: fn => listeners.push(fn), onPulse: fn => pulses.push(fn), agendaView, config: () => config };
 }

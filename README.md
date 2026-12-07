@@ -148,7 +148,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · roteiro da viagem | o **slide 2** do deck: "O roteiro da viagem", com as 5 paradas (Definir, Look Back, Compartilhar, Look Ahead, Refletir) e quem conduz |
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
-| | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da dinâmica 4 por **30 s** → **vídeo de encerramento** → "Obrigado(a)! Destino: 2027" |
+| | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento** → "Obrigado(a)! Destino: 2027" |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
 | | 🏎️ 88 MPH · Encerramento | o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
 | | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
@@ -181,13 +181,10 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 - **Visão 2027:** o passo entra com a transição e mostra a **capa**. `🔭 Abrir a estratégia em tela cheia` troca a capa
   pela página da estratégia ocupando a tela inteira (sem moldura, sem relógio); `← Voltar para a capa do bloco` desfaz.
 - **Intervalo:** além do cronômetro, `🚨 Chamar todo mundo de volta agora` e `🔕 Silenciar o alerta`.
-- **Sucesso · encerramento:** anda sozinho depois do primeiro vídeo, mas o botão principal sempre mostra o próximo passo:
-  `Slide 8 →` → `🎬 Tocar o vídeo de abertura` → (o vídeo acaba e a **nuvem** abre sozinha, com as respostas da dinâmica 4 e
-  um contador de 30 s) → `🎬 Vídeo de encerramento agora` (ou espere os 30 s) → (o vídeo acaba e entra o "Obrigado(a)!").
-  - Durante um vídeo, o botão principal é `⏭ Pular o vídeo`. No passador de slides ele pede **dois toques**, para um toque
-    sem querer não cortar o vídeo.
-  - Na nuvem: `⏸ Segurar na nuvem` (para o contador) e `+15 s`. Também dá para voltar uma fase, tocar o vídeo de novo e
-    escolher qualquer fase na barra de detalhes do topo.
+- **Sucesso · encerramento:** `Slide 8 →` → `🎬 Tocar o vídeo de abertura` → nuvem com as respostas da pergunta 4
+  (Look Ahead). Clique em `🎬 Vídeo de encerramento agora` ou use o passador quando quiser avançar. O segundo vídeo termina na tela "Obrigado(a)!".
+  - Durante os vídeos, use `⏸ Pausar o vídeo` e `▶ Continuar o vídeo`. O passador pede **dois toques** para pular um vídeo.
+  - Os botões também permitem voltar uma fase, tocar de novo e escolher qualquer fase na barra de detalhes do topo.
   - Os vídeos já estão no app (`public/videos/sucesso-abertura.mp4` e `sucesso-encerramento.mp4`) e tocam em tela cheia,
     abaixando a música. Como os outros vídeos, tocam com som depois de **um clique na tela do telão**. Para trocar por outro
     arquivo, cole o endereço em Preparar → Agenda e cenas → Sucesso · encerramento (lá também ficam os textos dos slides,

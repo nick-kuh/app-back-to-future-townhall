@@ -451,7 +451,7 @@
     ia26: 'Celulares: "olhe para o telão" (acompanhando o slide e o caso) · Telão: How AI Helped Us (v24), 6 slides com a DeLorean, o AI Framework e as cartas dos casos com vídeo',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
     capasucesso: 'Celulares: "olhe para o telão" (em português) · Telão: o roteiro da viagem (slide 2 do PPT) e quem conduz',
-    sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead (30 s) e o vídeo de encerramento',
+    sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
     reconhecimento: 'Celulares: o prêmio, o botão de carregar e o vencedor · Telão: a cerimônia', intervalo: 'Celulares e telão: o cronômetro do intervalo e, quando ele zera, o alerta de volta · a música entra',
     visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', manifesto: 'Celulares: "olhe para o telão" · Telão: a pergunta do manifesto e o QR do app', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
@@ -461,7 +461,6 @@
   const ivPhase = () => { const s = A.O.cenas.state.intervalo; return s.phase === 'run' && s.endsAt && s.endsAt <= Date.now() + A.offset ? 'done' : s.phase; };
   // encerramento do Sucesso: as fases na ordem e os segundos que faltam na nuvem
   const SF_FASES = [['slide7', 'Slide 7'], ['slide8', 'Slide 8'], ['video1', '🎬 Vídeo de abertura'], ['nuvem', '☁️ Nuvem (Look Ahead)'], ['video2', '🎬 Vídeo de encerramento'], ['fim', '🏁 Obrigado(a)!']];
-  const sfLeft = () => { const C = A.O.cenas, s = C.state.sucfim || {}; return s.ate ? Math.max(0, Math.ceil((s.ate - Date.now() - A.offset) / 1000)) : s.resta == null ? C.config.sucfim.nuvemSeg : s.resta; };
   const P26_PART = c => ['topo', 'p1', 'p2', 'p3', 'base'].map(k => (c[k] || {}).t || k);
   const REC_FASE = { intro: 'abertura', tributo: 'tributo', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama' };
   const REC_PASSO = { categoria: 'a categoria', indicados: 'os indicados (cartas viradas, sem nome)', carga: 'carregando o Flux Capacitor', sorteio: 'o holofote passa pelas cartas (a carta vai virar)', vencedor: 'carta virada: vencedor revelado' };
@@ -478,7 +477,7 @@
     if (x.cena === 'intervalo' && C.state.intervalo.alerta) return '🚨 alerta de volta no ar';
     if (x.cena === 'intervalo') { const ph = ivPhase(); return ph === 'run' ? `faltam ${fmt(ivLeft())}` : ph === 'paused' ? `pausado em ${fmt(ivLeft())}` : ph === 'done' ? 'terminou' : live ? 'cronômetro parado' : `${C.config.intervalo.min} min`; }
     if (x.cena === 'mph') return C.state.mph.at ? 'chegamos a 2027' : '';
-    if (x.cena === 'sucfim') { const s = C.state.sucfim || {}, l = (SF_FASES.find(([id]) => id === s.fase) || [])[1] || ''; return s.fase === 'nuvem' ? `${l} · ${s.ate ? `faltam ${sfLeft()} s` : 'contagem parada'}` : live || s.fase !== 'slide7' ? l : 'slides 7 e 8, vídeos e nuvem'; }
+    if (x.cena === 'sucfim') { const s = C.state.sucfim || {}, l = (SF_FASES.find(([id]) => id === s.fase) || [])[1] || ''; return live || s.fase !== 'slide7' ? l : 'slides 7 e 8, vídeos e nuvem'; }
     return '';
   }
   // quem conduz um bloco (Preparar → Agenda e cenas → Quem conduz): "Fulano e Beltrana"
@@ -713,10 +712,10 @@
       if (x.tipo === 'jornada') extra = `<p class="small" style="margin-top:8px">◆ O <b>AI Framework</b> abre por cima da jornada (o botão do capítulo 2). O "próximo" abre o framework, depois fecha e só então vai para o próximo slide.</p>`;
       if (x.tipo === 'casos') extra = `<div class="ia-adm">${casos.map((c, j) => { const v = vidOf(c), seen = vis.includes(j), on = st.caso === j;
         return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ virada no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>'}</small>
-          <div class="actions">${on ? cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '🃏 Virar', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
+          <div class="actions">${on ? cenaBtn(st.paused ? '▶ Continuar' : '⏸ Pausar', k, 'video', { cls: 'xs', data: { on: st.paused ? '1' : '', n: j }, disabled: !v }) + cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '🃏 Virar', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
         <p class="small">Cada carta vira e o vídeo do caso toca em tela grande; quando acaba, a carta mostra "✓ Seen" e o próximo caso. Sem vídeo, use "Terminar". Os vídeos: link em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')} ou arraste o arquivo na carta virada, no telão (fica guardado naquele navegador).</p>`;
       out.body = `<div class="phase">No telão: slide ${i + 1} de ${sl.length} · ${esc(x.parada)}${esc(where)}</div>
-        <div class="theme">${esc(plainT(x.titulo))}</div>${hostNames('reflexao') ? `<div class="speaker">com ${esc(hostNames('reflexao'))}</div>` : ''}
+        <div class="theme">${esc(plainT(x.titulo))}</div>${hostNames('ia26') ? `<div class="speaker">com ${esc(hostNames('ia26'))}</div>` : ''}
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${sl.map((y, n) => `<button class="${n === i ? 'on' : ''}" data-act="cena" data-kind="ia26" data-a="slide" data-n="${n}" title="${esc(plainT(y.titulo))}">${n + 1} · ${esc(y.parada)}</button>`).join('')}</div>
         ${extra}${x.nota ? `<div class="sb-warn">📝 Para quem apresenta (não aparece no telão): ${esc(x.nota)}</div>` : ''}
         <p class="small" style="margin-top:8px">O conteúdo é o do HTML <b>How AI Helped Us v24</b>, no visual do app. A DeLorean anda até a parada de cada slide; dá para clicar direto no telão (framework, cartas, paradas) e os celulares acompanham.</p>`;
@@ -740,22 +739,20 @@
       out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('sucesso') || 'quem conduz o Sucesso')}</div><p class="lead">${esc(cfg.sub)}</p>
         <p class="small">${(cfg.paradas || []).map((p, i) => `<b>${esc(p.quando)}</b> ${String(i + 1).padStart(2, '0')} · ${esc(p.tag)}: ${esc(p.txt)}`).join(' → ')}</p>
         <p class="small" style="margin-top:6px">É o slide 2 do PPT do Sucesso, no visual do app: a linha do tempo se desenha e as 5 paradas acendem uma a uma, com a transição do filme na entrada. O próximo passo é a primeira dinâmica (que entra direto); depois da dinâmica 4 vem o <b>encerramento</b> (slides 7 e 8, os vídeos e a nuvem).${team() ? '' : ` Quem conduz: ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')}.`}</p>${note}`;
-    } else if (k === 'sucfim') { // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento
-      const f = st.fase || 'slide7', n = sucAct('d4').responseCount || 0, auto = !!cfg.auto, held = f === 'nuvem' && !st.ate;
+    } else if (k === 'sucfim') { // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
+      const f = st.fase || 'slide7', n = sucAct('d4').responseCount || 0, video = f === 'video1' || f === 'video2';
       const PH = { slide7: 'No telão: o slide 7 · De volta ao presente', slide8: 'No telão: o slide 8 · "O futuro não é somente sobre o que a IA pode fazer"', video1: '🎬 No telão: o vídeo de abertura, em tela cheia',
-        nuvem: `☁️ No telão: a nuvem do Look Ahead${held ? ' · contagem parada' : ''}`, video2: '🎬 No telão: o vídeo de encerramento, em tela cheia', fim: '🏁 No telão: "Obrigado(a)! Destino: 2027", por cima da nuvem' };
+        nuvem: '☁️ No telão: a nuvem do Look Ahead', video2: '🎬 No telão: o vídeo de encerramento, em tela cheia', fim: '🏁 No telão: "Obrigado(a)! Destino: 2027", por cima da nuvem' };
       out.body = `<div class="phase">${PH[f]}</div>
-        ${f === 'nuvem' ? `<div class="clock ${held ? 'paused' : ''}"><b data-timer="sf">${sfLeft()}</b><span>${held ? 'segundos (parado)' : 'segundos até o vídeo de encerramento'}</span></div>` : ''}
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${SF_FASES.map(([id, l]) => `<button class="${f === id ? 'on' : ''}" data-act="cena" data-kind="sucfim" data-a="fase" data-fase="${id}">${l}</button>`).join('')}</div>
-        <p class="small">A sequência anda sozinha: quando o <b>vídeo de abertura</b> acaba, a <b>nuvem</b> abre apenas com as ${n} ${n === 1 ? 'resposta' : 'respostas'} da dinâmica 4 (Look Ahead); depois de <b>${cfg.nuvemSeg} s</b>${auto ? '' : ' (contagem desligada: só no botão)'} entra o <b>vídeo de encerramento</b> e, no fim dele, o "${esc(cfg.obrigado)}" fica no telão. Os botões (e o passador) pulam para qualquer ponto. A trilha abaixa enquanto os vídeos tocam.</p>
+        <p class="small">Ao fim do primeiro vídeo, o telão mostra a nuvem com ${n} ${n === 1 ? 'resposta' : 'respostas'} da pergunta 4 (Look Ahead). Clique em <b>Vídeo de encerramento</b> ou use o passador para avançar quando quiser.</p>
         ${n ? '' : '<p class="small warn">⚠ A dinâmica 4 ainda não tem respostas: a nuvem aparece vazia (e vai enchendo se alguém ainda responder).</p>'}`;
       if (f === 'slide7') out.primary = cenaBtn('Slide 8 →', k, 'fase', { cls: 'big', data: { fase: 'slide8' } });
       else if (f === 'slide8') out.primary = cenaBtn('🎬 Tocar o vídeo de abertura', k, 'fase', { cls: 'big', data: { fase: 'video1' } });
-      else if (f === 'video1') out.primary = cenaBtn('⏭ Pular o vídeo: abrir a nuvem', k, 'fase', { cls: 'big', data: { fase: 'nuvem', kb: 'arm' } });
+      else if (video) out.primary = cenaBtn(st.paused ? '▶ Continuar o vídeo' : '⏸ Pausar o vídeo', k, 'video', { cls: 'big', data: { fase: f, on: st.paused ? '1' : '', kb: 'hold' } });
       else if (f === 'nuvem') out.primary = cenaBtn('🎬 Vídeo de encerramento agora', k, 'fase', { cls: 'big', data: { fase: 'video2' } });
-      else if (f === 'video2') out.primary = cenaBtn('⏭ Pular o vídeo: tela final', k, 'fase', { cls: 'big', data: { fase: 'fim', kb: 'arm' } });
       out.back = f !== 'slide7' ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
-      out.secondary = [out.back, ...(f === 'nuvem' ? [cenaBtn(held ? '▶ Soltar a contagem' : '⏸ Segurar na nuvem', k, 'segurar', { cls: 'ghost', data: { on: held ? '' : '1' } }), cenaBtn('+15 s', k, 'mais', { cls: 'ghost', data: { seconds: 15 } })] : []),
+      out.secondary = [out.back, video ? cenaBtn(f === 'video1' ? '⏭ Ir para a nuvem' : '⏭ Ir para a tela final', k, 'prox', { cls: 'ghost', data: { kb: 'arm' } }) : '',
         ['video1', 'video2'].includes(f) ? cenaBtn('↺ Vídeo do começo', k, 'fase', { cls: 'ghost', data: { fase: f } }) : '', f === 'fim' ? cenaBtn('🎬 Ver o vídeo de encerramento de novo', k, 'fase', { cls: 'ghost', data: { fase: 'video2' } }) : ''];
       out.busy = f === 'fim' ? '' : 'O encerramento do Sucesso ainda não chegou ao fim (o vídeo de encerramento). Avançar mesmo assim?';
       out.more = `<p class="small">Vídeos: <span class="mono">${esc(cfg.videoAbertura || '—')}</span> e <span class="mono">${esc(cfg.videoFinal || '—')}</span> (já estão no app${team() ? '' : `; dá para trocar por outro link em ${cfgLink('sucfim', 'Preparar → Agenda e cenas → Sucesso · encerramento')}`}). Eles tocam com som depois de um clique na tela do telão (o mesmo clique que libera o som). As respostas da nuvem só aparecem no telão aberto no navegador logado no painel.</p>`;
@@ -780,10 +777,11 @@
       const mode = cfg.carga || 'nenhum', byMic = mode === 'mic' || mode === 'ambos', how = mode === 'mic' ? 'os aplausos da sala (microfone deste painel) carregam' : mode === 'ambos' ? 'os aplausos (microfone deste painel) e os toques nos celulares carregam' : 'cada toque nos celulares soma energia';
       if (st.fase === 'intro') { out.body = `<div class="phase">No telão: a abertura</div><p class="lead">${esc(cfg.abertura.join(' ').replace(/\*/g, ''))}</p><p class="small">${esc(cfg.aberturaSub)}${hostNames(k) ? ` · com ${esc(hostNames(k))}` : ''}</p>`; out.primary = cenaBtn('▶ Tributo', k, 'fase', { cls: 'big', data: { fase: 'tributo' } }); out.secondary = [cenaBtn('Pular para os prêmios ⚡', k, 'fase', { cls: 'ghost', data: { fase: 'premios' } })]; }
       else if (st.fase === 'tributo') {
+        const hasVideo = !!cfg.video || !!O.telao?.videos?.tributo;
         out.body = `<div class="phase">No telão: o tributo</div><p class="lead">${esc(cfg.tributo.replace(/\*/g, ''))}</p><p class="small">Fala: ${esc(cfg.fala)}</p>
-          <p class="small" style="margin-top:6px">${cfg.video ? `Vídeo-tributo configurado · ${st.video ? 'tocando no telão' : 'pausado'}.` : `Sem vídeo configurado: arraste o arquivo do vídeo para a tela do telão, ou cole o endereço dele em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}. Sem vídeo, este espaço fica para a fala da liderança.`}</p>`;
+          <p class="small" style="margin-top:6px">${hasVideo ? `Vídeo-tributo disponível · ${st.video ? 'tocando no telão' : 'pausado'}.` : `Sem vídeo configurado: arraste o arquivo do vídeo para a tela do telão, ou cole o endereço dele em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}. Sem vídeo, este espaço fica para a fala da liderança.`}</p>`;
         out.primary = cenaBtn('Abrir os Prêmios Torre do Relógio ⚡', k, 'fase', { cls: 'big', data: { fase: 'premios' } });
-        out.secondary = [cfg.video ? cenaBtn(st.video ? '⏸ Pausar o vídeo' : '▶ Tocar o vídeo', k, 'video', { cls: 'ghost', data: { on: st.video ? '' : 1 } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro', kb: 'back' } })];
+        out.secondary = [hasVideo ? cenaBtn(st.video ? '⏸ Pausar o vídeo' : '▶ Tocar o vídeo', k, 'video', { cls: 'ghost', data: { on: st.video ? '' : 1 } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro', kb: 'back' } })];
       } else if (st.fase === 'premios') {
         out.body = `<div class="phase">No telão: os ${P.length} envelopes · ${done.size} de ${P.length} revelados</div>${list}`;
         out.primary = next >= 0 ? cenaBtn(`Abrir a cerimônia: ${esc(P[next].n)} →`, k, 'abrir', { cls: 'big', data: { premio: next } }) : cenaBtn('Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: 'hall' } });
@@ -824,7 +822,13 @@
         <div class="actions"><a class="btn ghost sm" href="/estrategia-2027.html" target="_blank">Abrir a estratégia em outra aba ↗</a><span class="small">${O.settings.confidencial !== false ? '🔒 No modo confidencial, este endereço só abre no navegador logado com a senha mestra.' : ''}</span></div>
         <label class="sw" style="margin-top:10px"><input type="checkbox" data-act="cena" data-kind="visao" data-a="intro" ${st.intro ? 'checked' : ''}> Começar pela abertura em vídeo da página (senão, vai direto para o mapa da estratégia, como no deck)</label>${note}`;
       out.primary = st.aberta ? null : cenaBtn('🔭 Abrir a estratégia em tela cheia', k, 'abrir', { cls: 'big', data: { on: 1 } });
-      out.secondary = st.aberta ? [cenaBtn('← Voltar para a capa do bloco', k, 'abrir', { cls: 'ghost', data: { on: '', kb: 'back' } })] : [];
+      out.secondary = st.aberta ? [
+        ...(st.intro ? [
+          cenaBtn('⏸ Pausar o vídeo', k, 'video', { cls: 'ghost', data: { on: '' } }),
+          cenaBtn('▶ Tocar / continuar o vídeo', k, 'video', { cls: 'ghost', data: { on: '1' } }),
+        ] : []),
+        cenaBtn('← Voltar para a capa do bloco', k, 'abrir', { cls: 'ghost', data: { on: '', kb: 'back' } }),
+      ] : [];
     } else if (k === 'manifesto') {
       out.body = `<div class="theme">${esc(cfg.titulo)} ${esc(cfg.pergunta)}</div><div class="speaker">com ${esc(cfg.quem)}</div><p class="small">O telão mostra o calendário de ${esc(cfg.dia)} ${esc(cfg.mes)} ${esc(cfg.ano)}, a pergunta e o QR do app. O manifesto coletivo acontece nos próximos passos: as dinâmicas do Sucesso e a mensagem do Doc.</p>${note}`;
     } else if (k === 'mph') {
@@ -1159,7 +1163,6 @@
     const rx = $('[data-timer=rfx]'), R = A.O.reflexao; if (rx && R && R.open !== null) rx.textContent = fmt(rfxLeft(R.paradas[R.open]));
     const d = A.O.state.presentation && A.O.state.presentation.draw, tk = $('[data-timer=talk]'); if (tk && d) tk.textContent = fmt(talkLeft(d.talk));
     const iv = $('[data-timer=iv]'); if (iv && A.O.cenas) iv.textContent = fmt(ivLeft());
-    const sf = $('[data-timer=sf]'); if (sf && A.O.cenas) sf.textContent = sfLeft();
   }
   setInterval(() => {
     if (!A.O || A.tab !== 'live') return;
@@ -1368,7 +1371,7 @@
     evento: ['Evento · check-in e créditos', 'O nome do evento aparece no telão do check-in e nos créditos.',
       [T('titulo', 'Título'), T('sub', 'Subtítulo'), T('data', 'Data'), T('local', 'Local')]],
     anfitrioes: ['🎙️ Quem conduz cada bloco', 'Aparecem no telão com a foto de perfil e o nome (como nas boas-vindas), e nos celulares. Um nome por linha, escrito como na lista de pessoas (é assim que a foto é encontrada). Deixe em branco para não mostrar ninguém.',
-      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('reflexao', '🤖 How AI Helped Us (antiga Reflexão)'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
+      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('reflexao', 'Reflexão'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
         LIST('especial', '★ Conexões · participação especial (aparece em uma placa dourada, abaixo de quem conduz)'), T('especialNota', '★ Participação especial · frase que aparece embaixo do nome')]],
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],
@@ -1408,8 +1411,7 @@
     sucfim: ['🏁 Sucesso · encerramento', 'Depois da dinâmica 4: os slides 7 e 8 do PPT, o vídeo de abertura, a nuvem com as respostas da dinâmica 4 (Look Ahead) e o vídeo de encerramento. Os vídeos já estão no app (/videos/…); para trocar, cole outro endereço direto de .mp4.',
       [T('tag', 'Slide 7 · etiqueta'), AREA('titulo', 'Slide 7 · título'), LINES('cards', 'Slide 7 · cartões, um por linha: mostrador | título | frase', ['k', 't', 'd']), T('destaque', 'Slide 7 · frase em laranja'), T('destaque2', 'Slide 7 · frase em negrito'), AREA('texto', 'Slide 7 · texto'),
         T('pergunta', 'Slide 7 · pergunta (itálico)'), T('pergunta2', 'Slide 7 · pergunta (em amarelo)'), T('frase', 'Slide 8 · frase'), T('frase2', 'Slide 8 · frase em laranja'), T('obrigado', 'Slide 8 e tela final · "Obrigado(a)! Destino: 2027"'),
-        T('videoAbertura', '🎬 Vídeo de abertura (https://… ou /videos/…)'), T('videoFinal', '🎬 Vídeo de encerramento (https://… ou /videos/…)'), T('nuvemTitulo', '☁️ Nuvem · título'), T('nuvemFaixa', '☁️ Nuvem · linha de cima'), NUM('nuvemSeg', '☁️ Segundos na nuvem antes do vídeo de encerramento'),
-        CHECK('auto', 'Depois desses segundos, o vídeo de encerramento entra sozinho (senão, só no botão)')]],
+        T('videoAbertura', '🎬 Vídeo de abertura (https://… ou /videos/…)'), T('videoFinal', '🎬 Vídeo de encerramento (https://… ou /videos/…)'), T('nuvemTitulo', '☁️ Nuvem · título'), T('nuvemFaixa', '☁️ Nuvem · linha de cima')]],
     manifesto: ['📜 Manifesto 2027', '', [T('kicker', 'Linha de cima'), T('mes', 'Calendário · mês'), T('dia', 'Calendário · dia'), T('ano', 'Calendário · ano'), T('titulo', 'Título'), T('pergunta', 'Pergunta (aparece sendo digitada)'), T('faixa', 'Faixa de baixo'), T('quem', 'Quem conduz')]],
     mph: ['🏎️ 88 MPH · Encerramento', '', [T('kicker', 'Linha de cima'), T('antes', 'Frase antes de acelerar'), T('chegada', 'Chegada (em letras do logo)'), T('depois', 'Frase da chegada'), T('quem', 'Quem conduz')]],
     creditos: ['🏁 Créditos', 'O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
@@ -2066,6 +2068,8 @@
       if (fwd) return { el: fwd };
       if (prim && prim.dataset.kb === 'arm') return { el: prim, arm: true };                // pular um vídeo que está tocando: dois toques
       if (prim && prim.dataset.kb !== 'hold' && !holdish(prim)) return { el: prim };
+      const skip = ok('[data-kb=arm]');
+      if (skip) return { el: skip, arm: true };
       if (nxt) return { el: nxt, arm: !!(prim && holdish(prim)) || !!nxt.dataset.guard };
       return null;
     }

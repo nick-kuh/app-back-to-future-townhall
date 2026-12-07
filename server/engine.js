@@ -51,7 +51,7 @@ function defaultSteps() {
     cena('reconhecimento'), cena('intervalo'),
     cena('capasucesso'),                // abre o bloco Sucesso: o roteiro da viagem (slide 2 do PPT)
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
-    cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento
+    cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
     cena('mph'),
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares

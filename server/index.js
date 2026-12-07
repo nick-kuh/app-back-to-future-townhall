@@ -750,16 +750,24 @@ io.on('connection', socket => {
     try {
       if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
       // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → a tela final
-      if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || '') });
+      if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at });
       // How AI Helped Us: o vídeo do caso acabou no telão → a carta mostra "visto" (só se aquela carta ainda está virada)
-      if (master() && payload && payload.kind === 'ia26' && cenaOnAir() === 'ia26' && cenas.publicState('ia26').live.caso === Number(payload.caso)) cenas.command('ia26', { action: 'visto', n: Number(payload.caso) });
+      if (master() && payload?.kind === 'ia26' && cenaOnAir() === 'ia26') {
+        const live = cenas.publicState('ia26').live;
+        if (live.caso >= 0 && live.caso === Number(payload.caso) && !live.paused) cenas.command('ia26', { action: 'visto', n: live.caso });
+      }
     } catch (e) { /* segue */ }
   });
   // How AI Helped Us: dá para clicar direto no telão do Doc (abrir o AI Framework, virar a carta de um caso, pular, rever, ir para uma parada)
   socket.on('cena:cmd', payload => {
     try {
+      if (!master() || !payload || payload.kind !== cenaOnAir()) return;
+      if (payload.kind === 'reconhecimento' && payload.action === 'video' && typeof payload.on === 'boolean') {
+        cenas.command('reconhecimento', { action: 'video', on: payload.on });
+        return;
+      }
       const ok = ['slide', 'prox', 'ant', 'fw', 'caso', 'visto', 'fechar', 'rever', 'limpar'];
-      if (master() && payload && payload.kind === 'ia26' && cenaOnAir() === 'ia26' && ok.includes(payload.action)) cenas.command('ia26', { action: payload.action, n: payload.n, on: payload.on });
+      if (payload.kind === 'ia26' && ok.includes(payload.action)) cenas.command('ia26', { action: payload.action, n: payload.n, on: payload.on });
     } catch (e) { /* segue */ }
   });
   // passador de slides / teclado no telão (só o telão logado com a senha mestra)

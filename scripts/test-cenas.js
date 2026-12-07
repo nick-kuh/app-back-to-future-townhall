@@ -116,10 +116,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
-  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'reflexao', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'reflexao', 'ia26', 'reconhecimento', 'visao', 'sucesso']);
   assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']); assert.deepEqual(c.hosts('reflexao'), ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira']);
-  assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('reconhecimento'), ['Felipe Resck']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
-  assert.equal(c.publicState('almanaque').quem, 'Claudia Meira & Fermín Grandas'); assert.equal(c.publicState('visao').quem, 'Claudia Meira & Fermín Grandas'); assert.deepEqual(c.hosts('visao'), ['Claudia Meira', 'Fermín Grandas']); assert.equal(c.publicState('reconhecimento').quem, 'Felipe Resck');
+  assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('ia26'), ['Felipe Resck']); assert.deepEqual(c.hosts('reconhecimento'), ['Fermín Grandas']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
+  assert.equal(c.publicState('almanaque').quem, 'Claudia Meira & Fermín Grandas'); assert.equal(c.publicState('visao').quem, 'Claudia Meira & Fermín Grandas'); assert.deepEqual(c.hosts('visao'), ['Claudia Meira', 'Fermín Grandas']); assert.equal(c.publicState('reconhecimento').quem, 'Fermín Grandas');
   c.setConfig({ anfitrioes: { visao: ['Ana', '  ', 'Bia', 'Caio'], sucesso: [] } }); assert.deepEqual(c.hosts('visao'), ['Ana', 'Bia', 'Caio']); assert.equal(c.publicState('visao').quem, 'Ana, Bia & Caio'); assert.deepEqual(c.hosts('sucesso'), []);
   assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki'], 'os outros blocos não mudam'); c.resetConfig('anfitrioes'); assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']);
 
@@ -203,28 +203,30 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   for (const p of cs.paradas) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'img', 'sucesso', p.ic + '.png')), `ícone ${p.ic}`);
   assert.throws(() => c.command('capasucesso', { action: 'x' }), /não tem comandos/);
   assert.throws(() => c.setConfig({ capasucesso: { paradas: [] } }), /pelo menos uma parada/);
-  // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem (30 s) → vídeo de encerramento → "Obrigado(a)!"
+  // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento → "Obrigado(a)!"
   {
     const sf = () => c.publicState('sucfim');
-    let x = sf(); assert.equal(x.live.fase, 'slide7'); assert.equal(x.nuvemSeg, 30); assert.equal(x.cards.length, 3); assert.equal(x.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(x.ato.n, 'ACT IV');
+    let x = sf(); assert.equal(x.live.fase, 'slide7'); assert.equal(x.cards.length, 3); assert.equal(x.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(x.ato.n, 'ACT IV');
     assert.equal(x.titulo, 'Hoje começamos com uma pergunta: o que significa sucesso para você?'); assert.equal(x.obrigado, 'Obrigado(a)! Destino: 2027');
     for (const f of ['videoAbertura', 'videoFinal']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', x[f])), `${f}: o vídeo está no app`);
     c.command('sucfim', { action: 'prox' }); assert.equal(sf().live.fase, 'slide8');
     c.command('sucfim', { action: 'prox' }); assert.equal(sf().live.fase, 'video1');
     c.command('sucfim', { action: 'videoFim', fase: 'video2' }); assert.equal(sf().live.fase, 'video1', 'o aviso de outro vídeo não muda nada');
-    c.command('sucfim', { action: 'videoFim', fase: 'video1' }); x = sf(); assert.equal(x.live.fase, 'nuvem', 'o vídeo de abertura acabou: a nuvem abre'); assert.ok(x.live.ate > Date.now() + 29000, 'e conta 30 s');
-    c.command('sucfim', { action: 'segurar', on: true }); x = sf(); assert.equal(x.live.ate, null); assert.ok(x.live.resta >= 29 && x.live.resta <= 30, 'segurar para a contagem');
-    c.command('sucfim', { action: 'mais', seconds: 15 }); assert.ok(sf().live.resta >= 44);
-    c.command('sucfim', { action: 'segurar', on: false }); assert.ok(sf().live.ate > Date.now() + 40000, 'soltar volta a contar de onde parou');
-    c.sync('mph'); x = sf(); assert.equal(x.live.ate, null, 'fora do ar, a contagem fica parada'); assert.ok(x.live.resta > 40);
+    const playbackAt = sf().live.at;
+    c.command('sucfim', { action: 'video', fase: 'video1', on: false }); assert.equal(sf().live.paused, true);
+    c.command('sucfim', { action: 'videoFim', fase: 'video1', at: playbackAt }); assert.equal(sf().live.fase, 'video1');
+    c.command('sucfim', { action: 'video', fase: 'video1', on: true }); assert.equal(sf().live.paused, false); assert.equal(sf().live.at, playbackAt, 'retomar mantém a mesma reprodução');
+    c.command('sucfim', { action: 'videoFim', fase: 'video1', at: playbackAt - 1 }); assert.equal(sf().live.fase, 'video1', 'ignora o fim de uma reprodução anterior');
+    c.command('sucfim', { action: 'videoFim', fase: 'video1', at: playbackAt }); x = sf();
+    assert.equal(x.live.fase, 'nuvem', 'o primeiro vídeo abre a nuvem');
+    assert.equal(x.live.ate, undefined);
+    assert.throws(() => c.command('sucfim', { action: 'video', on: true }), /Coloque o vídeo no ar/);
     c.command('sucfim', { action: 'ant' }); assert.equal(sf().live.fase, 'video1');
     assert.throws(() => c.command('sucfim', { action: 'fase', fase: 'x' }), /Fase inválida/);
     c.command('sucfim', { action: 'fase', fase: 'video2' }); c.command('sucfim', { action: 'videoFim', fase: 'video2' }); assert.equal(sf().live.fase, 'fim', 'o vídeo de encerramento acabou: a tela final');
     c.command('sucfim', { action: 'prox' }); assert.equal(sf().live.fase, 'fim');
     c.enter('sucfim'); assert.equal(sf().live.fase, 'slide7', 'entrar no ar começa pelo slide 7');
     assert.throws(() => c.setConfig({ sucfim: { videoFinal: 'javascript:alert(1)' } }), /endereço do vídeo/);
-    c.setConfig({ sucfim: { nuvemSeg: 2, auto: false } }); assert.equal(sf().nuvemSeg, 5, 'no mínimo 5 s');
-    c.command('sucfim', { action: 'fase', fase: 'nuvem' }); x = sf(); assert.equal(x.live.ate, null, 'sem a contagem automática, a nuvem espera o botão'); assert.equal(x.live.resta, 5);
     c.resetConfig('sucfim'); c.resetKind('sucfim'); assert.equal(sf().live.fase, 'slide7');
   }
   // intervalo: o alerta de volta (dispara sozinho quando o cronômetro zera; o Doc pode disparar e silenciar na mão)
@@ -241,7 +243,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 8, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 9, 'depois de atualizado, não volta a mexer');
   assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
   // conteúdo guardado na versão 3: o Aldo Medina sai dos líderes da Estratégia 2026 (o resto do que foi escrito fica)
   const v3 = kvGet('cenas'); v3.v = 3; v3.config.plano26.lideres = [{ nome: 'Claudia Meira', papel: 'CDIO BPC LATAM' }, { nome: 'Aldo Medina', papel: 'CDIO Foods LATAM' }, { nome: 'Outra Pessoa', papel: 'Convidada' }]; v3.config.plano26.p1.t = 'Growth!'; kvSet('cenas', v3);
@@ -261,6 +263,17 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(up8.publicState('sucfim').videoFinal, '/videos/sucesso-abertura.mp4');
   v7.config.sucfim.videoAbertura = 'https://exemplo.com/personalizado.mp4'; kvSet('cenas', v7);
   assert.equal(createCenas().publicState('sucfim').videoAbertura, 'https://exemplo.com/personalizado.mp4');
+  const v8 = kvGet('cenas'); v8.v = 8;
+  v8.config.anfitrioes.reconhecimento = ['Felipe Resck', 'Claudia Meira', 'Fermín Grandas'];
+  Object.assign(v8.config.sucfim, { auto: true, nuvemSeg: 5 });
+  v8.state.sucfim = { fase: 'nuvem', at: Date.now(), ate: Date.now() - 1, resta: null };
+  kvSet('cenas', v8);
+  const up9 = createCenas();
+  assert.deepEqual(up9.hosts('reconhecimento'), ['Fermín Grandas', 'Claudia Meira']);
+  assert.deepEqual(up9.hosts('ia26'), ['Felipe Resck']);
+  assert.equal(up9.publicState('sucfim').live.fase, 'nuvem');
+  assert.equal(up9.publicState('sucfim').live.ate, undefined);
+  assert.equal(up9.publicState('sucfim').nuvemSeg, undefined);
   console.log('OK · cenas: agenda, almanaque, reconhecimento (cartas viradas; aplausos e toques guardados de lado), anfitriões, intervalo, 88 MPH e conteúdo editável');
 }
 
@@ -333,7 +346,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await go('connections'); st = await state(); assert.deepEqual(st.hosts.map(h => h.nome), ['Nicolas Kuhnast', 'Douglas Hamasaki']); assert.ok(st.hosts.every(h => 'foto' in h)); assert.equal(st.step.transition, true);
     assert.deepEqual(st.especial.pessoas.map(p => p.nome), ['Vinicius Santos']); assert.match(st.especial.nota, /organização/); // participação especial, só nas Conexões
     // How AI Helped Us (no lugar da Reflexão): quem conduz é quem conduzia a Reflexão; um slide por vez; as notas de quem apresenta não saem do servidor
-    r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira']); assert.equal(st.especial, undefined);
+    r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Resck']); assert.equal(st.especial, undefined);
     // o conteúdo é o do HTML v24: 6 slides (a pergunta, a jornada, a cadeia, os casos, o hábito e 2027)
     assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'cadeia', 'casos', 'habito', 'destino']); assert.equal(st.cena.slides[0].titulo, 'How AI Helped Us in 2026?');
     assert.equal(st.cena.live.slide, 0); assert.equal(st.step.transition, true); assert.ok(!JSON.stringify(st.cena).includes('Pause on the question'), 'a nota de quem apresenta fica só no painel');
@@ -348,6 +361,10 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.fw, false); assert.equal(lv.slide, 1);
     // os casos: a carta vira (vídeo), "visto" quando acaba; o telão avisa o fim do vídeo
     r = await cena('ia26', { action: 'caso', n: 1 }); lv = (await state()).cena.live; assert.equal(lv.slide, 3, 'virar uma carta leva para o slide dos casos'); assert.equal(lv.caso, 1);
+    for (const on of [false, true]) {
+      r = await cena('ia26', { action: 'video', n: 1, on }); assert.equal(r.status, 200);
+      lv = (await state()).cena.live; assert.equal(lv.caso, 1); assert.equal(lv.paused, !on);
+    }
     r = await cena('ia26', { action: 'visto' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1); assert.deepEqual(lv.vistos, [1]);
     r = await cena('ia26', { action: 'caso', n: 2 }); r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1, '"voltar" fecha a carta virada'); assert.equal(lv.slide, 3); assert.deepEqual(lv.vistos, [1]);
     r = await cena('ia26', { action: 'rever', n: 1 }); assert.deepEqual((await state()).cena.live.vistos, []);
@@ -389,11 +406,17 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await go('mph'); st = await state(); assert.ok(st.cena.live.at > 0, 'voltar do aviso não zera o velocímetro');
     r = await go('agenda'); r = await go('mph'); st = await state(); assert.equal(st.cena.live.at, null, 'vir de outro passo recomeça a cena');
 
-    // encerramento do Sucesso pelo servidor: as fases, o fim do vídeo avisado pelo telão e a nuvem que chama o vídeo de encerramento sozinha
-    r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'slide7'); assert.equal(st.cena.live.seg, 30);
-    r = await cena('sucfim', { action: 'fase', fase: 'nuvem' }); assert.equal(r.status, 200); st = await state(); assert.equal(st.cena.live.fase, 'nuvem'); assert.ok(st.cena.live.ate > Date.now());
-    r = await cena('sucfim', { action: 'mais', seconds: -29 }); st = await state(); assert.ok(st.cena.live.ate - Date.now() <= 1500, 'falta 1 s');
-    await new Promise(res => setTimeout(res, 1600)); st = await state(); assert.equal(st.cena.live.fase, 'video2', 'depois da nuvem, o vídeo de encerramento entra sozinho');
+    // Encerramento do Sucesso pelo servidor: a nuvem fica no ar até o comando de avanço.
+    r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'slide7');
+    r = await cena('sucfim', { action: 'fase', fase: 'nuvem' }); assert.equal(r.status, 200);
+    const cloud = (await state()).cena.live;
+    assert.equal(cloud.fase, 'nuvem'); assert.equal(cloud.ate, undefined);
+    r = await cena('sucfim', { action: 'prox' }); assert.equal(r.status, 200);
+    st = await state(); assert.equal(st.cena.live.fase, 'video2');
+    for (const on of [false, true]) {
+      r = await cena('sucfim', { action: 'video', fase: 'video2', on }); assert.equal(r.status, 200);
+      assert.deepEqual((await state()).cena.live, { ...st.cena.live, paused: !on });
+    }
     let nv = await call('GET', '/api/cena/sucfim/nuvem', undefined, false); assert.equal(nv.status, 200); assert.equal(nv.json.authenticated, false); assert.deepEqual(nv.json.answers, [], 'as respostas só vão para o telão logado');
     nv = await call('GET', '/api/cena/sucfim/nuvem'); assert.equal(nv.json.authenticated, true); assert.ok(Array.isArray(nv.json.answers));
     for (const v of ['/videos/sucesso-abertura.mp4', '/videos/sucesso-encerramento.mp4', '/img/sucesso/refletir.png']) { const rv = await fetch(B + v, { headers: { range: 'bytes=0-99' } }); assert.ok([200, 206].includes(rv.status), v); }
