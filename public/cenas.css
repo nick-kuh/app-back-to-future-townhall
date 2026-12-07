@@ -827,6 +827,19 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .sf-ctop{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
 .sf-cv{position:relative;flex:1;min-height:0}
 .sf-cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.sf-doc{display:none;position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:min(41%,65vh);aspect-ratio:16/9;border:1px solid #78f9ffb3;border-radius:12px;background:#0b0c19;isolation:isolate;box-shadow:0 0 0 5px #0b0c19cc,0 0 0 6px #5c77ac6b,0 0 42px #2ee6d656,0 18px 60px #07030edb}
+.sf[data-fase=nuvem] .sf-doc{display:block}
+.sf-doc video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.sf-doc::before,.sf-doc::after{content:"";position:absolute;z-index:1;pointer-events:none}
+.sf-doc::before{inset:0;border-radius:inherit;box-shadow:inset 0 0 23px #111e3c,inset 0 0 2px #deffff}
+.sf-doc::after{inset:-7px;background:
+  linear-gradient(#b5ffff,#2ee6d6) left top/22px 3px,
+  linear-gradient(#b5ffff,#2ee6d6) left top/3px 22px,
+  linear-gradient(#ffd23f,#ff6b1a) right bottom/22px 3px,
+  linear-gradient(#ffd23f,#ff6b1a) right bottom/3px 22px;background-repeat:no-repeat;filter:drop-shadow(0 0 4px #66dcff9c)}
+@media(max-aspect-ratio:1/1){
+  .sf-doc{width:49%;top:51%}
+}
 .sf-end{position:absolute;inset:-4vh -4vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center;background:radial-gradient(ellipse 46% 52% at 50% 52%,rgba(6,3,16,.9) 0%,rgba(6,3,16,.7) 55%,transparent 100%);opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 .sf[data-fase=fim] .sf-end{opacity:1;visibility:visible;transition:opacity .8s .3s}
 .sf[data-fase=fim] .sf-ctop{opacity:.35}

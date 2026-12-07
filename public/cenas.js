@@ -744,7 +744,11 @@ window.Cenas = (() => {
         <p class="sf-f1">${esc(c.frase)}</p><p class="sf-f2">${esc(c.frase2)}</p><div class="sf-thanks">${esc(c.obrigado)}</div></div>
       <div class="sf-l sf-cloud"><div class="sf-ctop"><div><div class="cn-head"><span class="cn-kick">${esc(String(c.nuvemFaixa || '').toUpperCase())}</span></div><h1 class="cn-h1">${fire(c.nuvemTitulo)}</h1></div>
           <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div>
-        <div class="sf-cv"><canvas id="sfCloud"></canvas></div>
+        <div class="sf-cv"><canvas id="sfCloud"></canvas>
+          <div class="sf-doc" id="sfDoc" aria-label="Doc interagindo com as palavras">
+            <video muted loop playsinline preload="none" poster="/videos/doc-quadro.jpg" src="/videos/doc-look-ahead.mp4"></video>
+          </div>
+        </div>
         <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'COM')}</div></div>
       ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" src="${esc(c.videoAbertura)}"></video>` : ''}
       ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" src="${esc(c.videoFinal)}"></video>` : ''}
@@ -757,7 +761,22 @@ window.Cenas = (() => {
     const say = html => { hint.innerHTML = html || ''; hint.classList.toggle('on', !!html); };
     if (first) {
       L.sfFase = f;
-      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { scale: 1.7, wide: true, radius: .32, cy: .5, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
+      const portal = $('#sfDoc'), docVideo = portal.querySelector('video');
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const syncDoc = () => {
+        if (box.dataset.fase !== 'nuvem' || document.hidden || motion.matches) docVideo.pause();
+        else if (docVideo.paused) docVideo.play().catch(() => {});
+        if (L.sfCloud) L.sfCloud.dirty = true;
+      };
+      L.sfDocSync = syncDoc;
+      document.addEventListener('visibilitychange', syncDoc);
+      motion.addEventListener('change', syncDoc);
+      L.sfDocCleanup = () => {
+        docVideo.pause();
+        document.removeEventListener('visibilitychange', syncDoc);
+        motion.removeEventListener('change', syncDoc);
+      };
+      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { portal, scale: 1.7, wide: true, radius: .32, cy: .5, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
       const cloud = L.sfCloud;
       let previous = new Map(), polled = false, pending = false;
       const poll = async () => {
@@ -794,11 +813,12 @@ window.Cenas = (() => {
       root.addEventListener('click', () => { const cc = cena(); if (L.sfBlocked && cc) { L.sfBlocked = false; mSucFim(cc, false); } }); // sem um clique na tela, o navegador não deixa tocar com som
     }
     box.dataset.fase = f;
+    if (L.sfCloud) L.sfCloud.dim = f === 'fim';
+    if (first || L.sfFase !== f) L.sfDocSync();
     if (L.sfFase !== f) { // entrou numa fase nova: o clarão e o som de revelação (a nuvem e o final)
       if (['nuvem', 'fim'].includes(f)) { flash(); sfx('reveal'); } else if (!video) sfx('blip');
       L.sfFase = f;
     }
-    if (L.sfCloud) L.sfCloud.dim = f === 'fim';
     for (const v of vids) if (v !== want && !v.paused) v.pause();
     document.body.classList.toggle('ab-playing', video);                                      // em tela cheia: sem o relógio e as linhas de TV por cima
     const duck = !!want && !l.paused && !want.error;
@@ -885,6 +905,7 @@ window.Cenas = (() => {
   function html(state) { const c = state && state.cena; return c && VIEW[c.kind] ? `<section class="cn cn-${c.kind}" id="cn">${VIEW[c.kind](c)}</section>` : ''; }
   function clear() {
     timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; cancelAnimationFrame(L.mpRaf); if (L.vurl) URL.revokeObjectURL(L.vurl);
+    if (L.sfDocCleanup) L.sfDocCleanup();
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
     if (L.iaUrls) Object.values(L.iaUrls).forEach(u => URL.revokeObjectURL(u));                 // os vídeos dos casos (How AI Helped Us)
     if (L.iaPlaying && hooks.duck) hooks.duck(false);
