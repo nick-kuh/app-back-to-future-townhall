@@ -189,9 +189,10 @@ window.Cenas = (() => {
       <div class="nv-grid" id="nvGrid" data-foco="0">${q.map((t, i) => `<div class="nv-box ${q.length === 1 ? 'solo' : ''}" data-i="${i + 1}" style="--c:${i ? 'var(--orange)' : 'var(--cyan)'}">
         ${q.length === 1 ? '' : `<div class="nv-q"><b>${i + 1}</b><span>${esc(t)}</span></div>`}<canvas id="nvC${i}"></canvas></div>`).join('')}</div>`; // com uma pergunta só, ela é o título e a nuvem ocupa a tela
   }
+  const soloCloud = { scale: 2.1, wide: true, radius: .4, cy: .47 };
   function mNuvem(c, first) {
     const w = (st && st.words) || { clouds: [[]], count: 0 }, foco = (c.live && c.live.foco) || 0, grid = $('#nvGrid'), solo = (c.perguntas || []).length === 1; if (!grid) return;
-    if (first) L.nv = [0, 1].map(i => (window.NuvemDePalavras && $('#nvC' + i) ? new NuvemDePalavras($('#nvC' + i), solo ? { scale: 2.1, wide: true, radius: .4, cy: .47, empty: 'WAITING FOR THE FIRST ANSWERS…' } : { scale: 1.5, wide: true, radius: .33, cy: .5, empty: 'WAITING FOR THE FIRST ANSWERS…' }) : null));
+    if (first) L.nv = [0, 1].map(i => (window.NuvemDePalavras && $('#nvC' + i) ? new NuvemDePalavras($('#nvC' + i), { ...(solo ? soloCloud : { scale: 1.5, wide: true, radius: .33, cy: .5 }), empty: 'WAITING FOR THE FIRST ANSWERS…' }) : null));
     (L.nv || []).forEach((n, i) => { if (n) n.sync((w.clouds && w.clouds[i]) || []); });
     const n = $('#nvCount'); if (n) n.textContent = w.count;
     if (!first && w.count > (L.nvCount || 0)) sfx('blip');
@@ -744,11 +745,11 @@ window.Cenas = (() => {
         <p class="sf-f1">${esc(c.frase)}</p><p class="sf-f2">${esc(c.frase2)}</p><div class="sf-thanks">${esc(c.obrigado)}</div></div>
       <div class="sf-l sf-cloud"><div class="sf-ctop"><div><div class="cn-head"><span class="cn-kick">${esc(String(c.nuvemFaixa || '').toUpperCase())}</span></div><h1 class="cn-h1">${fire(c.nuvemTitulo)}</h1></div>
           <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div>
-        <div class="sf-cv"><canvas id="sfCloud"></canvas>
-          <div class="sf-doc" id="sfDoc" data-direction="right" role="img" aria-label="Doc apontando para as palavras">
-            <img data-pose="right" src="/img/sucesso/doc-look-ahead-right.jpg" alt="">
-            <img data-pose="left" src="/img/sucesso/doc-look-ahead-left.jpg" alt="">
-            <img data-pose="up" src="/img/sucesso/doc-look-ahead-up.jpg" alt="">
+        <div class="nv-box solo sf-cv"><canvas id="sfCloud"></canvas>
+          <div class="sf-doc" id="sfDoc" role="img" aria-label="Doc apontando para as palavras">
+            <img data-pose="right" src="/img/sucesso/doc-look-ahead-right.webp" alt="">
+            <img data-pose="left" src="/img/sucesso/doc-look-ahead-left.webp" alt="">
+            <img data-pose="up" src="/img/sucesso/doc-look-ahead-up.webp" alt="">
           </div>
         </div>
         <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'COM')}</div></div>
@@ -763,13 +764,11 @@ window.Cenas = (() => {
     const say = html => { hint.innerHTML = html || ''; hint.classList.toggle('on', !!html); };
     if (first) {
       L.sfFase = f;
-      const portal = $('#sfDoc');
-      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { portal, scale: 1.7, wide: true, radius: .32, cy: .5, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
+      const frame = $('#sfDoc');
+      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { ...soloCloud, scale: 1.4, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
       const cloud = L.sfCloud;
-      Promise.all([...portal.querySelectorAll('img')].map(img => img.decode())).then(() => {
-        if (!portal.isConnected) return;
-        portal.dataset.ready = 'true';
-        if (cloud) cloud.dirty = true;
+      Promise.all([...frame.querySelectorAll('img')].map(img => img.decode())).then(() => {
+        if (frame.isConnected) frame.dataset.ready = 'true';
       }).catch(() => { /* a nuvem continua quando os arquivos das poses não estão disponíveis */ });
       let previous = new Map(), polled = false, pending = false;
       const poll = async () => {
