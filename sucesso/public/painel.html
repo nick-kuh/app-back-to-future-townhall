@@ -349,8 +349,8 @@ function submitPhone(){const n=pName.value.trim(),a=pAns.value.trim();
 /* ================= RESPOSTAS ================= */
 function add(k,n,a,quiet){const st=S[k];
  if(D[k].car&&st.phase==='done'){toast('Recebimento encerrado');return false}
- st.resp.push({n:n||'Anônimo',a,t:new Date()});updCount(k);addWords(k,a);
- if(!quiet){const f=document.getElementById('feed_'+k),el=document.createElement('div');
+ st.resp.push({n:n||'Anônimo',a,t:new Date()});updCount(k);if(k!=='d4')addWords(k,a);
+ if(!quiet&&k!=='d4'){const f=document.getElementById('feed_'+k),el=document.createElement('div');
   el.innerHTML=`<b>${esc(n||'Anônimo')}</b> · ${esc(a)}`;f.prepend(el);setTimeout(()=>el.remove(),3600);while(f.children.length>4)f.lastChild.remove()}
  if(D[k].car){const e=Math.min(st.resp.length/TARGET,1);energize(k,e,quiet)}
  return true}
@@ -371,9 +371,9 @@ function endC(k){const st=S[k];if(st.phase==='done')return;if(window.C3&&C3[k])C
  setTimeout(()=>car.classList.add('go'),900);
  setTimeout(()=>{document.getElementById('flash_'+k).classList.add('on');beep(880,.3)},2300);
  setTimeout(()=>{document.getElementById('scene_'+k).style.display='none';
+  if(k==='d4'){document.getElementById('final_'+k).classList.add('on');return}
   document.getElementById('cloud_'+k).classList.add('on');resizeCloud(k);
-  if(D[k].final){document.getElementById('final_'+k).classList.add('on');clouds[k].dim=true}
-  else{const b=document.getElementById('drawBtn_'+k);if(b)b.disabled=false}},2600)}
+  {const b=document.getElementById('drawBtn_'+k);if(b)b.disabled=false}},2600)}
 function resetC(k){const st=S[k];lastE[k]=Math.min(st.resp.length/TARGET,1);if(window.C3&&C3[k])C3[k].reset(lastE[k]);clearInterval(st.iv);stopAuto(k);st.phase='idle';st.t=COLLECT;tim(k);
  const car=document.getElementById('car_'+k);car.className='car idle';const e=Math.min(st.resp.length/TARGET,1);car.style.setProperty('--e',e);
  document.getElementById('bar_'+k).style.width=e*100+'%';document.getElementById('gw_'+k).textContent=(e*1.21).toFixed(2)+' / 1.21 GIGAWATTS';document.getElementById('lvl_'+k).textContent='NÍVEL DE ENERGIA: '+Math.round(e*100)+'%';car.classList.toggle('full',e>=1);

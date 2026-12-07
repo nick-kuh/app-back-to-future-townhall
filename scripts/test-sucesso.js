@@ -115,8 +115,13 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     await call('POST', `/api/rooms/${room.id}/activities/d4/command`, { action: 'start' });
     st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.live.nameRequired, true); assert.equal(st.presentation.question, 'O que aconteceu para você dizer: “2027 foi um sucesso”?');
     r = await answer(tokens[2], 'IA em todos os processos', { anonymous: true }); assert.equal(r.status, 200); assert.equal(r.json.me.sucesso.answers[0].anonymous, undefined);
-    r = await call('GET', '/api/sucesso/screen'); assert.notEqual(r.json.responses[0].name, 'Anônimo'); assert.ok(r.json.responses[0].name.length > 2);
-    assert.ok(r.json.responses.every(x => x.answer === 'IA em todos os processos'), 'a tela recebe só as respostas da pergunta que está no ar');
+    assert.equal(r.json.me.person.name, people[2].name);
+    r = await call('POST', `/api/rooms/${room.id}/activities/d4/command`, { action: 'end' }); assert.equal(r.json.phase, 'done');
+    r = await call('POST', '/api/admin/sucesso/draw', { action: 'reveal' }); assert.equal(r.status, 409);
+    r = await call('GET', '/api/sucesso/screen');
+    assert.equal(r.json.presentation.live.responseCount, 1);
+    assert.equal(r.json.presentation.revealed, false);
+    assert.equal(r.json.responses, undefined, 'o telão da pergunta 4 recebe a contagem; os textos ficam para a nuvem do encerramento');
 
     // voltar ao townhall: a viagem retoma
     r = await call('POST', '/api/admin/presentation', { roomId: null }); assert.equal(r.json.presentation, null);

@@ -283,7 +283,7 @@
       return [SUB('❓ Pergunta na tela', onScreen && (!ph || ph === 'idle'), ph && ph !== 'idle', null),
         SUB(`▶ Recebendo${n ? ` · ${n}` : ''}`, ph === 'run' || ph === 'paused', ph === 'done', { via: 'sucCmd', k, cmd: 'start' }, ph === 'done' || ph === 'run'),
         SUB('⏹ Encerrar', ph === 'done' && !shown && !draw, ph === 'done' && (shown || !!draw), { via: 'sucCmd', k, cmd: 'end' }, ph !== 'run' && ph !== 'paused'),
-        SUB('✨ Respostas no telão', shown && !draw, false, { via: 'sucDraw', cmd: 'reveal' }, ph !== 'done' || !n),
+        ...(k === 'd4' ? [] : [SUB('✨ Respostas no telão', shown && !draw, false, { via: 'sucDraw', cmd: 'reveal' }, ph !== 'done' || !n)]),
         ...(TALK[k] ? [SUB('🎲 Sorteio de viajantes', !!draw, false, { via: 'sucDraw', cmd: 'draw' }, ph !== 'done' || !n)] : [])];
     }
     if (x.type === 'doc') {
@@ -337,7 +337,10 @@
     const ed = editing(x), O = A.O;
     const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
       reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar', message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
-    let body = `<p class="lead">${esc(what)}</p>`;
+    const description = x.type === 'sucesso' && x.activity === 'd4'
+      ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
+      : what;
+    let body = `<p class="lead">${esc(description)}</p>`;
     if (x.type === 'stage') body += ed ? `<div class="form editstep">${editField('Nome do bloco', 'title', ed.title)}${editField('Tema (aparece no celular e no telão)', 'theme', ed.theme)}${editField('Quem fala (opcional)', 'speaker', ed.speaker)}${editActions}</div>`
       : `<div class="theme">${esc(x.theme || 'Sem tema definido')}</div>${x.speaker ? `<div class="speaker">com ${esc(x.speaker)}</div>` : ''}<div class="actions">${btn('✎ Editar tema', 'editStep', { cls: 'ghost sm', data: { id: x.id } })}</div>`;
     if (x.type === 'message') body += ed ? `<div class="form editstep">${editField('Emoji', 'emoji', ed.emoji)}${editField('Título', 'title', ed.title)}${editField('Texto (links viram clicáveis)', 'body', ed.body, 'textarea')}${editActions}</div>`
@@ -893,13 +896,18 @@
     if (!O.sucesso) return { title: `Dinâmica ${k.slice(1)} · ${SUC_NAME[k]}`, body: '<p class="lead">As dinâmicas do Sucesso estão carregando…</p>' };
     const stats = `<div class="suc-stats"><div class="tcx"><b>${String(n).padStart(3, '0')}</b><span>RESPOSTAS</span></div>${k !== 'd1' && ph && ph !== 'done' ? `<div class="tcx ${ph === 'run' && sucLeft(a) <= 30 ? 'alert' : ''}" style="--c:var(--yellow)"><b data-timer="suc" data-k="${k}">${fmt(sucLeft(a))}</b><span>RECEBIMENTO</span></div>` : ''}<span class="suc-ph" data-phase="${ph || ''}">${ph ? SUC_PHASE[ph] : ''}</span></div>`;
     const shown = onScreen && !!pres.revealed;
-    let body = `<p class="question">${esc(a.question || '')}</p>${stats}${onScreen && ph && n ? `<p class="small reveal ${shown ? 'on' : ''}">${shown ? '✨ Respostas reveladas no telão (nuvem de palavras).' : '🙈 O telão mostra só o carro carregando. As respostas ficam guardadas até você revelar.'}</p>` : ''}`, primary = null, secondary = [], busy = '';
+    let body = `<p class="question">${esc(a.question || '')}</p>${stats}`, primary = null, secondary = [], busy = '';
+    if (onScreen && ph && n) {
+      const revealHint = k === 'd4' ? 'As respostas aparecem no telão na nuvem do encerramento do Sucesso.'
+        : shown ? '✨ Respostas reveladas no telão (nuvem de palavras).' : 'As respostas ficam guardadas até você revelar.';
+      body += `<p class="small reveal ${shown ? 'on' : ''}">${revealHint}</p>`;
+    }
     const cmd = (label, c, cls) => btn(label, 'sucCmd', { cls, data: { k, cmd: c } }), dr = (label, c, cls) => btn(label, 'sucDraw', { cls, data: { cmd: c } });
     if (!onScreen) { body += '<p class="warn">Esta dinâmica não está na tela agora.</p>'; primary = btn('📺 Exibir no telão e nos celulares', 'goStep', { cls: 'big', data: { id: step.id } }); }
     else if (ph === 'idle') primary = cmd(`▶ Iniciar recebimento${k === 'd1' ? '' : ' (2 min)'}`, 'start', 'big');
     else if (ph === 'run') { primary = cmd('⏭ Encerrar recebimento', 'end', 'big'); secondary = [cmd('❚❚ Pausar', 'pause', 'ghost')]; busy = 'O recebimento ainda está aberto. Avançar mesmo assim?'; }
     else if (ph === 'paused') { primary = cmd('▶ Retomar recebimento', 'start', 'big'); secondary = [cmd('⏭ Encerrar', 'end', 'ghost')]; }
-    else if (ph === 'done') {
+    else if (ph === 'done' && k !== 'd4') {
       const hide = shown ? [dr('🙈 Esconder respostas', 'hide', 'ghost')] : [];
       if (draw) {
         const left = talkLeft(draw.talk), running = !!draw.talk.endsAt && left > 0;
@@ -921,7 +929,9 @@
     const more = `<div class="actions">${btn(`Ver e baixar as respostas (${n})`, 'sucAnswers', { cls: 'ghost sm', data: { k } })}${btn('↺ Reabrir o recebimento', 'sucCmd', { cls: 'ghost sm', data: { k, cmd: 'reset' }, disabled: !(ph === 'done' || ph === 'paused') })}${btn('🗑 Apagar as respostas', 'sucCmd', { cls: 'red sm', data: { k, cmd: 'clear' } })}</div>
       ${skipLine('sucesso')}
       <p class="small" style="margin-top:8px"><a href="/painel?sala=${encodeURIComponent(room || '')}&d=${k}" target="_blank">Abrir o painel 3D original ↗</a></p>`;
-    return { title: `Dinâmica ${k.slice(1)} · ${a.title || SUC_NAME[k]}`, body, primary, secondary, more, warn, busy, onair: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar' };
+    return { title: `Dinâmica ${k.slice(1)} · ${a.title || SUC_NAME[k]}`, body, primary, secondary, more, warn, busy, onair: k === 'd4'
+      ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
+      : 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar' };
   }
   // Reflexão: uma parada por vez. Abrir parada → iniciar votação → encerrar → revelar os 2 mais votados → próxima parada.
   /* ---------- Visão 2027 · o Doc ---------- */
@@ -1982,7 +1992,9 @@
         const k = el.dataset.k, cmd = el.dataset.cmd, room = O.sucesso && O.sucesso.roomId;
         if (!room) return toast('As dinâmicas do Sucesso ainda estão carregando.', true);
         if (cmd === 'clear' && !confirm('Apagar as respostas desta dinâmica? Não dá para desfazer.')) return;
-        if (cmd === 'end' && !confirm('Encerrar o recebimento agora? O carro entra no portal. As respostas só aparecem quando você revelar.')) return;
+        if (cmd === 'end' && !confirm(k === 'd4'
+          ? 'Encerrar o recebimento agora? As respostas serão mostradas na nuvem do encerramento do Sucesso.'
+          : 'Encerrar o recebimento agora? O carro entra no portal. As respostas só aparecem quando você revelar.')) return;
         return run(() => api('POST', `/api/rooms/${room}/activities/${k}/command`, { action: cmd }));
       }
       case 'addPerson': return dialog(personForm(), () => { $('#fSave').onclick = () => run(async () => { await api('POST', '/api/admin/people', personFromForm()); closeDialog(); }, 'Pessoa adicionada'); });

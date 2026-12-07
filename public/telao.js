@@ -174,8 +174,9 @@
   }
   function patchProjection() {
     const box = $('#pStage'), p = S.state && S.state.presentation; if (!box || !p) return;
-    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, texts = Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId ? S.responses : null; // só as respostas desta pergunta
-    if (!S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true });
+    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, canReveal = p.activityId !== 'd4';
+    const texts = canReveal && Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId ? S.responses : null;
+    if (canReveal && !S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true });
     // rodada nova (o Doc limpou as respostas): zera nuvem e energia
     if (l && S.roundId !== l.roundId) { if (S.roundId !== null) { S.seen = new Set(); S.liveCount = null; if (S.cloud) S.cloud.reset(); } S.roundId = l.roundId; }
     // as respostas entram na nuvem em silêncio: ela só aparece quando o Doc revela
@@ -183,7 +184,7 @@
     $('#pCount').textContent = n === null ? '---' : String(n).padStart(3, '0');
     const phEl = $('#pPhase'); phEl.textContent = ph ? PHASES[ph] || '' : 'SINCRONIZANDO…'; phEl.dataset.phase = ph || '';
     if (n !== null) { const grew = S.liveCount !== null && n > S.liveCount; setEnergy(n / TARGET, grew && ph !== 'done'); if (grew && window.Trilha) Trilha.sfx('blip'); S.liveCount = n; }
-    // encerramento: o carro entra no portal e a tela troca para a nuvem
+    // encerramento: o carro entra no portal e o telão confirma a chegada
     if (ph === 'done' && S.endStage === null) {
       if (S.prevPhase && S.prevPhase !== 'done' && S.car) {
         S.endStage = 'warp'; S.car.doWarp(); const tok = ++S.endTok;
@@ -196,7 +197,6 @@
     if (mode === 'cloud' && box.dataset.mode === 'arrived') { flash(); if (window.Trilha) Trilha.sfx('reveal'); } // o Doc revelou as respostas
     box.dataset.mode = mode;
     box.classList.toggle('final', ended && p.activityId === 'd4');
-    if (S.cloud) S.cloud.dim = ended && p.activityId === 'd4';
     // sorteio
     const d = p.draw, ov = $('#pDraw');
     if (d && S.drawAt !== d.at) {

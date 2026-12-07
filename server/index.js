@@ -194,7 +194,7 @@ app.get('/api/state', wrap(req => publicState(isMaster(req))));
 app.get('/api/sucesso/screen', wrap(req => {
   const p = engine.state.presentation, admin = isAdmin(req), ready = sucesso.ready();
   const out = { now: Date.now(), authenticated: admin, master: isMaster(req), presentation: p ? { ...engine.presentation(), live: ready ? sucesso.live(p) : null } : null };
-  if (p && admin && ready) {
+  if (p && p.activityId !== 'd4' && admin && ready) {
     out.responses = sucesso.responses(p).map(r => ({ id: r.id, name: r.name, answer: r.answer }));
     if (p.draw) out.drawAnswer = p.draw.answer;
   }

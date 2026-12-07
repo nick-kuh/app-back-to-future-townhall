@@ -372,15 +372,16 @@ Toda resposta vai com o nome do check-in (não há opção de enviar sem nome). 
   dinâmicas do Sucesso ela responde direto no app, sem digitar o nome de novo. Quem cai e volta no
   meio do evento entra de novo pelo nome e cai no momento atual.
 - **Painel do Doc**: cada dinâmica é um passo do roteiro. Ao chegar nela, a pergunta entra no telão
-  e nos celulares; os botões do passo são iniciar/pausar/encerrar o recebimento, **✨ Revelar respostas
-  no telão**, **🎲 Sortear viajante** e o **tempo de fala** (dinâmicas 2 e 3). Em "Mais opções": ver e
+  e nos celulares. O painel permite iniciar, pausar e encerrar o recebimento, **revelar as respostas** das
+  perguntas 1 a 3 e **sortear viajantes** com tempo de fala nas dinâmicas 2 e 3. Ao fechar a pergunta 4,
+  o botão principal avança para o encerramento, onde as respostas aparecem na nuvem do Look Ahead. Em "Mais opções": ver e
   **baixar as respostas** (.txt/Word), reabrir o recebimento e apagar as respostas.
 - **Celulares**: pergunta + campo de resposta (200 caracteres) + prazo. Depois do envio, a pessoa vê a
   própria resposta. Quem é sorteado recebe o aviso "É você!" com a resposta e o tempo de fala.
 - **Telão**: pergunta + contagem + prazo + o carro 3D carregando a cada resposta (sem QR: todo mundo
   já está no app). **Nenhuma resposta aparece enquanto elas chegam.** Ao encerrar, o carro entra no
-  portal; a **nuvem de palavras só aparece quando o Doc clica em "Revelar respostas no telão"** (e
-  some de novo se ele reabrir o recebimento). No sorteio: roleta de nomes, resposta, guia e
+  portal. Nas perguntas 1 a 3, a nuvem aparece ao clicar em **Revelar respostas no telão** e some ao
+  reabrir o recebimento. A pergunta 4 tem sua nuvem no encerramento. No sorteio: roleta de nomes, resposta, guia e
   cronômetro de fala. Os **textos das respostas só aparecem no telão aberto no navegador logado no
   Painel do Doc** (o topo do painel avisa se o telão está aberto e logado).
 - **Painel 3D** (`/painel`): o painel original do Lucas continua disponível, com a mesma senha, do

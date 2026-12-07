@@ -1145,7 +1145,7 @@ class Engine {
     const p = this.state.presentation;
     if (!p) return null;
     const d = p.draw; // o texto da resposta sorteada não vai no estado público (só telão logado e o próprio sorteado)
-    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk, n: d.n || 1, of: d.of || 1 } : null };
+    return { roomId: p.roomId, activityId: p.activityId, title: p.title, question: p.question, revealed: p.activityId !== 'd4' && !!p.revealed, draw: d ? { name: d.name, at: d.at, talk: d.talk, n: d.n || 1, of: d.of || 1 } : null };
   }
   // Sorteio de viajante (dinâmicas com tempo de fala): o estado fica aqui para o Painel do Doc,
   // o telão e o celular do sorteado mostrarem a mesma coisa.
@@ -1181,6 +1181,7 @@ class Engine {
   setReveal(on) {
     const p = this.state.presentation;
     if (!p) throw new Error('Nenhuma dinâmica em exibição.');
+    if (on && p.activityId === 'd4') throw Object.assign(new Error('As respostas do Look Ahead aparecem na nuvem do encerramento do Sucesso.'), { status: 409 });
     p.revealed = !!on;
     this.commit(on ? { title: 'Respostas reveladas', body: 'Olhe para o telão.', es: { title: 'Respuestas reveladas', body: 'Mira la pantalla.' } } : null);
   }
