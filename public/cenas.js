@@ -746,7 +746,7 @@ window.Cenas = (() => {
       <div class="sf-l sf-cloud"><div class="sf-ctop"><div><div class="cn-head"><span class="cn-kick">${esc(String(c.nuvemFaixa || '').toUpperCase())}</span></div><h1 class="cn-h1">${fire(c.nuvemTitulo)}</h1></div>
           <div class="nv-n"><b id="sfCount">0</b><small>RESPOSTAS</small></div></div>
         <div class="nv-box solo sf-cv"><canvas id="sfCloud"></canvas>
-          <div class="sf-doc" id="sfDoc" role="img" aria-label="Doc apontando para as palavras">
+          <div class="sf-doc" id="sfDoc" data-pose="right" role="img" aria-label="Doc apontando para as palavras">
             <img data-pose="right" src="/img/sucesso/doc-look-ahead-right.webp" alt="">
             <img data-pose="left" src="/img/sucesso/doc-look-ahead-left.webp" alt="">
             <img data-pose="up" src="/img/sucesso/doc-look-ahead-up.webp" alt="">
@@ -765,10 +765,12 @@ window.Cenas = (() => {
     if (first) {
       L.sfFase = f;
       const frame = $('#sfDoc');
-      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { ...soloCloud, scale: 1.4, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
+      if (window.NuvemDePalavras && $('#sfCloud')) L.sfCloud = new NuvemDePalavras($('#sfCloud'), { ...soloCloud, doc: frame, scale: 1.2, empty: 'AGUARDANDO AS RESPOSTAS DO LOOK AHEAD…' });
       const cloud = L.sfCloud;
       Promise.all([...frame.querySelectorAll('img')].map(img => img.decode())).then(() => {
-        if (frame.isConnected) frame.dataset.ready = 'true';
+        if (!frame.isConnected) return;
+        frame.dataset.ready = 'true';
+        if (cloud) cloud.dirty = true;
       }).catch(() => { /* a nuvem continua quando os arquivos das poses não estão disponíveis */ });
       let previous = new Map(), polled = false, pending = false;
       const poll = async () => {
@@ -808,6 +810,7 @@ window.Cenas = (() => {
     if (L.sfCloud && (first || L.sfFase !== f)) {
       L.sfCloud.dim = f === 'fim';
       L.sfCloud.dirty = true;
+      L.sfCloud.docGesture = null;
     }
     if (L.sfFase !== f) { // entrou numa fase nova: o clarão e o som de revelação (a nuvem e o final)
       if (['nuvem', 'fim'].includes(f)) { flash(); sfx('reveal'); } else if (!video) sfx('blip');

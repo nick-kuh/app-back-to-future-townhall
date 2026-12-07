@@ -13,6 +13,69 @@
   const STOP = new Set('o a os as de da do das dos que para por com em no na nos nas um uma uns umas e é ser foi meu minha nosso nossa mais se ao à como eu me mas ou já ter tem'.split(' '));
   const COLS = ['#22d3ee', '#ff2e88', '#ffd23f', '#ff6b1a', '#a78bfa', '#7df9ff'];
   const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const gestures = [
+    { pose: 'right', x: .98, y: .74 },
+    { pose: 'up', x: .23, y: .16 },
+    { pose: 'left', x: .02, y: .64 },
+  ];
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+  function docBounds(doc, canvas, dp) {
+    const rect = doc.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const area = canvas.getBoundingClientRect();
+    const left = (rect.left - area.left) * dp, top = (rect.top - area.top) * dp;
+    const width = rect.width * dp, height = rect.height * dp;
+    return { left, top, width, height, right: left + width, bottom: top + height, element: doc };
+  }
+
+  // A projeção 3D continua girando. Na faixa do Doc, a palavra contorna a moldura
+  // por cima ou por baixo, de acordo com a sua posição original na esfera.
+  function avoidDoc(p, word, width, size, doc, W, H, dp) {
+    const gap = 14 * dp, halfWidth = width / 2, halfHeight = size * .65;
+    const x = clamp(p.x, halfWidth + gap, W - halfWidth - gap);
+    const y = clamp(p.y, halfHeight + gap, H - halfHeight - gap);
+    const distance = Math.max(0, doc.left - x - halfWidth - gap, x - halfWidth - doc.right - gap);
+    const guard = clamp(1 - distance / (72 * dp), 0, 1);
+    const room = word.y < 0 ? doc.top : H - doc.bottom;
+    const lift = Math.max(0, room - 2 * (halfHeight + gap)) * (1 - Math.abs(word.y)) * .8;
+    const detour = word.y < 0
+      ? Math.min(y, Math.max(halfHeight + gap, doc.top - halfHeight - gap - lift))
+      : Math.max(y, Math.min(H - halfHeight - gap, doc.bottom + halfHeight + gap + lift));
+    return { x, y: y + (detour - y) * guard * guard * (3 - 2 * guard) };
+  }
+
+  function pointAt(item, gesture, doc, dp) {
+    const { x, y, width, size } = item;
+    const fromX = doc.left + doc.width * gesture.x, fromY = doc.top + doc.height * gesture.y;
+    const gap = 6 * dp;
+    if (gesture.pose === 'up' && y + size * .65 < doc.top - gap)
+      return { fromX, fromY, endX: x, endY: y + size * .65, score: Math.abs(x - fromX) * 2 + Math.abs(y - fromY) * .45 };
+    if (gesture.pose === 'left' && x + width / 2 < doc.left - gap)
+      return { fromX, fromY, endX: x + width / 2, endY: y, score: Math.abs(y - fromY) * 2 + Math.abs(x - fromX) * .45 };
+    if (gesture.pose === 'right' && x - width / 2 > doc.right + gap)
+      return { fromX, fromY, endX: x - width / 2, endY: y, score: Math.abs(y - fromY) * 2 + Math.abs(x - fromX) * .45 };
+    return null;
+  }
+
+  function drawGesture(ctx, line, pulse, dp) {
+    const { fromX, fromY, endX, endY } = line;
+    const trail = ctx.createLinearGradient(fromX, fromY, endX, endY);
+    trail.addColorStop(0, '#2ee6d6');
+    trail.addColorStop(1, '#ffd23f');
+    ctx.globalAlpha = .65 * pulse;
+    ctx.strokeStyle = trail;
+    ctx.lineWidth = 1.5 * dp;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.fillStyle = '#fff2c1';
+    ctx.beginPath();
+    ctx.arc(fromX + (endX - fromX) * pulse, fromY + (endY - fromY) * pulse, 2.4 * dp, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 
   function Nuvem(canvas, opts) {
     this.cv = canvas; this.o = opts || {};
@@ -53,12 +116,38 @@
     if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; this.dirty = true; }
     this.dpr = dp; return true;
   };
+  Nuvem.prototype.docTarget = function (words, doc, now, dp) {
+    const prev = this.docGesture;
+    if (prev && now < prev.until) {
+      const item = words.find(entry => entry.w.key === prev.key);
+      const line = item && pointAt(item, gestures[prev.index], doc, dp);
+      if (line) return { item, line, pulse: clamp((now - prev.from) / 550, 0, 1) };
+      if (now - prev.from < 950) return null;
+    }
+    for (let offset = 1; offset <= gestures.length; offset++) {
+      const index = ((prev?.index ?? -1) + offset) % gestures.length, gesture = gestures[index];
+      let best = null;
+      for (const item of words) {
+        const line = pointAt(item, gesture, doc, dp);
+        if (!line) continue;
+        const score = line.score + (item.w.key === prev?.key ? 100 * dp : 0);
+        if (!best || score < best.score) best = { item, line, score };
+      }
+      if (!best) continue;
+      doc.element.dataset.pose = gesture.pose;
+      this.docGesture = { index, key: best.item.w.key, from: now, until: now + 2800 };
+      return { ...best, pulse: 0 };
+    }
+    return null;
+  };
   Nuvem.prototype.frame = function (now) {
     if (document.hidden) { this.at = now; return; }
     if (now - this.at < 1000 / 30) return;
     const dt = Math.min(.1, (now - this.at) / 1000); this.at = now;
     if (!this.size()) return;
-    const still = motion.matches; if (still && !this.dirty) return;
+    const still = motion.matches;
+    if (still && !this.dirty && still === this.still) return;
+    this.still = still;
     const cv = this.cv, c = cv.getContext('2d'), W = cv.width, H = cv.height, dp = this.dpr || 1;
     if (this.rankDirty) { this.ranked = this.words.slice().sort((a, b) => b.c - a.c).slice(0, 100); this.rankDirty = false; }
     this.dirty = false;
@@ -72,14 +161,36 @@
     c.globalAlpha = 1; c.lineWidth = dp; c.strokeStyle = 'rgba(34,211,238,.12)';
     for (let i = 0; i < pp.length; i += 3) for (let j = i + 1; j < pp.length; j += 7) { const dx = pp[i].x - pp[j].x, dy = pp[i].y - pp[j].y; if (dx * dx + dy * dy < (60 * dp) ** 2) { c.beginPath(); c.moveTo(pp[i].x, pp[i].y); c.lineTo(pp[j].x, pp[j].y); c.stroke(); } }
     const mx = Math.max(1, this.ranked[0] ? this.ranked[0].c : 1);
-    this.ranked.map(w => ({ w, p: proj(w) })).sort((a, b) => b.p.z - a.p.z).forEach(({ w, p }) => {
+    const doc = this.o.doc && !this.dim ? docBounds(this.o.doc, cv, dp) : null;
+    const words = this.ranked.map(w => {
+      const p = proj(w);
       w.born = still ? 1 : Math.min(1, w.born + 3 * dt); w.pulse = still ? 0 : Math.max(0, w.pulse - 1.2 * dt);
-      const size = (11 + 15 * (w.c / mx) + w.pulse * 8) * dp * p.s * Math.min(1.4, Math.max(.75, W / (1000 * dp))) * (w.t.length > 16 ? .8 : 1) * (this.o.scale || 1);
-      c.font = `800 ${size}px Inter,"Segoe UI",Arial`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.globalAlpha = w.born * (.45 + .55 * (1 - p.z) / 2) * (this.dim ? .35 : 1); c.shadowColor = w.col; c.shadowBlur = 18 * dp; c.fillStyle = w.col; c.fillText(w.t, p.x, p.y); c.shadowBlur = 0;
+      const fontSize = (11 + 15 * (w.c / mx) + w.pulse * 8) * dp * p.s * Math.min(1.4, Math.max(.75, W / (1000 * dp))) * (w.t.length > 16 ? .8 : 1) * (this.o.scale || 1);
+      const size = doc ? Math.min(fontSize, H * .09) : fontSize;
+      const font = `800 ${size}px Inter,"Segoe UI",Arial`;
+      if (!doc) return { w, p, font, x: p.x, y: p.y };
+      c.font = font;
+      const width = Math.min(c.measureText(w.t).width, W * .42);
+      return { w, p, font, width, size, ...avoidDoc(p, w, width, size, doc, W, H, dp) };
+    });
+    const active = doc && !still ? this.docTarget(words, doc, now, dp) : null;
+    if (active) drawGesture(c, active.line, active.pulse, dp);
+    if (doc && still) doc.element.dataset.pose = 'right';
+    if (!doc || still) this.docGesture = null;
+    words.sort((a, b) => b.p.z - a.p.z).forEach(item => {
+      const { w, p, font, x, y, width } = item;
+      const highlight = item === active?.item ? active.pulse : 0;
+      c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const alpha = w.born * (.45 + .55 * (1 - p.z) / 2) * (this.dim ? .35 : 1);
+      c.globalAlpha = alpha + (1 - alpha) * highlight;
+      c.shadowColor = w.col; c.shadowBlur = (18 + 10 * highlight) * dp;
+      c.fillStyle = highlight > .45 ? '#fff2c1' : w.col;
+      if (doc) c.fillText(w.t, x, y, width);
+      else c.fillText(w.t, x, y);
+      c.shadowBlur = 0;
     });
     c.globalAlpha = 1;
-    if (!this.words.length) { c.fillStyle = '#a9a3d9'; c.font = `700 ${18 * dp}px "Share Tech Mono",Consolas,monospace`; c.textAlign = 'center'; c.fillText(this.o.empty || 'AGUARDANDO TRANSMISSÕES DO CIBERESPAÇO...', W / 2, H * .44); }
+    if (!this.words.length) { c.fillStyle = '#a9a3d9'; c.font = `700 ${18 * dp}px "Share Tech Mono",Consolas,monospace`; c.textAlign = 'center'; c.fillText(this.o.empty || 'AGUARDANDO TRANSMISSÕES DO CIBERESPAÇO...', W / 2, H * (doc ? .88 : .44)); }
     if (!still && this.words.some(w => w.pulse > 0 || w.born < 1)) this.dirty = true;
   };
   window.NuvemDePalavras = Nuvem;
