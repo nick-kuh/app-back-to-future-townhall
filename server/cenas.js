@@ -212,15 +212,15 @@ const DEFAULT_CONFIG = () => ({
   // Origem de cada marco da jornada: w = público · g = Unilever global · l = CDIO LATAM.
   ia26: {
     marca: 'CDIO LATAM | TOWNHALL 2026',
-    videos: { aura: '', herm: '', comm: '', radar: '' }, // o vídeo de cada caso (link); vazio = escolher ou arrastar o arquivo no telão
+    videos: { aura: '/videos/ai-in-action/rafael-aura.mp4', raiz: '', comm: '', radar: '' },
     slides: [
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
         nota: 'Tell the year as four chapters. Q1: funding was cut, so we invested in skills. Q2: guardrails and governance came before speed. Q3: Copilot for All and the MAKE agents proved scale (11 solutions vs 5 target). Q4: AI became a governed portfolio of 45 initiatives, 15 already Live or Scaled. Sources: Unilever.com, Microsoft UK Stories, PCHC AI 2026 emails, Copilot for All note, AI Governance updates, Viva Engage, MAKE Copilot Agents Journey, DevOps AI export 25 Nov 2026.' },
       { tipo: 'cadeia', parada: 'Value creation', kicker: 'CONNECTED JOURNEY · FROM THE FACTORY FLOOR TO THE CONSUMER', titulo: 'AI Framework in action: Value Creation across the chain',
-        nota: 'CDIO BPC cases come from the DevOps AI portfolio. Cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money. AURA and Hermes AI are detailed on the next page. Only delivered cases are shown.' },
-      { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'Agents transforming how we govern and sell, and a community building practical capability at scale.',
-        nota: 'Four examples closer to the work: AURA (portfolio governance), Hermes AI (commercial performance, pilot scaling to 600–700 users), Community AI (capability building) and Radar OMO (HC LATAM social listening: 5,004 mentions in Sep 2026, from indicator to consumer evidence in one portable HTML). Click a card to flip it and play its video; when the video ends the card shows the case name and a button to move to the next case. Hermes source: CDIO Executive Hub AI tracker #1396. Radar OMO source: AI Spotlight HC LATAM v5.' },
+        nota: 'CDIO BPC cases come from the DevOps AI portfolio. Cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money. The next slide includes AURA and the Da Raiz ao Share proposed media pilot. Only delivered cases are shown on this slide.' },
+      { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'AI supporting portfolio governance, measurable geo-targeted media and practical capability building at scale.',
+        nota: 'Four examples closer to the work: AURA (portfolio governance), Da Raiz ao Share (proposed CMI geo-targeted media pilot using a store-level test vs. control), Community AI (capability building) and Radar OMO (HC LATAM social listening: 5,004 mentions in Sep 2026, from indicator to consumer evidence in one portable HTML). Click a card to flip it and play its video; when the video ends the card shows the case name and a button to move to the next case. Radar OMO source: AI Spotlight HC LATAM v5.' },
       { tipo: 'habito', parada: 'Daily habit', kicker: 'AI ENABLEMENT · CONSUMER LATAM', titulo: 'From training to daily habit: *AI capability at scale*',
         nota: 'Training turned licences into habit: +130 trainings and 6,000+ people upskilled; 76% of licensed users active in the last 30 days, with prompts per user up strongly since January. Source: Consumer LATAM H2 Priorities (AI Journey slides, data as of Oct 2026, Copilot licence dashboard). Note: trainings total and vs-January growth are flagged as unverified in the source.' },
       { tipo: 'destino', parada: '2027', kicker: 'DESTINATION: 2027 AND BEYOND', titulo: 'Let’s accelerate to 88 mph and get to the AI Future', nota: 'Close on 2027: scale, connect and go agentic. End on the final line and pause.' },
@@ -273,10 +273,10 @@ const DEFAULT_CONFIG = () => ({
         oque: 'Portfolio analyst in Teams and M365 Copilot: answers questions, generates reports, updates Azure DevOps and follows up with owners.',
         area: 'CDIO LATAM Strategy & Portfolio', areaTxt: 'Manual reporting becomes one interaction.',
         kpis: [['43.8h', 'saved in 30 days'], ['595', 'prompts · 118 conversations'], ['20', 'monthly users'], ['10', 'DevOps items updated'], ['97%', 'successful responses'], ['4', 'specialist assistants']] },
-      { id: 'herm', cor: 'orange', tag: 'AI CASE · CUSTOMER DEVELOPMENT', pill: 'PILOT · BIG BET', nome: 'Hermes AI', sub: 'Commercial-performance AI assistant',
-        oque: 'AI agents read commercial data, run recurring analysis and recommend the next action (portfolio moves, credit-blocked orders, SKU changes).',
-        area: 'Customer Development · CSP, Sales, CD Hub', areaTxt: 'Replaces the report → Excel → VLOOKUP routine with prioritized actions.',
-        kpis: [['~80', 'users in pilot today'], ['600–700', 'active users targeted'], ['3', 'BUs · BW, PC, HC'], ['100%', 'rebuilt on Databricks']] },
+      { id: 'raiz', cor: 'orange', tag: 'AI CASE · CMI', pill: 'PILOT · PROPOSED', nome: 'Da Raiz ao Share', sub: 'Geo-targeted media · measurable share growth',
+        oque: 'Data-led media capability that identifies priority stores and SKUs, prepares geo-targeted campaigns, and connects media exposure to store-level sell-out through test vs. control.',
+        area: 'CMI - Media, DataHub & agency', areaTxt: 'Alexandre Soares · Squad Da Raiz ao Share. Semi-automated pilot today; full automation is a next step.',
+        kpis: [['529', 'stores planned for media test'], ['131', 'control stores · no campaign'], ['8 weeks', 'proposed media pilot'], ['~R$88k', 'initial test budget · estimate']] },
       { id: 'comm', cor: 'purple', tag: 'AI CAPABILITY · CUSTOMER OPS', pill: 'FRIDAYS · 3 PM BRT', nome: 'Community AI', sub: 'People · Ideas · Real impact',
         oque: 'Weekly Customer Operations community in Brazil: trainings, use-case discussions, new AI opportunities and knowledge sharing.',
         area: 'Customer Operations · Brazil', areaTxt: 'A repeatable learning loop (Jun 26 – Nov 6, 2026).',
@@ -471,7 +471,7 @@ function cleanSection(key, cur, p) {
       }
       if (p.pagina && typeof p.pagina === 'object') out.pagina = { kicker: clip(p.pagina.kicker ?? cur.pagina.kicker, 80), titulo: clip(p.pagina.titulo ?? cur.pagina.titulo, 160), nota: clip(p.pagina.nota ?? cur.pagina.nota, 400), lideranca: clip(p.pagina.lideranca ?? cur.pagina.lideranca, 400) };
       break;
-    case 'ia26': // o vídeo de cada caso (link ou arquivo em /videos); os textos e números são os do HTML v24
+    case 'ia26': // o vídeo de cada caso (link ou arquivo em /videos)
       if (p.videos && typeof p.videos === 'object') { out.videos = { ...cur.videos }; for (const k of Object.keys(cur.videos)) if (p.videos[k] !== undefined) { const u = url(p.videos[k]); if (String(p.videos[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400); out.videos[k] = u; } }
       break;
     case 'ia': txt('kicker', 80); txt('titulo', 100); txt('texto', 400); txt('faixa', 120); txt('nota', 400); txt('quem', 80); break;
@@ -545,7 +545,8 @@ const defaultState = () => ({
 // v8: os vídeos padrão do Sucesso trocam de posição e as descrições padrão da agenda acompanham o roteiro
 // v9: novos apresentadores e avanço manual na nuvem do Look Ahead
 // v10: UniVoice vira um item próprio na agenda, logo depois de How AI Helped Us
-const CONFIG_VERSION = 10;
+// v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
+const CONFIG_VERSION = 11;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -570,6 +571,7 @@ function createCenas() {
     if (sf.videoAbertura === '/videos/sucesso-abertura.mp4') delete sf.videoAbertura;
     if (sf.videoFinal === '/videos/sucesso-encerramento.mp4') delete sf.videoFinal;
   }
+  if (savedV < 11 && saved.config?.ia26?.videos) delete saved.config.ia26.videos.aura;
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
@@ -599,6 +601,7 @@ function createCenas() {
   const state = defaultState();
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);
   { const x = state.ia26; x.slide = int(x.slide, 0, config.ia26.slides.length - 1, 0); x.fw = !!x.fw; x.fwVisto = !!x.fwVisto; x.caso = -1; x.vistos = Array.isArray(x.vistos) ? x.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < config.ia26.casos.length) : []; } // (a v24 tem 6 slides)
+  if (savedV < 11) state.ia26.vistos = state.ia26.vistos.filter(i => config.ia26.casos[i].id !== 'raiz');
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
   if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
   const listeners = [], pulses = [];

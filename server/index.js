@@ -652,7 +652,7 @@ sucesso.onChange(sucessoChanged);
 
 // Estado dos telões abertos (a página /telao.html avisa se está logada e se o navegador já liberou o som),
 // para o Painel do Doc mostrar antes do evento se falta algum clique.
-const TELAO_VIDEOS = ['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar', 'suc-abertura'];
+const TELAO_VIDEOS = ['abertura', 'tributo', 'ia-aura', 'ia-raiz', 'ia-comm', 'ia-radar', 'suc-abertura'];
 function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
