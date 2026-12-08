@@ -749,6 +749,10 @@
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${SF_FASES.map(([id, l]) => `<button class="${f === id ? 'on' : ''}" data-act="cena" data-kind="sucfim" data-a="fase" data-fase="${id}">${l}</button>`).join('')}</div>
         <p class="small">Ao fim do primeiro vídeo, o telão mostra a nuvem com ${n} ${n === 1 ? 'resposta' : 'respostas'} da pergunta 4 (Look Ahead). Clique em <b>Vídeo de encerramento</b> ou use o passador para avançar quando quiser.</p>
         ${n ? '' : '<p class="small warn">⚠ A dinâmica 4 ainda não tem respostas: a nuvem aparece vazia (e vai enchendo se alguém ainda responder).</p>'}`;
+      if (['slide7','slide8'].includes(f)) {
+        const ready = O.telao?.videos?.['suc-abertura'];
+        out.body += `<p class="small">${ready ? '✓ Vídeo de abertura pronto para tocar localmente no telão.' : 'O telão pode usar a rede para tocar a abertura enquanto a cópia local estiver pendente.'}</p>`;
+      }
       if (f === 'slide7') out.primary = cenaBtn('Slide 8 →', k, 'fase', { cls: 'big', data: { fase: 'slide8' } });
       else if (f === 'slide8') out.primary = cenaBtn('🎬 Tocar o vídeo de abertura', k, 'fase', { cls: 'big', data: { fase: 'video1' } });
       else if (video) out.primary = cenaBtn(st.paused ? '▶ Continuar o vídeo' : '⏸ Pausar o vídeo', k, 'video', { cls: 'big', data: { fase: f, on: st.paused ? '1' : '', kb: 'hold' } });

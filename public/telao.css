@@ -462,3 +462,5 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 .tr.jump.go .tr-flash{animation:trflash .48s ease-out forwards}
 .tr.jump.out{animation:trout .42s ease-out forwards}
 @media (prefers-reduced-motion:reduce){.tr.jump .tr-arrive{animation:none}}
+
+body.video-running .sky *,body.video-running .crt{animation-play-state:paused}

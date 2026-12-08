@@ -140,7 +140,13 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
       return { id: k, title: def.title, question: def.question, phase: l.phase || null, responses: responses(setting).map(r => ({ name: r.name, answer: r.answer, at: r.createdAt })) };
     }) };
   }
-  const mine = (setting, personId) => responses(setting).filter(r => r.personId === personId).map(r => ({ id: r.id, answer: r.answer }));
+  function mine(setting, personId) {
+    if (!valid(setting)) return [];
+    return DB.prepare(`SELECT r.id, r.answer FROM responses r
+      JOIN activities a ON a.room_id = r.room_id AND a.id = r.activity_id AND a.round_id = r.round_id
+      WHERE r.room_id = ? AND r.participant_id = ? AND r.activity_id = ? ORDER BY r.sequence`)
+      .bind(setting.roomId, personUuid(personId), setting.activityId).all().results;
+  }
   // Resposta enviada pelo app: a API da sala valida a rodada, o prazo e a resposta única.
   async function answer(setting, person, { answer: text, roundId, clientRequestId }) {
     if (!valid(setting)) throw Object.assign(new Error('Nenhuma dinâmica está aberta agora.'), { status: 409 });

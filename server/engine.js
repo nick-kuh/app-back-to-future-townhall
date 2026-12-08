@@ -1434,27 +1434,33 @@ class Engine {
     }
     return out;
   }
-  meState(personId) {
+  meState(personId, shared = {}) {
     const p = this.personById(personId);
     if (!p) return null;
     const c = this.state.conn;
-    const questions = Object.fromEntries(this.listQuestions().map(q => [q.id, q]));
-    const people = Object.fromEntries(this.listPeople().map(x => [x.id, x]));
+    // Estas listas são compartilhadas apenas durante uma transmissão síncrona aos celulares.
+    const activeRound = c.round >= 1 && ['matching', 'talk', 'roundEnd'].includes(c.phase);
+    if (activeRound || c.played) {
+      shared.people ??= Object.fromEntries(this.listPeople().map(x => [x.id, x]));
+      shared.groups ??= this.allGroups();
+    }
+    const groups = (shared.groups || []).filter(g => g.members.includes(p.id));
     let group = null;
-    if (c.round >= 1 && ['matching', 'talk', 'roundEnd'].includes(c.phase)) {
-      const g = this.groupOfPerson(p.id, c.round);
+    if (activeRound) {
+      const g = groups.find(g => g.round === c.round);
       if (g) {
+        const questions = shared.questions ??= Object.fromEntries(this.listQuestions().map(q => [q.id, q]));
         group = {
           id: g.id, round: c.round, code: String(g.idx + 1).padStart(2, '0'),
-          partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(people[id], true)).filter(Boolean),
+          partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(shared.people[id], true)).filter(Boolean),
           queue: g.queue.map(id => questions[id]).filter(Boolean).map(q => ({ id: q.id, text: q.text, ...(q.es ? { es: q.es } : {}), cat: q.cat })),
           position: Math.min(g.position, Math.max(0, g.queue.length - 1)),
-          flags: checkGroups([g.members], people).detail[0],
+          flags: checkGroups([g.members], shared.people).detail[0],
         };
       } else group = { missing: true, round: c.round };
     }
-    const conversations = this.roundsOfPerson(p.id).map(({ round, group: g }) => ({
-      round, era: eraOfRound(round), partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(people[id])).filter(Boolean),
+    const conversations = groups.filter(g => g.round <= c.played).map(g => ({
+      round: g.round, era: eraOfRound(g.round), partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(shared.people[id])).filter(Boolean),
     }));
     const rk = db.prepare('SELECT round, rank FROM rankings WHERE person_id = ?').all(p.id);
     const ranking = rk.length ? Object.fromEntries(rk.map(r => [r.round, r.rank])) : null;

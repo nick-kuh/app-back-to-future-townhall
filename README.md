@@ -185,10 +185,12 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   (Look Ahead). Clique em `🎬 Vídeo de encerramento agora` ou use o passador quando quiser avançar. O segundo vídeo termina na tela "Obrigado(a)!".
   - Durante os vídeos, use `⏸ Pausar o vídeo` e `▶ Continuar o vídeo`. O passador pede **dois toques** para pular um vídeo.
   - Os botões também permitem voltar uma fase, tocar de novo e escolher qualquer fase na barra de detalhes do topo.
+  - Deixe o telão aberto desde a capa do Sucesso. Ele prepara uma cópia local da abertura. Nos slides 7 e 8, o painel mostra
+    **✓ Vídeo de abertura pronto para tocar localmente no telão** quando todos os telões conectados já têm o arquivo completo.
+    A preparação vale para o MP4 servido pelo próprio app, até 128 MiB. Links externos tocam pela rede.
   - Os vídeos já estão no app (`public/videos/sucesso-abertura.mp4` e `sucesso-encerramento.mp4`) e tocam em tela cheia,
     abaixando a música. Como os outros vídeos, tocam com som depois de **um clique na tela do telão**. Para trocar por outro
-    arquivo, cole o endereço em Preparar → Agenda e cenas → Sucesso · encerramento (lá também ficam os textos dos slides,
-    o título da nuvem e o tempo dela).
+    arquivo, cole o endereço em Preparar → Agenda e cenas → Sucesso · encerramento. Lá também ficam os textos dos slides e o título da nuvem.
   - A equipe (senha das dinâmicas) também conduz o roteiro da viagem e o encerramento, mas não muda o conteúdo.
 
 - **Jornada 2026:** a viagem é **de trás para a frente**: começa em **dezembro** e a DeLorean vai **de ré**, mês a mês,

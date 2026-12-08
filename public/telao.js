@@ -515,7 +515,7 @@
     if (st.reflexao) return ['reflexao', reflexaoScene(st.reflexao)];
     if (st.block === 'doc' && window.DocCena) return ['doc', DocCena.html(st)]; // Visão 2027: o Doc chega de 2027
     if (st.block === 'aura' && window.AuraCena) return ['aura', AuraCena.html(st)]; // AURA: voz no telão
-    if (st.block === 'cena' && st.cena && window.Cenas) return ['cena', Cenas.html(st)]; // cenas do deck do townhall (plano de voo, almanaque, prêmios, estratégia…)
+    if (st.block === 'cena' && st.cena && window.Cenas) return ['cena', null]; // cenas do deck do townhall (plano de voo, almanaque, prêmios, estratégia…)
 
     const b = st.block;
     if (b === 'welcome') { // chegada: QR do app, o carro carregando a cada check-in e os circuitos de tempo do evento
@@ -570,6 +570,12 @@
   function render() {
     if (!S.state) return;
     applyAudio();
+    const phase = S.state.cena?.kind === 'sucfim' ? S.state.cena.live?.fase : null;
+    const beforeOpening = !phase || phase === 'slide7' || phase === 'slide8';
+    window.Cenas?.prepareOpening(S.state.sucessoOpening || '', beforeOpening, () => {
+      if (S.state?.cena?.kind === 'sucfim') Cenas.update(S.state);
+      report();
+    });
     // mudou o bloco no ar: transição do filme (não na primeira tela, nem com o telão preso em "relógio"/"logo")
     const info = blockInfo(S.state), auto = ((S.state.screen && S.state.screen.scene) || 'auto') === 'auto';
     const stepTr = !S.state.step || S.state.step.transition !== false || info.type === 'message' || info.type === 'standby'; // Preparar → Roteiro: cada passo diz se entra com a transição
@@ -582,14 +588,14 @@
     const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}:${S.state.settings.docImageUrl || ''}:${S.state.settings.docIdleVideoUrl || ''}:${S.state.settings.docTalkVideoUrl || ''}` : ''; // nova mensagem (ou a cena começou): monta de novo
     const ak = key === 'aura' && S.state.aura ? `${S.state.aura.rev}` : ''; // texto novo: monta de novo
     const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
-    const k = `${key}|${dk}|${ck}|${ak}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${key === 'cena' ? '' : (S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
+    const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${ak}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
       if (key === 'projection' || $('#pStage')) resetProjection();
       if (window.DocCena) DocCena.unmount();
       if (window.AuraCena) AuraCena.unmount();
       if (window.Cenas) Cenas.unmount();
       clearInterval(S.finT);
-      S.key = k; $('#scene').innerHTML = html;
+      S.key = k; $('#scene').innerHTML = key === 'cena' ? Cenas.html(S.state) : html;
       $('#scene').classList.toggle('projection-scene', key === 'projection' || key === 'reflexao' || key === 'cena');
       $('#scene').dataset.key = key;
       mountCar(key);
@@ -605,7 +611,7 @@
       // mais escuro, para o texto ficar fácil de ler.
       S.calm = key === 'stage' || (key === 'cena' && Cenas.calm(S.state)); document.body.classList.toggle('calm', S.calm);
       document.body.classList.toggle('dim', key === 'cena' && !S.calm && Cenas.dim(S.state));
-      if (key !== 'cena') S.duck = false; if (window.Delorean3D) Delorean3D.pause(false);
+      if (key !== 'cena') S.duck = false; syncVideoGraphics();
     } else {
       const c = $('#count'); if (c) { c.textContent = S.state.counts.checkedIn; setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), S.checked !== null && S.state.counts.checkedIn > S.checked); }
       const fc = $('#fbCount'); if (fc && S.state.feedback) fc.textContent = S.state.feedback.count;
@@ -614,7 +620,7 @@
       if (key === 'reflexao') patchReflexao();
       if (key === 'doc') DocCena.update(S.state);
       if (key === 'aura') AuraCena.update(S.state);
-      if (key === 'cena') Cenas.update(S.state);
+      if (key === 'cena') { Cenas.update(S.state); syncVideoGraphics(); }
       const rd = $('#rankDone'); if (rd) { rd.textContent = S.state.conn.rankingDone; const b = $('#rankBar'); if (b) b.style.width = Math.round(100 * S.state.conn.rankingDone / Math.max(1, S.state.conn.rankingTotal)) + '%'; }
     }
     S.checked = S.state.counts.checkedIn;
@@ -670,6 +676,16 @@
     Trilha.onChange(locked => { chip.hidden = !locked; report(); });
     const unlock = () => Trilha.unlock();
     document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
+  }
+  // Nenhum quadro do cenário 3D precisa ser pintado atrás do filme ou da estratégia em tela cheia.
+  function syncVideoGraphics() {
+    const active = document.body.classList.contains('vs-open') ||
+      [...document.querySelectorAll('#scene video')].some(v => !v.paused && !v.ended && !v.hidden);
+    document.body.classList.toggle('video-running', active);
+    window.Delorean3D?.pause(active);
+  }
+  for (const event of ['play', 'playing', 'pause', 'ended', 'emptied']) {
+    document.addEventListener(event, e => { if (e.target.tagName === 'VIDEO') syncVideoGraphics(); }, true);
   }
   // fundo 3D: o mesmo céu e a mesma estrada do painel do Sucesso
   if (window.Delorean3D) Delorean3D.background($('#bg3d'), { dprMax: 1 });

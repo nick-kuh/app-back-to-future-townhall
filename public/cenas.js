@@ -37,17 +37,77 @@ window.Cenas = (() => {
     const mem = {}, has = {};
     const open = () => new Promise((res, rej) => { const r = indexedDB.open('bttf-telao', 1); r.onupgradeneeded = () => r.result.createObjectStore('videos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('videos', mode), q = fn(t.objectStore('videos')); t.oncomplete = () => { db.close(); res(q && q.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }); };
+    // Ler as chaves informa o painel sem abrir os arquivos de vídeo.
+    const inventory = tx('readonly', o => o.getAllKeys()).then(keys => {
+      for (const key of keys) if (!(key in has)) has[key] = true;
+    }).catch(() => {});
     return {
-      has, // { abertura: true, tributo: true }: o que este telão já tem carregado (o Painel do Doc mostra)
-      async get(k) { if (mem[k]) return mem[k]; try { const f = await tx('readonly', o => o.get(k)); if (f) { mem[k] = f; has[k] = true; } return f || null; } catch { return null; } },
-      async set(k, f) { mem[k] = f; has[k] = true; try { await tx('readwrite', o => o.put(f, k)); return true; } catch { return false; } },
-      async del(k) { delete mem[k]; delete has[k]; try { await tx('readwrite', o => o.delete(k)); } catch { /* segue */ } },
+      has,
+      saveOpening(record) { return tx('readwrite', o => o.put(record, 'sucesso-opening')); },
+      async available(k) { await inventory; return !!has[k]; },
+      async get(k) {
+        if (mem[k]) return mem[k];
+        try { return await tx('readonly', o => o.get(k)) || null; } catch { return null; }
+      },
+      async set(k, f) {
+        mem[k] = f; has[k] = true;
+        try {
+          await tx('readwrite', o => o.put(f, k));
+          if (mem[k] === f) delete mem[k];
+          return true;
+        } catch { return false; } // quota esgotada: ainda pode tocar nesta sessão
+      },
+      async del(k) { delete mem[k]; has[k] = false; try { await tx('readwrite', o => o.delete(k)); } catch { /* segue */ } },
     };
   })();
-  for (const k of ['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar']) Vid.get(k); // já descobre o que está guardado (para avisar o painel antes de a cena entrar)
+  function releaseVideo(v) {
+    if (!v?.hasAttribute('src')) return;
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  }
   const isVideo = f => !!f && /^video\//.test(f.type || 'video/');
   const mb = f => (f && f.size ? ` · ${f.size >= 1048576 ? (f.size / 1048576).toFixed(0) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB'}` : '');
 
+  // Uma cópia completa da abertura do Sucesso no próprio telão. A chave fixa substitui
+  // a edição anterior no IndexedDB. Só mantemos uma URL de reprodução durante o bloco.
+  let opening = null;
+  async function prepareOpening(url, mayStart, notify) {
+    if (opening?.url === url) {
+      if (!mayStart && opening.pending) opening.controller.abort();
+      if (!mayStart || !opening.controller.signal.aborted || opening.local) return;
+    }
+    opening?.controller.abort();
+    if (opening?.local) {
+      URL.revokeObjectURL(opening.local);
+      queueMicrotask(notify);
+    }
+    opening = null;
+    if (!url || !mayStart) return;
+    const entry = opening = { url, controller: new AbortController(), pending: true, local: null };
+    const options = { signal: entry.controller.signal, cache: 'no-cache' };
+    try {
+      const address = new URL(url, location.href);
+      if (address.origin !== location.origin) return;
+      const meta = await fetch(address, { ...options, method: 'HEAD' });
+      const size = Number(meta.headers.get('Content-Length')), tag = meta.headers.get('ETag');
+      if (!meta.ok || !tag || size <= 0 || size > 128 * 1024 * 1024 || !meta.headers.get('Content-Type')?.startsWith('video/')) return;
+      const version = JSON.stringify([address.href, tag, size]);
+      const cached = await Vid.get('sucesso-opening');
+      if (entry !== opening || options.signal.aborted) return;
+      let file = cached?.version === version && cached.file?.size === size ? cached.file : null;
+      if (!file) {
+        const res = await fetch(address, options);
+        if (!res.ok || Number(res.headers.get('Content-Length')) !== size || res.headers.get('ETag') !== tag) return;
+        file = await res.blob();
+        if (entry !== opening || options.signal.aborted || file.size !== size) return;
+        // A cópia já pode tocar enquanto o navegador termina a gravação em disco.
+        Vid.saveOpening({ version, file }).catch(() => {});
+      }
+      if (entry === opening) entry.local = URL.createObjectURL(file);
+    } catch { /* URL externa, falta de espaço ou falha de rede: o player ainda pode usar o endereço original */ }
+    finally { entry.pending = false; if (entry === opening) queueMicrotask(notify); }
+  }
   let root = null, st = null, kind = null, hooks = {}, timers = [], L = {}, sig = '', offset = 0;
   const now = () => Date.now() + offset;
   const later = (ms, fn) => { const t = setTimeout(fn, Math.max(0, ms)); timers.push(t); return t; };
@@ -120,7 +180,16 @@ window.Cenas = (() => {
       const del = $('#abDel'); if (del) del.onclick = e => { e.preventDefault(); e.stopPropagation(); Vid.del('abertura').then(() => { L.abFile = null; v.removeAttribute('src'); v.load(); paint(); hooks.report && hooks.report(); }); };
     };
     const full = on => { root.classList.toggle('playing', on); document.body.classList.toggle('ab-playing', on); }; // em tela cheia: sem o relógio e as linhas de TV por cima
-    const play = () => { if (!has()) return; full(true); const p = v.play(); if (p && p.catch) p.catch(() => { L.abBlocked = true; full(false); paint(); }); }; // sem um clique na tela, o navegador não deixa tocar com som
+    const play = () => {
+      if (!has()) return;
+      full(true);
+      v.play().catch(e => {
+        if (e.name === 'AbortError' || !v.isConnected || !cena()?.live.play) return;
+        L.abBlocked = true;
+        full(false);
+        paint();
+      });
+    };
     const apply = () => {
       const cur = cena(); if (!cur || cur.kind !== 'abertura') return; const s = cur.live || {};
       if (L.abAt !== s.at) { L.abAt = s.at; try { v.currentTime = 0; } catch { /* ainda carregando */ } }
@@ -286,7 +355,7 @@ window.Cenas = (() => {
       (function frame(t) {
         if (L.car !== me || !cv.isConnected) return;
         me.raf = requestAnimationFrame(frame);
-        if (t - last < 33 || document.hidden) return;
+        if (t - last < 33 || document.hidden || document.body.classList.contains('video-running')) return;
         const dt = Math.min(.1, (t - last) / 1000), w = cv.clientWidth, h = cv.clientHeight; last = t; if (!w || !h || view.lost) return;
         boost += ((box.classList.contains('mv') ? 1 : 0) - boost) * Math.min(1, dt * 6); spin += dir * dt * boost * 26; // parada, as rodas não giram; andando, giram no sentido do movimento
         view.resize(w, h, Math.min(devicePixelRatio || 1, 2)); view.setCamera({ x: 0, y: 1.45, z: 7.2 }, { x: 0, y: .66, z: 0 }, 21);
@@ -399,17 +468,27 @@ window.Cenas = (() => {
   }
   // o vídeo de cada caso: o link do painel (Preparar → Agenda e cenas) ou o arquivo escolhido/arrastado neste telão (fica guardado aqui)
   const iaVidKey = id => 'ia-' + id;
-  function iaVideoSrc(c, id) { const u = c.videos && c.videos[id]; return u ? Promise.resolve(u) : Vid.get(iaVidKey(id)).then(f => (f ? (L.iaUrls[id] || (L.iaUrls[id] = URL.createObjectURL(f))) : '')); }
+  function stopCaseVideo(tv) {
+    L.iaPlaying = null;
+    releaseVideo(tv);
+    if (L.iaUrl) { URL.revokeObjectURL(L.iaUrl); L.iaUrl = null; }
+  }
   function iaWireCases(c) {
-    L.iaUrls = L.iaUrls || {};
     $$('#iaCases .ia-case').forEach(card => {
       const id = card.dataset.id, inp = card.querySelector('input[type=file]');
-      const set = f => { if (!isVideo(f)) return; if (L.iaUrls[id]) URL.revokeObjectURL(L.iaUrls[id]); L.iaUrls[id] = URL.createObjectURL(f); card.classList.add('has'); Vid.set(iaVidKey(id), f).then(() => hooks.report && hooks.report()); const cc = cena(); if (cc && cc.live.caso === +card.dataset.i) { L.iaPlaying = null; iaPlay(cc, true); } };
+      const set = f => {
+        if (!isVideo(f)) return;
+        card.classList.add('has');
+        Vid.set(iaVidKey(id), f).then(() => hooks.report && hooks.report());
+        const cc = cena();
+        if (cc && cc.live.caso === +card.dataset.i) { L.iaPlaying = null; iaPlay(cc, true); }
+      };
       inp.addEventListener('change', () => set(inp.files[0]));
       card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
       card.addEventListener('dragleave', () => card.classList.remove('drop'));
       card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drop'); set(e.dataTransfer.files[0]); });
-      iaVideoSrc(c, id).then(u => { if (u && card.isConnected) card.classList.add('has'); });
+      if (c.videos?.[id]) card.classList.add('has');
+      else Vid.available(iaVidKey(id)).then(has => { if (has && card.isConnected) card.classList.add('has'); });
     });
     const tv = $('#iaTheater video');
     if (tv) {
@@ -431,18 +510,20 @@ window.Cenas = (() => {
   function iaPlay(c, fresh) {
     const th = $('#iaTheater'), tv = th && th.querySelector('video'); if (!th) return;
     const i = c.live.caso, x = c.casos[i];
-    if (!x) { th.classList.remove('on'); tv.pause(); L.iaPlaying = null; return; }
+    if (!x) { th.classList.remove('on'); stopCaseVideo(tv); return; }
     const current = L.iaPlaying;
     if (current?.id === x.id) {
       if (th.classList.contains('on')) iaVideoPlayback(tv, c.live);
       return;
     }
     const playback = { id: x.id };
+    stopCaseVideo(tv);
     L.iaPlaying = playback;
-    tv.pause(); th.classList.remove('on');
-    iaVideoSrc(c, x.id).then(u => {
+    th.classList.remove('on');
+    Promise.resolve(c.videos?.[x.id] || Vid.get(iaVidKey(x.id))).then(source => {
       if (L.iaPlaying !== playback || !th.isConnected) return;
-      if (!u) { L.iaPlaying = null; return; }
+      if (!source) { L.iaPlaying = null; return; }
+      const u = typeof source === 'string' ? source : (L.iaUrl = URL.createObjectURL(source));
       th.style.setProperty('--c', IA_CC[x.cor]); th.querySelector('.cap b').textContent = x.nome;
       if (tv.getAttribute('src') !== u) tv.src = u;
       later(fresh ? 650 : 0, () => {
@@ -469,7 +550,7 @@ window.Cenas = (() => {
     const n = c.slides.length - 1, el = $('#iaSlide'); if (!el) return;
     const x = c.slides[i] || {};
     root.dataset.slide = i; root.dataset.tipo = x.tipo; root.classList.toggle('ia-first', i === 0);
-    if (L.iaPlaying) { const tv = $('#iaTheater video'); if (tv && !tv.paused) tv.pause(); L.iaPlaying = null; }
+    stopCaseVideo($('#iaTheater video'));
     el.innerHTML = iaSlideHtml(c, i); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     $('#iaNum').textContent = pad(i + 1);
     const car = $('#iaCar'); car.style.left = i / n * 100 + '%'; $('#iaFill').style.width = i / n * 100 + '%';
@@ -731,8 +812,7 @@ window.Cenas = (() => {
 
   /* ================= ENCERRAMENTO DO SUCESSO (depois da dinâmica 4) =================
    * slide 7 → slide 8 → vídeo de abertura (tela cheia) → a nuvem com as respostas da dinâmica 4 (Look Ahead) até o apresentador avançar →
-   * vídeo de encerramento → "Obrigado(a)! Destino: 2027" por cima da nuvem. Tudo fica montado de uma vez (os vídeos já vão
-   * carregando durante os slides); a fase vem do servidor. Quando um vídeo acaba, o telão do Doc avisa e a próxima fase entra
+   * vídeo de encerramento → "Obrigado(a)! Destino: 2027" por cima da nuvem. Cada fase prepara somente o próximo filme. A fase vem do servidor. Quando um vídeo acaba, o telão do Doc avisa e a próxima fase entra
    * sozinha. O painel avança da nuvem para o segundo vídeo. As respostas só chegam ao telão logado no Painel do Doc. */
   const SF_C = ['var(--yellow)', 'var(--magenta)', 'var(--orange)', 'var(--cyan)'];
   function vSucFim(c) {
@@ -753,14 +833,24 @@ window.Cenas = (() => {
           </div>
         </div>
         <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'COM')}</div></div>
-      ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" src="${esc(c.videoAbertura)}"></video>` : ''}
-      ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" src="${esc(c.videoFinal)}"></video>` : ''}
+      ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" data-src="${esc(c.videoAbertura)}"></video>` : ''}
+      ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" data-src="${esc(c.videoFinal)}"></video>` : ''}
       <div class="sf-hint" id="sfHint"></div></div>`;
   }
   function mSucFim(c, first) {
     const box = $('#sf'), l = c.live || {}, f = l.fase || 'slide7'; if (!box) return;
     const hint = $('#sfHint'), vids = [$('#sfV1'), $('#sfV2')].filter(Boolean);
     const want = vids.find(v => v.dataset.fase === f) || null, video = f === 'video1' || f === 'video2';
+    // Só o filme em exibição ou o imediatamente seguinte reserva rede e decodificador.
+    const next = video ? f : f === 'nuvem' ? 'video2' : f === 'fim' ? null : 'video1';
+    for (const v of vids) {
+      if (v.dataset.fase !== next) releaseVideo(v);
+      else if (!v.hasAttribute('src')) {
+        const prep = v.dataset.fase === 'video1' && opening?.url === v.dataset.src ? opening : null;
+        if (prep?.pending && !video) continue;
+        v.src = prep?.local || v.dataset.src;
+      }
+    }
     const say = html => { hint.innerHTML = html || ''; hint.classList.toggle('on', !!html); };
     if (first) {
       L.sfFase = f;
@@ -774,7 +864,7 @@ window.Cenas = (() => {
       }).catch(() => { /* a nuvem continua quando os arquivos das poses não estão disponíveis */ });
       let previous = new Map(), polled = false, pending = false;
       const poll = async () => {
-        if (pending) return;
+        if (pending || !['nuvem', 'fim'].includes(box.dataset.fase)) return;
         pending = true;
         try {
           const response = await fetch('/api/cena/sucfim/nuvem', { credentials: 'same-origin', cache: 'no-store' });
@@ -798,7 +888,7 @@ window.Cenas = (() => {
         } catch { /* tenta de novo no próximo ciclo */ }
         finally { pending = false; }
       };
-      poll(); every(3000, poll);
+      L.sfPoll = poll; every(3000, poll);
       for (const v of vids) {
         v.addEventListener('ended', () => { const cc = cena(); if (cc && cc.kind === 'sucfim' && cc.live.fase === v.dataset.fase && !cc.live.paused && v.isConnected && hooks.emit) hooks.emit('cena:fim', { kind: 'sucfim', fase: v.dataset.fase, at: L.sfAt }); });
         v.addEventListener('error', () => { const cc = cena(); if (cc && cc.kind === 'sucfim') mSucFim(cc, false); });
@@ -807,7 +897,9 @@ window.Cenas = (() => {
       root.addEventListener('click', () => { const cc = cena(); if (L.sfBlocked && cc) { L.sfBlocked = false; mSucFim(cc, false); } }); // sem um clique na tela, o navegador não deixa tocar com som
     }
     box.dataset.fase = f;
+    if (first || L.sfFase !== f) L.sfPoll();
     if (L.sfCloud && (first || L.sfFase !== f)) {
+      L.sfCloud.suspended = f !== 'nuvem' && f !== 'fim';
       L.sfCloud.dim = f === 'fim';
       L.sfCloud.dirty = true;
       L.sfCloud.docGesture = null;
@@ -903,7 +995,8 @@ window.Cenas = (() => {
   function clear() {
     timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; cancelAnimationFrame(L.mpRaf); if (L.vurl) URL.revokeObjectURL(L.vurl);
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
-    if (L.iaUrls) Object.values(L.iaUrls).forEach(u => URL.revokeObjectURL(u));                 // os vídeos dos casos (How AI Helped Us)
+    root?.querySelectorAll('video[src]').forEach(releaseVideo);
+    if (L.iaUrl) URL.revokeObjectURL(L.iaUrl);                 // os vídeos dos casos (How AI Helped Us)
     if (L.iaPlaying && hooks.duck) hooks.duck(false);
     if (L.rcDuck && hooks.duck) hooks.duck(false);
     if (L.sfDuck && hooks.duck) hooks.duck(false);                                              // (o vídeo do encerramento do Sucesso)
@@ -944,5 +1037,6 @@ window.Cenas = (() => {
   const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], capasucesso: ['speed', 'Your future is whatever you make it.'], sucfim: ['speed', 'Your future hasn\'t been written yet.'], almanaque: ['speed', 'Our year, month by month.'], ia: ['fuel', 'The butterfly effect.'], reconhecimento: ['clock', 'The lightning is coming.'],
     intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], manifesto: ['speed', 'Your future is whatever you make it.'], mph: ['speed', 'Hold on…'] };
   const info = state => { const c = state && state.cena; if (!c) return null; const t = TR[c.kind] || TR.agenda; return { id: 'cena:' + c.kind, type: 'cena', name: plain(c.name), tr: { kind: t[0], ms: 3600, quote: [t[1], `${c.ato ? c.ato.n + ' · ' + c.ato.nome : 'CDIO HC + BPC · 2026 Townhall'}`] } }; };
-  return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, videos: () => ({ ...Vid.has }) };
+  return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, prepareOpening,
+    videos: () => ({ ...Vid.has, 'suc-abertura': !!opening?.local }) };
 })();

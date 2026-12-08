@@ -115,6 +115,7 @@ function fullState() {
   s.reflexao = reflexaoOnAir() ? reflexao.publicState() : null;
   const kind = cenaOnAir();
   s.cena = kind ? withPhotos(cenas.publicState(kind, { steps: engine.settings.steps, index: s.step.index })) : null;
+  if (s.presentation || kind === 'capasucesso' || kind === 'sucfim') s.sucessoOpening = cenas.config().sucfim.videoAbertura;
   s.words = { ...s.words, ...cenas.nuvemTexts() };                    // as duas perguntas da nuvem de palavras (inglês, português e espanhol)
   s.evento = cenas.evento();                                         // nome do evento e circuitos de tempo (check-in, créditos)
   // quem conduz o bloco que está no ar, com a foto de perfil (Conexões, Reflexão, Sucesso e as cenas que têm anfitrião)
@@ -127,8 +128,8 @@ function fullState() {
   return s;
 }
 // Estado da pessoa + o que ela já respondeu na dinâmica em exibição e se foi a sorteada
-function meState(pid) {
-  const m = engine.meState(pid), p = engine.state.presentation;
+function meState(pid, shared) {
+  const m = engine.meState(pid, shared), p = engine.state.presentation;
   if (m && p && sucesso.ready()) {
     const d = p.draw, drawn = !!(d && d.personId === pid);
     m.sucesso = { answers: sucesso.mine(p, pid), drawn, drawnAnswer: drawn ? d.answer : null };
@@ -598,10 +599,11 @@ function pushAll(notice) {
   // os outros aparelhos recebem o estado sem o conteúdo do townhall
   const full = fullState(), secret = confidential();
   if (secret) { io.to('master').emit('state', full); io.except('master').emit('state', redact(full)); } else io.emit('state', full);
+  const shared = {};
   for (const [, socket] of io.of('/').sockets) {
     if (!socket.data.token && !socket.data.personId) continue;
     const pid = bind(socket); // revalida o token a cada push (check-in desfeito, reset, outro aparelho assumiu o nome)
-    socket.emit('me', pid ? meState(pid) : null);
+    socket.emit('me', pid ? meState(pid, shared) : null);
   }
   if (notice) { const { secret: hush, ...n } = notice; (hush && secret ? io.to('master') : io).emit('notify', n); } // aviso de uma cena: confidencial também
   pushAdmin();
@@ -609,7 +611,14 @@ function pushAll(notice) {
 let adminTimer = null;
 function pushAdmin() {
   if (adminTimer) return;
-  adminTimer = setTimeout(() => { adminTimer = null; io.to('admin').emit('admin:overview', overviewFor('master')); io.to('team').emit('admin:overview', overviewFor('team')); }, 500);
+  adminTimer = setTimeout(() => {
+    adminTimer = null;
+    const rooms = io.of('/').adapter.rooms;
+    if (!rooms.has('admin') && !rooms.has('team')) return;
+    const overview = adminOverview();
+    if (rooms.has('admin')) io.to('admin').emit('admin:overview', overview);
+    if (rooms.has('team')) io.to('team').emit('admin:overview', teamOverview(overview));
+  }, 500);
 }
 // O evento saiu da Reflexão (outro passo, aviso, dinâmica do Sucesso): a votação em andamento fica pausada.
 engine.onChange(() => { if (!reflexaoOnAir()) reflexao.hold(); });
@@ -641,13 +650,16 @@ sucesso.onChange(sucessoChanged);
 
 // Estado dos telões abertos (a página /telao.html avisa se está logada e se o navegador já liberou o som),
 // para o Painel do Doc mostrar antes do evento se falta algum clique.
+const TELAO_VIDEOS = ['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar', 'suc-abertura'];
 function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
   const doc = list.map(t => t.doc).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null; // onde a cena do Doc está no telão
   const au = list.map(t => t.aura).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null;   // o AURA no telão
   const clicker = Math.max(0, ...list.map(t => t.clickerAt || 0)) || null;                       // a última tecla do passador de slides no telão
-  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos: Object.fromEntries(['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar'].map(k => [k, list.some(t => t.videos && t.videos[k])])), doc, aura: au, blank: list.some(t => t.blank), clicker };
+  const videos = Object.fromEntries(TELAO_VIDEOS.map(k => [k, list.some(t => t.videos?.[k])]));
+  videos['suc-abertura'] = list.length > 0 && list.every(t => t.videos?.['suc-abertura']);
+  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos, doc, aura: au, blank: list.some(t => t.blank), clicker };
 }
 const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(), cenas: cenas.adminState(),
   doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
@@ -656,8 +668,8 @@ const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: 
 // O painel de quem entrou com a senha das dinâmicas: só os passos de Conexões, Reflexão e Sucesso (mais o check-in e o Doc),
 // só os ajustes delas e nada das cenas. Se o que está no ar é um passo do townhall, o painel só fica sabendo que "há outro bloco no ar".
 // Das cenas, só as do bloco Sucesso: o roteiro da viagem e o encerramento (slides 7 e 8, vídeos e nuvem), que a equipe comanda.
-function teamOverview() {
-  const o = adminOverview(), live = engine.currentStep(), st = o.state, C = o.cenas;
+function teamOverview(o = adminOverview()) {
+  const live = engine.currentStep(), st = o.state, C = o.cenas;
   const hidden = !st.presentation && !st.detour && !teamStep(live);
   return { ...o, role: 'team', words: [], wordsCloud: null, feedback: null, hidden,
     cenas: { team: true, kinds: TEAM_CENAS, open: C.open, meta: Object.fromEntries(TEAM_CENAS.map(k => [k, C.meta[k]])), state: { sucfim: C.state.sucfim }, config: { ...Object.fromEntries(TEAM_CENAS.map(k => [k, C.config[k]])), anfitrioes: { sucesso: C.config.anfitrioes.sucesso } } },
@@ -793,7 +805,7 @@ io.on('connection', socket => {
   socket.on('telao:status', payload => {
     const d = payload && payload.doc && typeof payload.doc === 'object' ? { seq: Number(payload.doc.seq) || 0, part: Number(payload.doc.part) || 0, speaking: !!payload.doc.speaking, done: !!payload.doc.done, voice: String(payload.doc.voice || '').slice(0, 80), at: Date.now() } : null;
     const au = payload && payload.aura && typeof payload.aura === 'object' ? { seq: Number(payload.aura.seq) || 0, speaking: !!payload.aura.speaking, done: !!payload.aura.done, mode: String(payload.aura.mode || '').slice(0, 20), voice: String(payload.aura.voice || '').slice(0, 80), at: Date.now() } : null;
-    const v = payload && payload.videos && typeof payload.videos === 'object' ? Object.fromEntries(['abertura', 'tributo', 'ia-aura', 'ia-herm', 'ia-comm', 'ia-radar'].map(k => [k, !!payload.videos[k]])) : null; // vídeos já carregados neste telão (abertura, tributo e os casos do How AI Helped Us)
+    const v = payload && payload.videos && typeof payload.videos === 'object' ? Object.fromEntries(TELAO_VIDEOS.map(k => [k, !!payload.videos[k]])) : null;
     socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, aura: au, blank: !!(payload && payload.blank), clickerAt: socket.data.telao ? socket.data.telao.clickerAt : 0 }; pushAdmin();
   });
   socket.on('disconnect', () => { if (socket.data.telao) pushAdmin(); });

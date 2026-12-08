@@ -141,7 +141,7 @@
     return null;
   };
   Nuvem.prototype.frame = function (now) {
-    if (document.hidden) { this.at = now; return; }
+    if (document.hidden || this.suspended) { this.at = now; return; }
     if (now - this.at < 1000 / 30) return;
     const dt = Math.min(.1, (now - this.at) / 1000); this.at = now;
     if (!this.size()) return;

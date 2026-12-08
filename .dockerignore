@@ -6,3 +6,6 @@ data
 .dockerignore
 Dockerfile
 render.yaml
+caricaturas/
+videos townhall/
+tools/doc-lipsync/fontes/
