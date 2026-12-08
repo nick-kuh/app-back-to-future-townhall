@@ -117,7 +117,8 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
-  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'reflexao', 'ia26', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'reflexao', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(c.hosts('univoice'), ['Claudia Meira', 'Fermín Grandas']);
   assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']); assert.deepEqual(c.hosts('reflexao'), ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira']);
   assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('ia26'), ['Felipe Resck']); assert.deepEqual(c.hosts('reconhecimento'), ['Fermín Grandas']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
   assert.equal(c.publicState('almanaque').quem, 'Claudia Meira & Fermín Grandas'); assert.equal(c.publicState('visao').quem, 'Claudia Meira & Fermín Grandas'); assert.deepEqual(c.hosts('visao'), ['Claudia Meira', 'Fermín Grandas']); assert.equal(c.publicState('reconhecimento').quem, 'Fermín Grandas');
@@ -322,8 +323,14 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r0 = await go('univoice'); assert.equal(r0.status, 200); assert.equal((await state()).cena, null);
     const uv = (await call('GET', '/api/state')).json;
     assert.equal(uv.step.transition, false);
+    assert.equal(uv.cena.live.resultados, false);
+    assert.deepEqual(uv.cena.hosts.map(h => h.nome), ['Claudia Meira', 'Fermín Grandas']);
     assert.deepEqual(uv.cena.metrics.map(x => x.value), ['79%', '67%', '65%']);
+    assert.equal((await call('POST', '/api/admin/cena', { kind: 'univoice', action: 'resultados', on: true })).status, 200);
+    assert.equal((await call('GET', '/api/state')).json.cena.live.resultados, true);
+    assert.equal((await state()).cena, null);
     r0 = await go('visao'); hid = await state(); assert.equal(hid.block, 'standby'); assert.equal(hid.cena, null);
+    await go('univoice'); assert.equal((await call('GET', '/api/state')).json.cena.live.resultados, false, 'ao voltar ao bloco, entra pela capa');
     // o encerramento não esconde os celulares (é o formulário de feedback), mas os créditos continuam guardados
     r0 = await go('closing'); hid = await state(); assert.equal(hid.block, 'closing'); assert.equal(hid.feedback.open, true); assert.equal(hid.creditos, null, 'os créditos também são conteúdo do townhall');
     // nuvem de palavras, intervalo e a capa do Sucesso não contam nada do townhall: chegam a todos mesmo no modo confidencial

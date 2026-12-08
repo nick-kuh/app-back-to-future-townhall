@@ -700,8 +700,17 @@ function pickPanel() { let best = null; for (const [, s] of io.of('/').sockets) 
 const stepName = x => (!x ? '' : x.type === 'cena' ? (CENA_META[x.cena] || {}).label || x.cena : x.type === 'sucesso' ? `Sucesso ${String(x.activity).slice(1)}` : x.title || { checkin: 'Check-in', connections: 'Conexões', reflexao: 'Reflexão', doc: 'Vídeo do Doc', aura: 'AURA', closing: 'Encerramento', standby: 'Olhos no telão' }[x.type] || x.type);
 function clickerFallback(k, socket) {
   const ack = (msg, err) => socket.emit('remote:ack', { msg, err: !!err });
-  if (cenaOnAir() === 'ia26') { cenas.command('ia26', { action: k === 'next' ? 'prox' : 'ant' }); const l = cenas.publicState('ia26').live; return ack(`${k === 'next' ? '▶' : '◀'} slide ${l.slide + 1}${l.fw ? ' · AI Framework' : ''}`); }
-  if (cenaOnAir() === 'sucfim') { // encerramento do Sucesso: o passador anda pelas fases (slides, vídeos, nuvem); no fim, troca de bloco
+  const kind = cenaOnAir();
+  if (kind === 'ia26') { cenas.command('ia26', { action: k === 'next' ? 'prox' : 'ant' }); const l = cenas.publicState('ia26').live; return ack(`${k === 'next' ? '▶' : '◀'} slide ${l.slide + 1}${l.fw ? ' · AI Framework' : ''}`); }
+  if (kind === 'univoice') {
+    const showResults = k === 'next';
+    if (showResults !== cenas.publicState(kind).live.resultados) {
+      socket.data.arm = null;
+      cenas.command(kind, { action: 'resultados', on: showResults });
+      return ack(showResults ? '▶ Resultados do UniVoice' : '◀ Capa do UniVoice');
+    }
+  }
+  if (kind === 'sucfim') { // encerramento do Sucesso: o passador anda pelas fases (slides, vídeos, nuvem); no fim, troca de bloco
     const f = cenas.publicState('sucfim').live.fase, NOME = { slide7: 'Slide 7', slide8: 'Slide 8', video1: '🎬 Vídeo de abertura', nuvem: '☁️ Nuvem do Look Ahead', video2: '🎬 Vídeo de encerramento', fim: '🏁 Obrigado(a)!' };
     if (k === 'next' ? f !== 'fim' : f !== 'slide7') { cenas.command('sucfim', { action: k === 'next' ? 'prox' : 'ant' }); return ack(`${k === 'next' ? '▶' : '◀'} ${NOME[cenas.publicState('sucfim').live.fase]}`); }
   }

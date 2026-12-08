@@ -447,7 +447,7 @@
         <div class="actions" style="align-items:center"><span class="small">Respostas do Sucesso:</span>${['d1', 'd2', 'd3', 'd4'].map(k => btn(`${k.slice(1).padStart(2, '0')} · ${SUC_NAME[k]}`, 'sucAnswers', { cls: 'ghost xs', data: { k } })).join('')}</div>` };
   }
   /* ---------- cenas do deck do townhall: o que cada uma mostra e os comandos do Doc ---------- */
-  const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: resultados UniVoice 2026 CDIO LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
+  const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: capa e resultados do UniVoice 2026 CDIO LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
     nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
     ia26: 'Celulares: "olhe para o telão" (acompanhando o slide e o caso) · Telão: How AI Helped Us (v24), 6 slides com a DeLorean, o AI Framework e as cartas dos casos com vídeo',
@@ -734,7 +734,12 @@
       out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('almanaque') || 'quem conduz a Jornada 2026')}</div><p class="lead">${esc(cfg.sub)}</p>
         <p class="small">É a capa do bloco: o nome e quem conduz, com a transição do filme na entrada. Em seguida vêm a <b>Estratégia 2026</b> e o <b>almanaque de dezembro a janeiro</b> (os dois entram direto). Quem conduz: ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')} (Jornada 2026).</p>${note}`;
     } else if (k === 'univoice') {
-      out.body = '<p class="lead">Resultados UniVoice 2026 CDIO LATAM</p><p class="small">O slide traz os avanços, as prioridades e os resultados de Tools &amp; Technology.</p>';
+      out.body = `<div class="phase">${st.resultados ? 'No telão: resultados do UniVoice' : 'No telão: capa do UniVoice'}</div>
+        <div class="speaker">${esc(hostNames(k))}</div>
+        <p class="small">Apresentadores em ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')}.</p>`;
+      out.primary = st.resultados ? null : cenaBtn('Mostrar resultados →', k, 'resultados', { cls: 'big', data: { on: 1 } });
+      out.secondary = st.resultados ? [cenaBtn('← Voltar para a capa', k, 'resultados', { cls: 'ghost', data: { on: '', kb: 'back' } })] : [];
+      out.busy = st.resultados ? '' : 'Os resultados do UniVoice ainda não foram exibidos. Avançar para o próximo bloco?';
     } else if (k === 'capasucesso') { // abre o bloco Sucesso: o slide 2 do PPT (o roteiro da viagem)
       out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('sucesso') || 'quem conduz o Sucesso')}</div><p class="lead">${esc(cfg.sub)}</p>
         <p class="small">${(cfg.paradas || []).map((p, i) => `<b>${esc(p.quando)}</b> ${String(i + 1).padStart(2, '0')} · ${esc(p.tag)}: ${esc(p.txt)}`).join(' → ')}</p>
@@ -1386,7 +1391,7 @@
     evento: ['Evento · check-in e créditos', 'O nome do evento aparece no telão do check-in e nos créditos.',
       [T('titulo', 'Título'), T('sub', 'Subtítulo'), T('data', 'Data'), T('local', 'Local')]],
     anfitrioes: ['🎙️ Quem conduz cada bloco', 'Aparecem no telão com a foto de perfil e o nome (como nas boas-vindas), e nos celulares. Um nome por linha, escrito como na lista de pessoas (é assim que a foto é encontrada). Deixe em branco para não mostrar ninguém.',
-      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('reflexao', 'Reflexão'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
+      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reflexao', 'Reflexão'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
         LIST('especial', '★ Conexões · participação especial (aparece em uma placa dourada, abaixo de quem conduz)'), T('especialNota', '★ Participação especial · frase que aparece embaixo do nome')]],
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],

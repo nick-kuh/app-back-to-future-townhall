@@ -26,7 +26,7 @@ const META = {
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
   ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'no lugar da Reflexão: o HTML How AI Helped Us v24 em 6 slides, no visual do app: a DeLorean na estrada, o AI Framework e as cartas dos casos com vídeo', tr: 'Fasten your seatbelts' },
-  univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'resultados da pesquisa UniVoice: avanços, prioridades e Tools & Technology', tr: 'UniVoice 2026 CDIO LATAM' },
+  univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
   ia: { name: 'How AI helped us in 2026', label: 'Como a IA nos ajudou em 2026', icon: '🦋', act: 1, hint: 'abertura da Frente 2 (antes da Reflexão)', tr: 'The butterfly effect' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
@@ -37,6 +37,7 @@ const META = {
   mph: { name: '88 MPH', label: '88 MPH · Encerramento', icon: '🏎️', act: 3, hint: 'o velocímetro chega a 88 e todo mundo chega a 2027', tr: 'Hold on…' },
 };
 const UNIVOICE = {
+  kicker: 'Unilever · Employee Survey',
   metrics: [
     { value: '79%', label: 'Performance Edge', comparison: '+10 pp vs 2025 · +9 pp vs CDIO · +5 pp vs GDT' },
     { value: '67%', label: 'Wellbeing', comparison: '+8 pp vs 2025 · +3 pp vs CDIO · +1 pp vs GDT' },
@@ -55,7 +56,7 @@ const UNIVOICE = {
 };
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 0, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
-const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'ia26', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
+const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'reflexao', 'sucesso'];                                        // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const BUS = { HC: 'HC', BPC: 'BPC', X: 'CROSS BU' };
@@ -369,6 +370,7 @@ const DEFAULT_CONFIG = () => ({
     almanaque: ['Claudia Meira', 'Fermín Grandas'],
     reflexao: ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira'],
     ia26: ['Felipe Resck'],
+    univoice: ['Claudia Meira', 'Fermín Grandas'],
     reconhecimento: ['Fermín Grandas'],
     visao: ['Claudia Meira', 'Fermín Grandas'],
     sucesso: ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda'],
@@ -524,6 +526,7 @@ const defaultState = () => ({
   abertura: { play: false, at: 0, fim: false },                                                 // vídeo de abertura: tocando, desde quando, terminou
   nuvem: { foco: 0 },                                                                           // (destaque da nuvem: sem uso com uma pergunta só)
   ia26: { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [], paused: false },                         // How AI Helped Us: o slide no telão, o AI Framework (aberto / já visto), a carta virada (vídeo) e os casos já vistos
+  univoice: { resultados: false },
   plano26: { foco: 0 },                                                                         // Estratégia 2026: 0 = tudo · 1 a 5 = uma parte em destaque
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
   reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], video: false },
@@ -651,7 +654,7 @@ function createCenas() {
       case 'capajornada': return { ...base, ...config.capajornada, quem: names(hosts('almanaque')) };
       case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, kpis: c.kpis, kpiEntregas: c.kpiEntregas, kpiBeneficios: c.kpiBeneficios, itens: c.itens, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, bus: BUS, tipos: TIPOS, live: { ...s } }; }
       case 'ia26': { const c = config.ia26; return { ...base, ...c, quem: names(hosts('ia26')), slides: c.slides.map(({ nota, ...x }) => x), live: { ...state.ia26 } }; } // as notas de quem apresenta ficam só no painel
-      case 'univoice': return { ...base, ...UNIVOICE };
+      case 'univoice': return { ...base, ...UNIVOICE, quem: names(hosts('univoice')), live: { ...state.univoice } };
       case 'ia': { const { nota, ...c } = config.ia; return { ...base, ...c }; } // a nota é para quem apresenta: fica só no painel
       case 'reconhecimento': {
         const c = config.reconhecimento, s = state.reconhecimento, feitos = new Set(s.feitos);
@@ -868,6 +871,10 @@ function createCenas() {
     switch (kind) {
       case 'abertura': return abertura(a);
       case 'ia26': return ia26(a);
+      case 'univoice':
+        if (a.action !== 'resultados') fail('Comando inválido.', 400);
+        state.univoice.resultados = !!a.on;
+        return emit();
       case 'nuvem': if (a.action !== 'foco') fail('Comando inválido.', 400); state.nuvem.foco = int(a.n, 0, 2, 0); return emit();
       case 'plano26': // uma parte em destaque por vez (1 a 5), ou tudo (0)
         if (a.action === 'foco') state.plano26.foco = int(a.n, 0, 5, 0); else if (a.action === 'prox') state.plano26.foco = (state.plano26.foco + 1) % 6; else fail('Comando inválido.', 400);
@@ -892,6 +899,7 @@ function createCenas() {
     if (kind === 'abertura') Object.assign(state.abertura, { play: !!config.abertura.auto, at: now(), fim: false }); // o vídeo começa do início
     if (kind === 'nuvem') state.nuvem.foco = 0;
     if (kind === 'ia26') Object.assign(state.ia26, { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [] }); // o bloco começa pela pergunta
+    if (kind === 'univoice') state.univoice.resultados = false;
     if (kind === 'plano26') state.plano26.foco = 0;
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela

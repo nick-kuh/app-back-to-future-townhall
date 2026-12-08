@@ -143,7 +143,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
 | | 🤖 How AI Helped Us | **no lugar da Reflexão**: o HTML **How AI Helped Us v24** (6 slides, com os textos e números exatamente como no HTML) no visual do app: a pergunta, a jornada em capítulos (com o **AI Framework** abrindo por cima), a cadeia de valor, os **4 casos em cartas que viram e tocam o vídeo**, do treinamento ao hábito e 2027, com a DeLorean 3D andando pela trilha |
-| | 📊 UniVoice 2026 CDIO LATAM | resultados da pesquisa no visual do telão, com os principais avanços, prioridades e resultados de Tools & Technology |
+| | 📊 UniVoice 2026 CDIO LATAM | capa com Claudia Meira e Fermín Grandas. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · roteiro da viagem | o **slide 2** do deck: "O roteiro da viagem", com as 5 paradas (Definir, Look Back, Compartilhar, Look Ahead, Refletir) e quem conduz |

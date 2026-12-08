@@ -963,6 +963,7 @@ window.Cenas = (() => {
 
   /* ---------- montagem ---------- */
   function vUniVoice(c) {
+    if (!c.live.resultados) return cover(c, { title: 'UniVoice', sub: '2026 CDIO LATAM' });
     const panel = (title, items, tone) => `<section class="uv-panel uv-${tone}">
       <h2>${esc(title)}</h2>
       ${items.map(item => `<div class="uv-point"><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></div>`).join('')}
@@ -970,8 +971,8 @@ window.Cenas = (() => {
     const comparison = text => esc(text).replace(/([+−]\d+ pp)/g, value =>
       `<span class="${value.startsWith('+') ? 'uv-up' : 'uv-down'}">${value}</span>`);
     return `<header class="uv-heading">
-        ${head(c, 'Unilever · Employee Survey')}
-        <h1 class="cn-h1 uv-title">UniVoice <span class="bttf">2026</span> CDIO LATAM</h1>
+        ${head(c)}
+        <h1 class="uv-title"><span class="bttf">UniVoice</span> <span class="uv-edition">2026 CDIO LATAM</span></h1>
       </header>
       <div class="uv-metrics">${c.metrics.map(m => `<div class="uv-metric">
         <div class="uv-value">${esc(m.value)}</div>
@@ -985,11 +986,14 @@ window.Cenas = (() => {
       </section>`;
   }
   const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), univoice: (c, first) => coverLive(first && !c.live.resultados), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
-    return JSON.stringify(content) + (c.kind === 'reconhecimento' ? `|${live.fase}|${live.premio}|${(live.feitos || []).join()}` : '');
+    const sig = JSON.stringify(content);
+    if (c.kind === 'reconhecimento') return `${sig}|${live.fase}|${live.premio}|${(live.feitos || []).join()}`;
+    if (c.kind === 'univoice') return `${sig}|${live.resultados}`;
+    return sig;
   }
   function html(state) { const c = state && state.cena; return c && VIEW[c.kind] ? `<section class="cn cn-${c.kind}" id="cn">${VIEW[c.kind](c)}</section>` : ''; }
   function clear() {
@@ -1019,8 +1023,9 @@ window.Cenas = (() => {
     const s = signature(c);
     if (s !== sig) { // o conteúdo ou a fase mudou: redesenha por dentro (sem a transição do telão)
       const keepCar = c.kind === 'mph'; if (keepCar) return (sig = s, LIVE.mph(c, false));
+      const hadCar = !!root.querySelector('[data-car]');
       clear(); sig = s; root.className = `cn cn-${c.kind}`; root.innerHTML = VIEW[c.kind](c);
-      if (hooks.remount && root.querySelector('[data-car]')) hooks.remount(); // a cena foi redesenhada: o carro 3D ganha a tela nova
+      if (hooks.remount && (hadCar || root.querySelector('[data-car]'))) hooks.remount();
       start(true); return;
     }
     if (LIVE[c.kind]) LIVE[c.kind](c, false);
