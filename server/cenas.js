@@ -701,26 +701,25 @@ function createCenas() {
   /* ---------- almanaque ---------- */
   function stopPlay() { clearInterval(playT); playT = null; clearTimeout(pageT); pageT = null; state.almanaque.tocando = false; }
   // A Jornada 2026 é contada de trás para a frente: começa em dezembro e o carro vai de ré, mês a mês, até janeiro.
+  function startPlay() {
+    const s = state.almanaque;
+    stopPlay(); s.pagina = false; s.fim = 0; s.tocando = true;
+    if (s.mes <= 0) s.mes = 11;
+    playT = setInterval(() => {
+      if (s.mes <= 0) {
+        clearInterval(playT); playT = null; s.tocando = false; s.fim = now();
+        pageT = setTimeout(() => { pageT = null; s.pagina = true; emit(); }, 2600);
+      } else s.mes--;
+      emit();
+    }, PLAY_MS);
+  }
   function almanaque(a) {
     const s = state.almanaque;
     switch (a.action) {
       case 'mes': stopPlay(); s.mes = int(a.mes, -1, 11, 11); s.pagina = false; break;
       case 'prox': stopPlay(); s.mes = s.mes < 0 ? 11 : Math.max(0, s.mes - 1); s.pagina = false; break;   // próximo passo da viagem: um mês para trás
       case 'ant': stopPlay(); s.mes = s.mes < 0 ? 11 : Math.min(11, s.mes + 1); s.pagina = false; break;   // volta um passo: um mês para a frente
-      case 'tocar': {
-        if (s.tocando) { stopPlay(); break; }
-        stopPlay(); s.pagina = false; s.tocando = true;
-        if (s.mes <= 0) s.mes = 11;                                                                         // em branco (ou já em janeiro): parte de dezembro
-        playT = setInterval(() => {
-          if (s.mes <= 0) { // chegou a janeiro: fanfarra no telão e, logo depois, o resumo em uma página
-            clearInterval(playT); playT = null; s.tocando = false; s.fim = now(); emit();
-            pageT = setTimeout(() => { pageT = null; s.pagina = true; emit(); }, 2600);
-            return;
-          }
-          s.mes--; emit();
-        }, PLAY_MS);
-        break;
-      }
+      case 'tocar': if (s.tocando) stopPlay(); else startPlay(); break;
       case 'pagina': stopPlay(); s.pagina = !!a.on; break;
       case 'filtro': { // esconde/mostra uma BU (HC, BPC, X) ou um tipo (E, M, R, C) nos cartões do mês
         const k = String(a.key || ''); if (!BUS[k] && !TIPOS[k]) fail('Filtro inválido.', 400);
@@ -917,7 +916,7 @@ function createCenas() {
     if (kind === 'plano26') state.plano26.foco = 0;
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela
-    if (kind === 'almanaque') { stopPlay(); Object.assign(state.almanaque, { mes: 11, tocando: false, pagina: false, fim: 0 }); } // entra em dezembro, pronto para voltar no tempo
+    if (kind === 'almanaque') { state.almanaque.mes = 11; startPlay(); }
     if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), video: false }); }
     if (kind === 'mph') state.mph.at = null;
     if (kind === 'sucfim') sucGo('slide7'); // começa pelo slide 7
@@ -926,7 +925,7 @@ function createCenas() {
   // O evento saiu de uma cena (outro passo, aviso, dinâmica): o que estava "tocando" para. O cronômetro do intervalo segue contando.
   function sync(onAir) {
     if (onAir !== 'abertura' && state.abertura.play) { state.abertura.play = false; save(); }
-    if (onAir !== 'almanaque' && state.almanaque.tocando) { stopPlay(); save(); }
+    if (onAir !== 'almanaque' && (playT || pageT)) { stopPlay(); save(); }
     const s = state.reconhecimento;
     if (onAir !== 'reconhecimento' && (s.passo === 'carga' || s.passo === 'sorteio') && s.fase === 'cerimonia') { clearTimeout(drawT); drawT = null; s.passo = 'indicados'; s.carga = 0; save(); }
   }

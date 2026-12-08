@@ -139,7 +139,7 @@ async function serverFlow() {
 
     // respostas nas dinâmicas pelo app (com o nome do check-in)
     const people = (await call('GET', '/api/people')).json, tokens = [];
-    for (const p of people.slice(0, 4)) tokens.push((await call('POST', '/api/checkin', { personId: p.id })).json.token);
+    for (const p of people.slice(0, 4)) tokens.push((await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' })).json.token);
     const room = ov.sucesso.roomId;
     // (cada pessoa responde uma vez: a API do Sucesso pede 2 s entre envios da mesma pessoa)
     for (const [k, texts, from] of [['d1', ['Equipe unida', 'Clientes felizes'], 0], ['d4', ['Inovação em tudo', 'Crescimento e inovação'], 2]]) {

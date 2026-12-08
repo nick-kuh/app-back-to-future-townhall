@@ -74,6 +74,12 @@ test('404 stops automatic polling, manual retry recovers, and returning visible 
  assert.equal(count,1);assert.equal(h.timers.size,0);
  assert.match(h.local.get('townhall.participantId'),/^[0-9a-f-]{36}$/i);
  missing=false;await h.e('retryConnection').trigger('click');await flush();assert.equal(count,2);
+ assert.equal(h.e('submitButton').disabled,true);
+ h.e('participantName').value='Pessoa Teste';await h.e('participantName').trigger('input');
+ h.e('answer').value='   ';await h.e('answer').trigger('input');
+ assert.equal(h.e('submitButton').disabled,true);
+ h.e('answer').value='Uma resposta';await h.e('answer').trigger('input');
+ assert.equal(h.e('submitButton').disabled,false);
  await h.visibility(true);assert.equal(h.timers.size,0);
  let release;deferred={promise:new Promise(resolve=>{release=resolve;})};
  await h.visibility(false);assert.equal(count,3);assert.equal(h.e('submitButton').disabled,true);

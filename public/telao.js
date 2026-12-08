@@ -568,6 +568,9 @@
 
   /* ---------- render / tick ---------- */
   function render() {
+    const qr = $('#screenQr');
+    qr.hidden = !S.state?.screen?.qrVisible;
+    if (!qr.hidden && !qr.firstElementChild) qr.innerHTML = qrBox('SCAN TO JOIN');
     if (!S.state) return;
     applyAudio();
     const phase = S.state.cena?.kind === 'sucfim' ? S.state.cena.live?.fase : null;

@@ -162,7 +162,10 @@ const onlyMaster = () => Object.assign(new Error('Isto é conteúdo do townhall:
 const masterOnly = (req, res, next) => (req.role === 'master' ? next() : res.status(403).json({ error: onlyMaster().message }));
 
 /* ---------- participante ---------- */
-app.get('/api/people', wrap(() => engine.listPeople().filter(p => p.active).map(p => ({ id: p.id, name: p.name, checkedIn: !!p.checkedInAt, ...(p.photo ? { photo: p.photo } : {}) }))));
+app.get('/api/people', wrap(() => {
+  const answered = engine.wordRespondents();
+  return engine.listPeople().filter(p => p.active).map(p => ({ id: p.id, name: p.name, checkedIn: !!p.checkedInAt, answeredWords: answered.has(p.id), ...(p.photo ? { photo: p.photo } : {}) }));
+}));
 // Foto de perfil. O endereço leva a versão da foto (?v=…): o navegador pode guardar para sempre e busca de novo quando ela muda.
 app.get('/api/photo/:id', (req, res) => {
   const f = /^\d{1,9}$/.test(req.params.id) ? engine.fotos.get(req.params.id) : null;
@@ -170,8 +173,12 @@ app.get('/api/photo/:id', (req, res) => {
   res.set({ 'Content-Type': f.mime, 'Cache-Control': req.query.v === f.version ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }).send(f.data);
 });
 // name (opcional): o celular que refaz o check-in sozinho depois de o servidor reiniciar manda o nome guardado
-app.post('/api/checkin', wrap(req => ({ ...engine.checkin(req.body.personId, req.body.token, req.body.name), epoch: engine.epoch })));
-// Nuvem de palavras: as respostas das duas perguntas (texto livre), do check-in até o passo da nuvem. Vale uma resposta por pessoa; enviar de novo troca.
+app.post('/api/checkin', wrap(req => {
+  const { personId, token, name, answer } = req.body || {};
+  const account = engine.checkin(personId, token, name, { requireAnswer: true, answer });
+  return { ...account, words: engine.wordsOf(account.person.id), epoch: engine.epoch };
+}));
+// Nuvem de palavras: uma pergunta de texto livre, do check-in até o passo da nuvem. Vale uma resposta por pessoa; enviar de novo troca.
 // restore: o celular que refez o check-in sozinho (servidor reiniciado) devolve as respostas que tinha guardado.
 const gone = () => Object.assign(new Error('Your check-in is no longer active. Pick your name again.'), { status: 401 });
 app.post('/api/words', wrap(req => {
@@ -181,7 +188,7 @@ app.post('/api/words', wrap(req => {
   engine.setWords(person.id, b.words);
   return { ok: true, me: meState(person.id) };
 }));
-// Feedback do encerramento: nota de 1 a 5 e dois textos opcionais. Vale uma resposta por pessoa; enviar de novo troca.
+// Feedback do encerramento: nota de 1 a 5 e dois textos obrigatórios. Vale uma resposta por pessoa; enviar de novo troca.
 app.post('/api/feedback', wrap(req => {
   const b = req.body || {}, person = engine.personByToken(b.token);
   if (!person || !person.checkedInAt || !person.active) throw gone();
@@ -276,6 +283,7 @@ app.post('/api/admin/action', wrap(req => {
     case 'skip': engine.skip(); break;
     case 'startJourney': engine.startJourney(); break;
     case 'setScene': engine.setScene(a.scene); break;
+    case 'setScreenQr': engine.setScreenQr(a.on); break;
     case 'setAudio': engine.setAudio({ mode: a.mode, volume: a.volume, out: a.out, beeps: a.beeps }); break;
     case 'openRanking': engine.openRanking(); break;
     case 'computeResults': engine.computeResults(); break;

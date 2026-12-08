@@ -121,7 +121,8 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
     if(answered)button='Resposta enviada';
     $('answer').readOnly=sending || answered;
     setText('phaseText',phase); setText('submitButton',sending?'Enviando…':unconfirmed?'Confirme o envio anterior':button);
-    $('submitButton').disabled=sending || !open || answered || unconfirmed;
+    const complete=!!$('answer').value.trim() && (!a?.nameRequired || !!$('participantName').value.trim());
+    $('submitButton').disabled=sending || !open || answered || unconfirmed || !complete;
     $('retrySend').hidden=!unconfirmed;
     $('pendingNote').hidden=!unconfirmed;
     $('retrySend').disabled=sending || !navigator.onLine;
@@ -213,8 +214,8 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
   }
   document.querySelectorAll('[data-activity]').forEach(button=>button.addEventListener('click',()=>selectActivity(button.dataset.activity)));
   $('showPresented').addEventListener('click',()=>selectActivity(presentedActivity()?.id));
-  $('participantName').addEventListener('input',()=>storage.set('townhall.name',$('participantName').value));
-  $('answer').addEventListener('input',()=>{setText('answerCount',$('answer').value.length+' / 50');drafts.set(selected,$('answer').value);});
+  $('participantName').addEventListener('input',()=>{storage.set('townhall.name',$('participantName').value);updateClock();});
+  $('answer').addEventListener('input',()=>{setText('answerCount',$('answer').value.length+' / 50');drafts.set(selected,$('answer').value);updateClock();});
   $('retryConnection').addEventListener('click',()=>refreshStatus(true));
   window.addEventListener('online',()=>refreshStatus());
   window.addEventListener('offline',()=>{pollEpoch++;clearTimeout(pollTimer);pollController?.abort();connected=false;lastStatusAt=0;setText('connection','Sem internet · sua resposta está preservada');$('connection').dataset.state='offline';updateClock();});

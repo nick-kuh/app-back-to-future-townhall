@@ -27,7 +27,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     let o = await ov(); await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...o.settings.steps, { type: 'reflexao' }] } }); o = await ov();
     const steps = o.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.type === 'sucesso' ? s.activity : s.type) === k).id, go = k => call('POST', '/api/admin/step', { id: id(k) });
     const cena = (kind, a) => call('POST', '/api/admin/cena', { kind, ...a });
-    const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id }, false)).json.token; };
+    const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' }, false)).json.token; };
 
     // deixa o evento "usado": check-ins, viagens, votos, respostas, mensagem do Doc, cenas avançadas, foto, pergunta editada
     const NAMES = ['Claudia Meira', 'Fermin Grandas', 'Luciano Barbosa', 'Monserrat Diaz', 'William Manganeli', 'Nicolas Kuhnast', 'Thaiz Cabral', 'Caio Sousa']; let turn = 0;

@@ -68,6 +68,8 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.command('almanaque', { action: 'tocar' }); assert.equal(c.publicState('almanaque').live.tocando, false, 'tocar de novo pausa');
   c.command('almanaque', { action: 'tocar' }); c.sync('ia'); assert.equal(c.publicState('almanaque').live.tocando, false, 'sair da cena para o ano');
   c.enter('almanaque'); assert.equal(c.publicState('almanaque').live.mes, 11, 'entrar na cena recomeça em dezembro');
+  assert.equal(c.publicState('almanaque').live.tocando, true, 'a reprodução começa ao entrar');
+  c.sync('ia');
 
   // reconhecimento: o vencedor só vai para os aparelhos quando o sorteio do prêmio começa
   let rc = c.publicState('reconhecimento');
@@ -381,7 +383,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.step.transition, true, 'o plano de voo entra com a transição do filme'); assert.deepEqual(st.hosts, [], 'a agenda não tem anfitrião'); assert.deepEqual(st.cena.hosts, []);
     // roteiro padrão (* = entra com a transição do filme): a capa da Jornada 2026 abre o bloco; a Estratégia 2026 e o almanaque entram direto; a Visão 2027 e a
     // capa do Sucesso entram com transição; boas-vindas, nuvem de palavras, reconhecimento, intervalo, as dinâmicas do Sucesso, o Doc, 88 MPH e os créditos entram direto
-    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'boasvindas', 'nuvem', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso*', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'mph', 'closing']);
+    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'nuvem', 'abertura', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso*', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'mph', 'closing']);
     // vídeo de abertura: entra direto e já tocando; os comandos são do Doc
     r = await go('abertura'); st = await state(); assert.equal(st.cena.kind, 'abertura'); assert.equal(st.step.transition, false); assert.equal(st.cena.live.play, true); assert.equal(st.cena.name, 'Opening video');
     r = await cena('abertura', { action: 'play', on: false }); assert.equal((await state()).cena.live.play, false); r = await cena('abertura', { action: 'fim' }); assert.equal((await state()).cena.live.fim, true);
@@ -451,7 +453,10 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await go('plano26'); st = await state(); assert.equal(st.cena.kind, 'plano26'); assert.equal(st.cena.name, '2026 Strategy'); assert.equal(st.cena.lideres.length, 2); assert.ok(st.cena.lideres.every(x => Array.isArray(x.fotos))); assert.equal(st.step.transition, false);
     r = await cena('plano26', { action: 'foco', n: 2 }); assert.equal((await state()).cena.live.foco, 2);
     r = await go('almanaque'); st = await state(); assert.equal(st.step.transition, false, 'a Jornada 2026 entra direto depois da Estratégia 2026');
-    r = await cena('almanaque', { action: 'tocar' }); assert.equal((await state()).cena.live.mes, 11, 'a viagem começa em dezembro'); r = await cena('almanaque', { action: 'tocar' });
+    assert.equal(st.cena.live.mes, 11, 'a viagem começa em dezembro');
+    assert.equal(st.cena.live.tocando, true, 'os meses começam a passar sem comando do painel');
+    await new Promise(resolve => setTimeout(resolve, 3400));
+    assert.equal((await state()).cena.live.mes, 10, 'o telão passa para novembro automaticamente');
     r = await go('mph'); await cena('mph', { action: 'go' }); st = await state(); assert.ok(st.cena.live.at > 0);
     r = await call('POST', '/api/admin/action', { type: 'setMessage', message: { title: 'Aviso', body: 'x', emoji: '📣' }, show: true }); st = await state(); assert.equal(st.block, 'message'); assert.equal(st.cena, null);
     r = await cena('mph', { action: 'reset' }); assert.equal(r.status, 409, 'com um aviso no ar, a cena não aceita comandos');

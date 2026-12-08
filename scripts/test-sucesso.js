@@ -42,7 +42,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // viagem em andamento (timer correndo)
     const people = (await call('GET', '/api/people')).json, tokens = [];
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { online: [], connGroups: [] } }); assert.equal(r.status, 200); // aqui, todos juntos nas duplas
-    for (const p of people.slice(0, 8)) tokens.push((await call('POST', '/api/checkin', { personId: p.id })).json.token);
+    for (const p of people.slice(0, 8)) tokens.push((await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' })).json.token);
     r = await call('POST', '/api/admin/action', { type: 'startJourney' }); assert.equal(r.status, 200, JSON.stringify(r.json));
     let st = (await call('GET', '/api/state')).json; assert.equal(st.conn.phase, 'matching'); assert.equal(st.conn.timer.paused, false);
 
@@ -140,7 +140,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     let ov = (await call('GET', '/api/admin/overview')).json; let steps = ov.settings.steps;
     // roteiro padrão: a agenda do townhall em 4 atos (cenas do deck + Conexões, Reflexão e Sucesso)
     assert.deepEqual(steps.map(x => (x.type === 'cena' ? 'cena:' + x.cena : x.type === 'sucesso' ? x.activity : x.type)),
-      ['checkin', 'cena:abertura', 'cena:boasvindas', 'cena:nuvem', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'cena:ia26', 'cena:univoice', 'cena:reconhecimento', 'cena:intervalo', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'cena:sucfim', 'cena:visao', 'cena:mph', 'closing']);
+      ['checkin', 'cena:nuvem', 'cena:abertura', 'cena:boasvindas', 'cena:agenda', 'connections', 'cena:capajornada', 'cena:plano26', 'cena:almanaque', 'cena:ia26', 'cena:univoice', 'cena:reconhecimento', 'cena:intervalo', 'cena:capasucesso', 'd1', 'd2', 'd3', 'd4', 'cena:sucfim', 'cena:visao', 'cena:mph', 'closing']);
     const of = (type, activity) => steps.find(x => x.type === type && (!activity || x.activity === activity)).id;
     assert.equal(ov.state.step, of('connections'));                 // as viagens levaram o cursor para o passo Conexões
     assert.ok(ov.sucesso.roomId); assert.equal(ov.sucesso.acts.d3.responseCount, 3);
@@ -269,7 +269,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(ov.counts.checkedIn, 0); assert.equal(ov.state.block, 'welcome'); assert.equal(ov.sucesso.acts.d3.responseCount, 0); assert.equal(ov.sucesso.acts.d4.responseCount, 0);
     assert.equal(ov.reflexao.open, null); assert.ok(ov.reflexao.paradas.every(p => p.votes === 0 && p.phase === 'idle' && !p.top.length));   // os votos da Reflexão também
     const again = [];
-    for (const p of people.slice(0, 7)) again.push((await call('POST', '/api/checkin', { personId: p.id })).json.token);
+    for (const p of people.slice(0, 7)) again.push((await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' })).json.token);
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { skip: { connections: [people[0].id] } } });
     r = await call('POST', '/api/admin/action', { type: 'generate' }); assert.equal(r.status, 200, JSON.stringify(r.json));
     ov = (await call('GET', '/api/admin/overview')).json;

@@ -49,7 +49,7 @@
     lang: startLang(),                                                                  // idioma das dinâmicas: pt | es
     answerDraft: '', anon: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
     rfProjects: null, rfRev: null, rfPick: null, rfQ: '', rfSending: false,             // Reflexão: lista de projetos e o voto em andamento
-    wordsDraft: [''], wordsSending: false, wordsEdit: false, wordsSkip: false,          // nuvem de palavras: a resposta da pergunta (logo depois do login)
+    wordsDraft: '', wordsSending: false, wordsEdit: false, checkingIn: false,
     fbDraft: { rating: 0, liked: '', improve: '' }, fbSending: false, fbEdit: false,                   // feedback do encerramento
     alertOn: 0,                                                                         // alerta de volta do intervalo que está na tela
     build: null, lastSync: 0, restoring: false, restored: false,
@@ -257,7 +257,7 @@
     // Reconhecimento: a carga do Flux Capacitor sobe com os toques de todo mundo
     S.socket.on('cena:pulse', p => { const c = currentCena(); if (c && p && p.kind === c.kind && c.live) { c.live.carga = p.carga; patchCharge(); } });
   }
-  function dropLogin() { clearToken(); rememberMe(null); S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.fbEdit = false; S.answerDraft = ''; S.pendingAnswer = null; if (S.screen === 'app') S.screen = 'splash'; }
+  function dropLogin() { clearToken(); rememberMe(null); S.me = null; S.wordsEdit = false; S.wordsDraft = ''; S.fbEdit = false; S.answerDraft = ''; S.pendingAnswer = null; if (S.screen === 'app') S.screen = 'splash'; }
   // O que o servidor respondeu (pelo WebSocket ou por HTTP): o estado do evento e quem sou eu
   function applySync(res) {
     if (!res || !res.state) return false;
@@ -278,15 +278,16 @@
   async function restore(pid, name) {
     if (S.restoring) return; S.restoring = true;
     try {
-      const r = await api('/api/checkin', { personId: pid, name, token: S.token });
+      const r = await api('/api/checkin', { personId: pid, name, token: S.token, answer: cachedWords()?.[0] });
       saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); S.restored = true;
     } catch (e) { if (e.status) { dropLogin(); maybeRender(true); } } // recusado pelo servidor: volta para o login · sem rede: tenta de novo no próximo ciclo
     finally { S.restoring = false; }
     if (S.restored) hello();
   }
   // depois de refazer o check-in sozinho, as respostas da nuvem de palavras que a pessoa já tinha escrito voltam para o servidor
+  function cachedWords() { try { return JSON.parse(store.get('bttf.words') || 'null'); } catch { return null; } }
   function resendWords() {
-    let w = null; try { w = JSON.parse(store.get('bttf.words') || 'null'); } catch { w = null; }
+    const w = cachedWords();
     if (S.me && !S.me.words && Array.isArray(w) && w[0]) api('/api/words', { token: S.token, words: w, restore: true }).then(r => { if (r.me) { S.me = r.me; maybeRender(); } }).catch(() => { /* a pessoa responde de novo */ });
   }
   function hello() {
@@ -328,7 +329,7 @@
     if (done === st.build) return;
     S.reloading = true;
     const t0 = Date.now(), go = () => {
-      const a = document.activeElement, typing = (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending;
+      const a = document.activeElement, typing = (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending || S.checkingIn;
       if (typing && Date.now() - t0 < 60000) return setTimeout(go, 3000);
       try { sessionStorage.setItem('bttf.reload', st.build); } catch { /* segue */ }
       location.reload();
@@ -364,16 +365,14 @@
   function currentCena() {
     return (S.screen === 'app' && S.me && S.state && !currentPresentation() && S.state.block === 'cena' && S.state.cena) || null;
   }
-  // Nuvem de palavras: as duas perguntas (texto livre) são a primeira tela depois do login, do check-in até o passo da nuvem.
-  // Depois de responder, a pessoa entra na tela de sempre. Quem já respondeu não vê de novo, mesmo entrando por outro aparelho:
-  // a resposta fica no servidor. Quando o passo da nuvem entra no ar, quem ainda não respondeu vê as perguntas de novo (sem o
-  // "responder depois") e as nuvens crescem no telão; quem já respondeu vê as nuvens também no celular.
-  const wordsQ = () => { const q = (S.state && S.state.words && S.state.words.q) || {}; return q[S.lang] || q.pt || q.en || ['', '']; };
+  // A resposta do check-in alimenta a nuvem. Durante essa etapa, quem já estava a bordo e ainda não respondeu recebe a pergunta aberta.
+  const wordsQ = () => { const q = (S.state && S.state.words && S.state.words.q) || {}; return q[S.lang] || q.pt || q.en || ['']; };
   const wordsTip = () => { const x = (S.state && S.state.words && S.state.words.tip) || {}; return x[S.lang] || x.pt || x.en || ''; };
   const wordsLive = () => !!(S.state && S.state.words && S.state.words.live);
+  const needsCheckinAnswer = () => !!(S.state?.words?.open && !S.pick?.answeredWords);
   function needWords() {
     if (S.screen !== 'app' || !S.me || !S.state || !S.state.words || !S.state.words.open || currentPresentation() || currentReflexao()) return false;
-    return S.wordsEdit || (!S.me.words && (wordsLive() || !S.wordsSkip));
+    return S.wordsEdit || !S.me.words;
   }
   const wordsSig = i => { const w = S.state && S.state.words; return w && w.clouds ? `${w.count}:${(w.clouds[i] || []).map(x => x[0] + x[1]).join('|')}` : ''; };
   // Quem coordena um bloco faz o login (conta presença), mas não participa dele: nada de dupla, voto ou resposta.
@@ -398,7 +397,7 @@
       const content = JSON.stringify([cn.titulo, cn.kicker, cn.itens && cn.kind === 'agenda' ? cn.itens : '', cn.texto, cn.frase, cn.pessoas, cn.quem, cn.pergunta, cn.chegada, cn.premios, cn.carga, cn.hosts, cn.kind === 'nuvem' ? S.state.words.q : '', cn.sub, S.me.person, S.me.words, S.lang, fixedEn()]);
       return ['cena', cn.kind, sub, hash(content)].join('|');
     }
-    if (S.screen !== 'app' || !S.state) return `${S.screen}|${S.pick ? S.pick.id : ''}|${S.lang}|${fixedEn() ? 'en' : ''}`;
+    if (S.screen !== 'app' || !S.state) return `${S.screen}|${S.pick?.id || ''}|${S.lang}|${fixedEn() ? 'en' : ''}|${S.pick && S.state ? (needsCheckinAnswer() ? hash(JSON.stringify([wordsQ(), wordsTip()])) : 'ready') : ''}`;
     const c = S.state.conn, g = S.me && S.me.group, tm = c.timer;
     const dc = S.state.doc || {}, docKey = S.state.block === 'doc' ? [dc.status, !!dc.play, dc.phones, dc.phones ? dc.rev : 0] : ''; // Visão 2027: espera, cena no telão, mensagem no celular
     const au = S.state.aura || {}, auraKey = S.state.block === 'aura' ? [!!au.play, au.phones, au.phones ? au.rev : 0] : ''; // AURA: espera, falando no telão, texto no celular
@@ -496,7 +495,7 @@
   function render() {
     const app = $('#app');
     const words = needWords(), presentation = currentPresentation(), reflexao = currentReflexao(), cena = currentCena();
-    const ae = document.activeElement, typing = ae && ae.id === 'ans', searching = ae && ae.id === 'rfQ', writing = ae && ['w1', 'w2', 'fbLiked', 'fbImprove'].includes(ae.id) ? ae.id : null;
+    const ae = document.activeElement, typing = ae && ae.id === 'ans', searching = ae && ae.id === 'rfQ', writing = ae && ['w1', 'fbLiked', 'fbImprove'].includes(ae.id) ? ae.id : null;
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en' }[ui()];
     if (words) app.innerHTML = vWords();
     else if (presentation) app.innerHTML = vPresentation(presentation);
@@ -516,8 +515,9 @@
     const ans = $('#ans'); if (ans) { ans.value = S.answerDraft; countAnswer(); if (typing && !ans.disabled) { ans.focus(); ans.setSelectionRange(ans.value.length, ans.value.length); } }
     const rq = $('#rfQ'); if (rq) { rq.value = S.rfQ; if (searching) { rq.focus(); rq.setSelectionRange(rq.value.length, rq.value.length); } }
     // campos de texto livre (nuvem de palavras e feedback): o rascunho volta para o campo e o cursor continua onde estava
-    ['w1', 'w2'].forEach((id, i) => { const el = $('#' + id); if (el) { el.value = S.wordsDraft[i] || ''; countField(el); } });
+    const word = $('#w1'); if (word) { word.value = S.wordsDraft; countField(word); }
     [['fbLiked', 'liked'], ['fbImprove', 'improve']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.value = S.fbDraft[k] || ''; });
+    updateSubmitButtons();
     if (writing) { const el = $('#' + writing); if (el && !el.disabled) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
     if (reflexao) loadProjects(reflexao.rev);
@@ -581,6 +581,15 @@
   }
   const SUC_ANSWER_MAX = 50;
   function countAnswer() { const a = $('#ans'), c = $('#ansCount'); if (a && c) c.textContent = `${a.value.length} / ${SUC_ANSWER_MAX}`; }
+  const feedbackComplete = () => S.fbDraft.rating >= 1 && S.fbDraft.rating <= 5 && !!S.fbDraft.liked.trim() && !!S.fbDraft.improve.trim();
+  function updateSubmitButtons() {
+    const checkin = $('[data-action=checkin]'), words = $('[data-action=sendWords]');
+    const answer = $('[data-action=sendAnswer]'), feedback = $('[data-action=fbSend]');
+    if (checkin) checkin.disabled = S.checkingIn || !S.state || (needsCheckinAnswer() && !S.wordsDraft.trim());
+    if (words) words.disabled = S.wordsSending || !S.wordsDraft.trim();
+    if (answer) answer.disabled = S.sending || !S.answerDraft.trim();
+    if (feedback) feedback.disabled = S.fbSending || !feedbackComplete();
+  }
   function vPresentation(p) {
     const d = DYN[p.activityId] || DYN.d1, l = p.live || {}, ph = sucPhase(p), me = S.me.person;
     const su = S.me.sucesso || {}, mine = su.answers || [], draw = p.draw;
@@ -600,7 +609,7 @@
     } else if (ph === 'run' && !mine.length) {
       body = `<div class="panel">
           <div class="who">${esc(t('answeringAs'))} <b>${esc(me.name)}</b></div>
-          <textarea class="input" id="ans" maxlength="${SUC_ANSWER_MAX}" rows="4" placeholder="${esc(t('ansPh'))}" ${S.sending ? 'disabled' : ''}></textarea>
+          <textarea class="input" id="ans" maxlength="${SUC_ANSWER_MAX}" rows="4" placeholder="${esc(t('ansPh'))}" required ${S.sending ? 'disabled' : ''}></textarea>
           <div class="ansmeta">${timer}<span id="ansCount">0 / ${SUC_ANSWER_MAX}</span></div>
           <button class="btn" data-action="sendAnswer" ${S.sending ? 'disabled' : ''}>${esc(S.sending ? t('sending') : S.pendingAnswer ? t('retry') : t('send'))}</button>
           <p class="small center" style="margin-top:8px">${esc(t('mayShow'))}</p>
@@ -869,8 +878,9 @@
         ${p.checkedIn ? `<p class="small" style="margin-top:12px;color:var(--amber)">${esc(L('This name is already checked in on another phone. If it\'s you, go ahead.', 'Este nome já fez check-in em outro celular. Se for você, pode seguir.', 'Este nombre ya hizo check-in en otro celular. Si eres tú, continúa.'))}</p>` : ''}
         <p class="small" style="margin-top:12px">🌐 ${esc(LANGS[S.lang])}${note ? ` · ${esc(note)}` : ''}</p>
       </div>
-      <button class="btn" data-action="checkin">⚡ ${esc(L('That\'s me, let\'s go', 'Sou eu, vamos lá', 'Soy yo, vamos'))}</button>
-      <button class="btn ghost" data-action="unpick">${esc(L('Not me', 'Não sou eu', 'No soy yo'))}</button>`;
+      ${needsCheckinAnswer() ? `<div class="panel wq">${wordField(S.checkingIn)}</div>` : ''}
+      <button class="btn" data-action="checkin">⚡ ${esc(needsCheckinAnswer() ? L('Send answer and check in', 'Enviar resposta e fazer check-in', 'Enviar respuesta y hacer check-in') : L('That\'s me, let\'s go', 'Sou eu, vamos lá', 'Soy yo, vamos'))}</button>
+      <button class="btn ghost" data-action="unpick" ${S.checkingIn ? 'disabled' : ''}>${esc(L('Not me', 'Não sou eu', 'No soy yo'))}</button>`;
   }
   function vLoading() { return `${logo()}<div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div><p class="muted">${esc(L('Syncing with the timeline…', 'Sincronizando com a linha do tempo…', 'Sincronizando con la línea del tiempo…'))}</p></div>`; }
 
@@ -879,23 +889,25 @@
     const me = S.me.person, tip = L('Language', 'Idioma', 'Idioma');
     return `<div class="trip">${logo(true)}<div class="hdr"><button type="button" class="langchip" data-action="langToggle" title="${tip}: ${LANGS[S.lang]}" aria-label="${tip}: ${LANGS[S.lang]}">${langOpts().map(k => `<b class="${S.lang === k ? 'on' : ''}">${k.toUpperCase()}</b>`).join('')}</button><div class="small">${esc(first(me.name))}</div></div></div>`;
   }
-  /* ---- As duas perguntas da nuvem de palavras: a primeira tela depois do login ----
-   * Cada pergunta tem um campo de texto livre. Depois de enviar, a pessoa entra na tela de sempre. */
+  function wordField(sending) {
+    const tip = wordsTip();
+    return `<label class="wq-q" for="w1"><span>${esc(wordsQ()[0])}</span></label>
+      <textarea class="input short" id="w1" maxlength="80" rows="2" enterkeyhint="send" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" required ${sending ? 'disabled' : ''}></textarea>
+      <div class="ansmeta"><span></span><span id="w1c">0 / 80</span></div>
+      ${tip ? `<p class="small" style="margin-bottom:12px">💡 ${esc(tip)}</p>` : ''}`;
+  }
   function vWords() {
-    const me = S.me.person, q = wordsQ(), tip = wordsTip(), live = wordsLive(), has = !!S.me.words;
+    const me = S.me.person, live = wordsLive(), has = !!S.me.words;
     return `${vHeader()}
       <section class="panel glow presentation-card compact" style="--c:var(--cyan)"><div class="kicker">${esc(L('Before we take off · word cloud', 'Antes de decolar · nuvem de palavras', 'Antes de despegar · nube de palabras'))}</div>
         <h1>${esc(L(`One quick question, ${first(me.name)}`, `Uma pergunta rápida, ${first(me.name)}`, `Una pregunta rápida, ${first(me.name)}`))}</h1>
         <p class="small center">${esc(live ? L('Your answer goes straight to the word cloud on the big screen.', 'A sua resposta vai direto para a nuvem de palavras no telão.', 'Tu respuesta va directo a la nube de palabras en la pantalla.')
           : L('Your answer will be part of the word cloud on the big screen.', 'A sua resposta vai entrar na nuvem de palavras no telão.', 'Tu respuesta entrará en la nube de palabras en la pantalla.'))}</p></section>
       <div class="panel wq">
-        ${q.map((text, i) => `<label class="wq-q" for="w${i + 1}">${q.length > 1 ? `<b>${i + 1}</b>` : ''}<span>${esc(text)}</span></label>
-        <textarea class="input short" id="w${i + 1}" maxlength="80" rows="2" enterkeyhint="${i === q.length - 1 ? 'send' : 'next'}" placeholder="${esc(L('Write your answer here…', 'Escreva a sua resposta aqui…', 'Escribe tu respuesta aquí…'))}" ${S.wordsSending ? 'disabled' : ''}></textarea>
-        <div class="ansmeta"><span></span><span id="w${i + 1}c">0 / 80</span></div>`).join('')}
-        ${tip ? `<p class="small" style="margin-bottom:12px">💡 ${esc(tip)}</p>` : ''}
+        ${wordField(S.wordsSending)}
         <button class="btn" data-action="sendWords" ${S.wordsSending ? 'disabled' : ''}>${esc(S.wordsSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send my answer', '⚡ Enviar minha resposta', '⚡ Enviar mi respuesta'))}</button>
         ${has ? `<button class="linkbtn" data-action="cancelWords" style="display:block;margin:8px auto 0">${esc(L('← keep my answer', '← manter minha resposta', '← mantener mi respuesta'))}</button>`
-          : live ? '' : `<button class="linkbtn" data-action="skipWords" style="display:block;margin:8px auto 0">${esc(L('answer later', 'responder depois', 'responder después'))}</button>`}
+          : ''}
       </div>`;
   }
   // as respostas da pessoa (check-in e passo da nuvem), com o link para trocar
@@ -945,11 +957,11 @@
     const m = S.state.message;
     return `${vHeader()}<div class="panel glow msgbox"><div class="e">${esc(m.emoji || '📣')}</div><h2>${esc(m.title)}</h2><p>${linkify(m.body)}</p></div>`;
   }
-  // Encerramento: a mensagem final e o formulário de feedback (nota de 1 a 5 e dois textos livres, opcionais).
+  // Encerramento: a mensagem final e o formulário de feedback (nota de 1 a 5 e dois textos livres).
   const fbLabel = n => [L('Tap to rate: 1 (low) to 5 (high)', 'Toque para dar a nota: 1 (baixa) a 5 (alta)', 'Toca para calificar: 1 (baja) a 5 (alta)'), L('Great Scott… not good', 'Great Scott… não foi bom', 'Great Scott… no estuvo bien'), L('Could be better', 'Podia ser melhor', 'Podría ser mejor'),
     L('Good', 'Bom', 'Bueno'), L('Great', 'Ótimo', 'Muy bueno'), L('1.21 gigawatts! Loved it', '1,21 gigawatts! Amei', '¡1,21 gigawatts! Me encantó')][n] || '';
   function vFeedback() {
-    const f = S.me.feedback, d = S.fbDraft, n = (S.state.feedback || {}).count || 0, opt = L('Optional · any language', 'Opcional', 'Opcional');
+    const f = S.me.feedback, d = S.fbDraft, n = (S.state.feedback || {}).count || 0, required = L('Required', 'Obrigatório', 'Obligatorio');
     if (f && !S.fbEdit) return `<div class="panel glow center fb"><div class="kicker" style="color:var(--green)">${esc(L('✓ FEEDBACK RECEIVED', '✓ FEEDBACK RECEBIDO', '✓ FEEDBACK RECIBIDO'))}</div>
         <div class="fb-stars done">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= f.rating ? 'on' : ''}">⚡</i>`).join('')}</div>
         <p class="muted">${esc(L('Thank you! Your feedback helps us build the next Townhall.', 'Obrigado! O seu feedback ajuda a construir o próximo Townhall.', '¡Gracias! Tu feedback nos ayuda a construir el próximo Townhall.'))}</p>
@@ -958,12 +970,12 @@
     return `<div class="panel glow fb">
         <div class="phonechip">${esc(L('📱 One last thing · 1 minute', '📱 Só mais uma coisa · 1 minuto', '📱 Una última cosa · 1 minuto'))}</div>
         <h2 class="fb-h">${esc(L('How was the Townhall for you?', 'Como foi o Townhall para você?', '¿Cómo estuvo el Townhall para ti?'))}</h2>
-        <div class="fb-stars" role="radiogroup" aria-label="1–5">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= d.rating ? 'on' : ''}" data-action="fbRate" data-n="${i}" role="radio" aria-checked="${i === d.rating}" aria-label="${i} / 5">⚡</button>`).join('')}</div>
+        <div class="fb-stars" role="radiogroup" aria-required="true" aria-label="1–5">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= d.rating ? 'on' : ''}" data-action="fbRate" data-n="${i}" role="radio" aria-checked="${i === d.rating}" aria-label="${i} / 5" ${S.fbSending ? 'disabled' : ''}>⚡</button>`).join('')}</div>
         <p class="fb-label" id="fbLabel">${esc(fbLabel(d.rating))}</p>
         <label class="wq-q" for="fbLiked"><span>${esc(L('What did you like the most?', 'Do que você mais gostou?', '¿Qué fue lo que más te gustó?'))}</span></label>
-        <textarea class="input short" id="fbLiked" maxlength="600" rows="3" placeholder="${esc(opt)}" ${S.fbSending ? 'disabled' : ''}></textarea>
+        <textarea class="input short" id="fbLiked" maxlength="600" rows="3" placeholder="${esc(required)}" required ${S.fbSending ? 'disabled' : ''}></textarea>
         <label class="wq-q" for="fbImprove" style="margin-top:12px"><span>${esc(L('What should we do better next time?', 'O que podemos fazer melhor na próxima?', '¿Qué podemos hacer mejor la próxima vez?'))}</span></label>
-        <textarea class="input short" id="fbImprove" maxlength="600" rows="3" placeholder="${esc(opt)}" ${S.fbSending ? 'disabled' : ''}></textarea>
+        <textarea class="input short" id="fbImprove" maxlength="600" rows="3" placeholder="${esc(required)}" required ${S.fbSending ? 'disabled' : ''}></textarea>
         <button class="btn" data-action="fbSend" style="margin-top:14px" ${S.fbSending ? 'disabled' : ''}>${esc(S.fbSending ? L('Sending…', 'Enviando…', 'Enviando…') : L('⚡ Send feedback', '⚡ Enviar feedback', '⚡ Enviar feedback'))}</button>
         ${S.fbEdit ? `<button class="linkbtn" data-action="fbCancel" style="display:block;margin:8px auto 0">${esc(L('← keep my feedback', '← manter meu feedback', '← mantener mi feedback'))}</button>` : ''}
       </div>`;
@@ -1379,16 +1391,15 @@
           S.socket.emit('cena:tap', { token: S.token });
           break;
         }
-        // --- as duas perguntas da nuvem de palavras ---
+        // --- resposta da nuvem de palavras ---
         case 'sendWords': {
-          const list = wordsQ().map((_, i) => String(S.wordsDraft[i] || '').replace(/\s+/g, ' ').trim());
-          const miss = list.findIndex(x => !x);
-          if (miss >= 0) { toast(L('Write your answer first.', 'Escreva a sua resposta antes de enviar.', 'Escribe tu respuesta antes de enviar.'), true); const f = $('#w' + (miss + 1)); if (f) f.focus(); break; }
+          const word = S.wordsDraft.trim();
+          if (S.wordsSending || !word) break;
           S.wordsSending = true; maybeRender(true);
           try {
-            const r = await api('/api/words', { token: S.token, words: list });
-            S.wordsSending = false; S.wordsEdit = false; S.wordsSkip = false; if (r.me) S.me = r.me;
-            store.set('bttf.words', JSON.stringify((r.me && r.me.words) || list));
+            const r = await api('/api/words', { token: S.token, words: [word] });
+            S.wordsSending = false; S.wordsEdit = false; if (r.me) S.me = r.me;
+            store.set('bttf.words', JSON.stringify(r.me?.words || [word]));
             buzz([40, 30, 90]); beep('result'); flashSky();
             if (wordsLive()) { toast(L('Answer received ⚡ Watch the big screen.', 'Resposta recebida ⚡ Olhe para o telão.', 'Respuesta recibida ⚡ Mira la pantalla.')); maybeRender(true); break; }
             // entra na tela de sempre com uma viagem curta (não é troca de bloco: a tela nova já fica registrada)
@@ -1397,18 +1408,18 @@
           } catch (e) { S.wordsSending = false; toast(e.status ? e.message : L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); maybeRender(true); }
           break;
         }
-        case 'skipWords': S.wordsSkip = true; S.wordsEdit = false; maybeRender(true); break;
         case 'cancelWords': S.wordsEdit = false; maybeRender(true); break;
-        case 'editWords': S.wordsEdit = true; S.wordsSkip = false; S.wordsDraft = [...((S.me && S.me.words) || []), '', ''].slice(0, 2); maybeRender(true); { const f = $('#w1'); if (f) f.focus(); } break;
+        case 'editWords': S.wordsEdit = true; S.wordsDraft = S.me?.words?.[0] || ''; maybeRender(true); $('#w1')?.focus(); break;
         // --- feedback do encerramento ---
         case 'fbRate': { // a nota muda na hora, sem redesenhar (para não mexer no que a pessoa está escrevendo)
           S.fbDraft.rating = +el.dataset.n || 0; buzz(15);
           document.querySelectorAll('.fb-stars button').forEach(b => { const on = +b.dataset.n <= S.fbDraft.rating; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(+b.dataset.n === S.fbDraft.rating)); });
           const lb = $('#fbLabel'); if (lb) lb.textContent = fbLabel(S.fbDraft.rating);
+          updateSubmitButtons();
           break;
         }
         case 'fbSend': {
-          if (!S.fbDraft.rating) { toast(L('Tap a rating from 1 to 5 first.', 'Toque em uma nota de 1 a 5 antes.', 'Toca una calificación de 1 a 5 primero.'), true); break; }
+          if (S.fbSending || !feedbackComplete()) break;
           S.fbSending = true; maybeRender(true);
           try {
             const r = await api('/api/feedback', { token: S.token, ...S.fbDraft });
@@ -1428,13 +1439,23 @@
         case 'bigClose': bigClose(); break;
         case 'bigSwap': S.bigName = S.bigName === 'me' ? 'partner' : 'me'; buzz(20); bigDraw(); break;
         case 'pick': S.pick = S.people.find(p => p.id === +el.dataset.id) || null; maybeRender(true); break;
-        case 'unpick': S.pick = null; maybeRender(true); break;
+        case 'unpick': S.pick = null; S.wordsDraft = ''; maybeRender(true); break;
         case 'checkin': {
-          unlockAudio(); el.disabled = true;
-          const r = await api('/api/checkin', { personId: S.pick.id, token: S.token });
-          saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); store.set('bttf.lang', S.lang);
-          S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.wordsDraft = ['']; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
-          maybeRender(true); hello(); toast(L(`Welcome aboard, ${first(r.person.name)}! ⚡`, `A bordo, ${first(r.person.name)}! ⚡`, `¡A bordo, ${first(r.person.name)}! ⚡`)); buzz(60);
+          if (S.checkingIn || !S.state || !S.pick || (needsCheckinAnswer() && !S.wordsDraft.trim())) break;
+          unlockAudio(); S.checkingIn = true; maybeRender(true);
+          try {
+            const r = await api('/api/checkin', { personId: S.pick.id, token: S.token, answer: S.wordsDraft });
+            saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); store.set('bttf.lang', S.lang);
+            if (r.words) store.set('bttf.words', JSON.stringify(r.words)); else store.del('bttf.words');
+            S.pick = null; S.q = ''; S.screen = 'app'; S.me = null; S.wordsEdit = false; S.wordsDraft = ''; S.fbEdit = false; S.fbDraft = { rating: 0, liked: '', improve: '' };
+            hello(); toast(L(`Welcome aboard, ${first(r.person.name)}! ⚡`, `A bordo, ${first(r.person.name)}! ⚡`, `¡A bordo, ${first(r.person.name)}! ⚡`)); buzz(60);
+          } catch (e) {
+            if (e.status === 400 && S.pick.answeredWords) {
+              await loadPeople();
+              S.pick = S.people.find(p => p.id === S.pick.id) || null;
+            }
+            throw e;
+          } finally { S.checkingIn = false; maybeRender(true); }
           break;
         }
         case 'checkout': {
@@ -1479,15 +1500,17 @@
     if (e.target.id === 'q') { S.q = e.target.value; const l = $('#plist'); if (l) l.innerHTML = vPeopleList(); }
     if (e.target.id === 'ans') { S.answerDraft = e.target.value; countAnswer(); }
     if (e.target.id === 'rfQ') { S.rfQ = e.target.value; const l = $('#rfList'); if (l) l.innerHTML = vProjects(); }
-    if (e.target.id === 'w1' || e.target.id === 'w2') { S.wordsDraft[e.target.id === 'w1' ? 0 : 1] = e.target.value; countField(e.target); }
+    if (e.target.id === 'w1') { S.wordsDraft = e.target.value; countField(e.target); }
     if (e.target.id === 'fbLiked') S.fbDraft.liked = e.target.value;
     if (e.target.id === 'fbImprove') S.fbDraft.improve = e.target.value;
+    if (['ans', 'w1', 'fbLiked', 'fbImprove'].includes(e.target.id)) updateSubmitButtons();
   });
-  // nuvem de palavras: Enter no primeiro campo vai para o segundo; no segundo, envia (a resposta é curta, sem quebra de linha)
+  // A resposta curta pode ser enviada com Enter quando o botão estiver habilitado.
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || e.shiftKey) return;
-    if (e.target.id === 'w1') { e.preventDefault(); const f = $('#w2'); if (f) f.focus(); else { e.target.blur(); act('sendWords', e.target); } } // com uma pergunta só, Enter envia
-    if (e.target.id === 'w2') { e.preventDefault(); e.target.blur(); act('sendWords', e.target); }
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.target.id !== 'w1') return;
+    e.preventDefault();
+    const button = $('[data-action=sendWords], [data-action=checkin]');
+    if (button && !button.disabled) button.click();
   });
   // foto de perfil que não carregou: sai, e as iniciais que estavam por baixo aparecem
   document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.parentNode && el.parentNode.classList.contains('av')) { el.parentNode.classList.remove('ph'); el.remove(); } }, true);

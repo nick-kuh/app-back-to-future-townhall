@@ -34,7 +34,7 @@
   // ("Como a IA nos ajudou" é o próprio bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada)
   const NO_TRANSITION = x => ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
-    return [{ type: 'checkin' }, cena('abertura'), cena('boasvindas'), cena('nuvem'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
+    return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
       cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { music: '🎵 Música', ambient: '🎼 Trilha', spotify: '🎧 Spotify', off: '🔇 Sem áudio' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
@@ -154,6 +154,7 @@
   function renderStatus() {
     const O = A.O; if (!O) return;
     const tl = O.telao || { count: 0 };
+    const qrVisible = !!O.state.screen?.qrVisible;
     const html = `<span class="dot ${A.connected ? 'on' : 'off'}" title="${A.connected ? 'Conectado ao servidor' : 'Sem conexão com o servidor'}"></span>
       ${A.connected ? '' : '<span class="pill off">sem conexão</span>'}
       <span class="nowchip" title="No ar agora: ${esc(nowText())}"><small>NO AR</small><span>${esc(nowText())}</span></span>
@@ -166,6 +167,7 @@
         const noMaster = !team() && O.settings.confidencial !== false && tl.count && tl.auth && !tl.master;
         const tip = !tl.count ? 'Nenhum telão aberto. Clique para abrir.' : !tl.auth ? 'Telão aberto sem login: não mostra as respostas do Sucesso' + (team() ? '' : ' nem as cenas do townhall (modo confidencial)') : noMaster ? 'O telão está logado com a senha das dinâmicas: no modo confidencial ele não mostra as cenas do townhall. Abra o telão neste navegador.' : 'Telão aberto e logado';
         return `<a class="pill ${tl.count ? (tl.auth && !noMaster ? 'on' : 'hot') : 'off'}" href="/telao.html" target="_blank" title="${tip}">📽 Telão ${tl.count ? (!tl.auth ? 'sem login' : noMaster ? 'sem a senha mestra' : '✓') : 'fechado'}</a>`; })()}
+      ${team() ? '' : `<button type="button" class="pill ${qrVisible ? 'on' : ''}" data-act="screenQr" data-on="${qrVisible ? '' : '1'}" aria-pressed="${qrVisible}" title="QR code de acesso ao app no canto do telão">${qrVisible ? 'Ocultar QR no telão' : 'Mostrar QR no telão'}</button>`}
       ${tl.blank ? '<button type="button" class="pill off" data-act="kbBlank" data-on="" title="O telão está apagado (tela preta). Clique ou aperte B para acender.">⬛ telão apagado</button>' : ''}`;
     if (html !== A.statusHtml) { A.statusHtml = html; $('#status').innerHTML = html; }
     const kt = $('#kbTab'), seen = !!(tl.clicker || KB.remote || KB.local); // o botão dos atalhos acende quando um passador (ou o teclado) foi reconhecido
@@ -768,11 +770,12 @@
     } else if (k === 'almanaque') {
       const m = st.mes, its = m >= 0 ? cfg.itens.filter(x => x.m === m) : [], dl = its.filter(x => x.k === 'E').length, off = new Set(st.off || []);
       out.body = `<div class="phase">${st.pagina ? 'No telão: o ano em uma página' : m >= 0 ? `No telão: ${C.months[m]} · ${dl} ${dl === 1 ? 'entregue' : 'entregues'} de ${its.length} ${its.length === 1 ? 'item' : 'itens'}${st.tocando ? ' · voltando no tempo' : ''}` : 'No telão: o almanaque, pronto para começar'}</div>
-        <p class="small">A viagem é de trás para a frente: começa em <b>dezembro</b> e a DeLorean vai de ré, mês a mês, até <b>janeiro</b>. ${C.stats.entregues} entregas · ${esc(C.stats.beneficiosTxt)} em benefícios · com ${esc(hostNames(k) || cfg.quem)}</p>
+        <p class="small">Os meses passam automaticamente de <b>dezembro</b> a <b>janeiro</b> no telão. ${C.stats.entregues} entregas · ${esc(C.stats.beneficiosTxt)} em benefícios · com ${esc(hostNames(k) || cfg.quem)}</p>
         <div class="subtabs" style="margin:10px 0">${C.months.map((n, i) => `<button class="${m === i && !st.pagina ? 'on' : ''}" data-act="cena" data-kind="almanaque" data-a="mes" data-mes="${i}" title="${cfg.itens.filter(x => x.m === i).length} itens">${n}</button>`).join('')}</div>
         ${m >= 0 && !st.pagina ? det('almItens', `O que aparece em ${C.months[m]} (${its.length})`, `<ul class="small" style="margin:6px 0 0 18px">${its.map(x => `<li><b>${esc(C.tipos[x.k])}${x.bu ? ' · ' + esc(C.bus[x.bu]) : ''}</b> · ${esc(x.t)}</li>`).join('')}</ul>`) : ''}`;
-      out.primary = st.pagina ? cenaBtn('← Voltar ao almanaque', k, 'pagina', { cls: 'big', data: { kb: 'hold' } }) : st.tocando ? cenaBtn('⏸ Pausar a viagem', k, 'tocar', { cls: 'big' }) : cenaBtn(m === 0 ? '★ Mostrar o ano em uma página' : m > 0 && m < 11 ? '◀◀ Continuar voltando no tempo' : '◀◀ Voltar no tempo: de dezembro a janeiro (um mês a cada 3 s)', k, m === 0 ? 'pagina' : 'tocar', { cls: 'big', data: m === 0 ? { on: 1 } : {} });
-      out.secondary = st.pagina ? [] : [cenaBtn(m < 0 ? '◀ Começar em dezembro' : '◀ Mês anterior (de ré)', k, 'prox', { cls: 'ghost', disabled: m === 0 }), cenaBtn('Mês seguinte ▶', k, 'ant', { cls: 'ghost', disabled: m < 0 || m >= 11, data: { kb: 'back' } }), cenaBtn('★ O ano em uma página', k, 'pagina', { cls: 'ghost', data: { on: 1 } })];
+      out.secondary = st.pagina ? [cenaBtn('← Voltar ao almanaque', k, 'pagina', { cls: 'ghost', data: { kb: 'back' } })] : [
+        ...(m > 0 ? [cenaBtn(st.tocando ? '⏸ Pausar os meses' : '▶ Retomar os meses', k, 'tocar', { cls: 'ghost' })] : []),
+        cenaBtn('◀ Mês anterior (de ré)', k, 'prox', { cls: 'ghost', disabled: m === 0 }), cenaBtn('Mês seguinte ▶', k, 'ant', { cls: 'ghost', disabled: m < 0 || m >= 11, data: { kb: 'back' } }), cenaBtn('★ O ano em uma página', k, 'pagina', { cls: 'ghost', data: { on: 1 } })];
       out.busy = st.tocando ? 'A viagem pelo ano ainda está passando no telão. Avançar mesmo assim?' : '';
       out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.bus).map(u => [u, C.bus[u]]), ['E', 'Entregue'], ['M', 'Marco'], ['C', 'Contexto']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
         ${note}`;
@@ -1332,17 +1335,6 @@
       <p class="small" style="margin-top:8px">Conexões, Reflexão e Sucesso não são confidenciais: aparecem para todos nos dois modos.</p>
       <div class="actions" style="margin-top:12px"><button class="btn" data-act="confSet" data-on="${conf ? '' : 1}">${conf ? '🔓 Liberar para todos (dia do evento)' : '🔒 Voltar ao modo confidencial'}</button><button class="btn ghost" data-close>Fechar</button></div>`);
   }
-  // Uma cena do townhall vai entrar no ar com o modo confidencial ligado: é o evento (libera para todos) ou é ensaio?
-  function confStepDialog(x) {
-    dialog(`<h3>🔒 ${esc(stepTitle(x))}: é o evento ou é ensaio?</h3>
-      <p class="small">O modo confidencial está ligado. Este passo é conteúdo do townhall.</p>
-      <div class="rs-all" style="margin-top:10px"><div><b>É o evento</b><span class="small">Libera o conteúdo para todos os celulares e telões e coloca o passo no ar. Daqui em diante tudo aparece para todos.</span></div><button class="btn" id="cfGo">🔓 Liberar e mostrar</button></div>
-      <div class="rs-all" style="margin-top:8px"><div><b>É ensaio</b><span class="small">Mostra só para você: neste painel e no telão aberto neste navegador. Os celulares veem “olhe para o telão”.</span></div><button class="btn ghost" id="cfRehearse">🔒 Mostrar só para mim</button></div>
-      <div class="actions" style="margin-top:12px"><button class="btn ghost" data-close>Cancelar</button></div>`, () => {
-      const go = free => run(async () => { if (free) await act('settings', { settings: { confidencial: false } }); await api('POST', '/api/admin/step', { id: x.id }); closeDialog(); A.sel = null; A.edit = null; render(true); }, free ? '🔓 Liberado para todos · passo no ar' : '🔒 No ar só para você (ensaio)');
-      $('#cfGo').onclick = () => go(true); $('#cfRehearse').onclick = () => go(false);
-    });
-  }
 
   function quickMessageDialog() {
     const m = A.O.state.message;
@@ -1864,6 +1856,7 @@
       // --- roteiro: ao vivo ---
       // --- modo confidencial e nuvem de palavras (só a senha mestra) ---
       case 'confOpen': return confDialog();
+      case 'screenQr': return run(() => act('setScreenQr', { on: !!el.dataset.on }));
       case 'confSet': { const on = !!el.dataset.on;
         if (!on && !confirm('Liberar o conteúdo do townhall para todos? A partir de agora, quando uma cena entrar no ar, todos os celulares e telões vão ver (é o que se quer no dia do evento).')) return;
         return run(async () => { await act('settings', { settings: { confidencial: on } }); if ($('#dlg').open) closeDialog(); setTimeout(() => render(true), 600); }, on ? '🔒 Modo confidencial ligado' : '🔓 Conteúdo liberado para todos'); }
@@ -1871,10 +1864,6 @@
       case 'wordsClear': return confirmRun('Apagar as respostas da pergunta da nuvem de todo mundo? Cada pessoa volta a ver a pergunta no celular (do check-in até o passo da nuvem de palavras).', () => api('POST', '/api/admin/words', { action: 'clear' }), 'Respostas apagadas');
       case 'goStep': { // coloca o passo no ar: é aqui (e só aqui) que o telão e os celulares mudam
         if (el.dataset.guard && !confirm(el.dataset.guard)) return;
-        { // modo confidencial: este passo é conteúdo do townhall. Antes de pôr no ar, pergunta se é ensaio ou o evento.
-          const x = O.settings.steps.find(y => y.id === id), cur = liveStep().step;
-          if (!team() && confStep(x) && O.settings.confidencial !== false && !el.dataset.ok && x.id !== cur.id) return confStepDialog(x);
-        }
         { // o Reconhecimento vai entrar no ar: aproveita este clique para já pedir/ligar o microfone dos aplausos
           const x = O.settings.steps.find(y => y.id === id);
           if (x && x.type === 'cena' && x.cena === 'reconhecimento' && micUsed() && !Mic.on) { Mic.userOff = false; Mic.autoTried = true; micStart(true); }
@@ -2112,7 +2101,7 @@
     if (plan.arm && !(KB.arm && KB.arm.key === key && now - KB.arm.at < 4000)) { KB.arm = { key, at: now }; return say(`Aperte ${arrow} de novo para ir para: ${label}`); }
     KB.arm = null;
     const conf = goes && !team() && O_conf() && confStep(A.O.settings.steps.find(x => x.id === goes));
-    if (goes) onAction({ dataset: { act: 'goStep', id: goes, ok: '1' }, tagName: 'BUTTON', closest: () => null }); // troca de bloco: como o botão, sem a janela (fica como ensaio no modo confidencial)
+    if (goes) onAction({ dataset: { act: 'goStep', id: goes }, tagName: 'BUTTON', closest: () => null });
     else { const c0 = window.confirm; window.confirm = () => true; try { plan.el.click(); } finally { window.confirm = c0; } }
     setTimeout(() => { if ($('#dlg').open) say('Responda a janela aberta no Painel do Doc', true); else say(`${arrow} ${label}${conf ? ' · 🔒 só no seu telão (ensaio)' : ''}`); }, 80);
   }

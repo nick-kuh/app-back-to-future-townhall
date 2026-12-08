@@ -29,7 +29,7 @@ const SUCESSO_ACTS = ['d1', 'd2', 'd3', 'd4'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 // Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
 // blocos interativos de sempre; os outros passos são as cenas do deck.
-//   ATO I · Reconectar: chegada (check-in) · vídeo de abertura · boas-vindas · nuvem de palavras · plano de voo · Conexões
+//   ATO I · Reconectar: chegada (check-in) · nuvem de palavras · vídeo de abertura · boas-vindas · plano de voo · Conexões
 //   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 · How AI Helped Us · UniVoice
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
 //   ATO IV · Avançar para 2027: o roteiro da viagem (slide 2) + Sucesso 01 a 04 + encerramento do Sucesso (slides 7 e 8, vídeos e
@@ -39,9 +39,9 @@ function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
   return [
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
+    cena('nuvem'),                      // a pergunta respondida no check-in vira a nuvem de palavras
     cena('abertura'),                   // quando o evento começa: o vídeo de abertura
     cena('boasvindas'),                 // boas-vindas
-    cena('nuvem'),                      // a pergunta respondida no login vira a nuvem de palavras
     cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
@@ -166,6 +166,12 @@ const NOTICES = {
 const confidentialStep = step => !!step && (step.type === 'stage' || (step.type === 'cena' && !OPEN_KINDS.includes(step.cena)));
 // Nuvem de palavras: a resposta de cada pergunta é um texto livre curto (sem quebras de linha nem símbolos soltos, até 80 letras)
 const cleanAnswer = v => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f<>"`{}\[\]\\|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+function validateWord(value) {
+  const answer = Array.isArray(value) ? value[0] : value;
+  const word = typeof answer === 'string' ? cleanAnswer(answer) : '';
+  if (!word) throw Object.assign(new Error('Write your answer.'), { status: 400 });
+  return word;
+}
 // O que entra na nuvem: a resposta curta inteira (até 3 palavras) ou, se a pessoa escreveu uma frase, as palavras dela sem os conectivos
 const STOP = new Set(('a o os as um uma uns umas de do da dos das e em no na nos nas com por para pra que eu me meu minha muito muita muitos muitas mais mas como estou esta está to tô é foi ser sou ao à às bem hoje chegando '
   + 'el la los las un una unos unas y del al en con que yo mi muy más mucho mucha muchos muchas pero estoy es soy lo se hoy llegando '
@@ -180,7 +186,7 @@ function termsOf(answer) {
   return out.slice(0, 8);
 }
 const defaultConn = () => ({ phase: 'idle', round: 0, played: 0, timer: null, generatedAt: null, worstLevel: null, levels: {}, resultsAt: null, repeats: false });
-const DEFAULT_SCREEN = { scene: 'auto' }; // telão: auto (segue o bloco) | clock | logo | quote
+const DEFAULT_SCREEN = { scene: 'auto', qrVisible: false };
 // Visão 2027: a mensagem do Doc (gerada no servidor) e a cena no telão (play: qual parte, pausada ou não)
 // lip: clipes do Doc com a boca sincronizada (server/lipsync.js), feitos para uma versão (rev) da mensagem
 const defaultDoc = () => ({ status: 'idle', message: null, error: '', rev: 0, play: null, phones: false, lip: null });
@@ -407,6 +413,12 @@ class Engine {
       }
       this.settings.roteiroV26 = true;
     }
+    if (!this.settings.roteiroV27) {
+      const list = this.settings.steps;
+      const opening = [list.find(x => x.type === 'checkin'), ...['nuvem', 'abertura', 'boasvindas', 'agenda'].map(kind => list.find(x => x.type === 'cena' && x.cena === kind))];
+      if (opening.every(Boolean)) this.settings.steps = [...opening, ...list.filter(x => !opening.includes(x))];
+      this.settings.roteiroV27 = true;
+    }
     if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
     this.listeners = [];
     this.timer = null;
@@ -484,13 +496,20 @@ class Engine {
 
   // name (opcional): o celular que refaz o check-in sozinho (o servidor reiniciou e esqueceu todo mundo) manda também
   // o nome guardado. Se o número daquela pessoa mudou no banco novo, vale o nome.
-  checkin(personId, existingToken, name) {
+  checkin(personId, existingToken, name, { requireAnswer = false, answer } = {}) {
     let p = this.personById(personId);
     if (name !== undefined && name !== null && (!p || normName(p.name) !== normName(name))) p = this.listPeople().find(x => normName(x.name) === normName(name)) || null;
     if (!p) throw new Error('Pessoa não encontrada.');
     if (!p.active) throw new Error('Essa pessoa está marcada como ausente. Fale com o apresentador.');
     const token = (p.token && existingToken && existingToken === p.token) ? p.token : crypto.randomBytes(16).toString('hex');
-    db.prepare('UPDATE people SET checked_in_at = COALESCE(checked_in_at, ?), token = ? WHERE id = ?').run(iso(), token, p.id);
+    const needsAnswer = requireAnswer && this.wordsOpen() && !this.wordsOf(p.id);
+    const word = needsAnswer ? validateWord(answer) : '';
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE people SET checked_in_at = COALESCE(checked_in_at, ?), token = ? WHERE id = ?').run(iso(), token, p.id);
+      if (needsAnswer) this.saveWord(p.id, word);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     this.commit();
     return { token, person: this.publicPerson(this.personById(p.id)) };
   }
@@ -506,7 +525,7 @@ class Engine {
   }
 
   /* ---------------- nuvem de palavras: uma pergunta, texto livre ---------------- */
-  // Cada pessoa responde a pergunta (o texto vem do conteúdo da cena "nuvem") logo depois do login, em texto livre. A
+  // Cada pessoa responde a pergunta (o texto vem do conteúdo da cena "nuvem") no check-in, em texto livre. A
   // resposta fica ligada à pessoa: quem entrar de novo (outro celular, navegador limpo) não responde de novo. As respostas são
   // aceitas do começo do roteiro até o passo da nuvem (inclusive): é nele que o telão mostra uma nuvem por pergunta, já com tudo
   // o que chegou, e quem ainda não respondeu responde na hora. Depois dele, quem chega atrasado vai direto para o que está no ar.
@@ -517,12 +536,15 @@ class Engine {
   // as nuvens estão no telão (o passo da nuvem está no ar): só aí as palavras de todo mundo aparecem
   wordsLive() { const st = this.currentStep(); return this.state.block === 'cena' && !this.state.presentation && st.type === 'cena' && st.cena === 'nuvem'; }
   wordsOf(personId) { const r = db.prepare('SELECT w1 FROM words WHERE person_id = ?').get(Number(personId)); return r ? [r.w1] : null; }
+  wordRespondents() { return new Set(db.prepare('SELECT person_id FROM words').all().map(r => r.person_id)); }
+  saveWord(personId, word) {
+    db.prepare("INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, '', ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = '', at = excluded.at").run(Number(personId), word, iso());
+  }
   setWords(personId, answers) {
-    const list = [cleanAnswer(Array.isArray(answers) ? answers[0] : answers)];
-    if (!list[0]) throw Object.assign(new Error('Write your answer.'), { status: 400 });
-    db.prepare("INSERT INTO words (person_id, w1, w2, at) VALUES (?, ?, '', ?) ON CONFLICT(person_id) DO UPDATE SET w1 = excluded.w1, w2 = '', at = excluded.at").run(Number(personId), list[0], iso());
+    const word = validateWord(answers);
+    this.saveWord(personId, word);
     this.commit();
-    return list;
+    return [word];
   }
   removeWords(personId) { db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(personId)); this.commit(); }
   clearWords({ silent = false } = {}) { db.exec('DELETE FROM words'); if (!silent) this.commit(); }
@@ -538,16 +560,18 @@ class Engine {
   wordsList() { return db.prepare('SELECT w.person_id AS id, p.name, w.w1, w.w2, w.at FROM words w JOIN people p ON p.id = w.person_id ORDER BY w.at').all().map(r => ({ id: r.id, name: r.name, words: [r.w1], at: r.at })); }
 
   /* ---------------- feedback do encerramento ---------------- */
-  // No encerramento, cada pessoa conta no celular como foi o townhall: uma nota de 1 a 5 e dois textos opcionais (o que mais gostou e
+  // No encerramento, cada pessoa conta no celular como foi o townhall: uma nota de 1 a 5 e dois textos obrigatórios (o que mais gostou e
   // o que pode melhorar). Vale uma resposta por pessoa (enviar de novo troca). O feedback vai sempre com o nome de quem respondeu.
   feedbackOpen() { return this.state.block === 'closing' && !this.state.presentation; }
   feedbackOf(personId) { const r = db.prepare('SELECT rating, liked, improve FROM feedback WHERE person_id = ?').get(Number(personId)); return r ? { rating: r.rating, liked: r.liked || '', improve: r.improve || '' } : null; }
   setFeedback(personId, f) {
-    const rating = Math.round(Number(f && f.rating));
-    if (!(rating >= 1 && rating <= 5)) throw Object.assign(new Error('Pick a rating from 1 to 5.'), { status: 400 });
-    const text = v => String(v ?? '').normalize('NFC').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 600);
+    const rating = Number(f?.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw Object.assign(new Error('Pick a rating from 1 to 5.'), { status: 400 });
+    const text = v => typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 600) : '';
+    const liked = text(f.liked), improve = text(f.improve);
+    if (!liked || !improve) throw Object.assign(new Error('Answer both feedback questions.'), { status: 400 });
     db.prepare('INSERT INTO feedback (person_id, rating, liked, improve, anonymous, at) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(person_id) DO UPDATE SET rating = excluded.rating, liked = excluded.liked, improve = excluded.improve, anonymous = 0, at = excluded.at')
-      .run(Number(personId), rating, text(f.liked), text(f.improve), iso());
+      .run(Number(personId), rating, liked, improve, iso());
     this.commit();
     return this.feedbackOf(personId);
   }
@@ -1069,7 +1093,11 @@ class Engine {
   }
   setScene(scene) {
     const ok = ['auto', 'logo'];
-    this.state.screen = { scene: ok.includes(scene) ? scene : 'auto' };
+    this.state.screen.scene = ok.includes(scene) ? scene : 'auto';
+    this.commit();
+  }
+  setScreenQr(on) {
+    this.state.screen.qrVisible = on === true;
     this.commit();
   }
   // Reiniciar tudo: o roteiro volta para o primeiro passo e somem check-ins, duplas, avaliações e a mensagem do Doc.

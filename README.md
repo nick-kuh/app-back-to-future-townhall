@@ -32,10 +32,9 @@ créditos) é **confidencial até o evento**. O app separa quem vê o quê:
 Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os celulares e os outros telões veem
 "olhe para o telão", e o endereço da estratégia 2027 não abre. Dá para ensaiar com a sala vazia ou cheia sem mostrar nada.
 
-- Ao pôr no ar uma cena com o modo ligado, o painel pergunta: **"É o evento"** (libera para todos e mostra) ou
-  **"É ensaio"** (mostra só para você).
-- **No dia do evento**: clique em 🔒 → **Liberar para todos** (ou responda "É o evento" na primeira cena). Daí em diante
-  todos os celulares e telões recebem as cenas, como antes.
+- As cenas entram diretamente com o modo de exibição que estiver selecionado no painel.
+- **No dia do evento**, clique em 🔒 → **Liberar para todos** para exibir as cenas em todos os celulares e telões.
+- Use **Mostrar QR no telão** no topo do painel para exibir o QR de acesso ao app no canto superior direito. O QR acompanha a troca de cenas até você clicar em **Ocultar QR no telão**.
 - Conexões, Reflexão e Sucesso nunca são confidenciais. Também chegam a todos, mesmo com o modo ligado, as telas que
   precisam dos celulares e não contam nada do townhall: a **nuvem de palavras**, o **intervalo** (com o alerta de volta),
   o **roteiro da viagem** e o **encerramento do Sucesso** (slides 7 e 8, vídeos e a nuvem do Look Ahead) e o **encerramento** nos celulares (o formulário de feedback; os créditos do telão continuam guardados).
@@ -134,9 +133,9 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | Ato | Passo do roteiro | O que é |
 |---|---|---|
 | I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e a pergunta da nuvem de palavras |
+| | ☁️ Nuvem de palavras 📱 | o telão mostra a nuvem com as respostas dadas no check-in e recebe novas respostas enquanto está no ar |
 | | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
 | | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
-| | ☁️ Nuvem de palavras 📱 | o telão mostra uma nuvem por pergunta, já com as respostas dadas desde o login; quem falta responde na hora |
 | | 🗺️ Plano de voo | a sequência do dia em 4 atos. No telão, um destaque suave passeia pelos itens |
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
@@ -193,8 +192,8 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
     arquivo, cole o endereço em Preparar → Agenda e cenas → Sucesso · encerramento. Lá também ficam os textos dos slides e o título da nuvem.
   - A equipe (senha das dinâmicas) também conduz o roteiro da viagem e o encerramento, mas não muda o conteúdo.
 
-- **Jornada 2026:** a viagem é **de trás para a frente**: começa em **dezembro** e a DeLorean vai **de ré**, mês a mês,
-  até **janeiro**, para rever tudo o que passou. `◀◀ Voltar no tempo` anda um mês a cada 3 s e, em janeiro, abre o ano em
+- **Jornada 2026.** Ao entrar no almanaque, a DeLorean vai de **dezembro** a **janeiro** automaticamente, um mês a cada
+  3,2 s. Depois de janeiro, abre o ano em
   uma página. Dá para clicar direto em um mês, ir mês a mês e esconder/mostrar BUs e tipos (Mais opções). A **capa do
   bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
