@@ -157,8 +157,7 @@ body:has(.cn-agenda) #osdNow{display:none}
 .pg-row{display:grid;grid-template-columns:3.1em 1fr;gap:.6vw;border-top:1px solid rgba(188,174,224,.14);padding:.3vh 0;font:500 clamp(9px,1.42vh,15.5px)/1.22 Inter;color:var(--txt)}
 .pg-row span{font:400 .86em var(--led);color:var(--muted);letter-spacing:1px;padding-top:.12em}
 .pg-note{font:400 clamp(8px,.8vw,12px) Inter;color:var(--muted)}
-.pg-lead{display:flex;gap:1.2vw;align-items:center;border:2px dashed rgba(255,210,31,.55);padding:1.1vh 1.2vw;font:500 clamp(10px,1.05vw,17px)/1.35 Inter;color:var(--txt)}
-.pg-lead b{flex:none;font:800 clamp(9px,.85vw,13px) Inter;letter-spacing:2px;color:var(--yellow)}
+.pg-row strong,.pg-note strong{font-weight:800}
 
 /* ---------- IA em 2026 / manifesto ---------- */
 .cn-ia,.cn-manifesto{gap:3vh}

@@ -12,7 +12,8 @@
 window.Cenas = (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fire = s => esc(s).replace(/\*([^*]+)\*/g, '<span class="fire">$1</span>'); // *palavras* em destaque
+  const fire = (s, format = esc) => String(s ?? '').split(/\*([^*]+)\*/g)
+    .map((part, i) => i % 2 ? `<span class="fire">${format(part)}</span>` : format(part)).join(''); // *palavras* em destaque
   const plain = s => String(s ?? '').replace(/\*/g, '');
   const ini = n => String(n || '?').replace('&', ' ').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const pad = n => String(n).padStart(2, '0');
@@ -117,7 +118,7 @@ window.Cenas = (() => {
   const cena = () => (st && st.cena) || null;
 
   /* ---------- peças ---------- */
-  const head = (c, kick) => `<div class="cn-head">${c.ato ? `<span class="cn-act" style="--c:${ACT_C[c.ato.k]}">${esc(c.ato.n)}</span>` : ''}<span class="cn-kick">${esc(String(kick || c.kicker || '').toUpperCase())}</span></div>`;
+  const head = (c, kick, format = esc) => `<div class="cn-head">${c.ato ? `<span class="cn-act" style="--c:${ACT_C[c.ato.k]}">${esc(c.ato.n)}</span>` : ''}<span class="cn-kick">${format(String(kick || c.kicker || '').toUpperCase())}</span></div>`;
   const chip = (html, c) => `<span class="cn-chip" ${c ? `style="--c:${c}"` : ''}><i></i>${html}</span>`;
   const strip = t => (t ? `<div class="cn-strip">${esc(t)}</div>` : '');
   // quem conduz o bloco: placas com a foto de perfil e o nome (vêm do servidor, em c.hosts)
@@ -303,15 +304,17 @@ window.Cenas = (() => {
       <div class="al-foot"><div class="al-leg" id="alLeg"></div><span class="src">${esc(c.fonte)}</span></div>
       <div class="al-page" id="alPage"></div>`;
   }
+  // Destaca valores inteiros, decimais e seus símbolos ou unidades, antes de escapar o texto para HTML.
+  const pageNumbers = /([+−-]?(?:[A-Z]{0,3}\p{Sc}\s*)?\d+(?:[.,/'’]\d+)*(?:\s*(?:[KMB](?!\p{L})|%|p\.p\.|(?:hours?|hrs?|h|min(?:utes?)?|days?|dias?)(?:\s*\/\s*(?:week|day|month|semana|mês))?\b))?\+?)/iu;
+  const boldNumbers = text => String(text ?? '').split(pageNumbers).map((part, i) => i % 2 ? `<strong>${esc(part)}</strong>` : esc(part)).join('');
   function alPage(c) { // o ano em uma página: tudo o que foi entregue, por BU
     const s = c.stats, pg = c.pagina, del = c.itens.filter(x => x.k === 'E');
-    return `<div class="pg-head"><div>${head(c, pg.kicker)}<h2 class="cn-h2">${fire(pg.titulo)}</h2></div>
+    return `<div class="pg-head"><div>${head(c, pg.kicker, boldNumbers)}<h2 class="cn-h2">${fire(pg.titulo, boldNumbers)}</h2></div>
         <div class="pg-kpis"><div style="--c:var(--yellow)"><b>${s.entregues}</b><small>DELIVERED</small></div><div style="--c:var(--yellow)"><b>${esc(s.beneficiosTxt)}</b><small>BENEFITS</small></div>
-          ${s.bus.map(b => `<div style="--c:${BU_C[b.bu]}"><b>${b.n}</b><small>${esc(b.name)} · ${esc(b.txt)}</small></div>`).join('')}</div></div>
-      <div class="pg-cols">${s.bus.map((b, k) => `<div class="pg-col" style="--c:${BU_C[b.bu]};--i:${k}"><h4><span>${esc(b.name)}</span><span>${b.n} · ${esc(b.txt)}</span></h4>
-        ${del.filter(x => (x.bu || 'BPC') === b.bu).map(x => `<div class="pg-row"><span>${c.meses[x.m]}</span><div>${esc(x.t)}</div></div>`).join('')}</div>`).join('')}</div>
-      <p class="pg-note">${esc(pg.nota)}</p>
-      <div class="pg-lead"><b>2026 LEADERSHIP TAKEAWAYS</b><span>${esc(pg.lideranca)}</span></div>`;
+          ${s.bus.map(b => `<div style="--c:${BU_C[b.bu]}"><b>${b.n}</b><small>${esc(b.name)} · ${boldNumbers(b.txt)}</small></div>`).join('')}</div></div>
+      <div class="pg-cols">${s.bus.map((b, k) => `<div class="pg-col" style="--c:${BU_C[b.bu]};--i:${k}"><h4><span>${esc(b.name)}</span><strong>${b.n} · ${esc(b.txt)}</strong></h4>
+        ${del.filter(x => (x.bu || 'BPC') === b.bu).map(x => `<div class="pg-row"><span>${c.meses[x.m]}</span><div>${boldNumbers(x.t)}</div></div>`).join('')}</div>`).join('')}</div>
+      <p class="pg-note">${boldNumbers(pg.nota)}</p>`;
   }
   function alMonth(c, i, animate) {
     // A viagem é de trás para a frente: a DeLorean parte de dezembro e vai de ré, mês a mês, até janeiro (o rastro fica à direita).

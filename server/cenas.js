@@ -204,7 +204,6 @@ const DEFAULT_CONFIG = () => ({
     pagina: {
       kicker: '2026 Journey · Delivered', titulo: 'One year, *one page*: everything CDIO HC + BPC delivered in 2026',
       nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Values pending owner validation.',
-      lideranca: 'Claudia Meira, BPC Director & Fermín Grandas, HC Director · Outcomes, impact and the few lessons that define 2026. The almanac is visual evidence, not a project-by-project review.',
     },
   },
   // How AI Helped Us (no lugar da Reflexão): o conteúdo exato do HTML CDIO_LATAM_How_AI_Helped_Us_2026_v24, no visual do app
@@ -474,7 +473,7 @@ function cleanSection(key, cur, p) {
         if (!itens.length) fail('O almanaque precisa de pelo menos um item.', 400);
         out.itens = itens.sort((a, b) => a.m - b.m); // estável: dentro do mês vale a ordem digitada
       }
-      if (p.pagina && typeof p.pagina === 'object') out.pagina = { kicker: clip(p.pagina.kicker ?? cur.pagina.kicker, 80), titulo: clip(p.pagina.titulo ?? cur.pagina.titulo, 160), nota: clip(p.pagina.nota ?? cur.pagina.nota, 400), lideranca: clip(p.pagina.lideranca ?? cur.pagina.lideranca, 400) };
+      if (p.pagina && typeof p.pagina === 'object') out.pagina = { kicker: clip(p.pagina.kicker ?? cur.pagina.kicker, 80), titulo: clip(p.pagina.titulo ?? cur.pagina.titulo, 160), nota: clip(p.pagina.nota ?? cur.pagina.nota, 400) };
       break;
     case 'ia26': // o vídeo de cada caso (link ou arquivo em /videos)
       if (p.videos && typeof p.videos === 'object') { out.videos = { ...cur.videos }; for (const k of Object.keys(cur.videos)) if (p.videos[k] !== undefined) { const u = url(p.videos[k]); if (String(p.videos[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400); out.videos[k] = u; } }
