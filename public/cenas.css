@@ -147,6 +147,7 @@ body:has(.cn-agenda) #osdNow{display:none}
 .al-page.on{display:flex;animation:cn-up .5s both}
 .pg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
 .pg-head .cn-h2{font-size:clamp(18px,2.2vw,38px)}
+.pg-head .pg-reference{font-weight:400}
 .pg-kpis{display:flex;gap:.7vw;flex:none}
 .pg-kpis div{background:#050409;border:2px solid #3a3560;border-top:4px solid var(--c);padding:1vh .9vw;text-align:center;min-width:7.6vw}
 .pg-kpis b{display:block;font:700 clamp(18px,2.2vw,36px) var(--led);color:var(--c);text-shadow:0 0 10px var(--c);white-space:nowrap}
@@ -154,9 +155,9 @@ body:has(.cn-agenda) #osdNow{display:none}
 .pg-cols{display:grid;grid-template-columns:1.3fr .92fr 1.22fr;gap:1vw;flex:1;min-height:0}
 .pg-col{background:rgba(21,16,48,.92);border:2px solid #2f2a5a;border-top:4px solid var(--c);padding:1vh 1vw .6vh;overflow:hidden;animation:cn-up .5s both;animation-delay:calc(.2s + var(--i)*.18s)}
 .pg-col h4{display:flex;justify-content:space-between;font:800 clamp(10px,1vw,16px) Inter;letter-spacing:3px;color:var(--c);margin-bottom:.6vh}
-.pg-row{display:grid;grid-template-columns:3.1em 1fr;gap:.6vw;border-top:1px solid rgba(188,174,224,.14);padding:.3vh 0;font:500 clamp(9px,1.42vh,15.5px)/1.22 Inter;color:var(--txt)}
-.pg-row span{font:400 .86em var(--led);color:var(--muted);letter-spacing:1px;padding-top:.12em}
-.pg-note{font:400 clamp(8px,.8vw,12px) Inter;color:var(--muted)}
+.pg-row{display:grid;grid-template-columns:3.1em 1fr;gap:.6vw;border-top:1px solid rgba(188,174,224,.14);padding:.3vh 0;font:500 clamp(10.5px,calc(1.42vh + 1.5px),17px)/1.22 Inter;color:var(--txt)}
+.pg-row>span{font:400 .86em var(--led);color:var(--muted);letter-spacing:1px;padding-top:.12em}
+.pg-note{font:400 clamp(9px,calc(.8vw + 1px),13px) Inter;color:var(--muted)}
 .pg-row strong,.pg-note strong{font-weight:800}
 
 /* ---------- IA em 2026 / manifesto ---------- */

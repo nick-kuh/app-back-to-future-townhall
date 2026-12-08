@@ -304,17 +304,29 @@ window.Cenas = (() => {
       <div class="al-foot"><div class="al-leg" id="alLeg"></div><span class="src">${esc(c.fonte)}</span></div>
       <div class="al-page" id="alPage"></div>`;
   }
-  // Destaca valores inteiros, decimais e seus símbolos ou unidades, antes de escapar o texto para HTML.
-  const pageNumbers = /([+−-]?(?:[A-Z]{0,3}\p{Sc}\s*)?\d+(?:[.,/'’]\d+)*(?:\s*(?:[KMB](?!\p{L})|%|p\.p\.|(?:hours?|hrs?|h|min(?:utes?)?|days?|dias?)(?:\s*\/\s*(?:week|day|month|semana|mês))?\b))?\+?)/iu;
-  const boldNumbers = text => String(text ?? '').split(pageNumbers).map((part, i) => i % 2 ? `<strong>${esc(part)}</strong>` : esc(part)).join('');
+  // Referências do resumo que ficam com peso normal, inclusive quando contêm números.
+  const pageReferences = String.raw`\b(?:2026|A10|A09|L05|Q[12]|Q4['’]27|13/10|Sep 30|Oct 14|Wave [12]|goal 3|Horizon 2|(?:FEU|SKY) 2\.0|SKY 3\.0|CPFR 4\.0)\b`;
+  const pageMetrics = String.raw`[+−-]?(?:[A-Z]{0,3}\p{Sc}\s*)?\d+(?:[.,/'’]\d+)*(?:\s*(?:[KMB](?!\p{L})|%|p\.p\.|(?:hours?|hrs?|h|min(?:utes?)?|days?|dias?)(?:\s*/\s*(?:week|day|month|semana|mês))?\b))?\+?`;
+  const pageNumbers = new RegExp(`(?<reference>${pageReferences})|${pageMetrics}`, 'giu');
+  function formatPageNumbers(text) {
+    const value = String(text ?? '');
+    let html = '', end = 0;
+    for (const match of value.matchAll(pageNumbers)) {
+      const number = esc(match[0]);
+      html += esc(value.slice(end, match.index));
+      html += match.groups.reference ? `<span class="pg-reference">${number}</span>` : `<strong>${number}</strong>`;
+      end = match.index + match[0].length;
+    }
+    return html + esc(value.slice(end));
+  }
   function alPage(c) { // o ano em uma página: tudo o que foi entregue, por BU
     const s = c.stats, pg = c.pagina, del = c.itens.filter(x => x.k === 'E');
-    return `<div class="pg-head"><div>${head(c, pg.kicker, boldNumbers)}<h2 class="cn-h2">${fire(pg.titulo, boldNumbers)}</h2></div>
+    return `<div class="pg-head"><div>${head(c, pg.kicker, formatPageNumbers)}<h2 class="cn-h2">${fire(pg.titulo, formatPageNumbers)}</h2></div>
         <div class="pg-kpis"><div style="--c:var(--yellow)"><b>${s.entregues}</b><small>DELIVERED</small></div><div style="--c:var(--yellow)"><b>${esc(s.beneficiosTxt)}</b><small>BENEFITS</small></div>
-          ${s.bus.map(b => `<div style="--c:${BU_C[b.bu]}"><b>${b.n}</b><small>${esc(b.name)} · ${boldNumbers(b.txt)}</small></div>`).join('')}</div></div>
+          ${s.bus.map(b => `<div style="--c:${BU_C[b.bu]}"><b>${b.n}</b><small>${esc(b.name)} · ${formatPageNumbers(b.txt)}</small></div>`).join('')}</div></div>
       <div class="pg-cols">${s.bus.map((b, k) => `<div class="pg-col" style="--c:${BU_C[b.bu]};--i:${k}"><h4><span>${esc(b.name)}</span><strong>${b.n} · ${esc(b.txt)}</strong></h4>
-        ${del.filter(x => (x.bu || 'BPC') === b.bu).map(x => `<div class="pg-row"><span>${c.meses[x.m]}</span><div>${boldNumbers(x.t)}</div></div>`).join('')}</div>`).join('')}</div>
-      <p class="pg-note">${boldNumbers(pg.nota)}</p>`;
+        ${del.filter(x => (x.bu || 'BPC') === b.bu).map(x => `<div class="pg-row"><span>${c.meses[x.m]}</span><div>${formatPageNumbers(x.t)}</div></div>`).join('')}</div>`).join('')}</div>
+      <p class="pg-note">${formatPageNumbers(pg.nota)}</p>`;
   }
   function alMonth(c, i, animate) {
     // A viagem é de trás para a frente: a DeLorean parte de dezembro e vai de ré, mês a mês, até janeiro (o rastro fica à direita).
