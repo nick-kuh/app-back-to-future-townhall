@@ -620,7 +620,7 @@ viagens (depois do sorteio, é preciso sortear de novo).
 
 O título dos blocos imita o logo do filme (maiúsculas largas e inclinadas, gradiente do
 vermelho-alaranjado ao amarelo, contorno azul fino e a seta). Por padrão usa a fonte livre Russo One
-inclinada. Para usar a fonte **"Back to the Future 2002"** (Cyril Bourreau), coloque o arquivo
+inclinada, servida pelo próprio app. Para usar a fonte **"Back to the Future 2002"** (Cyril Bourreau), coloque o arquivo
 (`.ttf`, `.otf` ou `.woff2`) na pasta `public/fonts/` do repositório: o app passa a usá-la sozinho no
 telão e nos celulares. Ela não vem junto porque a licença de uso precisa ser conferida por quem
 organiza o evento.

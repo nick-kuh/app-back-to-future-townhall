@@ -54,11 +54,13 @@ app.use(require('compression')()); // gzip: páginas e scripts chegam mais rápi
 const DSEG = path.join(__dirname, '..', 'node_modules', 'dseg', 'fonts');
 app.get('/fonts/dseg14.woff2', (req, res) => res.sendFile(path.join(DSEG, 'DSEG14-Classic', 'DSEG14Classic-Bold.woff2'), { maxAge: '7d', immutable: true }));
 app.get('/fonts/dseg7.woff2', (req, res) => res.sendFile(path.join(DSEG, 'DSEG7-Classic', 'DSEG7Classic-Bold.woff2'), { maxAge: '7d', immutable: true }));
-// Fonte do logo: se houver um arquivo de fonte em public/fonts (ex.: "Back to the Future 2002"), o logo passa a usá-lo.
+// A fonte padrão fica no próprio app. Uma fonte em public/fonts/ pode substituí-la no logo.
 app.get('/fonts/logo.css', (req, res) => {
+  const rules = ['@font-face{font-family:"Russo One";src:url("/fonts/vendor/russo-one/RussoOne-Regular.ttf") format("truetype");font-display:swap}'];
   let file = null;
   try { file = fs.readdirSync(path.join(__dirname, '..', 'public', 'fonts')).find(f => /\.(woff2?|ttf|otf)$/i.test(f)) || null; } catch { /* pasta ausente */ }
-  res.type('css').set('Cache-Control', 'no-cache').send(file ? `@font-face{font-family:"BTTF Logo";src:url("/fonts/${encodeURIComponent(file)}");font-display:swap}` : '/* sem fonte própria em public/fonts: o logo usa a fonte padrão */');
+  if (file) rules.push(`@font-face{font-family:"BTTF Logo";src:url("/fonts/${encodeURIComponent(file)}");font-display:swap}`);
+  res.type('css').set('Cache-Control', 'no-cache').send(rules.join('\n'));
 });
 // Three.js (carro 3D) servido da própria instalação, sem CDN
 app.get('/vendor/three/three.module.min.js', (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', 'three', 'build', 'three.module.min.js'), { maxAge: '7d', immutable: true }));
