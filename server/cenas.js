@@ -52,7 +52,6 @@ const UNIVOICE = {
     { title: 'Employee Engagement is slipping', detail: '77% (−8 pp vs 2025), tied with Reward as the largest decline and now 3 pp below GDT.' },
   ],
   tools: 'Employee feedback on two Tools & Technology questions showed significant improvements, reflecting the positive impact of AI integration and technology enablement.',
-  source: 'Source: UniVoice 2026 Custom Report · CDIO LA results table · pp = percentage points',
 };
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 0, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';

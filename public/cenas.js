@@ -969,10 +969,9 @@ window.Cenas = (() => {
     </section>`;
     const comparison = text => esc(text).replace(/([+−]\d+ pp)/g, value =>
       `<span class="${value.startsWith('+') ? 'uv-up' : 'uv-down'}">${value}</span>`);
-    return `<div class="uv-slide">
-      <header>
-        <div class="uv-eyebrow"><span class="uv-act">${esc(c.ato.n)}</span>Unilever · Employee Survey</div>
-        <h1>UniVoice <span>2026</span> CDIO LATAM</h1>
+    return `<header class="uv-heading">
+        ${head(c, 'Unilever · Employee Survey')}
+        <h1 class="cn-h1 uv-title">UniVoice <span class="bttf">2026</span> CDIO LATAM</h1>
       </header>
       <div class="uv-metrics">${c.metrics.map(m => `<div class="uv-metric">
         <div class="uv-value">${esc(m.value)}</div>
@@ -983,9 +982,7 @@ window.Cenas = (() => {
       <section class="uv-tools">
         <div><h2>Tools &amp; Technology</h2><p>${esc(c.tools)}</p></div>
         <div class="uv-gains"><div><strong>+14 pp</strong>BR</div><div><strong>+10 pp</strong>RP</div></div>
-      </section>
-      <footer>${esc(c.source)}</footer>
-    </div>`;
+      </section>`;
   }
   const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, ia: vIa, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, manifesto: vManifesto, mph: vMph };
   const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
