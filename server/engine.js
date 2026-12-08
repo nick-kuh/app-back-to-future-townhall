@@ -1092,6 +1092,10 @@ class Engine {
     db.exec("UPDATE people SET checked_in_at = NULL, token = NULL; DELETE FROM words; DELETE FROM feedback;");
     this.commit();
   }
+  logoutAll() {
+    db.exec('UPDATE people SET token = NULL WHERE token IS NOT NULL');
+    this.commit();
+  }
   // utilidades de teste
   testCheckinAll() { db.prepare('UPDATE people SET checked_in_at = COALESCE(checked_in_at, ?) WHERE active = 1').run(iso()); this.commit(); }
   testRandomRankings() {

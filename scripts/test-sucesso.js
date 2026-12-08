@@ -14,10 +14,11 @@ const srv = spawn(process.execPath, ['--no-warnings', path.join(__dirname, '..',
   env: { ...process.env, PORT: String(PORT), DATA_DIR, ADMIN_PASSWORD: 'teste' }, stdio: ['ignore', 'pipe', 'inherit'],
 });
 let cookie = '';
-async function call(method, url, body, { auth = true, origin = true } = {}) {
+async function call(method, url, body, { auth = true, origin = true, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (auth && cookie) headers.cookie = cookie;
   if (origin) headers.Origin = B;
+  if (token) headers.Authorization = 'Bearer ' + token;
   const r = await fetch(B + url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
   const set = r.headers.get('set-cookie'); if (set && set.startsWith('bttf_admin=')) cookie = set.split(';')[0];
   const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* html */ }
@@ -60,47 +61,51 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await answer(tokens[0], 'cedo demais'); assert.equal(r.status, 409);                       // recebimento ainda fechado
     r = await call('POST', `/api/rooms/${room.id}/activities/d3/command`, { action: 'start' }); assert.equal(r.json.phase, 'run');
     r = await answer('token-invalido', 'x'); assert.equal(r.status, 401);
+    r = await answer(tokens[0], 'a'.repeat(51)); assert.equal(r.status, 400);
     r = await answer(tokens[0], 'Agente de TPRM'); assert.equal(r.status, 200);
     assert.equal(r.json.me.person.name, people[0].name); assert.equal(r.json.me.sucesso.answers[0].answer, 'Agente de TPRM');
     const retry = { token: tokens[1], answer: 'Relatórios com IA', clientRequestId: crypto.randomUUID() };  // reenvio com o mesmo identificador não duplica
     r = await call('POST', '/api/sucesso/answer', retry, { auth: false }); assert.equal(r.json.duplicate, false);
     r = await call('POST', '/api/sucesso/answer', retry, { auth: false }); assert.equal(r.json.duplicate, true);
-    r = await answer(tokens[0], 'rápido demais'); assert.equal(r.status, 429);                     // 2 s entre envios da mesma pessoa
+    r = await answer(tokens[0], 'Segunda resposta'); assert.equal(r.status, 409); assert.match(r.json.error, /já enviou/);
     // formulário original (QR do painel 3D) continua valendo e entra na mesma contagem
     const status = (await call('GET', `/api/rooms/${room.id}/status`, undefined, { auth: false })).json;
     const roundId = status.activities.find(a => a.id === 'd3').roundId;
     assert.equal(status.presentation.activityId, 'd3');
-    r = await call('POST', `/api/rooms/${room.id}/responses`, { activityId: 'd3', roundId, clientRequestId: crypto.randomUUID(), participantId: crypto.randomUUID(), name: 'Visitante', answer: 'Pelo formulário' }, { auth: false });
-    assert.equal(r.status, 201);
+    const legacy = { activityId: 'd3', roundId, clientRequestId: crypto.randomUUID(), participantId: crypto.randomUUID(), name: 'Visitante', answer: 'Pelo formulário' };
+    r = await call('POST', `/api/rooms/${room.id}/responses`, legacy, { auth: false }); assert.equal(r.status, 401);
+    r = await call('POST', `/api/rooms/${room.id}/responses`, legacy, { auth: false, token: tokens[0] }); assert.equal(r.status, 409);
+    r = await call('POST', `/api/rooms/${room.id}/responses`, legacy, { auth: false, token: tokens[2] }); assert.equal(r.status, 201);
+    r = await call('GET', `/api/rooms/${room.id}/status`, undefined, { auth: false, token: tokens[2] }); assert.deepEqual(r.json.answeredRounds, [roundId]);
     r = await call('GET', `/participar/${room.id}?d=d3`, undefined, { auth: false }); assert.equal(r.status, 200);
     // estado público: fase e contagem, sem textos; os textos só para o telão logado
     st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.live.phase, 'run'); assert.equal(st.presentation.live.responseCount, 3);
     r = await call('GET', '/api/sucesso/screen', undefined, { auth: false });
     assert.equal(r.json.authenticated, false); assert.equal(r.json.responses, undefined); assert.equal(r.json.presentation.live.responseCount, 3);
     r = await call('GET', '/api/sucesso/screen');
-    assert.deepEqual(r.json.responses.map(x => x.name), [people[0].name, people[1].name, 'Visitante']);
+    assert.deepEqual(r.json.responses.map(x => x.name), [people[0].name, people[1].name, people[2].name]);
 
     // sorteio: só depois de encerrar; avisa o celular do sorteado; tempo de fala; não repete ninguém
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 409);
-    r = await call('POST', '/api/admin/sucesso/draw', { action: 'reveal' }); assert.equal(r.status, 409);     // as respostas só são reveladas depois de encerrar
+    r = await call('POST', '/api/admin/sucesso/draw', { action: 'reveal' }); assert.equal(r.status, 409);     // o comando antigo permanece disponível para integrações
     r = await call('POST', `/api/rooms/${room.id}/activities/d3/command`, { action: 'end' }); assert.equal(r.json.phase, 'done');
-    st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, false);               // encerrou: a nuvem continua guardada
+    st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, false);               // estado do comando antigo de revelação
     const winners = [];
     for (let i = 0; i < 3; i++) {
       r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 200, JSON.stringify(r.json));
       st = (await call('GET', '/api/state')).json; winners.push(st.presentation.draw.name);
       assert.equal(st.presentation.draw.answer, undefined); assert.equal(st.presentation.draw.talk.duration, 60); assert.equal(st.presentation.draw.of, 2); assert.ok(st.presentation.draw.n >= 1);
     }
-    assert.deepEqual(winners.slice().sort(), [people[0].name, people[1].name, 'Visitante'].sort());
+    assert.deepEqual(winners.slice().sort(), [people[0].name, people[1].name, people[2].name].sort());
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'draw' }); assert.equal(r.status, 409);        // todos já foram sorteados
-    const last = winners[2], lastToken = last === people[0].name ? tokens[0] : last === people[1].name ? tokens[1] : null;
+    const last = winners[2], lastToken = last === people[0].name ? tokens[0] : last === people[1].name ? tokens[1] : tokens[2];
     if (lastToken) { const me = (await call('GET', '/api/me?token=' + lastToken, undefined, { auth: false })).json.me; assert.equal(me.sucesso.drawn, true); assert.ok(me.sucesso.drawnAnswer); }
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'talkStart' }); assert.equal(r.status, 200);
     st = (await call('GET', '/api/state')).json; assert.ok(st.presentation.draw.talk.endsAt > Date.now());
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'talkPause' }); st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.draw.talk.endsAt, null);
     r = await call('GET', '/api/sucesso/screen'); assert.ok(r.json.drawAnswer);
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'close' }); st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.draw, null);
-    // revelar as respostas é um comando do Doc; reabrir o recebimento guarda a nuvem de novo
+    // compatibilidade com os comandos antigos de revelação
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'reveal' }); assert.equal(r.status, 200);
     st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, true);
     r = await call('POST', '/api/admin/sucesso/draw', { action: 'hide' }); st = (await call('GET', '/api/state')).json; assert.equal(st.presentation.revealed, false);
@@ -210,7 +215,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.ok(ex.conexoes.rounds[0].talked ? g0.questions[0].shown : !g0.questions[0].shown);     // a dupla só "teve" perguntas se a conversa aconteceu
     assert.deepEqual(ex.reflexao.paradas[0].top.map(x => [x.project, x.votes]), [[projects[3], 3], [projects[0], 1]]);
     assert.equal(ex.reflexao.paradas[0].votes.length, 8); assert.equal(ex.reflexao.paradas[0].tally[1].skipped, true); assert.equal(ex.reflexao.paradas[1].votes.every(v => v.test), true);
-    const d3 = ex.sucesso.acts.find(a => a.id === 'd3'); assert.equal(d3.question.length > 10, true); assert.deepEqual(d3.responses.map(x => x.name).sort(), [people[0].name, people[1].name, 'Visitante'].sort()); assert.ok(d3.responses[0].answer && d3.responses[0].at);
+    const d3 = ex.sucesso.acts.find(a => a.id === 'd3'); assert.equal(d3.question.length > 10, true); assert.deepEqual(d3.responses.map(x => x.name).sort(), [people[0].name, people[1].name, people[2].name].sort()); assert.ok(d3.responses[0].answer && d3.responses[0].at);
     // quem coordena um bloco fica de fora dele: não vota na Reflexão, não responde no Sucesso e não entra no sorteio das duplas
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { skip: { reflexao: [people[5].id, 999999, 'x'], sucesso: [people[6].id] } } }); assert.equal(r.status, 200);
     ov = (await call('GET', '/api/admin/overview')).json; assert.deepEqual(ov.settings.skip, { connections: [], reflexao: [people[5].id, 999999], sucesso: [people[6].id] });
@@ -218,7 +223,9 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await vote(tokens[5], projects[7]); assert.equal(r.status, 403); r = await vote(tokens[6], projects[7]); assert.equal(r.status, 200);
     let me = (await call('GET', '/api/me?token=' + tokens[5], undefined, { auth: false })).json.me; assert.deepEqual(me.skip, { connections: false, reflexao: true, sucesso: false });
     r = await rf({ action: 'end' });
-    r = await step(of('sucesso', 'd1')); r = await answer(tokens[6], 'não entra'); assert.equal(r.status, 403); r = await answer(tokens[5], 'Entregar valor'); assert.equal(r.status, 200);
+    r = await step(of('sucesso', 'd1'));
+    r = await call('POST', `/api/rooms/${room.id}/activities/d1/command`, { action: 'start' }); assert.equal(r.json.remainingSeconds, 60);
+    r = await answer(tokens[6], 'não entra'); assert.equal(r.status, 403); r = await answer(tokens[5], 'Entregar valor'); assert.equal(r.status, 200);
     r = await step(steps.find(x => x.cena === 'sucfim').id); assert.equal(r.status, 200);
     const cloud = (await call('GET', '/api/cena/sucfim/nuvem')).json;
     assert.equal(cloud.count, 1);

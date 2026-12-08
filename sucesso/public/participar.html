@@ -47,8 +47,8 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
     <label for="participantName">Seu nome <span class="optional" id="nameHint">(obrigatório)</span></label>
     <input id="participantName" name="name" maxlength="80" autocomplete="name" placeholder="Como você quer aparecer no telão?" required>
     <label for="answer">Sua resposta</label>
-    <textarea id="answer" name="answer" maxlength="200" rows="4" placeholder="Compartilhe sua ideia…" required aria-describedby="answerCount privacy"></textarea>
-    <div class="answer-meta"><span>Uma ideia pode mover o futuro.</span><span id="answerCount">0 / 200</span></div>
+    <textarea id="answer" name="answer" maxlength="50" rows="4" placeholder="Compartilhe sua ideia…" required aria-describedby="answerCount privacy"></textarea>
+    <div class="answer-meta"><span>Uma ideia pode mover o futuro.</span><span id="answerCount">0 / 50</span></div>
     <p class="privacy" id="privacy">Sua resposta poderá aparecer no telão do evento.</p>
     <button class="submit" id="submitButton" type="submit" disabled>Aguardando conexão…</button>
   </form>
@@ -88,6 +88,9 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
   if (!participantId || !UUID.test(participantId)) {
     participantId = uuid(); storage.set('townhall.participantId',participantId);
   }
+  const checkin=window.townhallCheckin;
+  const answeredKey=a=>'townhall.answered:'+roomId+':'+participantId+':'+a.roundId;
+  const isAnswered=a=>!!a && (snapshot?.answeredRounds?.includes(a.roundId) || storage.get(answeredKey(a))==='yes');
   $('participantName').value = (storage.get('townhall.name') || '').slice(0,80);
   const setText = (id,text) => { if ($(id).textContent !== text) $(id).textContent = text; };
   const activity = () => snapshot?.activities.find(item => item.id === selected);
@@ -103,9 +106,9 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
   const showMessage = (text,kind='success') => { $('message').hidden=false; $('message').dataset.kind=kind; $('message').textContent=text; };
   const clearMessage = () => { $('message').hidden=true; $('message').textContent=''; };
   function updateClock() {
-    const a=activity(), open=isOpen(a), time=remaining(a);
+    const a=activity(), open=isOpen(a), time=remaining(a), answered=isAnswered(a);
     $('activityStatus').dataset.open=String(open);
-    $('timer').hidden=selected==='d1' || !a || a.endsAt==null && a.phase!=='paused';
+    $('timer').hidden=!a || a.endsAt==null && a.phase!=='paused';
     if (!$('timer').hidden) setText('timer',String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0'));
     $('timer').dataset.urgent=String(time<=30);
     let phase='Aguarde a conexão com a sala.', button='Aguardando conexão…';
@@ -115,8 +118,10 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
     else if(a?.phase==='done' || a?.endsAt!=null && time<=0) { phase='Esta rodada foi encerrada.'; button='Rodada encerrada'; }
     else if(a) { phase='Aguarde o apresentador abrir esta dinâmica.'; button='Aguardando abertura'; }
     const unconfirmed=pending.has(selected);
+    if(answered)button='Resposta enviada';
+    $('answer').readOnly=sending || answered;
     setText('phaseText',phase); setText('submitButton',sending?'Enviando…':unconfirmed?'Confirme o envio anterior':button);
-    $('submitButton').disabled=sending || !open || unconfirmed;
+    $('submitButton').disabled=sending || !open || answered || unconfirmed;
     $('retrySend').hidden=!unconfirmed;
     $('pendingNote').hidden=!unconfirmed;
     $('retrySend').disabled=sending || !navigator.onLine;
@@ -148,11 +153,12 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
     if(externalSignal?.aborted)abort();else externalSignal?.addEventListener('abort',abort,{once:true});
     const timeout=setTimeout(()=>controller.abort(),12000);
     try {
-      const response=await fetch(path,{...options,cache:'no-store',signal:controller.signal,headers:{Accept:'application/json',...options.headers}});
+      const response=await fetch(path,{...options,cache:'no-store',signal:controller.signal,headers:{Accept:'application/json',...(checkin ? {Authorization:'Bearer '+checkin.token} : {}),...options.headers}});
       const result=await response.json().catch(()=>null);
       if(!response.ok){
         const structuredError=result && typeof result==='object' && !Array.isArray(result) && typeof result.error==='string' && result.error.length>0;
         const error=new Error(structuredError?result.error:'Não foi possível completar a operação. Tente novamente.');
+        if(response.status===401 && checkin)checkin.login();
         error.status=response.status;
         error.confirmedRejection=Boolean(structuredError && response.status>=400 && response.status<500);
         throw error;
@@ -201,14 +207,14 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
   function selectActivity(next) {
     if(sending || !keys.includes(next) || selected===next)return;
     drafts.set(selected,$('answer').value); selected=next;
-    $('answer').value=drafts.get(selected)||''; setText('answerCount',$('answer').value.length+' / 200'); clearMessage();
+    $('answer').value=drafts.get(selected)||''; setText('answerCount',$('answer').value.length+' / 50'); clearMessage();
     const url=new URL(location.href);url.searchParams.set('d',selected);history.replaceState(null,'',url);
     renderActivity();
   }
   document.querySelectorAll('[data-activity]').forEach(button=>button.addEventListener('click',()=>selectActivity(button.dataset.activity)));
   $('showPresented').addEventListener('click',()=>selectActivity(presentedActivity()?.id));
   $('participantName').addEventListener('input',()=>storage.set('townhall.name',$('participantName').value));
-  $('answer').addEventListener('input',()=>{setText('answerCount',$('answer').value.length+' / 200');drafts.set(selected,$('answer').value);});
+  $('answer').addEventListener('input',()=>{setText('answerCount',$('answer').value.length+' / 50');drafts.set(selected,$('answer').value);});
   $('retryConnection').addEventListener('click',()=>refreshStatus(true));
   window.addEventListener('online',()=>refreshStatus());
   window.addEventListener('offline',()=>{pollEpoch++;clearTimeout(pollTimer);pollController?.abort();connected=false;lastStatusAt=0;setText('connection','Sem internet · sua resposta está preservada');$('connection').dataset.state='offline';updateClock();});
@@ -231,8 +237,9 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
       const receipt=await request('/api/rooms/'+encodeURIComponent(roomId)+'/responses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       if(!validReceipt(receipt,payload))throw new Error('Não foi possível validar a confirmação do envio.');
       pending.delete(selectedAtSend);
+      storage.set(answeredKey(payload),'yes');
       // Confirming an older send must not erase a draft edited after its first attempt.
-      if(selected===selectedAtSend && $('answer').value.trim()===payload.answer){drafts.delete(selectedAtSend);$('answer').value='';setText('answerCount','0 / 200');}
+      if(selected===selectedAtSend && $('answer').value.trim()===payload.answer){drafts.delete(selectedAtSend);$('answer').value='';setText('answerCount','0 / 50');}
       storage.set('townhall.name',$('participantName').value.trim());
       showMessage(receipt.duplicate?'Envio anterior confirmado! Sua resposta já está registrada no telão.':'Resposta enviada! Ela já está a caminho do telão. Obrigado por participar.');
     } catch(error) {
@@ -248,10 +255,10 @@ label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}.optional{font
   });
   $('responseForm').addEventListener('submit',async event=>{
     event.preventDefault(); const a=activity();
-    if(sending || pending.has(selected) || !isOpen(a)) {updateClock();return;}
+    if(sending || pending.has(selected) || isAnswered(a) || !isOpen(a)) {updateClock();return;}
     const selectedAtSend=selected, name=$('participantName').value.trim(), answer=$('answer').value.trim();
     if(a.nameRequired && !name){showMessage('Informe seu nome para participar.','error');$('participantName').focus();return;}
-    if(!answer){showMessage('Escreva sua resposta antes de enviar.','error');$('answer').focus();return;}
+    if(!answer || answer.length>50){showMessage('Escreva uma resposta de até 50 caracteres.','error');$('answer').focus();return;}
     const fields={activityId:selectedAtSend,roundId:a.roundId,participantId,name,answer};
     const payload={...fields,clientRequestId:uuid()};
     pending.set(selectedAtSend,{payload});

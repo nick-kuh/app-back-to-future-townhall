@@ -98,10 +98,12 @@ test('anonymous phones can read status and submit, but cannot read answers or ad
   const status = await f.request(`/api/rooms/${room.id}/status`);
   assert.equal(status.status, 200);
   assert.equal(status.data.activities.length, 4);
+  assert.ok(status.data.activities.every(a => a.phase === 'idle' && a.remainingSeconds === 60));
   assert.equal(Object.hasOwn(status.data, 'responses'), false);
   assert.equal(Object.hasOwn(status.data.room, 'owner_id'), false);
   assert.equal((await f.request(`/api/rooms/${room.id}/snapshot`)).status, 401);
   assert.equal((await f.request(`/api/rooms/${room.id}/activities/d1/command`, { method: 'POST', body: { action: 'end' } })).status, 401);
+  await f.command(room.id, 'd1', 'start');
   assert.equal((await f.send(room.id, await f.submission(room.id))).status, 201);
   assert.equal((await f.snapshot(room.id)).data.responses.length, 1);
   const panel = await f.request('/painel');
@@ -114,18 +116,19 @@ test('name is required in every activity (d4 included), and text is bounded', as
   const f = fixture(t), room = await f.create();
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { name: '  ' }))).status, 400);
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { answer: ' ' }))).status, 400);
-  assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { answer: 'a'.repeat(201) }))).status, 400);
+  assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { answer: 'a'.repeat(51) }))).status, 400);
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd1', { name: 'a'.repeat(81) }))).status, 400);
   await f.command(room.id, 'd4', 'start');
   assert.equal((await f.send(room.id, await f.submission(room.id, 'd4', { name: '', answer: 'Sem nome não entra' }))).status, 400);
-  const result = await f.send(room.id, await f.submission(room.id, 'd4', { name: 'Ana', answer: '  Mais tempo para aprender  ' }));
+  const result = await f.send(room.id, await f.submission(room.id, 'd4', { name: 'Ana', answer: '  ' + 'a'.repeat(50) + '  ' }));
   assert.equal(result.status, 201);
   assert.equal(result.data.response.name, 'Ana');
-  assert.equal(result.data.response.answer, 'Mais tempo para aprender');
+  assert.equal(result.data.response.answer, 'a'.repeat(50));
 });
 
 test('retrying a confirmed send is idempotent even after collection closes', async t => {
   const f = fixture(t), room = await f.create(), body = await f.submission(room.id);
+  await f.command(room.id, 'd1', 'start');
   const original = await f.send(room.id, body);
   assert.equal(original.status, 201);
   await f.command(room.id, 'd1', 'end');
@@ -140,13 +143,16 @@ test('retrying a confirmed send is idempotent even after collection closes', asy
 
 test('clearing answers creates a new round and rejects delayed sends from the old round', async t => {
   const f = fixture(t), room = await f.create(), oldBody = await f.submission(room.id);
+  await f.command(room.id, 'd1', 'start');
   assert.equal((await f.send(room.id, oldBody)).status, 201);
   const oldSnapshot = (await f.snapshot(room.id)).data;
   const cleared = await f.command(room.id, 'd1', 'clear');
   assert.equal(cleared.status, 200);
   assert.notEqual(cleared.data.activity.roundId, oldBody.roundId);
   assert.equal((await f.send(room.id, { ...oldBody, clientRequestId: randomUUID(), participantId: randomUUID() })).status, 409);
-  const newResult = await f.send(room.id, await f.submission(room.id));
+  assert.equal(cleared.data.activity.remainingSeconds, 60);
+  await f.command(room.id, 'd1', 'start');
+  const newResult = await f.send(room.id, await f.submission(room.id, 'd1', { participantId: oldBody.participantId }));
   assert.equal(newResult.status, 201);
   assert.ok(newResult.data.response.sequence > oldSnapshot.cursor);
   const fresh = (await f.snapshot(room.id, oldSnapshot.cursor)).data;
@@ -191,6 +197,7 @@ test('snapshots use an incremental cursor and resetting preserves accepted answe
   const empty = (await f.snapshot(room.id)).data;
   assert.equal(empty.cursor, 0);
   assert.equal(empty.responses.length, 0);
+  await f.command(room.id, 'd1', 'start');
   const first = await f.send(room.id, await f.submission(room.id));
   const initial = (await f.snapshot(room.id)).data;
   assert.equal(initial.responses.length, 1);
@@ -212,6 +219,7 @@ test('local workload: 100 concurrent phone clients are recorded once and retries
   const f = fixture(t), room = await f.create(), current = await f.status(room.id);
   const roundId = current.activities.find(x => x.id === 'd1').roundId;
   const payloads = Array.from({ length: 100 }, (_, i) => ({ activityId: 'd1', roundId, clientRequestId: randomUUID(), participantId: randomUUID(), name: `Participante ${i + 1}`, answer: `Ideia ${i + 1}` }));
+  await f.command(room.id, 'd1', 'start');
   const sent = await Promise.all(payloads.map(body => f.send(room.id, body)));
   assert.ok(sent.every(result => result.status === 201));
   assert.equal(new Set(sent.map(x => x.data.response.id)).size, 100);
@@ -223,11 +231,13 @@ test('local workload: 100 concurrent phone clients are recorded once and retries
   assert.equal((await f.snapshot(room.id, panel.cursor)).data.responses.length, 0);
 });
 
-test('cross-origin writes and rapid duplicate participant submissions are rejected', async t => {
+test('cross-origin writes and concurrent second answers from the same participant are rejected', async t => {
   const f = fixture(t), room = await f.create(), body = await f.submission(room.id);
   assert.equal((await f.request(`/api/rooms/${room.id}/responses`, { method: 'POST', body, headers: { Origin: 'https://unrelated.example' } })).status, 403);
-  assert.equal((await f.send(room.id, body)).status, 201);
-  assert.equal((await f.send(room.id, { ...body, clientRequestId: randomUUID() })).status, 429);
+  await f.command(room.id, 'd1', 'start');
+  const competing = await Promise.all([f.send(room.id, body), f.send(room.id, { ...body, clientRequestId: randomUUID() })]);
+  assert.deepEqual(competing.map(r => r.status).sort(), [201, 409]);
+  assert.match(competing.find(r => r.status === 409).data.error, /já enviou/);
   assert.equal((await f.request(`/api/rooms/${randomUUID()}/status`)).status, 404);
 });
 
@@ -308,25 +318,26 @@ test('a response body arriving after the database deadline is rejected even if t
   assert.equal((await f.snapshot(room.id)).data.responses.length,0);
 });
 
-test('write timestamps, rate limits and timer commands use the database clock despite a stale application clock', async t => {
+test('write timestamps and timer commands use the database clock despite a stale application clock', async t => {
   const f=fixture(t),room=await f.create(),pending=await f.submission(room.id);
   const originalNow=Date.now,actual=originalNow();
   try{
     Date.now=()=>actual-86400000;
     const secondRoom=await f.create();
     assert.ok(secondRoom.createdAt>=actual-5);
+    await f.command(room.id,'d1','start');
     const sent=await f.send(room.id,pending);
     assert.equal(sent.status,201);
     assert.ok(sent.data.response.createdAt>=actual-5);
     const started=await f.command(room.id,'d2','start');
     assert.equal(started.status,200);
-    assert.ok(started.data.endsAt>=actual+119000);
+    assert.ok(started.data.endsAt>=actual+59000);
     assert.ok(started.data.serverNow>=actual-5);
     Date.now=()=>actual+86400000;
-    assert.equal((await f.send(room.id,{...pending,clientRequestId:randomUUID()})).status,429);
+    assert.equal((await f.send(room.id,{...pending,clientRequestId:randomUUID()})).status,409);
     const paused=await f.command(room.id,'d2','pause');
     assert.equal(paused.status,200);
     assert.equal(paused.data.phase,'paused');
-    assert.ok(paused.data.remainingSeconds>=119);
+    assert.ok(paused.data.remainingSeconds>=59);
   }finally{Date.now=originalNow}
 });

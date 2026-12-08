@@ -11,7 +11,7 @@
   const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 
   const S = { state: null, offset: 0, socket: null, key: '', people: null,
-    car: null, energy: 0, checked: null, pollT: null,
+    car: null, energy: 0, checked: null, pollT: null, pollId: 0,
     // De Volta para o Sucesso em exibição
     responses: null, auth: false, drawAnswer: null, seen: new Set(), roundId: null, liveCount: null, prevPhase: null, endStage: null, endTok: 0,
     cloud: null, drawAt: null, reelT: null, revealed: false, talkDone: null,
@@ -57,17 +57,20 @@
   // logado no Painel do Doc. Fase, contagem, cronômetro e nome do sorteado vêm no estado público.
   async function pollScreen() {
     clearTimeout(S.pollT);
-    if (!S.state || !S.state.presentation) { S.responses = null; S.drawAnswer = null; return; }
+    if (!$('#pStage') || !S.state?.presentation) return;
+    const id = ++S.pollId;
     try {
       const d = await (await fetch('/api/sucesso/screen', { cache: 'no-store', credentials: 'same-origin' })).json();
+      if (id !== S.pollId) return;
       const p = S.state && S.state.presentation;
-      if (p && d.presentation && d.presentation.roomId === p.roomId && d.presentation.activityId === p.activityId) {
+      if (p && d.presentation && d.presentation.roomId === p.roomId && d.presentation.activityId === p.activityId &&
+        d.presentation.live?.roundId === p.live?.roundId) {
         if (S.auth !== !!d.authenticated) { S.auth = !!d.authenticated; report(); }
-        S.responses = Array.isArray(d.responses) ? d.responses : null; S.drawAnswer = d.drawAnswer || null; S.respOf = p.roomId + p.activityId;
+        S.responses = Array.isArray(d.responses) ? d.responses : null; S.drawAnswer = d.drawAnswer || null; S.respOf = p.roomId + p.activityId + p.live?.roundId;
         patchProjection();
       }
     } catch { /* tenta de novo */ }
-    S.pollT = setTimeout(pollScreen, document.hidden ? 6000 : 2500);
+    if (id === S.pollId) S.pollT = setTimeout(pollScreen, document.hidden ? 6000 : 2500);
   }
   async function loadPeople() { try { S.people = await (await fetch('/api/people')).json(); } catch { S.people = []; } }
 
@@ -128,7 +131,6 @@
     if (!S.car) return;
     if (key === 'welcome') setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), false);
     if (key === 'roundEnd') { setEnergy(1, false); setTimeout(() => S.car && S.car.doWarp(), 500); }
-    if (key === 'projection') { resetProjection(); patchProjection(); }
   }
   // faíscas contínuas no carro (mais energia, mais faíscas)
   setInterval(() => { if (S.car && !document.hidden && S.energy > 0 && Math.random() < S.energy * .7) S.car.spark(); }, 700);
@@ -137,24 +139,22 @@
   const guests = () => { const e = (S.state && S.state.especial) || {}, p = e.pessoas || []; return p.length ? `<div class="guest"><small>PARTICIPAÇÃO ESPECIAL</small><div class="hosts">${p.map(x => `<div class="host star"><div class="av ${x.foto ? 'foto' : ''}">${esc(hostIni(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>${e.nota ? `<p>${esc(e.nota)}</p>` : ''}</div>` : ''; };
 
   /* ---------- De Volta para o Sucesso ----------
-   * Enquanto recebe, o telão mostra só o carro carregando a cada resposta (nenhum texto aparece).
-   * Ao encerrar, o carro entra no portal. A nuvem de palavras só aparece quando o Doc clica em
-   * "Revelar respostas"; nas dinâmicas 2 e 3 ele sorteia um viajante (nome, resposta, guia e tempo de fala). */
+   * As três primeiras perguntas mostram uma nuvem ao vivo. Na quarta, o carro carrega a cada resposta
+   * e entra no portal ao encerrar. As dinâmicas 2 e 3 têm sorteio e tempo de fala. */
   function projectionScene(p) {
     const d = DYN[p.activityId] || DYN.d1;
-    const guide = p.live && p.live.guide;
+    const guide = p.live && p.live.guide, hasCar = p.activityId === 'd4';
     return `<section class="live-projection" style="--c:${d.c}">
       <div class="lp-head"><div class="kicker">DE VOLTA PARA O SUCESSO · DINÂMICA ${d.n} · ${esc(String(p.title).toUpperCase())}</div>${hosts('sm')}</div>
       <h1 class="pq">${esc(p.question)}</h1>
-      <div class="carbox wide" id="pStage" data-mode="car">
-        <div class="layer car-layer"><canvas class="car3d" data-car></canvas>
+      <div class="carbox wide" id="pStage" data-mode="${hasCar ? 'car' : 'cloud'}">
+        ${hasCar ? `<div class="layer car-layer"><canvas class="car3d" data-car></canvas>
           <div class="energy"><div class="lbl"><span><svg class="fluxi" viewBox="0 0 24 24"><line x1="4" y1="4" x2="12" y2="12"/><line x1="20" y1="4" x2="12" y2="12"/><line x1="12" y1="12" x2="12" y2="21"/></svg>FLUX CAPACITOR</span><span id="gw">0.00 / 1.21 GIGAWATTS</span></div><div class="ebar" id="ebarW"><i id="ebar"></i></div></div>
-        </div>
-        <div class="layer cloud-layer"><canvas id="pCloud"></canvas></div>
+        </div>` : '<div class="layer cloud-layer"><canvas id="pCloud"></canvas></div>'}
         <div class="tcbox count"><b id="pCount">000</b><span>RESPOSTAS</span></div>
         <div class="phase" id="pPhase">SINCRONIZANDO…</div>
         <div class="tcbox timer" id="pTimerW" hidden><b id="pTimer">--:--</b><span>RECEBIMENTO</span></div>
-        <div class="portal-msg" id="pDone">${p.activityId === 'd4' ? 'DESTINO: 2027 ⚡' : 'MISSÃO CUMPRIDA ⚡'}</div>
+        ${hasCar ? '<div class="portal-msg">DESTINO: 2027 ⚡</div>' : ''}
         <div class="draw" id="pDraw" hidden>
           <div class="dk" id="pDk">VIAJANTE SORTEADO</div>
           <div class="reel" id="pReel">???</div>
@@ -168,24 +168,26 @@
   const sucPhase = l => (l ? (l.phase === 'run' && l.endsAt && l.endsAt <= serverNow() ? 'done' : l.phase) : null);
   function resetProjection() {
     clearInterval(S.reelT);
+    clearTimeout(S.pollT);
+    S.pollId++;
     Object.assign(S, { seen: new Set(), roundId: null, liveCount: null, prevPhase: null, endStage: null, drawAt: null, revealed: false, talkDone: null, cloud: null });
     S.responses = null; S.drawAnswer = null; S.respOf = ''; // as respostas guardadas eram da dinâmica anterior: a nuvem nova começa vazia e só recebe as desta pergunta
     S.endTok++;
   }
   function patchProjection() {
     const box = $('#pStage'), p = S.state && S.state.presentation; if (!box || !p) return;
-    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, canReveal = p.activityId !== 'd4';
-    const texts = canReveal && Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId ? S.responses : null;
-    if (canReveal && !S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true });
+    const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, hasCar = p.activityId === 'd4';
+    const texts = !hasCar && Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId + l?.roundId ? S.responses : null;
+    if (!hasCar && !S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true, empty: 'AGUARDANDO AS PRIMEIRAS RESPOSTAS…' });
     // rodada nova (o Doc limpou as respostas): zera nuvem e energia
     if (l && S.roundId !== l.roundId) { if (S.roundId !== null) { S.seen = new Set(); S.liveCount = null; if (S.cloud) S.cloud.reset(); } S.roundId = l.roundId; }
-    // as respostas entram na nuvem em silêncio: ela só aparece quando o Doc revela
-    if (texts) for (const r of texts) if (!S.seen.has(r.id)) { S.seen.add(r.id); if (S.cloud) S.cloud.add(r.answer); }
+    if (!texts && S.seen.size) { S.seen.clear(); S.cloud?.reset(); }
+    if (texts && S.cloud) for (const r of texts) if (!S.seen.has(r.id)) { S.seen.add(r.id); S.cloud.add(r.answer); }
     $('#pCount').textContent = n === null ? '---' : String(n).padStart(3, '0');
     const phEl = $('#pPhase'); phEl.textContent = ph ? PHASES[ph] || '' : 'SINCRONIZANDO…'; phEl.dataset.phase = ph || '';
-    if (n !== null) { const grew = S.liveCount !== null && n > S.liveCount; setEnergy(n / TARGET, grew && ph !== 'done'); if (grew && window.Trilha) Trilha.sfx('blip'); S.liveCount = n; }
+    if (n !== null) { const grew = S.liveCount !== null && n > S.liveCount; if (hasCar) setEnergy(n / TARGET, grew && ph !== 'done'); if (grew && window.Trilha) Trilha.sfx('blip'); S.liveCount = n; }
     // encerramento: o carro entra no portal e o telão confirma a chegada
-    if (ph === 'done' && S.endStage === null) {
+    if (hasCar && ph === 'done' && S.endStage === null) {
       if (S.prevPhase && S.prevPhase !== 'done' && S.car) {
         S.endStage = 'warp'; S.car.doWarp(); const tok = ++S.endTok;
         setTimeout(() => { if (tok === S.endTok) flash(); }, 2300);
@@ -193,10 +195,9 @@
       } else S.endStage = 'shown';
     } else if (ph && ph !== 'done' && S.endStage !== null) { S.endStage = null; S.endTok++; if (S.car) S.car.reset(S.energy); }
     if (ph) S.prevPhase = ph;
-    const ended = S.endStage === 'shown', mode = p.revealed && texts && ended ? 'cloud' : ended ? 'arrived' : 'car';
-    if (mode === 'cloud' && box.dataset.mode === 'arrived') { flash(); if (window.Trilha) Trilha.sfx('reveal'); } // o Doc revelou as respostas
-    box.dataset.mode = mode;
-    box.classList.toggle('final', ended && p.activityId === 'd4');
+    const ended = S.endStage === 'shown';
+    box.dataset.mode = hasCar ? (ended ? 'arrived' : 'car') : 'cloud';
+    box.classList.toggle('final', ended);
     // sorteio
     const d = p.draw, ov = $('#pDraw');
     if (d && S.drawAt !== d.at) {
@@ -218,7 +219,7 @@
     const w = $('#pTimerW'), p = S.state && S.state.presentation; if (!w || !p) return;
     const l = p.live, ph = sucPhase(l);
     if (l && ph !== S.prevPhase && S.prevPhase !== null) return patchProjection(); // o prazo acabou entre dois avisos do servidor
-    const running = ph === 'run' && l.endsAt, paused = ph === 'paused' && p.activityId !== 'd1';
+    const running = ph === 'run' && l.endsAt, paused = ph === 'paused';
     w.hidden = !running && !paused;
     if (!w.hidden) { const sec = running ? Math.max(0, Math.ceil((l.endsAt - serverNow()) / 1000)) : l.remainingSeconds; $('#pTimer').textContent = fmt(sec); w.classList.toggle('alert', !!running && sec <= 30); }
     const t = p.draw && p.draw.talk, tk = $('#pTalk');
@@ -501,7 +502,7 @@
     if (!st || ((st.screen && st.screen.scene) || 'auto') !== 'auto') return false;
     if (st.presentation) return sucPhase(st.presentation.live) !== 'done';               // depois de encerrar: nuvem e sorteio são no telão
     if (st.reflexao) { const c = st.reflexao.cur; return !c || rfPhase(c) !== 'done'; }  // votação encerrada: os mais votados são no telão
-    return st.block === 'connections';
+    return st.block === 'connections' || st.cena?.kind === 'capasucesso';
   }
   // (o selo só entra depois que a transição do bloco termina, para a animação de entrada dele ser vista)
   function phoneTag() { const el = $('#phoneTag'), on = !!S.state && phoneNeeded(S.state) && !$('#tr').classList.contains('on'); if (el.hidden === on) el.hidden = !on; }
@@ -583,6 +584,7 @@
     const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
     const k = `${key}|${dk}|${ck}|${ak}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${key === 'cena' ? '' : (S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
+      if (key === 'projection' || $('#pStage')) resetProjection();
       if (window.DocCena) DocCena.unmount();
       if (window.AuraCena) AuraCena.unmount();
       if (window.Cenas) Cenas.unmount();
@@ -597,7 +599,7 @@
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
       if (key === 'closing' && S.people) startFinale();
       if (key === 'roundEnd' || key === 'results') flash();
-      if (key === 'projection') pollScreen(); else { clearTimeout(S.pollT); S.responses = null; }
+      if (key === 'projection') { patchProjection(); pollScreen(); }
       // O céu e a estrada rodam em loop em TODOS os blocos (parado, parecia que o telão tinha travado).
       // Telas calmas (bloco de fala, estratégia): fundo bem mais escuro e sem raios. Nas outras cenas do deck, só um pouco
       // mais escuro, para o texto ficar fácil de ler.

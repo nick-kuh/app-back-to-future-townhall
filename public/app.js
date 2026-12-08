@@ -47,7 +47,7 @@
     state: null, me: null, people: [], pick: null, q: '', offset: 0, socket: null,
     draft: [], editing: false, lastKey: '', audio: null, offline: false, lock: null, jump: true,
     lang: startLang(),                                                                  // idioma das dinâmicas: pt | es
-    answerDraft: '', anon: false, another: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
+    answerDraft: '', anon: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
     rfProjects: null, rfRev: null, rfPick: null, rfQ: '', rfSending: false,             // Reflexão: lista de projetos e o voto em andamento
     wordsDraft: [''], wordsSending: false, wordsEdit: false, wordsSkip: false,          // nuvem de palavras: a resposta da pergunta (logo depois do login)
     fbDraft: { rating: 0, liked: '', improve: '' }, fbSending: false, fbEdit: false,                   // feedback do encerramento
@@ -87,7 +87,7 @@
       sKick: n => `DE VOLTA PARA O SUCESSO · DINÂMICA ${n}`, myAnswers: n => (n > 1 ? 'Suas respostas' : 'Sua resposta'), noName: 'sem nome',
       drawn: 'Viajante sorteado', itsYou: n => `É você, ${n}! ⚡`, talkTime: 'tempo de fala', tellAll: 'Conte para todo mundo. O telão está com você.',
       answeringAs: 'Respondendo como', ansPh: 'Compartilhe sua ideia…', anon: 'Enviar sem meu nome', sending: 'Enviando…', retry: '↻ Tentar enviar de novo', send: '⚡ Enviar resposta',
-      mayShow: 'Sua resposta pode aparecer no telão.', sent: 'Resposta enviada!', another: 'Enviar outra resposta', sPaused: '❚❚ RECEBIMENTO PAUSADO PELO DOC', sDone: 'Recebimento encerrado',
+      mayShow: 'Sua resposta pode aparecer no telão.', sent: 'Resposta enviada!', sPaused: '❚❚ RECEBIMENTO PAUSADO PELO DOC', sDone: 'Recebimento encerrado',
       syncing: 'Sincronizando com a linha do tempo…', sWait: 'Aguarde: o Doc vai abrir o recebimento.', received: 'respostas recebidas',
       tWrite: 'Escreva sua resposta antes de enviar.', tDup: 'Envio confirmado! Sua resposta já está no telão.', tSent: 'Resposta enviada! ⚡', tOffAns: 'Sem conexão. Sua resposta está guardada: toque para tentar de novo.',
       // Reflexão
@@ -113,7 +113,7 @@
       sKick: n => `DE VUELTA AL ÉXITO · DINÁMICA ${n}`, myAnswers: n => (n > 1 ? 'Tus respuestas' : 'Tu respuesta'), noName: 'sin nombre',
       drawn: 'Viajero sorteado', itsYou: n => `¡Eres tú, ${n}! ⚡`, talkTime: 'tiempo para hablar', tellAll: 'Cuéntaselo a todos. La pantalla está contigo.',
       answeringAs: 'Respondiendo como', ansPh: 'Comparte tu idea…', anon: 'Enviar sin mi nombre', sending: 'Enviando…', retry: '↻ Intentar enviar de nuevo', send: '⚡ Enviar respuesta',
-      mayShow: 'Tu respuesta puede aparecer en la pantalla.', sent: '¡Respuesta enviada!', another: 'Enviar otra respuesta', sPaused: '❚❚ RECEPCIÓN PAUSADA POR EL DOC', sDone: 'Recepción cerrada',
+      mayShow: 'Tu respuesta puede aparecer en la pantalla.', sent: '¡Respuesta enviada!', sPaused: '❚❚ RECEPCIÓN PAUSADA POR EL DOC', sDone: 'Recepción cerrada',
       syncing: 'Sincronizando con la línea del tiempo…', sWait: 'Espera: el Doc va a abrir la recepción.', received: 'respuestas recibidas',
       tWrite: 'Escribe tu respuesta antes de enviar.', tDup: '¡Envío confirmado! Tu respuesta ya está en la pantalla.', tSent: '¡Respuesta enviada! ⚡', tOffAns: 'Sin conexión. Tu respuesta está guardada: toca para intentar de nuevo.',
       rf: 'REFLEXIÓN', rfStop: n => `REFLEXIÓN · PARADA ${n}`, rfNext: 'Espera: el Doc va a abrir la próxima parada.', myVote: 'Tu voto en esta parada', andTop: 'Y los más votados son…', top: 'Proyectos más votados',
@@ -257,7 +257,7 @@
     // Reconhecimento: a carga do Flux Capacitor sobe com os toques de todo mundo
     S.socket.on('cena:pulse', p => { const c = currentCena(); if (c && p && p.kind === c.kind && c.live) { c.live.carga = p.carga; patchCharge(); } });
   }
-  function dropLogin() { clearToken(); rememberMe(null); S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.fbEdit = false; if (S.screen === 'app') S.screen = 'splash'; }
+  function dropLogin() { clearToken(); rememberMe(null); S.me = null; S.wordsEdit = false; S.wordsSkip = false; S.fbEdit = false; S.answerDraft = ''; S.pendingAnswer = null; if (S.screen === 'app') S.screen = 'splash'; }
   // O que o servidor respondeu (pelo WebSocket ou por HTTP): o estado do evento e quem sou eu
   function applySync(res) {
     if (!res || !res.state) return false;
@@ -291,17 +291,21 @@
   }
   function hello() {
     if (!S.socket) return;
-    S.socket.timeout(7000).emit('hello', { token: S.token }, (err, res) => {
+    const token = S.token;
+    S.socket.timeout(7000).emit('hello', { token }, (err, res) => {
+      if (token !== S.token) return;
       if (err) { sync(); if (S.socket.connected) { S.socket.disconnect(); S.socket.connect(); } return; } // conexão "zumbi" (celular que dormiu): refaz
       applySync(res); maybeRender(true);
     });
   }
   // plano B por HTTP: o mesmo estado, sem depender do WebSocket
   async function sync() {
+    const token = S.token;
     try {
-      const r = await fetch('/api/me?token=' + encodeURIComponent(S.token || ''), { cache: 'no-store' });
+      const r = await fetch('/api/me?token=' + encodeURIComponent(token || ''), { cache: 'no-store' });
       if (!r.ok) return;
-      if (applySync(await r.json())) maybeRender();
+      const result = await r.json();
+      if (token === S.token && applySync(result)) maybeRender();
     } catch { /* sem rede agora: o próximo ciclo tenta de novo */ }
   }
   // o celular voltou (tela acesa, aba de volta, rede de volta): atualiza na hora
@@ -380,7 +384,7 @@
     const pr = currentPresentation();
     if (pr) {
       const su = S.me.sucesso || {}, d = pr.draw;
-      return ['presentation', pr.roomId, pr.activityId, sucPhase(pr), (pr.live && pr.live.roundId) || '', (su.answers || []).length, su.drawn ? 'eu' : '', d ? d.at : '', S.another ? 'outra' : '', S.pendingAnswer ? 'pend' : '', sitsOut('sucesso') ? 'fora' : '', S.lang].join('|');
+      return ['presentation', pr.roomId, pr.activityId, sucPhase(pr), (pr.live && pr.live.roundId) || '', (su.answers || []).length, su.drawn ? 'eu' : '', d ? d.at : '', S.pendingAnswer ? 'pend' : '', sitsOut('sucesso') ? 'fora' : '', S.lang].join('|');
     }
     const rf = currentReflexao();
     if (rf) {
@@ -440,7 +444,7 @@
     S.jump = !prev || p.slice(0, 4).join('|') !== n.slice(0, 4).join('|');
     if (n[0] === 'presentation' || p[0] === 'presentation') {
       stopWarp();
-      if (n[0] === 'presentation' && (p[0] !== 'presentation' || p[2] !== n[2] || p[4] !== n[4])) { S.another = false; if (p[0] === 'presentation') { S.answerDraft = ''; S.pendingAnswer = null; } }
+      if (p[0] === 'presentation' && (n[0] !== 'presentation' || p[1] !== n[1] || p[2] !== n[2] || p[4] !== n[4])) { S.answerDraft = ''; S.pendingAnswer = null; }
       if (prev && n[0] === 'presentation') {
         if (n[6] === 'eu' && p[6] !== 'eu') { beep('result'); buzz([120, 60, 120, 60, 240]); flashSky(); }            // fui sorteado(a)
         else if (p[0] !== 'presentation' || (n[3] === 'run' && p[3] !== 'run')) { beep('ok'); buzz([80, 40, 160]); flashSky(); } // dinâmica liberada / recebimento aberto
@@ -575,11 +579,12 @@
     const l = p.live; if (!l) return 'sync';
     return l.phase === 'run' && l.endsAt && l.endsAt <= serverNow() ? 'done' : l.phase;
   }
-  function countAnswer() { const a = $('#ans'), c = $('#ansCount'); if (a && c) c.textContent = `${a.value.length} / 200`; }
+  const SUC_ANSWER_MAX = 50;
+  function countAnswer() { const a = $('#ans'), c = $('#ansCount'); if (a && c) c.textContent = `${a.value.length} / ${SUC_ANSWER_MAX}`; }
   function vPresentation(p) {
     const d = DYN[p.activityId] || DYN.d1, l = p.live || {}, ph = sucPhase(p), me = S.me.person;
     const su = S.me.sucesso || {}, mine = su.answers || [], draw = p.draw;
-    const timer = l.endsAt || (ph === 'paused' && p.activityId !== 'd1') ? `<span class="suc-timer">⏱ <b id="sucTimer">--:--</b></span>` : '<span></span>';
+    const timer = l.endsAt || ph === 'paused' ? `<span class="suc-timer">⏱ <b id="sucTimer">--:--</b></span>` : '<span></span>';
     const myAnswers = mine.length ? `<div class="panel"><div class="kicker">${esc(t('myAnswers', mine.length))}</div>${mine.map(a => `<p class="myans">“${esc(a.answer)}”${a.anonymous ? ` <span class="small">· ${esc(t('noName'))}</span>` : ''}</p>`).join('')}</div>` : '';
     let body;
     if (su.drawn) {
@@ -592,17 +597,16 @@
       body = `<div class="panel center"><div class="kicker">${esc(t('drawn'))}</div><div class="pname" style="margin-top:8px">${esc(draw.name)}</div><p class="muted" style="margin-top:10px">${esc(t('eyes'))}</p></div>${myAnswers}`;
     } else if (sitsOut('sucesso')) {
       body = coordinating('sucesso');
-    } else if (ph === 'run' && (!mine.length || S.another || S.pendingAnswer)) {
+    } else if (ph === 'run' && !mine.length) {
       body = `<div class="panel">
           <div class="who">${esc(t('answeringAs'))} <b>${esc(me.name)}</b></div>
-          <textarea class="input" id="ans" maxlength="200" rows="4" placeholder="${esc(t('ansPh'))}" ${S.sending ? 'disabled' : ''}></textarea>
-          <div class="ansmeta">${timer}<span id="ansCount">0 / 200</span></div>
+          <textarea class="input" id="ans" maxlength="${SUC_ANSWER_MAX}" rows="4" placeholder="${esc(t('ansPh'))}" ${S.sending ? 'disabled' : ''}></textarea>
+          <div class="ansmeta">${timer}<span id="ansCount">0 / ${SUC_ANSWER_MAX}</span></div>
           <button class="btn" data-action="sendAnswer" ${S.sending ? 'disabled' : ''}>${esc(S.sending ? t('sending') : S.pendingAnswer ? t('retry') : t('send'))}</button>
           <p class="small center" style="margin-top:8px">${esc(t('mayShow'))}</p>
         </div>${myAnswers}`;
     } else if (ph === 'run') {
-      body = `<div class="panel glow msgbox"><div class="e">📡</div><h2>${esc(t('sent'))}</h2><div class="ansmeta" style="justify-content:center;margin-top:10px">${timer}</div></div>${myAnswers}
-        <button class="btn ghost" data-action="anotherAnswer">${esc(t('another'))}</button>`;
+      body = `<div class="panel glow msgbox"><div class="e">📡</div><h2>${esc(t('sent'))}</h2><div class="ansmeta" style="justify-content:center;margin-top:10px">${timer}</div></div>${myAnswers}`;
     } else if (ph === 'paused') {
       body = `<div class="panel center"><div class="ptag" style="display:inline-block">${esc(t('sPaused'))}</div><div class="ansmeta" style="justify-content:center;margin-top:10px">${timer}</div></div>${myAnswers}`;
     } else if (ph === 'done') {
@@ -1333,19 +1337,21 @@
         case 'back': S.screen = 'splash'; S.pick = null; maybeRender(true); break;
         case 'langToggle': // o chip do cabeçalho troca entre português e espanhol
           setLang(S.lang === 'pt' ? 'es' : 'pt'); toast(fixedEn() ? t('langSet') : L('', 'App em português', 'App en español')); buzz(20); S.jump = false; maybeRender(true); break;
-        case 'anotherAnswer': S.another = true; maybeRender(true); { const a = $('#ans'); if (a) a.focus(); } break;
         case 'sendAnswer': {
-          const text = (S.answerDraft || '').trim();
+          const text = (S.answerDraft || '').trim(), roundId = currentPresentation()?.live?.roundId, token = S.token;
+          if (S.sending || !roundId || S.me?.sucesso?.answers?.length) break;
           if (!text) { toast(t('tWrite'), true); const a = $('#ans'); if (a) a.focus(); break; }
           // reenvio do mesmo texto usa o mesmo identificador: o servidor não duplica a resposta
-          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, clientRequestId: uuid() };
+          if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, roundId, clientRequestId: uuid() };
           S.sending = true; maybeRender(true);
           try {
-            const r = await api('/api/sucesso/answer', { token: S.token, ...S.pendingAnswer });
-            S.pendingAnswer = null; S.answerDraft = ''; S.another = false; if (r.me) S.me = r.me;
+            const r = await api('/api/sucesso/answer', { token, ...S.pendingAnswer });
+            if (S.token !== token || currentPresentation()?.live?.roundId !== roundId) break;
+            S.pendingAnswer = null; S.answerDraft = ''; if (r.me) S.me = r.me;
             toast(r.duplicate ? t('tDup') : t('tSent')); buzz(60); beep('ok');
           } catch (e) {
-            if (e.status && e.status < 500) S.pendingAnswer = null; // recusa confirmada pelo servidor: pode ajustar e enviar de novo
+            if (S.token !== token || currentPresentation()?.live?.roundId !== roundId) break;
+            if (e.status && e.status < 500) S.pendingAnswer = null;
             toast(e.status ? e.message : t('tOffAns'), true);
           } finally { S.sending = false; maybeRender(true); }
           break;

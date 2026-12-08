@@ -15,7 +15,7 @@
   // roteiro do evento
   const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', aura: '🔊', reflexao: '💭', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
   const PHONE_STEPS = ['connections', 'reflexao', 'sucesso']; // dinâmicas que acontecem no celular (o telão e o roteiro avisam)
-  const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && x.cena === 'nuvem'); // + nuvem de palavras e o feedback do encerramento
+  const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && ['nuvem', 'capasucesso'].includes(x.cena));
   // passos com conteúdo do townhall (confidencial até liberar): blocos de fala e cenas, menos nuvem de palavras, intervalo e capa do Sucesso
   const confStep = x => !!x && (x.type === 'stage' || (x.type === 'cena' && !(((A.O && A.O.cenas && A.O.cenas.open) || [])).includes(x.cena)));
   // cenas do deck do townhall: nome, ícone e resumo vêm do servidor (server/cenas.js)
@@ -279,11 +279,10 @@
     }
     if (x.type === 'sucesso') {
       const k = x.activity, a = sucAct(k), ph = sucEff(a), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId;
-      const onScreen = !!(pres && pres.activityId === k && pres.roomId === room), shown = onScreen && !!pres.revealed, draw = onScreen ? pres.draw : null, n = a.responseCount || 0;
+      const onScreen = !!(pres && pres.activityId === k && pres.roomId === room), draw = onScreen ? pres.draw : null, n = a.responseCount || 0;
       return [SUB('❓ Pergunta na tela', onScreen && (!ph || ph === 'idle'), ph && ph !== 'idle', null),
         SUB(`▶ Recebendo${n ? ` · ${n}` : ''}`, ph === 'run' || ph === 'paused', ph === 'done', { via: 'sucCmd', k, cmd: 'start' }, ph === 'done' || ph === 'run'),
-        SUB('⏹ Encerrar', ph === 'done' && !shown && !draw, ph === 'done' && (shown || !!draw), { via: 'sucCmd', k, cmd: 'end' }, ph !== 'run' && ph !== 'paused'),
-        ...(k === 'd4' ? [] : [SUB('✨ Respostas no telão', shown && !draw, false, { via: 'sucDraw', cmd: 'reveal' }, ph !== 'done' || !n)]),
+        SUB('⏹ Encerrar', ph === 'done' && !draw, ph === 'done' && !!draw, { via: 'sucCmd', k, cmd: 'end' }, ph !== 'run' && ph !== 'paused'),
         ...(TALK[k] ? [SUB('🎲 Sorteio de viajantes', !!draw, false, { via: 'sucDraw', cmd: 'draw' }, ph !== 'done' || !n)] : [])];
     }
     if (x.type === 'doc') {
@@ -336,7 +335,7 @@
   function panelPreview(x, n, total, live, detour) {
     const ed = editing(x), O = A.O;
     const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
-      reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar', message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
+      reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: ' + (x.activity === 'd4' ? 'carro carregando' : 'nuvem de palavras ao vivo'), message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
     const description = x.type === 'sucesso' && x.activity === 'd4'
       ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
       : what;
@@ -894,21 +893,19 @@
     const drawnN = ((O.state.drawn || {})[`${room}:${k}:${a.roundId}`] || []).length, drawnBefore = drawnN > 0, rounds = a.drawRounds || DRAW_ROUNDS;
     const drawLabel = drawnN < rounds ? `🎲 Sortear viajante (rodada ${drawnN + 1} de ${rounds})` : '🎲 Sortear mais um (extra)';
     if (!O.sucesso) return { title: `Dinâmica ${k.slice(1)} · ${SUC_NAME[k]}`, body: '<p class="lead">As dinâmicas do Sucesso estão carregando…</p>' };
-    const stats = `<div class="suc-stats"><div class="tcx"><b>${String(n).padStart(3, '0')}</b><span>RESPOSTAS</span></div>${k !== 'd1' && ph && ph !== 'done' ? `<div class="tcx ${ph === 'run' && sucLeft(a) <= 30 ? 'alert' : ''}" style="--c:var(--yellow)"><b data-timer="suc" data-k="${k}">${fmt(sucLeft(a))}</b><span>RECEBIMENTO</span></div>` : ''}<span class="suc-ph" data-phase="${ph || ''}">${ph ? SUC_PHASE[ph] : ''}</span></div>`;
-    const shown = onScreen && !!pres.revealed;
+    const stats = `<div class="suc-stats"><div class="tcx"><b>${String(n).padStart(3, '0')}</b><span>RESPOSTAS</span></div>${ph && ph !== 'done' ? `<div class="tcx ${ph === 'run' && sucLeft(a) <= 30 ? 'alert' : ''}" style="--c:var(--yellow)"><b data-timer="suc" data-k="${k}">${fmt(sucLeft(a))}</b><span>RECEBIMENTO</span></div>` : ''}<span class="suc-ph" data-phase="${ph || ''}">${ph ? SUC_PHASE[ph] : ''}</span></div>`;
     let body = `<p class="question">${esc(a.question || '')}</p>${stats}`, primary = null, secondary = [], busy = '';
     if (onScreen && ph && n) {
       const revealHint = k === 'd4' ? 'As respostas aparecem no telão na nuvem do encerramento do Sucesso.'
-        : shown ? '✨ Respostas reveladas no telão (nuvem de palavras).' : 'As respostas ficam guardadas até você revelar.';
-      body += `<p class="small reveal ${shown ? 'on' : ''}">${revealHint}</p>`;
+        : 'As respostas aparecem na nuvem do telão assim que chegam.';
+      body += `<p class="small reveal ${k !== 'd4' ? 'on' : ''}">${revealHint}</p>`;
     }
     const cmd = (label, c, cls) => btn(label, 'sucCmd', { cls, data: { k, cmd: c } }), dr = (label, c, cls) => btn(label, 'sucDraw', { cls, data: { cmd: c } });
     if (!onScreen) { body += '<p class="warn">Esta dinâmica não está na tela agora.</p>'; primary = btn('📺 Exibir no telão e nos celulares', 'goStep', { cls: 'big', data: { id: step.id } }); }
-    else if (ph === 'idle') primary = cmd(`▶ Iniciar recebimento${k === 'd1' ? '' : ' (2 min)'}`, 'start', 'big');
+    else if (ph === 'idle') primary = cmd('▶ Iniciar recebimento (1 min)', 'start', 'big');
     else if (ph === 'run') { primary = cmd('⏭ Encerrar recebimento', 'end', 'big'); secondary = [cmd('❚❚ Pausar', 'pause', 'ghost')]; busy = 'O recebimento ainda está aberto. Avançar mesmo assim?'; }
     else if (ph === 'paused') { primary = cmd('▶ Retomar recebimento', 'start', 'big'); secondary = [cmd('⏭ Encerrar', 'end', 'ghost')]; }
     else if (ph === 'done' && k !== 'd4') {
-      const hide = shown ? [dr('🙈 Esconder respostas', 'hide', 'ghost')] : [];
       if (draw) {
         const left = talkLeft(draw.talk), running = !!draw.talk.endsAt && left > 0;
         body += `<div class="suc-draw on"><div class="small">🎲 VIAJANTE SORTEADO · RODADA ${Math.min(drawnN, rounds)} DE ${rounds}${drawnN > rounds ? ' (extra)' : ''}${draw.personId ? ' · avisado no celular' : ''}</div><div class="who">${esc(draw.name)}</div><div class="what">“${esc(draw.answer)}”</div>
@@ -918,11 +915,12 @@
         primary = running ? dr('❚❚ Pausar tempo de fala', 'talkPause', 'big') : over && drawnN < rounds ? dr(drawLabel, 'draw', 'big') : over ? null : dr(`▶ Iniciar tempo de fala (${fmt(left)})`, 'talkStart', 'big');
         secondary = [dr('↺ Zerar tempo', 'talkReset', 'ghost'), ...(over && drawnN < rounds ? [] : [dr(drawLabel, 'draw', 'ghost')]), dr('Fechar o sorteio', 'close', 'ghost')];
         if (drawnN < rounds) busy = `Ainda falta a rodada ${drawnN + 1} de ${rounds} do sorteio. Avançar mesmo assim?`;
-      } else if (n && !shown) { // primeiro a revelação; o sorteio fica à mão para quem preferir sortear antes
-        primary = dr('✨ Revelar respostas no telão', 'reveal', 'big');
-        if (TALK[k]) secondary = [dr(drawLabel, 'draw', 'ghost')];
-      } else if (n && TALK[k] && drawnN < rounds) { primary = dr(drawLabel, 'draw', 'big'); secondary = hide; busy = drawnBefore ? `Ainda falta a rodada ${drawnN + 1} de ${rounds} do sorteio. Avançar mesmo assim?` : ''; }
-      else if (n) secondary = [...(TALK[k] ? [dr(drawLabel, 'draw', 'ghost')] : []), ...hide];
+      } else if (n && TALK[k]) {
+        if (drawnN < rounds) {
+          primary = dr(drawLabel, 'draw', 'big');
+          if (drawnBefore) busy = `Ainda falta a rodada ${drawnN + 1} de ${rounds} do sorteio. Avançar mesmo assim?`;
+        } else secondary = [dr(drawLabel, 'draw', 'ghost')];
+      }
       if (TALK[k] && n) body += `<p class="small" style="margin-top:8px">🎲 Sorteio em <b>${rounds} rodadas</b>, com <b>1 minuto</b> de fala para cada viajante · ${Math.min(drawnN, rounds)} de ${rounds} já ${drawnN === 1 ? 'sorteada' : 'sorteadas'}.</p>`;
     }
     const warn = !onScreen ? '' : !tl.count ? '⚠ Nenhum telão aberto. <a href="/telao.html" target="_blank">Abrir telão ↗</a>' : !tl.auth ? '⚠ O telão está aberto sem login e não vai mostrar as respostas, a nuvem nem o sorteio. Abra-o neste navegador: <a href="/telao.html" target="_blank">abrir telão ↗</a>' : '';
@@ -931,7 +929,7 @@
       <p class="small" style="margin-top:8px"><a href="/painel?sala=${encodeURIComponent(room || '')}&d=${k}" target="_blank">Abrir o painel 3D original ↗</a></p>`;
     return { title: `Dinâmica ${k.slice(1)} · ${a.title || SUC_NAME[k]}`, body, primary, secondary, more, warn, busy, onair: k === 'd4'
       ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
-      : 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem só quando você revelar' };
+      : 'Celulares: pergunta e resposta · Telão: nuvem de palavras ao vivo' };
   }
   // Reflexão: uma parada por vez. Abrir parada → iniciar votação → encerrar → revelar os 2 mais votados → próxima parada.
   /* ---------- Visão 2027 · o Doc ---------- */
@@ -1269,7 +1267,7 @@
     if (x.type === 'closing' && !team()) { const n = ((O.feedback || {}).stats || {}).count || 0; return { scope: 'feedback', now: `${n} ${n === 1 ? 'feedback' : 'feedbacks'}`, dirty: n > 0, what: 'Apaga as respostas do formulário de feedback (cada pessoa pode responder de novo).' }; }
     if (x.type === 'connections') { const c = O.state.conn; return { scope: 'connections', now: c.phase === 'idle' ? 'sem duplas' : c.phase === 'ready' ? 'duplas sorteadas' : c.phase === 'results' ? 'conexões enviadas' : `${PHASE_LABEL[c.phase]}${c.round ? ` · viagem ${c.round}/3` : ''}`, dirty: c.phase !== 'idle', what: 'Apaga as duplas sorteadas, as perguntas já vistas, as avaliações e as conexões calculadas. Os check-ins ficam.' }; }
     if (x.type === 'reflexao' && O.reflexao) { const R = O.reflexao, votes = R.paradas.reduce((a, p) => a + p.votes, 0), done = R.paradas.filter(p => p.top.length).length; return { scope: 'reflexao', now: `${votes} ${votes === 1 ? 'voto' : 'votos'} · ${done} de ${R.paradas.length} paradas reveladas`, dirty: votes > 0 || done > 0 || R.open !== null || R.paradas.some(p => p.phase !== 'idle'), what: 'Apaga os votos e os mais votados de todas as paradas e volta para o menu das paradas.' }; }
-    if (x.type === 'sucesso') { const a = sucAct(x.activity), n = a.responseCount || 0; return { scope: 'sucesso:' + x.activity, now: `${n} ${n === 1 ? 'resposta' : 'respostas'}`, dirty: n > 0 || ['paused', 'done'].includes(a.phase) || (a.phase === 'run' && !!a.endsAt), what: 'Apaga as respostas desta dinâmica, o sorteio e a nuvem revelada. O recebimento volta ao começo.' }; }
+    if (x.type === 'sucesso') { const a = sucAct(x.activity), n = a.responseCount || 0; return { scope: 'sucesso:' + x.activity, now: `${n} ${n === 1 ? 'resposta' : 'respostas'}`, dirty: n > 0 || ['paused', 'done'].includes(a.phase) || (a.phase === 'run' && !!a.endsAt), what: 'Apaga as respostas desta dinâmica e reinicia o sorteio. O recebimento volta ao começo.' }; }
     if (x.type === 'doc') { const d = O.state.doc || {}; return { scope: 'doc', now: d.message ? `mensagem pronta${d.play ? ' · cena no telão' : ''}` : 'sem mensagem', dirty: !!d.message || d.status === 'generating', what: 'Apaga a mensagem do Doc e tira a cena do telão. Dá para gerar de novo.' }; }
     if (x.type === 'cena' && C && CENA_RESET[x.cena]) { const st = C.state[x.cena] || {};
       const dirty = x.cena === 'abertura' ? !!st.play || !!st.fim : x.cena === 'plano26' ? !!st.foco : x.cena === 'ia26' ? !!st.slide || !!st.fw || (st.vistos || []).length > 0 : x.cena === 'almanaque' ? st.mes !== 11 || !!st.pagina || (st.off || []).length > 0 : x.cena === 'reconhecimento' ? (st.feitos || []).length > 0 || st.fase !== 'intro' : x.cena === 'intervalo' ? st.phase !== 'idle' || !!st.alerta : x.cena === 'visao' ? !!st.intro || !!st.aberta : x.cena === 'sucfim' ? st.fase !== 'slide7' : !!st.at;
@@ -1294,6 +1292,8 @@
       <div class="rs-all" ${team() ? 'hidden' : ''}><div><b>Reiniciar tudo</b><span class="small">O roteiro volta para o primeiro passo e todos os blocos abaixo voltam ao começo, de uma vez.</span>
           <label class="sw" style="margin-top:8px"><input type="checkbox" id="rsKeep"> Manter os check-ins (as ${O.counts.checkedIn} pessoas a bordo continuam a bordo)</label></div>
         <button class="btn red" id="rsAll">↺ Reiniciar tudo</button></div>
+      ${team() ? '' : `<div class="rs-all" style="margin-top:8px"><div><b>Deslogar todos os celulares</b><span class="small">Encerra as sessões dos participantes. Eles precisam entrar novamente para continuar. Os check-ins e as respostas ficam registrados.</span></div>
+        <button class="btn red" id="rsLogout">Deslogar todos</button></div>`}
       <h3 style="margin-top:16px">Reiniciar um bloco</h3>
       <p class="small">Só o bloco escolhido volta ao começo; o resto fica como está. ${dirtyN ? '' : 'Agora todos os blocos já estão no começo.'}</p>
       <div class="tblwrap" style="margin-top:8px;max-height:46vh;overflow:auto"><table class="tbl rs-tbl">
@@ -1305,6 +1305,9 @@
       <div class="actions" style="margin-top:12px"><button class="btn ghost" data-close>Fechar</button></div>`, () => {
       $('#dlg').classList.add('wide'); // esta janela tem uma tabela: fica mais larga
       const again = () => setTimeout(() => { if ($('#dlg').open && $('#dlg [data-reset]')) resetDialog(); }, 800); // mostra como ficou depois de reiniciar
+      if (!team()) $('#rsLogout').onclick = () => {
+        confirmRun('Deslogar todos os celulares? Cada participante vai precisar entrar novamente.', () => resetScope('logout'), 'Sessões dos celulares encerradas');
+      };
       if (!team()) $('#rsAll').onclick = () => { const keep = $('#rsKeep').checked;
         if (!confirm(`Reiniciar TUDO? O roteiro volta para o primeiro passo e são apagados ${keep ? '' : 'os check-ins, '}as duplas e avaliações, os votos da Reflexão, as respostas do Sucesso, a mensagem do Doc, os prêmios revelados e os cronômetros.${keep ? ' Os check-ins ficam.' : ''} Não dá para desfazer.`)) return;
         run(async () => { await resetScope('all', { keepCheckins: keep }); A.sel = null; again(); }, 'Tudo reiniciado'); };
@@ -1994,7 +1997,7 @@
         if (cmd === 'clear' && !confirm('Apagar as respostas desta dinâmica? Não dá para desfazer.')) return;
         if (cmd === 'end' && !confirm(k === 'd4'
           ? 'Encerrar o recebimento agora? As respostas serão mostradas na nuvem do encerramento do Sucesso.'
-          : 'Encerrar o recebimento agora? O carro entra no portal. As respostas só aparecem quando você revelar.')) return;
+          : 'Encerrar o recebimento agora? A nuvem continua no telão.')) return;
         return run(() => api('POST', `/api/rooms/${room}/activities/${k}/command`, { action: cmd }));
       }
       case 'addPerson': return dialog(personForm(), () => { $('#fSave').onclick = () => run(async () => { await api('POST', '/api/admin/people', personFromForm()); closeDialog(); }, 'Pessoa adicionada'); });

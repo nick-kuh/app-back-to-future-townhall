@@ -30,7 +30,6 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id }, false)).json.token; };
 
     // deixa o evento "usado": check-ins, viagens, votos, respostas, mensagem do Doc, cenas avançadas, foto, pergunta editada
-    // (cada chamada usa duas pessoas diferentes: o Sucesso pede um intervalo de 2 s entre respostas da mesma pessoa)
     const NAMES = ['Claudia Meira', 'Fermin Grandas', 'Luciano Barbosa', 'Monserrat Diaz', 'William Manganeli', 'Nicolas Kuhnast', 'Thaiz Cabral', 'Caio Sousa']; let turn = 0;
     async function useEverything() {
       await action('testCheckinAll');
@@ -63,6 +62,16 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     let r = await call('POST', '/api/admin/reset', { scope: 'all' }, false); assert.equal(r.status, 401);
     r = await reset('xyz'); assert.equal(r.status, 400); r = await reset('cena:agenda'); assert.equal(r.status, 400, 'cena sem estado não tem o que reiniciar');
     assert.deepEqual(await snap(), used, 'pedidos recusados não mexem em nada');
+
+    // O Doc pode encerrar as sessões sem interromper a dinâmica em andamento.
+    const extraToken = await tokenOf('Caio Sousa');
+    const epoch = (await call('GET', '/api/me?token=' + token, undefined, false)).json.epoch;
+    r = await reset('logout'); assert.equal(r.status, 200);
+    assert.deepEqual(await snap(), used, 'o logout preserva o roteiro, as presenças e as respostas');
+    for (const revoked of [token, extraToken]) {
+      const m = (await call('GET', '/api/me?token=' + revoked, undefined, false)).json;
+      assert.equal(m.ok, false); assert.equal(m.epoch, epoch);
+    }
 
     // ---- um bloco por vez: só ele volta ao começo ----
     r = await reset('cena:mph'); assert.equal(r.status, 200); assert.deepEqual(await snap(), { ...used, mph: false });

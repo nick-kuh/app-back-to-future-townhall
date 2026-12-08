@@ -141,14 +141,13 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
     }) };
   }
   const mine = (setting, personId) => responses(setting).filter(r => r.personId === personId).map(r => ({ id: r.id, answer: r.answer }));
-  // Resposta enviada pelo app: passa pela API original (fase, prazo, limite de 200 caracteres,
-  // 2 s entre envios, reenvio sem duplicar), com o nome do check-in.
-  async function answer(setting, person, { answer: text, clientRequestId }) {
+  // Resposta enviada pelo app: a API da sala valida a rodada, o prazo e a resposta única.
+  async function answer(setting, person, { answer: text, roundId, clientRequestId }) {
     if (!valid(setting)) throw Object.assign(new Error('Nenhuma dinâmica está aberta agora.'), { status: 409 });
     const state = live(setting);
     if (!state) throw Object.assign(new Error('Dinâmica não encontrada.'), { status: 404 });
     const name = String(person.name).slice(0, 80);
-    const body = JSON.stringify({ activityId: setting.activityId, roundId: state.roundId, clientRequestId, participantId: personUuid(person.id), name, answer: String(text ?? '') });
+    const body = JSON.stringify({ activityId: setting.activityId, roundId: roundId ?? state.roundId, clientRequestId, participantId: personUuid(person.id), name, answer: String(text ?? '') });
     const result = await worker.fetch(new Request(`http://townhall.local/api/rooms/${setting.roomId}/responses`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), { DB });
     const data = await result.json().catch(() => ({}));
     if (!result.ok) throw Object.assign(new Error(data.error || 'Não foi possível enviar agora. Tente de novo.'), { status: result.status });
@@ -165,7 +164,7 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
       req.on('error', reject);
     });
   }
-  let isPresenter = hasCookie;
+  let isPresenter = hasCookie, findParticipant = () => null;
   async function forward(req, res) {
     if (!worker) return res.status(503).json({ error: 'A sala está sendo preparada. Tente novamente em instantes.' });
     const headers = new Headers();
@@ -176,7 +175,13 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
     const hasBody = !['GET', 'HEAD'].includes(req.method);
     const body = hasBody ? await readBody(req) : undefined;
     const url = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
-    const result = await worker.fetch(new Request(url, { method: req.method, headers, body }), { DB });
+    const result = await worker.fetch(new Request(url, { method: req.method, headers, body }), {
+      DB,
+      participant: () => {
+        const person = findParticipant(String(req.headers.authorization || '').replace(/^Bearer /i, ''));
+        return person ? { id: personUuid(person.id), name: String(person.name).slice(0, 80), coordinator: person.coordinator } : null;
+      }
+    });
     res.status(result.status);
     result.headers.forEach((value, key) => { if (key !== 'content-length' && key !== 'content-encoding') res.setHeader(key, value); });
     res.end(Buffer.from(await result.arrayBuffer()));
@@ -207,8 +212,9 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
   }
 
   /* ---------- rotas ---------- */
-  function mount(app, { isAdmin, roleOf = () => 'master' }) {
+  function mount(app, { isAdmin, roleOf = () => 'master', participant }) {
     isPresenter = req => hasCookie(req) || isAdmin(req);
+    findParticipant = participant;
     const send = file => (req, res) => res.sendFile(path.join(PUBLIC, file), { headers: { 'Cache-Control': 'no-store' } });
     app.all(/^\/api\/rooms(\/.*)?$/, (req, res) => {
       forward(req, res).catch(e => {

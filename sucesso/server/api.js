@@ -5,9 +5,10 @@ export const DEFINITIONS = {
  d4:{title:'Look Ahead',question:'O que aconteceu para você dizer: “2027 foi um sucesso”?',nameRequired:true}
 };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Evaluate deadlines, rate limits and response timestamps when SQLite executes
+// Evaluate deadlines and response timestamps when SQLite executes
 // the statement, rather than using a request-start clock before network/body waits.
 const SQL_NOW="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
+const COLLECT_SECONDS=60;
 const PRESENTATION_SQL="(SELECT json_extract(snapshot, '$.settings.presentation') FROM townhall_state WHERE id = 1)";
 class HttpError extends Error{constructor(status,message){super(message);this.status=status}}
 const fail=(status,message)=>{throw new HttpError(status,message)};
@@ -109,7 +110,7 @@ async function api(req,env,url){
    const id=crypto.randomUUID();
    const results=await db.batch([
     statement(db,`INSERT INTO rooms(id,owner_id,name,created_at) VALUES(?,?,?,${SQL_NOW})`,id,owner,name),
-    ...Object.keys(DEFINITIONS).map(k=>statement(db,'INSERT INTO activities(room_id,id,phase,ends_at,remaining_seconds,round_id) VALUES(?,?,?,NULL,?,?)',id,k,k==='d1'?'run':'idle',k==='d1'?0:120,crypto.randomUUID())),
+    ...Object.keys(DEFINITIONS).map(k=>statement(db,"INSERT INTO activities(room_id,id,phase,ends_at,remaining_seconds,round_id) VALUES(?,?,'idle',NULL,?,?)",id,k,COLLECT_SECONDS,crypto.randomUUID())),
     statement(db,'SELECT id,name,created_at FROM rooms WHERE id=?',id)
    ]);
    return json(room(results.at(-1).results[0]),201);
@@ -126,7 +127,12 @@ async function api(req,env,url){
   if(operation==='status'){
    const {results}=await statement(db,`SELECT *,${SQL_NOW} AS read_at FROM activities WHERE room_id = ? ORDER BY id`,id).all();
    const now=results[0]?.read_at??Date.now();
-   return json({room:room(r),serverNow:now,activities:results.map(a=>activity(a,now)),presentation:storedPresentation(r.presentation,{roomId:id})});
+   const participant=env.participant?.();
+   if(env.participant && req.headers.has('Authorization') && !participant)fail(401,'Seu check-in não está mais ativo. Escolha seu nome de novo.');
+   const answeredRounds=participant ? (await statement(db,`SELECT DISTINCT p.round_id FROM responses p
+    JOIN activities a ON a.room_id=p.room_id AND a.id=p.activity_id AND a.round_id=p.round_id
+    WHERE p.room_id=? AND p.participant_id=?`,id,participant.id).all()).results.map(row=>row.round_id) : [];
+   return json({room:room(r),serverNow:now,activities:results.map(a=>activity(a,now)),answeredRounds,presentation:storedPresentation(r.presentation,{roomId:id})});
   }
   const after=Number(url.searchParams.get('after')||0);
   if(!Number.isSafeInteger(after)||after<0)fail(400,'Cursor inválido.');
@@ -139,27 +145,35 @@ async function api(req,env,url){
  }
  if(operation==='responses'&&req.method==='POST'){
   const d=await body(req);
+  if(env.participant){
+   const participant=env.participant();
+   if(!participant)fail(401,'Seu check-in não está mais ativo. Escolha seu nome de novo.');
+   if(participant.coordinator)fail(403,'Você está na coordenação deste bloco e não participa das respostas.');
+   d.participantId=participant.id;
+   d.name=participant.name;
+  }
   if(typeof d.activityId!=='string'||!Object.hasOwn(DEFINITIONS,d.activityId))fail(400,'Dinâmica inválida.');
   const def=DEFINITIONS[d.activityId];
   if(!['roundId','clientRequestId','participantId'].every(key=>typeof d[key]==='string'&&UUID.test(d[key])))fail(400,'Abra novamente o link da sala e tente enviar.');
   const name=typeof d.name==='string'?d.name.trim():'',answer=typeof d.answer==='string'?d.answer.trim():'';
   if(def.nameRequired&&!name)fail(400,'Informe seu nome.');
   if(name.length>80)fail(400,'O nome deve ter até 80 caracteres.');
-  if(!answer||answer.length>200)fail(400,'Escreva uma resposta de até 200 caracteres.');
+  if(!answer)fail(400,'Escreva uma resposta de até 50 caracteres.');
   const storedName=name||'Anônimo';
   const previous=await first(db,'SELECT * FROM responses WHERE room_id = ? AND client_request_id = ?',id,d.clientRequestId);
   if(previous){
    if(previous.participant_id!==d.participantId||previous.activity_id!==d.activityId||previous.round_id!==d.roundId||previous.name!==storedName||previous.answer!==answer)fail(409,'Este envio já foi usado com outro conteúdo. Envie novamente.');
    return json({response:response(previous),duplicate:true});
   }
+  if(answer.length>50)fail(400,'Escreva uma resposta de até 50 caracteres.');
   const responseId=crypto.randomUUID();
   // The conditional INSERT validates the phase and deadline atomically with the write.
   const result=await statement(db,`INSERT OR IGNORE INTO responses(id,room_id,activity_id,round_id,client_request_id,participant_id,name,answer,created_at)
    SELECT ?,a.room_id,a.id,a.round_id,?,?,?,?,${SQL_NOW} FROM activities a
    WHERE a.room_id=? AND a.id=? AND a.round_id=? AND a.phase='run' AND (a.ends_at IS NULL OR a.ends_at>${SQL_NOW})
    AND (SELECT COUNT(*) FROM responses WHERE room_id=?)<4000
-   AND NOT EXISTS(SELECT 1 FROM responses WHERE room_id=? AND participant_id=? AND created_at>${SQL_NOW}-2000)`,
-   responseId,d.clientRequestId,d.participantId,storedName,answer,id,d.activityId,d.roundId,id,id,d.participantId).run();
+   AND NOT EXISTS(SELECT 1 FROM responses p WHERE p.room_id=a.room_id AND p.activity_id=a.id AND p.round_id=a.round_id AND p.participant_id=?)`,
+   responseId,d.clientRequestId,d.participantId,storedName,answer,id,d.activityId,d.roundId,id,d.participantId).run();
   const accepted=await first(db,'SELECT * FROM responses WHERE room_id = ? AND client_request_id = ?',id,d.clientRequestId);
   if(accepted){
    if(accepted.participant_id!==d.participantId||accepted.activity_id!==d.activityId||accepted.round_id!==d.roundId||accepted.name!==storedName||accepted.answer!==answer)fail(409,'Este envio já foi usado.');
@@ -167,11 +181,13 @@ async function api(req,env,url){
   }
   const a=await first(db,`SELECT *,${SQL_NOW} AS read_at FROM activities WHERE room_id=? AND id=?`,id,d.activityId);
   if(a.round_id!==d.roundId)fail(409,'Uma nova rodada começou. Aguarde a atualização da tela e envie novamente.');
+  if(await first(db,'SELECT 1 FROM responses WHERE room_id=? AND participant_id=? AND activity_id=? AND round_id=?',id,d.participantId,d.activityId,d.roundId))
+   fail(409,'Você já enviou sua resposta para esta pergunta.');
   const state=activity(a,a.read_at);
   if(state.phase!=='run')fail(409,state.phase==='paused'?'Recebimento pausado pelo apresentador.':state.phase==='done'?'O recebimento desta dinâmica foi encerrado.':'Aguarde o apresentador iniciar esta dinâmica.');
   const count=await first(db,'SELECT COUNT(*) AS n FROM responses WHERE room_id=?',id);
   if(count.n>=4000)fail(409,'Esta sala atingiu o limite de respostas. Avise o apresentador.');
-  fail(429,'Aguarde dois segundos antes de enviar outra resposta.');
+  fail(409,'O recebimento desta dinâmica foi encerrado.');
  }
  if(operation.startsWith('activities/')&&req.method==='POST'){
   if(!Object.hasOwn(DEFINITIONS,activityId))fail(404,'Dinâmica não encontrada.');
@@ -182,7 +198,7 @@ async function api(req,env,url){
   if(data.action==='clear'){
    const roundId=crypto.randomUUID();
    const results=await db.batch([
-    statement(db,'UPDATE activities SET phase=?,ends_at=NULL,remaining_seconds=?,round_id=?,revision=revision+1 WHERE room_id=? AND id=? AND revision=?',activityId==='d1'?'run':'idle',activityId==='d1'?0:120,roundId,id,activityId,a.revision),
+    statement(db,"UPDATE activities SET phase='idle',ends_at=NULL,remaining_seconds=?,round_id=?,revision=revision+1 WHERE room_id=? AND id=? AND revision=?",COLLECT_SECONDS,roundId,id,activityId,a.revision),
     statement(db,'DELETE FROM responses WHERE room_id=? AND activity_id=? AND EXISTS(SELECT 1 FROM activities WHERE room_id=? AND id=? AND round_id=?)',id,activityId,id,activityId,roundId)
    ]);
    changed=results[0].meta?.changes;
@@ -190,12 +206,12 @@ async function api(req,env,url){
    let changes,extraGuard='';
    if(data.action==='start'){
     if(activity(a,a.read_at).phase==='done')fail(409,'Reinicie a dinâmica antes de abrir novamente.');
-    changes=`phase='run',ends_at=CASE WHEN phase='run' THEN ends_at WHEN id='d1' THEN NULL ELSE ${SQL_NOW}+MAX(1,remaining_seconds)*1000 END`;
+    changes=`phase='run',ends_at=CASE WHEN phase='run' THEN ends_at ELSE ${SQL_NOW}+MAX(1,MIN(${COLLECT_SECONDS},remaining_seconds))*1000 END`;
     extraGuard=` AND phase<>'done' AND NOT(phase='run' AND ends_at IS NOT NULL AND ends_at<=${SQL_NOW})`;
    }
    if(data.action==='pause')changes=`phase=CASE WHEN phase='run' THEN CASE WHEN ends_at IS NOT NULL AND ends_at<=${SQL_NOW} THEN 'done' ELSE 'paused' END ELSE phase END,remaining_seconds=CASE WHEN phase='run' AND ends_at IS NOT NULL THEN MAX(0,CAST((ends_at-${SQL_NOW}+999)/1000 AS INTEGER)) ELSE remaining_seconds END,ends_at=CASE WHEN phase='run' THEN NULL ELSE ends_at END`;
    if(data.action==='end')changes="phase='done',ends_at=NULL,remaining_seconds=0";
-   if(data.action==='reset')changes="phase=CASE WHEN id='d1' THEN 'run' ELSE 'idle' END,ends_at=NULL,remaining_seconds=CASE WHEN id='d1' THEN 0 ELSE 120 END";
+   if(data.action==='reset')changes=`phase='idle',ends_at=NULL,remaining_seconds=${COLLECT_SECONDS}`;
    const result=await statement(db,`UPDATE activities SET ${changes},revision=revision+1 WHERE room_id=? AND id=? AND revision=?${extraGuard}`,id,activityId,a.revision).run();
    changed=result.meta?.changes;
   }

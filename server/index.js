@@ -70,7 +70,11 @@ const isMaster = req => roleOf(req) === 'master';  // só a senha mestra
 // Modo confidencial (Painel do Doc → 🔒): o conteúdo do townhall só vai para quem entrou com a senha mestra.
 const confidential = () => engine.settings.confidencial !== false;
 // O Sucesso lê o corpo cru das requisições: as rotas dele entram antes do express.json().
-sucesso.mount(app, { isAdmin, roleOf });
+sucesso.mount(app, { isAdmin, roleOf, participant: token => {
+  const person = engine.personByToken(token);
+  if (!person || !person.checkedInAt || !person.active) return null;
+  return { ...person, coordinator: engine.skips('sucesso', person.id) };
+} });
 app.use(express.json({ limit: '5mb' }));
 // A Estratégia 2027 é conteúdo do townhall: no modo confidencial, só abre para a senha mestra (o telão do Doc).
 app.get('/estrategia-2027.html', (req, res, next) => (!confidential() || isMaster(req) ? next() : res.status(403).type('html').send('<!doctype html><meta charset="utf-8"><title>🔒</title><body style="background:#0b0618;color:#bcaee0;font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0"><p>🔒 Confidential until the event.</p></body>')));
@@ -213,7 +217,7 @@ app.post('/api/sucesso/answer', wrapAsync(async req => {
   const p = engine.state.presentation;
   if (!p || !sucesso.ready()) throw Object.assign(new Error('Nenhuma dinâmica está aberta agora.'), { status: 409 });
   if (engine.skips('sucesso', person.id)) throw Object.assign(new Error('Você está na coordenação deste bloco e não participa das respostas.'), { status: 403 });
-  const r = await sucesso.answer(p, person, { answer: b.answer, anonymous: !!b.anonymous, clientRequestId: String(b.clientRequestId || '') });
+  const r = await sucesso.answer(p, person, { answer: b.answer, roundId: b.roundId, clientRequestId: String(b.clientRequestId || '') });
   return { ok: true, duplicate: r.duplicate, me: meState(person.id) };
 }));
 // Reflexão: lista de projetos (para o celular escolher) e o voto, sempre com o nome do check-in.
@@ -284,7 +288,7 @@ app.post('/api/admin/action', wrap(req => {
 // Reiniciar: tudo de uma vez ou um bloco por vez. Apaga o que foi feito durante o evento ou o ensaio (check-ins, duplas,
 // votos, respostas, prêmios revelados, cronômetros). Não mexe no que foi preparado: pessoas, fotos, perguntas, roteiro,
 // textos e conteúdo das cenas.
-//   scope: all (keepCheckins opcional) · checkin · connections · reflexao · sucesso · sucesso:d1..d4 · doc · cenas ·
+//   scope: all (keepCheckins opcional) · logout · checkin · connections · reflexao · sucesso · sucesso:d1..d4 · doc · cenas ·
 //          cena:<abertura|nuvem|plano26|almanaque|reconhecimento|intervalo|visao|mph> · words (respostas da nuvem de palavras) ·
 //          feedback (respostas do encerramento) · roteiro (só volta para o primeiro passo)
 app.post('/api/admin/reset', wrapAsync(async req => {
@@ -294,7 +298,8 @@ app.post('/api/admin/reset', wrapAsync(async req => {
     dropPresentation(); reflexao.clearAll({ silent: true }); cenas.resetState({ silent: true });
     engine.resetEvent({ keepCheckins: !!b.keepCheckins });
     await sucesso.clearRoom(room).catch(e => console.error('[sucesso] limpar sala:', e.message));
-  } else if (scope === 'checkin') engine.resetCheckins();
+  } else if (scope === 'logout') engine.logoutAll();
+  else if (scope === 'checkin') engine.resetCheckins();
   else if (scope === 'connections') engine.resetConnections();
   else if (scope === 'reflexao') reflexao.clearAll();
   else if (scope === 'sucesso') { if (!sucesso.ready()) bad(); await sucesso.clearRoom(room); }
@@ -626,7 +631,7 @@ function sucessoChanged() {
     pulseTimer = null;
     const p = engine.state.presentation, l = p && sucesso.ready() ? sucesso.live(p) : null;
     const reopened = !!p && (!l || l.phase !== 'done');
-    if (reopened && p.revealed) { p.revealed = false; engine.save(); } // recebimento reaberto ou respostas apagadas: a nuvem volta a ficar guardada
+    if (reopened && p.revealed) { p.revealed = false; engine.save(); } // limpa a flag do comando de revelação usado pelas integrações antigas
     if (reopened && p.draw) engine.closeDraw(); // dinâmica reiniciada ou limpa: o sorteio sai da tela
     else pushAll();
     io.emit('sucesso:pulse'); armExpiry();

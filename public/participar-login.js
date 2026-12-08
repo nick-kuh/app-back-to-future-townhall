@@ -8,6 +8,7 @@
   const token = get('bttf.token'), name = get('bttf.name'), pid = Number(get('bttf.pid'));
   const login = () => location.replace('/?next=' + encodeURIComponent(location.pathname + location.search));
   if (!token || !name || !pid) return login();
+  window.townhallCheckin = { token, login };
   set('townhall.name', name.slice(0, 80));
   set('townhall.participantId', 'b77f0000-0000-4000-8000-' + pid.toString(16).padStart(12, '0'));
   const style = document.createElement('style');

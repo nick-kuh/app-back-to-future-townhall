@@ -200,11 +200,11 @@ body{background:var(--bg);color:var(--tx);font-family:"Segoe UI",Calibri,Arial,s
 /* ================= CONFIG ================= */
 const D={
  d1:{n:"01",t:"Antes de Partir",c:"--cy",q:"O que você considera um sucesso?",car:false,nameReq:true},
- d2:{n:"02",t:"Look Back",c:"--yl",q:"Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?",car:true,talk:120,nameReq:true,year:"2026"},
- d3:{n:"03",t:"Uso de IA",c:"--mg",q:"O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?",car:true,talk:180,nameReq:true,guide:true,year:"2026"},
+ d2:{n:"02",t:"Look Back",c:"--yl",q:"Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?",car:false,talk:60,nameReq:true,year:"2026"},
+ d3:{n:"03",t:"Uso de IA",c:"--mg",q:"O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?",car:false,talk:60,nameReq:true,guide:true,year:"2026"},
  d4:{n:"04",t:"Look Ahead",c:"--or",q:"O que aconteceu para você dizer: “2027 foi um sucesso”?",car:true,nameReq:true,final:true,year:"2027"}
 };
-const COLLECT=120, TARGET=20;
+const COLLECT=60, TARGET=20;
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion=motionPreference.matches, visualRevision=0;
 motionPreference.addEventListener('change',()=>{reducedMotion=motionPreference.matches;visualRevision++;for(const cl of Object.values(clouds))cl.dirty=true});
@@ -267,11 +267,11 @@ for(const k in D){const d=D[k];S[k]={resp:[],drawn:[],phase:"idle",t:COLLECT,iv:
     <div class="road"></div>
     <div class="portal" id="portal_${k}"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="core"></div></div>
     <div class="car idle" id="car_${k}">${carSVG(k)}<div class="fire"></div><div class="fire f2"></div>${boltSVG(k)}</div>
-    <div class="timerTop"><div class="tc" id="tcw_${k}" style="color:var(--yl)"><b id="tim_${k}">02:00</b><span style="background:var(--yl)">RECEBIMENTO</span></div></div>
     <div class="energy"><div class="lbl"><span><svg class="flux" id="flux_${k}" viewBox="0 0 24 24"><line x1="4" y1="4" x2="12" y2="12"/><line x1="20" y1="4" x2="12" y2="12"/><line x1="12" y1="12" x2="12" y2="21"/></svg>FLUX CAPACITOR</span><span id="gw_${k}">0.00 / 1.21 GIGAWATTS</span></div><div class="bar" id="barW_${k}"><i id="bar_${k}"></i></div></div>
     <div class="lvl" id="lvl_${k}">NÍVEL DE ENERGIA: 0%</div>
     <svg class="arcs" id="arcs_${k}" viewBox="0 0 520 300"></svg>
    </div>`:''}
+    <div class="timerTop"><div class="tc" id="tcw_${k}" style="color:var(--yl)"><b id="tim_${k}">01:00</b><span style="background:var(--yl)">RECEBIMENTO</span></div></div>
    <div class="cloud ${d.car?'':'on'}" id="cloud_${k}"><canvas id="cv_${k}"></canvas></div>
    ${d.final?`<div class="final" id="final_${k}"><h2>DESTINO: 2027 ⚡</h2><p style="color:var(--cy)">Respostas recebidas — baixe o registro da viagem</p>
      <div class="ctrl"><button class="btn" onclick="dl('${k}','txt')">⬇ Baixar .txt</button><button class="btn or" onclick="dl('${k}','doc')">⬇ Baixar Word</button></div></div>`:''}
@@ -289,7 +289,7 @@ for(const k in D){const d=D[k];S[k]={resp:[],drawn:[],phase:"idle",t:COLLECT,iv:
   </div>
  </div>
  <div class="ctrl">
-  <button class="btn cy" data-command="start" data-activity="${k}" onclick="startC('${k}')">▶ ${d.car?'Iniciar recebimento (2 min)':'Abrir recebimento'}</button>
+  <button class="btn cy" data-command="start" data-activity="${k}" onclick="startC('${k}')">▶ Iniciar recebimento (1 min)</button>
   <button class="btn ghost" data-command="pause" data-activity="${k}" onclick="pauseC('${k}')">❚❚ Pausar recebimento</button>
   <button class="btn or" data-command="end" data-activity="${k}" onclick="endC('${k}')">⏭ ${d.car?'Encerrar e entrar no portal':'Encerrar recebimento'}</button>
   <button class="btn ghost" data-command="reset" data-activity="${k}" onclick="resetC('${k}')">↺ Reiniciar recebimento</button>
@@ -357,7 +357,7 @@ function add(k,n,a,quiet){const st=S[k];
 function updCount(k){const n=S[k].resp.length;document.getElementById('cnt_'+k).textContent=String(n).padStart(3,'0');document.getElementById('mc_'+k).textContent=n+' respostas'}
 function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
 function clearD(k){if(!confirm('Apagar todas as respostas desta dinâmica?'))return;reallyClear(k);toast('Respostas apagadas')}
-function reallyClear(k){const st=S[k];stopAuto(k);st.resp=[];st.drawn=[];st.si=0;resetCloudData(k);updCount(k);if(D[k].car)resetC(k)}
+function reallyClear(k){const st=S[k];stopAuto(k);st.resp=[];st.drawn=[];st.si=0;resetCloudData(k);updCount(k);resetC(k)}
 
 /* ================= CARRO / RECEBIMENTO ================= */
 function startC(k){const st=S[k];if(st.phase==='done')return;st.phase='run';clearInterval(st.iv);
@@ -365,6 +365,7 @@ function startC(k){const st=S[k];if(st.phase==='done')return;st.phase='run';clea
 function pauseC(k){clearInterval(S[k].iv);if(S[k].phase!=='done')S[k].phase='paused'}
 function tim(k){const st=S[k];document.getElementById('tim_'+k).textContent=fmt(Math.max(st.t,0));document.getElementById('tcw_'+k).classList.toggle('alert',st.t<=30&&st.t>0)}
 function endC(k){const st=S[k];if(st.phase==='done')return;if(window.C3&&C3[k])C3[k].doWarp();clearInterval(st.iv);stopAuto(k);st.phase='done';st.t=0;tim(k);
+ if(!D[k].car){const drawBtn=document.getElementById('drawBtn_'+k);if(drawBtn)drawBtn.disabled=!st.resp.length;return}
  const car=document.getElementById('car_'+k),p=document.getElementById('portal_'+k);
  p.classList.add('on');car.classList.remove('idle');car.style.setProperty('--e',1);
  car.querySelectorAll('.fire').forEach(f=>f.style.width='420px');
@@ -375,6 +376,8 @@ function endC(k){const st=S[k];if(st.phase==='done')return;if(window.C3&&C3[k])C
   document.getElementById('cloud_'+k).classList.add('on');resizeCloud(k);
   {const b=document.getElementById('drawBtn_'+k);if(b)b.disabled=false}},2600)}
 function resetC(k){const st=S[k];lastE[k]=Math.min(st.resp.length/TARGET,1);if(window.C3&&C3[k])C3[k].reset(lastE[k]);clearInterval(st.iv);stopAuto(k);st.phase='idle';st.t=COLLECT;tim(k);
+ const drawBtn=document.getElementById('drawBtn_'+k);if(drawBtn)drawBtn.disabled=true;
+ if(!D[k].car){if(D[k].talk)closeDraw(k);return}
  const car=document.getElementById('car_'+k);car.className='car idle';const e=Math.min(st.resp.length/TARGET,1);car.style.setProperty('--e',e);
  document.getElementById('bar_'+k).style.width=e*100+'%';document.getElementById('gw_'+k).textContent=(e*1.21).toFixed(2)+' / 1.21 GIGAWATTS';document.getElementById('lvl_'+k).textContent='NÍVEL DE ENERGIA: '+Math.round(e*100)+'%';car.classList.toggle('full',e>=1);
  car.querySelectorAll('.fire').forEach(f=>f.style.width='0');document.getElementById('portal_'+k).classList.remove('on');

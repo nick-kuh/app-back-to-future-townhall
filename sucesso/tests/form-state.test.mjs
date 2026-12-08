@@ -18,7 +18,7 @@ class Element {
 }
 const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));};
 const reply=(value,status=200)=>({ok:status>=200&&status<300,status,async json(){return value;}});
-function status(phase='run',roundId=round1){return {room:{id:roomId,name:'Teste'},serverNow:Date.now(),activities:['d1','d2','d3','d4'].map(id=>({id,title:id,question:'Pergunta',nameRequired:id!=='d4',phase,roundId,endsAt:phase==='run'&&id!=='d1'?Date.now()+60000:null,remainingSeconds:60}))};}
+function status(phase='run',roundId=round1){return {room:{id:roomId,name:'Teste'},serverNow:Date.now(),activities:['d1','d2','d3','d4'].map(id=>({id,title:id,question:'Pergunta',nameRequired:id!=='d4',phase,roundId,endsAt:phase==='run'?Date.now()+60000:null,remainingSeconds:60}))};}
 async function form(fetcher,{selected='d2',storedId=randomUUID()}={}){
  const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
  const buttons=['d1','d2','d3','d4'].map(id=>{const e=new Element();e.dataset.activity=id;return e;});
@@ -44,6 +44,8 @@ test('lost acknowledgement can be confirmed with the identical payload after col
  await h.e('retrySend').trigger('click');await flush();
  assert.deepEqual(sends[1],sends[0]);assert.equal(h.e('answer').value,'');assert.equal(h.e('retrySend').hidden,true);
  assert.match(h.e('message').textContent,/Envio anterior confirmado/);
+ assert.equal(h.e('answer').readOnly,true);
+ assert.equal(h.e('submitButton').disabled,true);
 });
 
 test('invalid 2xx receipt keeps the pending send; new round does not change its retry payload',async()=>{
@@ -78,9 +80,10 @@ test('404 stops automatic polling, manual retry recovers, and returning visible 
  release(reply(status()));await flush();assert.equal(h.e('submitButton').disabled,false);
 });
 
-test('untimed first activity never displays a paused countdown',async()=>{
+test('the first activity displays its paused countdown',async()=>{
  const h=await form(async()=>reply(status('paused')),{selected:'d1'});
- assert.equal(h.e('timer').hidden,true);
+ assert.equal(h.e('timer').hidden,false);
+ assert.equal(h.e('timer').textContent,'01:00');
 });
 
 test('the presenter prompt keeps a QR pinned and preserves a pending response when the traveler changes activity',async()=>{
