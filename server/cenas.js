@@ -54,6 +54,8 @@ const UNIVOICE = {
   tools: 'Employee feedback on two Tools & Technology questions showed significant improvements, reflecting the positive impact of AI integration and technology enablement.',
   source: 'Source: UniVoice 2026 Custom Report · CDIO LA results table · pp = percentage points',
 };
+const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 0, ref: 'univoice' };
+const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
 const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'ia26', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'reflexao', 'sucesso'];                                        // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -125,13 +127,14 @@ const DEFAULT_CONFIG = () => ({
   abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '', auto: true },
   agenda: {
     kicker: 'Run of show · The Garage', titulo: 'Today\'s *flight plan*', inicio: '14:00',
-    // ato (1 a 4) · título · detalhe · minutos (só para calcular os horários: não aparecem na tela) · passo do roteiro a que o item corresponde
+    // ato (1 a 4) · título · detalhe · minutos (configurações antigas) · passo do roteiro
     itens: [
       { ato: 1, t: 'Arrival & opening video', d: 'Check-in in the app · Back to the Future / DeLorean hook', min: 10, ref: 'checkin' },
       { ato: 1, t: 'Welcome & journey', d: 'Monserrat, William & Luciano', min: 10, ref: 'boasvindas' },
       { ato: 1, t: 'Connection', d: 'Speed-connection in pairs · Nicolas & Douglas', min: 20, ref: 'connections' },
       { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 35, ref: 'almanaque' },
-      { ato: 2, t: 'How AI Helped Us', d: 'From our 2026 AI portfolio to the AI-powered CDIO · UniVoice 2026', min: 15, ref: 'ia26' },
+      { ato: 2, t: 'How AI Helped Us', d: AGENDA_AI_DETAIL, min: 15, ref: 'ia26' },
+      { ...AGENDA_UNIVOICE },
       { ato: 3, t: 'Recognition 2026', d: 'Stakeholder tributes · 2 BPC + 2 HC', min: 25, ref: 'reconhecimento' },
       { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 15, ref: 'intervalo' },
       { ato: 4, t: 'Success', d: '2027 Manifesto in the app · Look Ahead word cloud', min: 15, ref: 'sucesso' },
@@ -412,11 +415,14 @@ function cleanSection(key, cur, p) {
       txt('kicker', 80); txt('titulo', 80);
       if (p.inicio !== undefined) out.inicio = hhmm(p.inicio) || cur.inicio;
       if (Array.isArray(p.itens)) {
-        const itens = p.itens.slice(0, 30).map(x => ({ ato: int(x && x.ato, 1, 4, 1), t: clip(x && x.t, 80), d: clip(x && x.d, 160), min: int(x && x.min, 0, 600, 10), ref: clip(x && x.ref, 20) })).filter(x => x.t);
+        const itens = p.itens.slice(0, 31).filter(x => x && clip(x.t, 80));
         if (!itens.length) fail('A agenda precisa de pelo menos um item.', 400);
-        // quem edita não precisa saber o "ref": o item herda o do item padrão com o mesmo título, ou o do antigo na mesma posição
-        const refs = new Map(cur.itens.map(x => [x.t.toLowerCase(), x.ref]));
-        out.itens = itens.map((x, i) => ({ ...x, ref: x.ref || refs.get(x.t.toLowerCase()) || (cur.itens[i] && cur.itens.length === itens.length ? cur.itens[i].ref : '') }));
+        const previous = new Map(cur.itens.map(x => [x.t.toLowerCase(), x]));
+        out.itens = itens.map((x, i) => {
+          const t = clip(x.t, 80);
+          const prior = previous.get(t.toLowerCase()) || (itens.length === cur.itens.length ? cur.itens[i] : null);
+          return { ato: int(x.ato, 1, 4, 1), t, d: clip(x.d, 160), min: int(x.min, 0, 600, prior?.min ?? 10), ref: clip(x.ref, 20) || prior?.ref || '' };
+        });
       }
       break;
     case 'boasvindas':
@@ -536,7 +542,8 @@ const defaultState = () => ({
 // v7: a capa do Sucesso virou o slide 2 do PPT (o roteiro da viagem): os textos da capa antiga dão lugar aos do slide
 // v8: os vídeos padrão do Sucesso trocam de posição e as descrições padrão da agenda acompanham o roteiro
 // v9: novos apresentadores e avanço manual na nuvem do Look Ahead
-const CONFIG_VERSION = 9;
+// v10: UniVoice vira um item próprio na agenda, logo depois de How AI Helped Us
+const CONFIG_VERSION = 10;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -567,16 +574,25 @@ function createCenas() {
     if (v >= 0 && su === v + 1) { [it[v], it[su]] = [it[su], it[v]]; if (it[v].d === '2027 Manifesto · collective commitment in the app') it[v].d = '2027 Manifesto in the app · the Doc’s video · AURA'; }
   }
   // a Reflexão deu lugar ao How AI Helped Us: o item da agenda que apontava para ela passa a apontar para a cena nova
-  for (const it of config.agenda.itens) if (it.ref === 'reflexao') { it.ref = 'ia26'; if (it.t === 'Reflection') { it.t = 'How AI Helped Us'; it.d = 'From our 2026 AI portfolio to the AI-powered CDIO'; } }
+  for (const it of config.agenda.itens) if (it.ref === 'reflexao') { it.ref = 'ia26'; if (it.t === 'Reflection') { it.t = 'How AI Helped Us'; it.d = AGENDA_AI_DETAIL; } }
   if (savedV < 8) {
     for (const it of config.agenda.itens) {
-      if (it.ref === 'ia26' && it.d === 'From our 2026 AI portfolio to the AI-powered CDIO') it.d += ' · UniVoice 2026';
       if (it.ref === 'sucesso' && it.d === '2027 Manifesto in the app · the Doc’s video · AURA') it.d = '2027 Manifesto in the app · Look Ahead word cloud';
     }
   }
   if (savedV < 9) {
     config.anfitrioes.reconhecimento = [...new Set(config.anfitrioes.reconhecimento.map(nome =>
       /^felipe resck$/i.test(nome) ? 'Fermín Grandas' : nome))];
+  }
+  if (savedV < 10) {
+    const items = config.agenda.itens;
+    const ai = items.find(item => item.ref === 'ia26');
+    if (ai) {
+      if (ai.d === AGENDA_AI_DETAIL + ' · UniVoice 2026') ai.d = AGENDA_AI_DETAIL;
+      const index = items.findIndex(item => item.ref === 'univoice' || (!item.ref && /^univoice(?: 2026(?: cdio latam)?)?$/i.test(item.t)));
+      const item = index < 0 ? AGENDA_UNIVOICE : items.splice(index, 1)[0];
+      items.splice(items.indexOf(ai) + 1, 0, { ...item, ato: ai.ato, ref: 'univoice' });
+    }
   }
   const state = defaultState();
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);

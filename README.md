@@ -128,7 +128,7 @@ dinâmica acontece aqui, no seu celular". No plano de voo e no roteiro do painel
 
 O roteiro padrão segue a agenda do deck `CDIO_HC_BPC_Townhall_2026_BTTF_v18` (14:00 às 17:00).
 Todo o conteúdo do deck está no app, **em inglês (os textos originais do deck)** e com o visual do app; **Conexões, Reflexão
-e Sucesso continuam em português**. A duração de cada bloco **não aparece** nas telas (só os horários do plano de voo). "Como a IA nos ajudou em 2026" é o próprio bloco **Reflexão** e o "Manifesto 2027" é o próprio
+e Sucesso continuam em português**. "Como a IA nos ajudou em 2026" é o próprio bloco **Reflexão** e o "Manifesto 2027" é o próprio
 bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 
 | Ato | Passo do roteiro | O que é |
@@ -137,7 +137,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
 | | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
 | | ☁️ Nuvem de palavras 📱 | o telão mostra uma nuvem por pergunta, já com as respostas dadas desde o login; quem falta responde na hora |
-| | 🗺️ Plano de voo | a agenda do dia em 4 atos, com os horários; no telão, um destaque suave passeia por todos os itens |
+| | 🗺️ Plano de voo | a sequência do dia em 4 atos. No telão, um destaque suave passeia pelos itens |
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
@@ -213,8 +213,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   no mapa da estratégia, como no deck; há uma opção para começar pela abertura em vídeo da própria página.
 - **88 MPH:** `🏎️ Acelerar até 2027`.
 
-**Preparar → Agenda e cenas** edita todo o conteúdo sem mexer em código: horários e itens da agenda (os minutos de cada
-item servem só para calcular os horários; não aparecem na tela), textos, itens do almanaque
+**Preparar → Agenda e cenas** permite editar os itens da agenda, os textos, os itens do almanaque
 (`mês | tipo | BU | benefício | texto`), prêmios (indicados, vencedor, citação), créditos.
 `*Asteriscos*` marcam palavras em destaque. Cada seção tem "Restaurar o conteúdo original".
 

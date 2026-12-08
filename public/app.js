@@ -707,10 +707,10 @@
   }
   function vCena(c) {
     const l = c.live || {};
-    if (c.kind === 'agenda') { // o plano de voo: os horários de cada item (sem a duração) e, com 📱, o que acontece no celular
-      return `${vHeader()}${cenaCard(c, c.kicker, plain(c.titulo), `<p class="small center">${esc(c.data)} · ${esc(c.inicio)} – ${esc(c.fim)}</p>`, 'var(--cyan)')}
-        ${c.atos.map((a, k) => `<div class="panel ag" style="--c:${ACT_C[k]}"><div class="ag-h"><b>${esc(a.n)} · ${esc(a.nome)}</b><span>${esc(a.de)} – ${esc(a.ate)}</span></div>
-          ${c.itens.filter(x => x.ato === k + 1).map(x => `<div class="ag-it"><b>${esc(x.hora)}</b><span>${esc(x.t)}<small>${esc(x.d)}</small></span>${x.fone ? '<i>📱</i>' : ''}</div>`).join('')}</div>`).join('')}
+    if (c.kind === 'agenda') {
+      return `${vHeader()}${cenaCard(c, c.kicker, plain(c.titulo), `<p class="small center">${esc(c.data)}</p>`, 'var(--cyan)')}
+        ${c.atos.map((a, k) => `<div class="panel ag" style="--c:${ACT_C[k]}"><div class="ag-h"><b>${esc(a.n)} · ${esc(a.nome)}</b></div>
+          ${c.itens.filter(x => x.ato === k + 1).map(x => `<div class="ag-it"><span>${esc(x.t)}<small>${esc(x.d)}</small></span>${x.fone ? '<i>📱</i>' : ''}</div>`).join('')}</div>`).join('')}
         <p class="small center">${esc(L('📱 = this one happens on your phone, in this app', '📱 = acontece no seu celular, neste app', '📱 = ocurre en tu celular, en esta app'))}</p>`;
     }
     if (c.kind === 'nuvem') { // o passo da nuvem: as respostas da pessoa e as duas nuvens crescendo (quem ainda não respondeu vê as perguntas antes)

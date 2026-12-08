@@ -24,19 +24,20 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
 
   // plano de voo: 14:00 às 17:00, 180 minutos em 4 atos (40 · 50 · 40 · 50), como na agenda do deck
   // ("Como a IA nos ajudou em 2026" é o bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um item e um passo para cada)
-  const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'reconhecimento' },
+  const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'univoice' }, { type: 'cena', cena: 'reconhecimento' },
     { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
-  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
-  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, true, false, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
-  assert.match(ag.itens[4].d, /AI-powered CDIO/); assert.match(ag.itens[7].d, /2027 Manifesto.*Look Ahead word cloud/);
+  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'UniVoice', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
+  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
+  assert.equal(ag.itens[4].d, 'From our 2026 AI portfolio to the AI-powered CDIO'); assert.match(ag.itens[8].d, /2027 Manifesto.*Look Ahead word cloud/);
   assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '17:00'); assert.equal(ag.total, 180);
   assert.deepEqual(ag.atos.map(a => [a.n, a.nome, a.de, a.ate, a.min]), [['ACT I', 'Reconnect', '14:00', '14:40', 40], ['ACT II', 'Rewind 2026', '14:40', '15:30', 50], ['ACT III', 'Recognize', '15:30', '16:10', 40], ['ACT IV', 'Fast-forward 2027', '16:10', '17:00', 50]]);
-  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:10', '14:20', '14:40', '15:15', '15:30', '15:55', '16:10', '16:25', '16:55']);
-  assert.deepEqual(ag.itens.map(x => x.min), [10, 10, 20, 35, 15, 25, 15, 15, 30, 5]);
-  assert.deepEqual(ag.itens.map(x => x.estado), ['feito', 'feito', 'feito', 'feito', 'agora', '', '', '', '', ''], 'o item How AI Helped Us acompanha o bloco');
-  for (const i of [9, 10, 11]) assert.deepEqual(c.publicState('agenda', { steps, index: i }).itens.map(x => x.estado).slice(6), ['feito', 'agora', '', ''], 'as dinâmicas do Sucesso e o Doc contam para o item Sucesso');
-  assert.deepEqual(c.publicState('agenda', { steps, index: 12 }).itens.map(x => x.estado).slice(6), ['feito', 'feito', 'agora', ''], 'depois do Sucesso, a Visão 2027');
+  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:10', '14:20', '14:40', '15:15', '15:30', '15:30', '15:55', '16:10', '16:25', '16:55']);
+  assert.deepEqual(ag.itens.map(x => x.min), [10, 10, 20, 35, 15, 0, 25, 15, 15, 30, 5]);
+  assert.deepEqual(ag.itens.map(x => x.estado), ['feito', 'feito', 'feito', 'feito', 'agora', '', '', '', '', '', ''], 'o item How AI Helped Us acompanha o bloco');
+  assert.equal(c.publicState('agenda', { steps, index: 7 }).itens[5].estado, 'agora', 'UniVoice tem seu próprio passo na agenda');
+  for (const i of [10, 11, 12]) assert.deepEqual(c.publicState('agenda', { steps, index: i }).itens.map(x => x.estado).slice(7), ['feito', 'agora', '', ''], 'as dinâmicas do Sucesso e o Doc contam para o item Sucesso');
+  assert.deepEqual(c.publicState('agenda', { steps, index: 13 }).itens.map(x => x.estado).slice(7), ['feito', 'feito', 'agora', ''], 'depois do Sucesso, a Visão 2027');
   assert.ok(c.publicState('agenda').itens.every(x => x.estado === ''), 'sem roteiro, nada marcado');
 
   // almanaque: os mesmos números do deck (41 entregas · €51,3M · HC 15 · BPC 10 · CROSS BU 16)
@@ -240,11 +241,25 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   const old = kvGet('cenas'); old.v = 1; old.config.agenda.itens = [{ ato: 2, t: 'Como a IA nos ajudou em 2026', d: 'antigo', min: 15 }]; old.config.agenda.inicio = '09:00'; old.config.visao.quem = 'Outra pessoa'; old.config.intervalo.min = 22;
   old.config.anfitrioes = { ...old.config.anfitrioes, visao: ['Pessoa Um', 'Pessoa Dois'] }; old.config.boasvindas.frase = 'Frase antiga em português'; old.config.reconhecimento.carga = 'ambos'; kvSet('cenas', old);
   const up = createCenas(), ucfg = up.adminState().config;
-  assert.equal(ucfg.agenda.itens.length, 10); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
+  assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 9, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 10, 'depois de atualizado, não volta a mexer');
   assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
+  // Uma agenda já salva ganha UniVoice sem alterar as demais linhas. A edição preserva a associação com o roteiro.
+  const v10 = kvGet('cenas');
+  const v9 = structuredClone(v10);
+  v9.v = 9;
+  v9.config.agenda.itens = v9.config.agenda.itens.filter(x => x.ref !== 'univoice');
+  v9.config.agenda.itens.find(x => x.ref === 'ia26').d += ' · UniVoice 2026';
+  kvSet('cenas', v9);
+  const migrated = createCenas();
+  const items = migrated.config().agenda.itens;
+  assert.deepEqual(items.map(x => x.ref).slice(4, 7), ['ia26', 'univoice', 'reconhecimento']);
+  assert.deepEqual(items.filter(x => x.ref !== 'univoice'), v10.config.agenda.itens.filter(x => x.ref !== 'univoice'));
+  migrated.setConfig({ agenda: { itens: items.map(({ ato, t, d }) => ({ ato, t, d })) } });
+  assert.deepEqual(createCenas().config().agenda.itens, items);
+  kvSet('cenas', v10);
   // conteúdo guardado na versão 3: o Aldo Medina sai dos líderes da Estratégia 2026 (o resto do que foi escrito fica)
   const v3 = kvGet('cenas'); v3.v = 3; v3.config.plano26.lideres = [{ nome: 'Claudia Meira', papel: 'CDIO BPC LATAM' }, { nome: 'Aldo Medina', papel: 'CDIO Foods LATAM' }, { nome: 'Outra Pessoa', papel: 'Convidada' }]; v3.config.plano26.p1.t = 'Growth!'; kvSet('cenas', v3);
   const up4 = createCenas().adminState().config; assert.deepEqual(up4.plano26.lideres.map(x => x.nome), ['Claudia Meira', 'Outra Pessoa']); assert.equal(up4.plano26.p1.t, 'Growth!');

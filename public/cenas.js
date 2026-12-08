@@ -217,14 +217,11 @@ window.Cenas = (() => {
 
   /* ================= PLANO DE VOO ================= */
   function vAgenda(c) {
-    const [h, m] = c.inicio.split(':').map(Number), start = h * 60 + m, f = x => `${pad(Math.floor(x / 60) % 24)}:${pad(x % 60)}`, ticks = [];
-    for (let t = 0; t <= c.total; t += 30) ticks.push(t);
     return `<div class="cn-top"><div>${head(c)}<h1 class="cn-h1">${fire(c.titulo)}</h1></div>
-        <div class="cn-meta">${[['DATE', c.data], ['START', c.inicio], ['END', c.fim], ['ACTS', c.atos.length]].map(([l, v]) => `<div class="tcbox"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div></div>
-      <div class="ag-bar">${c.itens.map(x => `<i style="flex:${x.min};--c:${ACT_C[x.ato - 1]}"></i>`).join('')}</div>
-      <div class="ag-scale">${ticks.map(t => `<span style="left:${t / c.total * 100}%">${f(start + t)}</span>`).join('')}</div>
-      <div class="ag-acts">${c.atos.map((a, k) => `<div class="ag-act" style="--c:${ACT_C[k]}"><div class="n">${esc(a.n)}</div><h3>${esc(a.nome)}</h3><div class="r">${a.de} – ${a.ate}</div>
-        ${c.itens.map((x, i) => (x.ato === k + 1 ? `<div class="ag-it" data-i="${i}"><span class="tm">${x.hora}</span><span class="tx"><b>${esc(x.t)}${x.fone ? ' <i class="fone" title="On your phone">📱</i>' : ''}</b><small>${esc(x.d)}</small></span></div>` : '')).join('')}</div>`).join('')}</div>
+        <div class="cn-meta">${[['DATE', c.data], ['ACTS', c.atos.length]].map(([l, v]) => `<div class="tcbox"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div></div>
+      <div class="ag-bar" aria-hidden="true">${c.itens.map(x => `<i style="--c:${ACT_C[x.ato - 1]}"></i>`).join('')}</div>
+      <div class="ag-acts">${c.atos.map((a, k) => `<div class="ag-act" style="--c:${ACT_C[k]}"><div class="n">${esc(a.n)}</div><h3>${esc(a.nome)}</h3>
+        ${c.itens.map((x, i) => (x.ato === k + 1 ? `<div class="ag-it" data-i="${i}"><b>${esc(x.t)}${x.fone ? ' <i class="fone" title="On your phone">📱</i>' : ''}</b><small>${esc(x.d)}</small></div>` : '')).join('')}</div>`).join('')}</div>
       <div class="ag-note">📱 = happens on your phone, in the app</div>`;
   }
   // Nenhum item fica marcado como "no ar": um destaque suave passeia por todos, um de cada vez, do começo ao fim do dia
@@ -966,20 +963,26 @@ window.Cenas = (() => {
 
   /* ---------- montagem ---------- */
   function vUniVoice(c) {
-    const panel = (title, items, tone) => `<section class="uv-panel ${tone}">
+    const panel = (title, items, tone) => `<section class="uv-panel uv-${tone}">
       <h2>${esc(title)}</h2>
-      <ul>${items.map(item => `<li><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></li>`).join('')}</ul>
+      ${items.map(item => `<div class="uv-point"><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></div>`).join('')}
     </section>`;
+    const comparison = text => esc(text).replace(/([+−]\d+ pp)/g, value =>
+      `<span class="${value.startsWith('+') ? 'uv-up' : 'uv-down'}">${value}</span>`);
     return `<div class="uv-slide">
-      <header>${head(c, 'Unilever · Employee survey')}<h1 class="cn-h1">UniVoice <span class="fire">2026</span> CDIO LATAM</h1></header>
+      <header>
+        <div class="uv-eyebrow"><span class="uv-act">${esc(c.ato.n)}</span>Unilever · Employee Survey</div>
+        <h1>UniVoice <span>2026</span> CDIO LATAM</h1>
+      </header>
       <div class="uv-metrics">${c.metrics.map(m => `<div class="uv-metric">
-        <div><b>${esc(m.value)}</b><strong>${esc(m.label)}</strong></div>
-        <p>${esc(m.comparison)}</p>
+        <div class="uv-value">${esc(m.value)}</div>
+        <div class="uv-label">${esc(m.label)}</div>
+        <p>${comparison(m.comparison)}</p>
       </div>`).join('')}</div>
-      <div class="uv-panels">${panel('Momentum to build on', c.momentum, '')}${panel('Priorities to unlock', c.priorities, 'uv-priorities')}</div>
-      <section class="uv-panel uv-tools">
+      <div class="uv-panels">${panel('Momentum to build on', c.momentum, 'momentum')}${panel('Priorities to unlock', c.priorities, 'priorities')}</div>
+      <section class="uv-tools">
         <div><h2>Tools &amp; Technology</h2><p>${esc(c.tools)}</p></div>
-        <div class="uv-gains"><b>BR <span>+14 pp</span></b><b>RP <span>+10 pp</span></b></div>
+        <div class="uv-gains"><div><strong>+14 pp</strong>BR</div><div><strong>+10 pp</strong>RP</div></div>
       </section>
       <footer>${esc(c.source)}</footer>
     </div>`;

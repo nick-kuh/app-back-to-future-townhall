@@ -373,9 +373,7 @@ textarea.input{resize:none;line-height:1.4;font-size:16px;font-weight:500;min-he
 .panel.ag::before{background:var(--c)}
 .ag-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .ag-h b{font:400 9px var(--pixel);letter-spacing:1px;color:var(--c);line-height:1.6}
-.ag-h span{font:700 12px var(--led);color:var(--muted);white-space:nowrap}
-.ag-it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 6px;border-top:1px solid rgba(188,174,224,.16)}
-.ag-it>b{font:700 14px var(--led);color:var(--muted);padding-top:1px}
+.ag-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 6px;border-top:1px solid rgba(188,174,224,.16)}
 .ag-it>span{font:800 15px/1.25 Inter;min-width:0;overflow-wrap:anywhere}
 .ag-it small{display:block;font:500 12.5px/1.35 Inter;color:var(--muted);margin-top:3px}
 .ag-it>i{font:800 11px Inter;font-style:normal;color:#0b0618;background:var(--c);border-radius:99px;padding:2px 9px;white-space:nowrap}
