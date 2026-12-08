@@ -305,16 +305,17 @@ window.Cenas = (() => {
       <div class="al-page" id="alPage"></div>`;
   }
   // Referências do resumo que ficam com peso normal, inclusive quando contêm números.
-  const pageReferences = String.raw`\b(?:2026|A10|A09|L05|Q[12]|Q4['’]27|13/10|Sep 30|Oct 14|Wave [12]|goal 3|Horizon 2|(?:FEU|SKY) 2\.0|SKY 3\.0|CPFR 4\.0)\b`;
+  const pageReferences = String.raw`\b(?:2026|A10|A09|L05|Q[12]|Q4['’]27|13/10|Sep (?:7|30)|Oct 14|Wave [12]|goal 3|Horizon 2|(?:FEU|SKY) 2\.0|SKY 3\.0|CPFR 4\.0)\b`;
   const pageMetrics = String.raw`[+−-]?(?:[A-Z]{0,3}\p{Sc}\s*)?\d+(?:[.,/'’]\d+)*(?:\s*(?:[KMB](?!\p{L})|%|p\.p\.|(?:hours?|hrs?|h|min(?:utes?)?|days?|dias?)(?:\s*/\s*(?:week|day|month|semana|mês))?\b))?\+?`;
-  const pageNumbers = new RegExp(`(?<reference>${pageReferences})|${pageMetrics}`, 'giu');
+  const nextPageWord = String.raw`[^\S\r\n]+(?!${pageReferences})\p{L}[\p{L}\p{M}]*(?:[-’'][\p{L}\p{M}]+)*(?![\p{L}\p{M}\p{N}])`;
+  const pageNumbers = new RegExp(`(?<reference>${pageReferences})|(?<metric>${pageMetrics})(?<word>${nextPageWord})?`, 'giu');
   function formatPageNumbers(text) {
     const value = String(text ?? '');
     let html = '', end = 0;
     for (const match of value.matchAll(pageNumbers)) {
-      const number = esc(match[0]);
+      const { reference, metric, word } = match.groups;
       html += esc(value.slice(end, match.index));
-      html += match.groups.reference ? `<span class="pg-reference">${number}</span>` : `<strong>${number}</strong>`;
+      html += reference ? `<span class="pg-reference">${esc(reference)}</span>` : `<strong><span class="pg-number">${esc(metric)}</span>${esc(word)}</strong>`;
       end = match.index + match[0].length;
     }
     return html + esc(value.slice(end));

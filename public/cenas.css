@@ -159,6 +159,7 @@ body:has(.cn-agenda) #osdNow{display:none}
 .pg-row>span{font:400 .86em var(--led);color:var(--muted);letter-spacing:1px;padding-top:.12em}
 .pg-note{font:400 clamp(9px,calc(.8vw + 1px),13px) Inter;color:var(--muted)}
 .pg-row strong,.pg-note strong{font-weight:800}
+.pg-row .pg-number,.pg-note .pg-number{font-size:1.08em}
 
 /* ---------- IA em 2026 / manifesto ---------- */
 .cn-ia,.cn-manifesto{gap:3vh}
