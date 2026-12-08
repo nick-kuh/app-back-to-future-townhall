@@ -212,7 +212,12 @@ const DEFAULT_CONFIG = () => ({
   // Origem de cada marco da jornada: w = público · g = Unilever global · l = CDIO LATAM.
   ia26: {
     marca: 'CDIO LATAM | TOWNHALL 2026',
-    videos: { aura: '/videos/ai-in-action/rafael-aura.mp4', raiz: '', comm: '', radar: '' },
+    videos: {
+      aura: '/videos/ai-in-action/rafael-aura.mp4',
+      raiz: '',
+      comm: '/videos/ai-in-action/thaiz-community-ai.mp4',
+      radar: '/videos/ai-in-action/jesus-radar-omo.mp4',
+    },
     slides: [
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
@@ -546,7 +551,8 @@ const defaultState = () => ({
 // v9: novos apresentadores e avanço manual na nuvem do Look Ahead
 // v10: UniVoice vira um item próprio na agenda, logo depois de How AI Helped Us
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
-const CONFIG_VERSION = 11;
+// v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
+const CONFIG_VERSION = 12;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -572,6 +578,10 @@ function createCenas() {
     if (sf.videoFinal === '/videos/sucesso-encerramento.mp4') delete sf.videoFinal;
   }
   if (savedV < 11 && saved.config?.ia26?.videos) delete saved.config.ia26.videos.aura;
+  if (savedV < 12 && saved.config?.ia26?.videos) {
+    delete saved.config.ia26.videos.comm;
+    delete saved.config.ia26.videos.radar;
+  }
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
@@ -602,6 +612,7 @@ function createCenas() {
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);
   { const x = state.ia26; x.slide = int(x.slide, 0, config.ia26.slides.length - 1, 0); x.fw = !!x.fw; x.fwVisto = !!x.fwVisto; x.caso = -1; x.vistos = Array.isArray(x.vistos) ? x.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < config.ia26.casos.length) : []; } // (a v24 tem 6 slides)
   if (savedV < 11) state.ia26.vistos = state.ia26.vistos.filter(i => config.ia26.casos[i].id !== 'raiz');
+  if (savedV < 12) state.ia26.vistos = state.ia26.vistos.filter(i => !['comm', 'radar'].includes(config.ia26.casos[i].id));
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
   if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
   const listeners = [], pulses = [];

@@ -12,6 +12,12 @@ const { kvGet, kvSet } = require('../server/db');
 
 // A estratégia 2027 entra no app exatamente como foi enviada: este é o SHA-256 do arquivo original.
 const STRATEGY_SHA256 = '07d7a467caaec2b26381eab3be2d32ff5b8054262768b371868aafcaef45b30d';
+const AI_VIDEOS = {
+  aura: '/videos/ai-in-action/rafael-aura.mp4',
+  raiz: '',
+  comm: '/videos/ai-in-action/thaiz-community-ai.mp4',
+  radar: '/videos/ai-in-action/jesus-radar-omo.mp4',
+};
 
 /* ---------------- 1) o módulo ---------------- */
 const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* espera o relógio andar 1 ms */ } };
@@ -245,7 +251,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 11, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 12, 'depois de atualizado, não volta a mexer');
   assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
   // Uma agenda já salva ganha UniVoice sem alterar as demais linhas. A edição preserva a associação com o roteiro.
   const current = kvGet('cenas');
@@ -266,8 +272,16 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   v10.state.ia26.vistos = [0, 1, 2];
   kvSet('cenas', v10);
   const aiMigrated = createCenas().publicState('ia26');
-  assert.deepEqual(aiMigrated.videos, { aura: '/videos/ai-in-action/rafael-aura.mp4', raiz: '', comm: 'https://exemplo.com/community.mp4', radar: '' });
-  assert.deepEqual(aiMigrated.live.vistos, [0, 2]);
+  assert.deepEqual(aiMigrated.videos, AI_VIDEOS);
+  assert.deepEqual(aiMigrated.live.vistos, [0]);
+  const v11 = structuredClone(current);
+  v11.v = 11;
+  v11.config.ia26.videos = { aura: '/videos/aura-custom.mp4', raiz: '/videos/raiz.mp4', comm: '', radar: '' };
+  v11.state.ia26.vistos = [0, 1, 2, 3];
+  kvSet('cenas', v11);
+  const withNewVideos = createCenas().publicState('ia26');
+  assert.deepEqual(withNewVideos.videos, { ...AI_VIDEOS, aura: '/videos/aura-custom.mp4', raiz: '/videos/raiz.mp4' });
+  assert.deepEqual(withNewVideos.live.vistos, [0, 1]);
   kvSet('cenas', current);
   // conteúdo guardado na versão 3: o Aldo Medina sai dos líderes da Estratégia 2026 (o resto do que foi escrito fica)
   const v3 = kvGet('cenas'); v3.v = 3; v3.config.plano26.lideres = [{ nome: 'Claudia Meira', papel: 'CDIO BPC LATAM' }, { nome: 'Aldo Medina', papel: 'CDIO Foods LATAM' }, { nome: 'Outra Pessoa', papel: 'Convidada' }]; v3.config.plano26.p1.t = 'Growth!'; kvSet('cenas', v3);
@@ -383,10 +397,13 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.deepEqual(st.cena.capitulos.map(x => x.t), ['Setting the dial', 'Reset & foundations', 'Rules of the road', 'Scale & build', 'From pilots to a portfolio']);
     assert.equal(st.cena.cadeia.cards.length, 8); assert.deepEqual(st.cena.casos.map(x => x.nome), ['AURA', 'Da Raiz ao Share', 'Community AI', 'Radar OMO']); assert.equal(st.cena.casos[0].kpis[0][0], '43.8h');
     assert.deepEqual(st.cena.casos[1].kpis.map(([value]) => value), ['529', '131', '8 weeks', '~R$88k']);
-    const auraVideo = await fetch(B + st.cena.videos.aura, { headers: { range: 'bytes=0-63' } });
-    assert.equal(auraVideo.status, 206);
-    assert.match(auraVideo.headers.get('content-type'), /video\/mp4/);
-    assert.equal((await auraVideo.arrayBuffer()).byteLength, 64);
+    assert.deepEqual(st.cena.videos, AI_VIDEOS);
+    for (const videoPath of Object.values(AI_VIDEOS).filter(Boolean)) {
+      const video = await fetch(B + videoPath, { headers: { range: 'bytes=0-63' } });
+      assert.equal(video.status, 206, videoPath);
+      assert.match(video.headers.get('content-type'), /video\/mp4/);
+      assert.equal((await video.arrayBuffer()).byteLength, 64);
+    }
     assert.equal(st.cena.habito.bigs[0][1], '4,805'); assert.equal(st.cena.destino.final, '2027 is the year AI becomes how we work.');
     r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 2);
     r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 5, 'direto no último slide');
@@ -407,7 +424,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.match((await call('GET', '/api/admin/overview')).json.cenas.config.ia26.slides[0].nota, /Pause on the question/, 'o painel recebe as notas');
     r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { videos: { aura: 'ftp://x' } } } }); assert.equal(r.status, 400);
     r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { videos: { aura: 'https://exemplo.com/aura.mp4', radar: '/videos/radar.mp4' } } } }); assert.equal(r.status, 200);
-    assert.deepEqual((await state()).cena.videos, { aura: 'https://exemplo.com/aura.mp4', raiz: '', comm: '', radar: '/videos/radar.mp4' });
+    assert.deepEqual((await state()).cena.videos, { ...AI_VIDEOS, aura: 'https://exemplo.com/aura.mp4', radar: '/videos/radar.mp4' });
     r = await go('almanaque'); r = await go('ia26'); lv = (await state()).cena.live; assert.deepEqual([lv.slide, lv.fw, lv.fwVisto, lv.caso, lv.vistos], [0, false, false, -1, []], 'o bloco recomeça pela pergunta');
     r = await go('almanaque'); st = await state(); assert.equal(st.cena.kind, 'almanaque'); assert.equal(st.cena.ato.n, 'ACT II'); assert.equal(st.cena.live.mes, 11, 'o almanaque entra em dezembro');
     assert.deepEqual(st.cena.hosts.map(h => h.nome), ['Claudia Meira', 'Fermín Grandas']); assert.equal(st.cena.quem, 'Claudia Meira & Fermín Grandas');
