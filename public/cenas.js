@@ -398,11 +398,9 @@ window.Cenas = (() => {
   }
 
   /* ================= HOW AI HELPED US (no lugar da Reflexão) =================
-   * O conteúdo exato do HTML CDIO_LATAM_How_AI_Helped_Us_2026_v24 (6 slides), no visual do app: embaixo, a estrada com as 6
-   * paradas e a DeLorean 3D, que avança até a parada do slide no telão. No slide da jornada, o AI Framework abre por cima
-   * (capítulo 2); no slide dos casos, cada carta vira e o vídeo do caso toca em tela grande; quando acaba, a carta mostra
-   * "visto" e o próximo caso. Quem comanda é o Painel do Doc (ou o passador de slides), mas dá para clicar direto no telão. */
-  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--green)', '#b08cff', 'var(--yellow)', 'var(--orange)'];
+   * A DeLorean percorre quatro paradas. O AI Framework abre sobre a jornada, e cada vídeo de AI in Action
+   * toca em tela grande sobre os cartões com os indicadores. */
+  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--yellow)', '#b08cff'];
   const IA_O = { w: '#ffd34d', g: '#b48cff', l: '#4ce0a3' };                       // origem do marco: público · Unilever global · CDIO LATAM
   const IA_CC = { cyan: 'var(--cyan)', orange: 'var(--orange)', purple: '#b875ff', green: 'var(--green)', pro: '#a9bdd0', blue: '#3d8bff' };
   const iaCmd = (action, extra) => { if (hooks.emit) hooks.emit('cena:cmd', { kind: 'ia26', action, ...(extra || {}) }); };
@@ -431,24 +429,18 @@ window.Cenas = (() => {
           <div class="fw-flow">${f.fluxo.map(([t, d], k) => `${k ? '<i>→</i>' : ''}<div style="--d:${k + 6}"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div></div></div>
       <div class="fw-en"><b>${esc(f.habilitadores[0])}</b>${f.habilitadores[1].map((t, k) => `<span style="--d:${k}">${esc(t)}</span>`).join('')}</div></div>`;
   }
-  const iaCadeia = c => `<div class="ia-ch"><div class="lab"><span>${esc(c.cadeia.label[0])}</span><small>${esc(c.cadeia.label[1])}</small></div>
-    <div class="ia-chg">${c.cadeia.cards.map((x, k) => `<article class="${x.hc ? 'hc' : ''}" style="--d:${k}"><header><span>${esc(x.area)}</span><mark>${esc(x.tag)}</mark></header>${x.hc ? `<i class="hct">${esc(x.hc)}</i>` : ''}
-      <h2>${esc(x.t)}</h2><p>${esc(x.o)}</p><footer><strong>${esc(x.v)}</strong><small>${esc(x.l)}</small></footer></article>`).join('')}</div></div>`;
   function iaCasos(c) {
-    const T = c.casoTextos, n = c.casos.length;
-    return `<div class="ia-cases" id="iaCases">${c.casos.map((x, k) => `<div class="ia-case" data-i="${k}" data-id="${esc(x.id)}" style="--c:${IA_CC[x.cor]};--d:${k}"><div class="in">
+    const T = c.casoTextos;
+    return `<div class="ia-cases" id="iaCases">${c.casos.map((x, k) => `<article class="ia-case" data-i="${k}" data-id="${esc(x.id)}" style="--c:${IA_CC[x.cor]};--d:${k}">
       <div class="face front"><div class="hd"><span class="tag">${esc(x.tag)}</span><span class="pill">${esc(x.pill)}</span></div>
         <h2>${esc(x.nome)}</h2><p class="sub">${esc(x.sub)}</p>
         <div class="what"><b>${esc(T.oque)}</b><p>${esc(x.oque)}</p></div>
         <div class="area"><span>${esc(T.area)}</span><b>${esc(x.area)}</b><p>${esc(x.areaTxt)}</p></div>
         <div class="kpis n${x.kpis.length}">${x.kpis.map(([v, l]) => `<div><b${kpi(v)}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
         <button type="button" class="play" data-ia="caso" data-n="${k}">${esc(T.play)}</button></div>
-      <div class="face back"><div class="now"><span class="eq"><i></i><i></i><i></i><i></i></span><small>NOW PLAYING</small><b>${esc(x.nome)}</b></div>
+      <div class="face setup">
         <div class="empty"><b>${esc(x.nome)}</b><p>${esc(T.sem)}</p><label class="btn">${esc(T.escolher)}<input type="file" accept="video/*" hidden></label><small>or drop the video file here</small><button type="button" class="btn ghost" data-ia="visto" data-n="${k}">${esc(T.pular)}</button></div>
-        <button type="button" class="x" data-ia="fechar" title="Back to details">✕</button></div>
-      <div class="face done"><span class="num">CASE ${pad(k + 1)} / ${pad(n)}</span><b>${esc(x.nome)}</b><span class="ok">${esc(T.visto)}</span>
-        ${k < n - 1 ? `<button type="button" class="nx" data-ia="caso" data-n="${k + 1}">${esc(T.proximo)} ${esc(c.casos[k + 1].nome)} →</button>` : `<button type="button" class="nx" data-ia="limpar">${esc(T.fim)}</button>`}
-        <button type="button" class="rv" data-ia="rever" data-n="${k}">${esc(T.detalhes)}</button></div></div></div>`).join('')}</div>
+        <button type="button" class="x" data-ia="fechar" title="Back to details">✕</button></div></article>`).join('')}</div>
       <div class="ia-theater" id="iaTheater"><div class="tv"><video playsinline preload="auto"></video><div class="cap"><b></b><span>CASE VIDEO</span></div><button type="button" class="skip" data-ia="visto">Skip →</button></div></div>`;
   }
   function iaHabito(c) {
@@ -462,13 +454,10 @@ window.Cenas = (() => {
           <div class="act">${h.ativos.map(([b, v], i) => `<div style="--w:${v}%;--d:${i}"><b>${esc(b)}</b><span><i></i></span><strong>${v}%</strong></div>`).join('')}</div>
           <h3>${esc(h.promptsTitulo)}</h3><div class="pr">${h.prompts.map(([b, v, d], i) => `<div style="--d:${i}"><small>${esc(b)}</small><strong${kpi(v)}>${esc(v)}</strong><em>${esc(d)}</em></div>`).join('')}</div></section></div></div>`;
   }
-  const iaDestino = c => `<div class="ia-ds"><div class="card"><span class="tag">${esc(c.destino.tag)}</span><h2>${esc(c.destino.titulo)}</h2>
-      <ul>${c.destino.itens.map(([b, d], i) => `<li style="--d:${i}"><b>${esc(b)}</b>${esc(d)}</li>`).join('')}</ul></div>
-    <div class="final"><span>${esc(c.destino.final)}</span></div></div>`;
   function iaSlideHtml(c, i) {
     const x = c.slides[i] || {};
     if (x.tipo === 'pergunta') return `<div class="ia-q"><h1 id="iaQ" data-t="${esc(x.titulo)}">${esc(x.titulo)}</h1>${hostsRow(c, 'center ia-hosts')}</div>`;
-    const body = { jornada: iaJornada, cadeia: iaCadeia, casos: iaCasos, habito: iaHabito, destino: iaDestino }[x.tipo];
+    const body = { jornada: iaJornada, habito: iaHabito, casos: iaCasos }[x.tipo];
     return `${iaHead(c, x)}<div class="ia-body t-${x.tipo}">${body ? body(c) : ''}</div>`;
   }
   function vIa26(c) {
@@ -494,7 +483,7 @@ window.Cenas = (() => {
         card.classList.add('has');
         Vid.set(iaVidKey(id), f).then(() => hooks.report && hooks.report());
         const cc = cena();
-        if (cc && cc.live.caso === +card.dataset.i) { L.iaPlaying = null; iaPlay(cc, true); }
+        if (cc && cc.live.caso === +card.dataset.i) { L.iaPlaying = null; iaPlay(cc); }
       };
       inp.addEventListener('change', () => set(inp.files[0]));
       card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
@@ -506,10 +495,13 @@ window.Cenas = (() => {
     const tv = $('#iaTheater video');
     if (tv) {
       tv.addEventListener('play', () => hooks.duck && hooks.duck(true)); ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => hooks.duck && hooks.duck(false)));
-      tv.addEventListener('ended', () => { const cc = cena(); if (cc?.kind === 'ia26' && tv.isConnected && cc.live.caso >= 0 && !cc.live.paused && hooks.emit) hooks.emit('cena:fim', { kind: 'ia26', caso: cc.live.caso }); });
+      tv.addEventListener('ended', () => {
+        const cc = cena();
+        if (cc?.kind === 'ia26' && tv.isConnected && L.iaPlaying && cc.casos[cc.live.caso]?.id === L.iaPlaying.id && !cc.live.paused) hooks.emit?.('cena:fim', { kind: 'ia26', caso: cc.live.caso });
+      });
     }
   }
-  // a carta virada toca o vídeo do caso em tela grande (o "cinema"); sem vídeo, a carta mostra onde escolher o arquivo
+  // O vídeo abre sobre os indicadores. Um caso sem vídeo oferece a seleção do arquivo no próprio cartão.
   function iaVideoPlayback(video, live) {
     if (live.paused) { video.pause(); return; }
     if (!video.paused || video.ended) return;
@@ -520,7 +512,7 @@ window.Cenas = (() => {
       video.play().catch(() => {});
     });
   }
-  function iaPlay(c, fresh) {
+  function iaPlay(c) {
     const th = $('#iaTheater'), tv = th && th.querySelector('video'); if (!th) return;
     const i = c.live.caso, x = c.casos[i];
     if (!x) { th.classList.remove('on'); stopCaseVideo(tv); return; }
@@ -539,20 +531,15 @@ window.Cenas = (() => {
       const u = typeof source === 'string' ? source : (L.iaUrl = URL.createObjectURL(source));
       th.style.setProperty('--c', IA_CC[x.cor]); th.querySelector('.cap b').textContent = x.nome;
       if (tv.getAttribute('src') !== u) tv.src = u;
-      later(fresh ? 650 : 0, () => {
-        const active = cena();
-        if (L.iaPlaying !== playback || !th.isConnected || active?.live.caso !== i) return;
-        th.classList.add('on');
-        try { tv.currentTime = 0; } catch { /* ainda carregando */ }
-        iaVideoPlayback(tv, active.live);
-      });
+      th.classList.add('on');
+      iaVideoPlayback(tv, cena()?.live || c.live);
     });
   }
-  function iaCases(c, fresh) {
+  function iaCases(c) {
     const l = c.live, box = $('#iaCases'); if (!box) return;
-    $$('#iaCases .ia-case').forEach((el, k) => { el.classList.toggle('flip', l.caso === k); el.classList.toggle('done', l.caso !== k && (l.vistos || []).includes(k)); });
+    $$('#iaCases .ia-case').forEach((el, k) => el.classList.toggle('selected', l.caso === k));
     box.classList.toggle('playing', l.caso >= 0);
-    iaPlay(c, fresh);
+    iaPlay(c);
   }
   function iaFw(c, open, animate) {
     const fw = $('#iaFw'); if (!fw) return;
@@ -570,33 +557,32 @@ window.Cenas = (() => {
     $$('#iaRail .st').forEach((d, k) => { d.classList.toggle('cur', k === i); d.classList.toggle('seen', k < i); });
     if (animate) { car.classList.add('mv'); later(900, () => car.classList.toggle('mv', false)); sfx('key', i); }
     if (x.tipo === 'pergunta') { const q = $('#iaQ'); if (animate || !L.iaSeen) later(200, () => scramble(q, q.dataset.t, 900)); }
-    if (['jornada', 'cadeia', 'casos', 'habito'].includes(x.tipo)) later(animate ? 350 : 0, () => kpiCount(70));
-    if (x.tipo === 'casos') { iaWireCases(c); iaCases(c, false); }
-    if (animate && i === n) later(1200, () => { sfx('reveal'); flash(); confetti(180, .5, .62); });
+    if (x.tipo !== 'pergunta') later(animate ? 350 : 0, () => kpiCount(70));
+    if (x.tipo === 'casos') { iaWireCases(c); iaCases(c); }
     L.iaSeen = true;
   }
   function mIa26(c, first) {
     const l = c.live || {}, i = Math.max(0, Math.min(c.slides.length - 1, l.slide || 0)), p = L.ia || {};
     if (first) {
       alCar3d('#iaCar', 1);
-      // dá para clicar direto no telão (como no HTML): abrir o AI Framework, virar uma carta, pular, rever, ir para uma parada
+      // Dá para abrir o AI Framework, escolher um caso ou trocar de slide direto no telão.
       if (!root.iaWired) root.addEventListener('click', e => {
         const b = e.target.closest('[data-ia]'); if (!b || !root.contains(b)) return;
         e.preventDefault(); e.stopPropagation(); const a = b.dataset.ia, n = b.dataset.n === undefined ? undefined : +b.dataset.n;
         if (a === 'fw') iaCmd('fw', { on: true }); else if (a === 'fwclose') iaCmd('fw', { on: false }); else iaCmd(a, n === undefined ? {} : { n });
       });
-      if (!root.iaWired) root.addEventListener('click', e => { const card = e.target.closest('.ia-case'); if (card && !e.target.closest('label,input,video,button')) { const cc = cena(); const k = +card.dataset.i; if (cc && cc.live.caso !== k && !(cc.live.vistos || []).includes(k)) iaCmd('caso', { n: k }); } });
+      if (!root.iaWired) root.addEventListener('click', e => { const card = e.target.closest('.ia-case'); if (card && !e.target.closest('label,input,video,button')) { const cc = cena(); const k = +card.dataset.i; if (cc && cc.live.caso !== k) iaCmd('caso', { n: k }); } });
       root.iaWired = true; iaGo(c, i, false); iaFw(c, !!l.fw, false);
     } else {
       if (p.i !== i) iaGo(c, i, true);
       if (p.fw !== !!l.fw) iaFw(c, !!l.fw, true);
       if (p.i === i && (p.caso !== l.caso || p.vistos !== (l.vistos || []).join())) {
-        iaCases(c, true);
+        iaCases(c);
         if (l.caso >= 0 && p.caso !== l.caso) sfx('blip');
         if ((l.vistos || []).length > (p.vistos ? p.vistos.split(',').filter(Boolean).length : 0)) sfx('key', 3);
       }
     }
-    if (p.i === i && p.caso === l.caso && p.paused !== l.paused && l.caso >= 0) iaPlay(c, false);
+    if (p.i === i && p.caso === l.caso && p.paused !== l.paused && l.caso >= 0) iaPlay(c);
     L.ia = { i, fw: !!l.fw, caso: l.caso, vistos: (l.vistos || []).join(), paused: l.paused };
   }
 

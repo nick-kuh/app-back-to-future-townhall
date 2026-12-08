@@ -593,34 +593,13 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .fw-en{display:flex;align-items:center;gap:.7vw;flex-wrap:wrap;padding:1.1vh 1.1vw;border-radius:14px;border:2px solid rgba(46,230,214,.4);background:rgba(46,230,214,.06)}
 .fw-en b{font:800 clamp(9px,.8vw,14px) var(--led);letter-spacing:2px;color:var(--cyan);margin-right:.6vw}
 .fw-en span{padding:.7vh .9vw;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);font:800 clamp(10px,.9vw,16px) Inter;color:#fff;animation:ia-in .4s both;animation-delay:calc(.9s + var(--d)*.08s)}
-/* 3 · a cadeia de valor (8 casos entregues) */
-.ia-ch{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.2vh}
-.ia-ch .lab{display:flex;align-items:baseline;gap:1vw}
-.ia-ch .lab span{font:400 clamp(10px,1vw,17px) var(--pixel);letter-spacing:2px;color:var(--green);text-shadow:0 0 10px rgba(57,255,106,.6)}
-.ia-ch .lab small{font:600 clamp(11px,.95vw,17px) Inter;color:var(--muted)}
-.ia-chg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:1.2vh .9vw}
-.ia-chg article{position:relative;display:flex;flex-direction:column;gap:.6vh;padding:1.5vh 1vw;border-radius:14px;border:1px solid rgba(57,255,106,.35);border-top:4px solid var(--green);background:linear-gradient(180deg,rgba(57,255,106,.08),rgba(11,6,24,.92) 45%);animation:ia-in .5s both;animation-delay:calc(.2s + var(--d)*.09s)}
-.ia-chg article.hc{border-color:rgba(255,176,0,.4);border-top-color:var(--amber);background:linear-gradient(180deg,rgba(255,176,0,.09),rgba(11,6,24,.92) 45%)}
-.ia-chg header{display:flex;align-items:center;justify-content:space-between;gap:.5vw}
-.ia-chg header span{font:700 clamp(9px,.75vw,13px) var(--led);letter-spacing:2px;color:var(--muted);text-transform:uppercase}
-.ia-chg mark{padding:.3vh .55vw;border-radius:99px;background:rgba(57,255,106,.16);color:var(--green);font:900 clamp(8px,.68vw,12px) Inter;letter-spacing:1px}
-.ia-chg .hct{align-self:flex-start;padding:.2vh .5vw;border-radius:6px;background:rgba(255,176,0,.16);color:var(--amber);font:800 clamp(8px,.62vw,11px) Inter;font-style:normal;letter-spacing:1.5px}
-.ia-chg h2{margin:0;font:800 clamp(15px,1.35vw,26px)/1.12 Inter;color:#fff}
-.ia-chg p{margin:0;font:500 clamp(11px,.92vw,17px)/1.3 Inter;color:#d8d2f3}
-.ia-chg footer{margin-top:auto;padding-top:.8vh;border-top:1px dashed rgba(255,255,255,.16)}
-.ia-chg footer strong{display:block;font:900 clamp(20px,1.95vw,38px)/1.05 Inter;background:linear-gradient(180deg,#fff6b0,#ffd21f 45%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-.ia-chg footer small{display:block;margin-top:.3vh;font:600 clamp(10px,.82vw,15px) Inter;color:#d8d2f3}
-/* 4 · os casos: cartas que viram e tocam o vídeo */
-.ia-cases{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;perspective:1800px}
-.ia-case{position:relative;min-height:0;cursor:pointer;animation:ia-in .55s both;animation-delay:calc(.2s + var(--d)*.12s);transition:opacity .4s,filter .4s}
-.ia-case .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.9,.3,1)}
-.ia-case.flip .in{transform:rotateY(180deg)}
-.ia-case.done .in{transform:rotateX(180deg)}
-.ia-case .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;gap:.75vh;padding:1.5vh .95vw;border-radius:16px;border:2px solid var(--c);background:linear-gradient(165deg,color-mix(in srgb,var(--c) 16%,#0b0618),#0b0618 62%);box-shadow:0 0 24px color-mix(in srgb,var(--c) 22%,transparent);overflow:hidden}
-.ia-case .back{transform:rotateY(180deg);align-items:center;justify-content:center;text-align:center}
-.ia-case .done{transform:rotateX(180deg);align-items:center;justify-content:center;text-align:center;gap:1.4vh;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 32%,transparent),transparent 60%),linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,#0b0618),#0b0618)}
-.ia-case:not(.done) .done,.ia-case.flip .done,.ia-case.done .back,.ia-case.done .front{visibility:hidden}
-.ia-case .face{transition:opacity .4s,filter .4s}.ia-cases.playing .ia-case:not(.flip) .face{opacity:.4;filter:saturate(.5)}
+/* AI in Action: os vídeos abrem sobre os cartões com indicadores. */
+.ia-cases{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1vw}
+.ia-case{position:relative;min-height:0;cursor:pointer;animation:ia-in .55s both;animation-delay:calc(.2s + var(--d)*.12s)}
+.ia-case .face{position:absolute;inset:0;display:flex;flex-direction:column;gap:.75vh;padding:1.5vh .95vw;border-radius:16px;border:2px solid var(--c);background:linear-gradient(165deg,color-mix(in srgb,var(--c) 16%,#0b0618),#0b0618 62%);box-shadow:0 0 24px color-mix(in srgb,var(--c) 22%,transparent);overflow:hidden}
+.ia-case .setup{display:none;align-items:center;justify-content:center;text-align:center}
+.ia-case.selected:not(.has) .setup{display:flex}
+.ia-case .face{transition:opacity .4s,filter .4s}.ia-cases.playing .ia-case:not(.selected) .face{opacity:.4;filter:saturate(.5)}
 .ia-case.drop .face{outline:3px dashed var(--c);outline-offset:-8px}
 .ia-case .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:.5vw}
 .ia-case .tag{font:800 clamp(8px,.7vw,12px) var(--led);letter-spacing:1.8px;color:var(--c);text-transform:uppercase;line-height:1.35}
@@ -645,21 +624,7 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .ia-case .empty small{font:500 clamp(9px,.72vw,13px) Inter,system-ui,sans-serif;color:#9c92c8}
 .ia-case .btn{padding:.9vh 1.2vw;border-radius:99px;border:2px solid var(--c);background:var(--c);color:#0b0618;font:800 clamp(11px,.9vw,16px) Inter,system-ui,sans-serif;cursor:pointer}
 .ia-case .btn.ghost{background:none;color:#fff;border-color:rgba(255,255,255,.4)}
-.ia-case.has .empty,.ia-case:not(.has) .now{display:none}
-.ia-case .now{display:flex;flex-direction:column;align-items:center;gap:1vh}
-.ia-case .now small{font:800 clamp(9px,.75vw,13px) var(--led);letter-spacing:3px;color:var(--c)}
-.ia-case .now b{font:900 clamp(22px,2vw,38px) Inter,system-ui,sans-serif;color:#fff}
-.ia-case .eq{display:flex;align-items:flex-end;gap:5px;height:5vh}
-.ia-case .eq i{width:9px;border-radius:3px;background:var(--c);animation:ia-eq .9s ease-in-out infinite alternate}
-.ia-case .eq i:nth-child(2){animation-delay:-.3s}.ia-case .eq i:nth-child(3){animation-delay:-.6s}.ia-case .eq i:nth-child(4){animation-delay:-.15s}
-@keyframes ia-eq{from{height:20%}to{height:100%}}
 .ia-case .x{position:absolute;top:1vh;right:.6vw;width:3.4vh;height:3.4vh;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:900 1.6vh Inter,system-ui,sans-serif;cursor:pointer}
-.ia-case .num{font:800 clamp(9px,.75vw,13px) var(--led);letter-spacing:3px;color:#a99fd6}
-.ia-case .done>b{font:900 clamp(26px,2.6vw,50px)/1.05 Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 20px var(--c)}
-.ia-case .ok{font:800 clamp(10px,.85vw,15px) Inter,system-ui,sans-serif;letter-spacing:2px;color:var(--green)}
-.ia-case .nx{padding:1vh 1.1vw;border-radius:12px;border:0;background:var(--c);color:#0b0618;font:900 clamp(11px,.92vw,17px) Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 22px color-mix(in srgb,var(--c) 55%,transparent);animation:ia-glow2 2s 1s ease-in-out infinite}
-@keyframes ia-glow2{50%{transform:scale(1.05)}}
-.ia-case .rv{border:0;background:none;color:#cfc8ee;font:700 clamp(10px,.8vw,14px) Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 /* o vídeo do caso em tela grande */
 .ia-theater{position:absolute;z-index:12;inset:0;display:grid;place-items:center;background:rgba(5,2,12,.88);border-radius:16px;opacity:0;pointer-events:none;transition:opacity .45s}
 .ia-theater.on{opacity:1;pointer-events:auto}
@@ -671,7 +636,7 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .ia-theater .cap span{font:800 clamp(8px,.7vw,12px) var(--led);letter-spacing:3px;color:var(--c,var(--cyan))}
 .ia-theater .skip{position:absolute;right:1vw;bottom:1.6vh;padding:.8vh 1vw;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(11,6,24,.7);color:#fff;font:800 clamp(10px,.82vw,15px) Inter;cursor:pointer;opacity:.55}
 .ia-theater .skip:hover{opacity:1}
-/* 5 · do treinamento ao hábito */
+/* Daily Habit: do treinamento ao hábito */
 .ia-hb{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.3vh}
 .ia-hb .bigs{display:grid;grid-template-columns:repeat(4,1fr);gap:.9vw}
 .ia-hb .b{display:flex;flex-direction:column;gap:.2vh;padding:1.3vh 1.1vw;border-radius:14px;border:2px solid rgba(46,230,214,.35);background:rgba(11,6,24,.88);animation:ia-in .5s both;animation-delay:calc(.2s + var(--d)*.1s)}
@@ -709,18 +674,6 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .ia-hb .pr small{font:800 clamp(9px,.75vw,13px) Inter;color:#fff}
 .ia-hb .pr strong{font:900 clamp(20px,2vw,38px)/1 Inter;color:#fff}
 .ia-hb .pr em{font:800 clamp(8px,.72vw,13px) Inter;font-style:normal;color:var(--green)}
-/* 6 · o destino: 2027 */
-.ia-ds{flex:1;min-height:0;display:flex;flex-direction:column;gap:2vh}
-.ia-ds .card{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.4vh;padding:3vh 3vw;border-radius:18px;border:2px solid var(--orange);background:linear-gradient(135deg,rgba(11,6,24,.94),rgba(60,24,6,.55));box-shadow:0 0 34px rgba(255,106,0,.22);animation:ia-in .6s .2s both}
-.ia-ds .tag{font:800 clamp(10px,.95vw,17px) var(--led);letter-spacing:3px;color:var(--orange)}
-.ia-ds h2{margin:0 0 1.5vh;font:900 clamp(26px,2.8vw,52px) Inter;color:#fff}
-.ia-ds ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;justify-content:space-evenly;flex:1;gap:2vh}
-.ia-ds li{position:relative;padding-left:2.2vw;font:600 clamp(16px,1.9vw,36px)/1.3 Inter;color:#f3efff;animation:ia-in .55s both;animation-delay:calc(.7s + var(--d)*.45s)}
-.ia-ds li::before{content:'';position:absolute;left:0;top:.5em;width:.5em;height:.5em;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange)}
-.ia-ds li b{color:var(--orange);font-weight:900}
-.ia-ds .final{flex:none;padding:2.2vh 2vw;border-radius:16px;border-top:3px solid var(--cyan);border-bottom:3px solid var(--orange);background:linear-gradient(90deg,rgba(46,230,214,.18),rgba(255,106,0,.22));text-align:center;animation:ia-final .9s 2.2s cubic-bezier(.2,.8,.2,1) both}
-.ia-ds .final span{font:400 clamp(22px,2.8vw,54px)/1.1 "BTTF Logo","Russo One",var(--display);font-style:italic;text-transform:uppercase;background:linear-gradient(180deg,#fff6b0 0%,#ffd21f 30%,#ff8a00 62%,#ff2a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 16px rgba(255,106,0,.55))}
-@keyframes ia-final{from{opacity:0;transform:scale(1.2);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
 @media (prefers-reduced-motion:reduce){.cn-ia26 *{animation-duration:.01s!important;animation-delay:0s!important}}
 
 /* ---- Reconhecimento: os indicados são cartas viradas (anônimas); na revelação a carta do vencedor vira ---- */

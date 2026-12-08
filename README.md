@@ -141,7 +141,7 @@ bloco **Sucesso**: cada um é um passo só no roteiro e um item só na agenda.
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
-| | 🤖 How AI Helped Us | **no lugar da Reflexão**: o HTML **How AI Helped Us v24** (6 slides, com Da Raiz ao Share em AI in Action) no visual do app: a pergunta, a jornada em capítulos (com o **AI Framework** abrindo por cima), a cadeia de valor, os **4 casos em cartas que viram e tocam o vídeo**, do treinamento ao hábito e 2027, com a DeLorean 3D andando pela trilha |
+| | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO LATAM | capa com Claudia Meira e Fermín Grandas. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
@@ -171,7 +171,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
-- **How AI Helped Us (v24):** o botão principal percorre tudo na ordem: `Próximo slide →`, `◆ Abrir o AI Framework` (na jornada) e depois fechar, `🃏 Caso N` (vira a carta e toca o vídeo em tela grande) e `✓ Terminar` (a carta mostra "✓ Seen"). Os 6 slides e cada caso também estão na barra de detalhes do topo, e dá para clicar **direto no telão** (o botão do framework, as cartas, as paradas da trilha). O painel mostra a nota de quem apresenta de cada slide (não vai para o telão). Os vídeos dos casos: um link para cada em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o arquivo na carta virada, no telão (fica guardado naquele navegador; o painel mostra quais casos têm vídeo). Quando o vídeo acaba, a carta fica "vista" sozinha. A Reflexão antiga continua existindo e pode voltar ao roteiro.
+- **How AI Helped Us.** O botão principal percorre os quatro slides, o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel. A Reflexão continua disponível no editor do roteiro.
 - **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe a pergunta.
 - **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
   (ou `Destacar a próxima parte →`) deixam uma parte em destaque e apagam as outras. O conteúdo (inclusive os líderes, com
@@ -746,7 +746,7 @@ o nome, o que está acontecendo agora, o que vem **a seguir** e as **etapas do b
 numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos, inclusive as dinâmicas: nas **Conexões**,
 Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Avaliação → Resultado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
 Respostas no telão → Sorteio; no **encerramento do Sucesso**, slides 7 e 8 → primeiro vídeo → nuvem da pergunta 4 → segundo vídeo;
-no **How AI Helped Us**, os 6 slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
+no **How AI Helped Us**, os quatro slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
 da Estratégia 2026, abertura → tributo → cada prêmio → Hall da Fama no Reconhecimento, o cronômetro do intervalo, a capa
 ou a estratégia em tela cheia na Visão 2027 e o 88 MPH. (A linha do tempo dos atos saiu: o roteiro, à esquerda, já mostra
 tudo.)

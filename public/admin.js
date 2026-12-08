@@ -452,7 +452,7 @@
   const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: capa e resultados do UniVoice 2026 CDIO LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
     nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
-    ia26: 'Celulares: "olhe para o telão" (acompanhando o slide e o caso) · Telão: How AI Helped Us (v24), 6 slides com a DeLorean, o AI Framework e as cartas dos casos com vídeo',
+    ia26: 'Celulares: acompanham o slide e o caso · Telão: quatro paradas de How AI Helped Us, o AI Framework e os casos com vídeo',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
     capasucesso: 'Celulares: "olhe para o telão" (em português) · Telão: o roteiro da viagem (slide 2 do PPT) e quem conduz',
     sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
@@ -705,7 +705,7 @@
         <p class="small">O bloco vem nesta ordem: a <b>capa da Jornada 2026</b> (passo anterior), esta <b>Estratégia 2026</b> e, no próximo passo, o <b>almanaque de dezembro a janeiro</b> (com a DeLorean), que entra direto, sem transição.</p>`;
       out.secondary = [cenaBtn(f === 5 ? '↺ Mostrar tudo' : `Destacar a próxima parte → ${esc(parts[f])}`, k, 'prox', { cls: 'ghost' })];
       out.more = note;
-    } else if (k === 'ia26') { // How AI Helped Us (HTML v24): um slide por vez; o AI Framework e as cartas dos casos com vídeo
+    } else if (k === 'ia26') {
       const sl = cfg.slides, i = st.slide || 0, x = sl[i] || {}, last = i >= sl.length - 1, vis = st.vistos || [], casos = cfg.casos || [], vt = (O.telao || {}).videos || {};
       const vidOf = c => (cfg.videos && cfg.videos[c.id] ? 'link' : vt['ia-' + c.id] ? 'telão' : '');
       const nextCase = casos.findIndex((c, j) => !vis.includes(j)), plainT = t => String(t || '').replace(/\*/g, '');
@@ -713,9 +713,9 @@
       let extra = '';
       if (x.tipo === 'jornada') extra = `<p class="small" style="margin-top:8px">◆ O <b>AI Framework</b> abre por cima da jornada (o botão do capítulo 2). O "próximo" abre o framework, depois fecha e só então vai para o próximo slide.</p>`;
       if (x.tipo === 'casos') extra = `<div class="ia-adm">${casos.map((c, j) => { const v = vidOf(c), seen = vis.includes(j), on = st.caso === j;
-        return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ virada no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>'}</small>
-          <div class="actions">${on ? cenaBtn(st.paused ? '▶ Continuar' : '⏸ Pausar', k, 'video', { cls: 'xs', data: { on: st.paused ? '1' : '', n: j }, disabled: !v }) + cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '🃏 Virar', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
-        <p class="small">Cada carta vira e o vídeo do caso toca em tela grande; quando acaba, a carta mostra "✓ Seen" e o próximo caso. Sem vídeo, use "Terminar". Os vídeos: link em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')} ou arraste o arquivo na carta virada, no telão (fica guardado naquele navegador).</p>`;
+        return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ caso aberto no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>'}</small>
+          <div class="actions">${on ? cenaBtn(st.paused ? '▶ Continuar' : '⏸ Pausar', k, 'video', { cls: 'xs', data: { on: st.paused ? '1' : '', n: j }, disabled: !v }) + cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '▶ Abrir caso', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
+        <p class="small">O vídeo abre em tela grande e, quando termina, o cartão volta a mostrar os indicadores. Configure os links em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')} ou arraste o arquivo para o cartão no telão.</p>`;
       out.body = `<div class="phase">No telão: slide ${i + 1} de ${sl.length} · ${esc(x.parada)}${esc(where)}</div>
         <div class="theme">${esc(plainT(x.titulo))}</div>${hostNames('ia26') ? `<div class="speaker">com ${esc(hostNames('ia26'))}</div>` : ''}
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${sl.map((y, n) => `<button class="${n === i ? 'on' : ''}" data-act="cena" data-kind="ia26" data-a="slide" data-n="${n}" title="${esc(plainT(y.titulo))}">${n + 1} · ${esc(y.parada)}</button>`).join('')}</div>
@@ -725,12 +725,12 @@
       if (st.fw) out.primary = cenaBtn('← Fechar o AI Framework (voltar à jornada)', k, 'fw', { cls: 'big', data: { on: '' } });
       else if (x.tipo === 'jornada' && !st.fwVisto) out.primary = cenaBtn('◆ Abrir o AI Framework', k, 'fw', { cls: 'big', data: { on: '1' } });
       else if (x.tipo === 'casos' && st.caso >= 0) out.primary = cenaBtn(`✓ Terminar ${esc(casos[st.caso].nome)} (visto)`, k, 'visto', { cls: 'big' });
-      else if (x.tipo === 'casos' && nextCase >= 0) out.primary = cenaBtn(`🃏 Caso ${nextCase + 1}: ${esc(casos[nextCase].nome)} (virar e tocar o vídeo)`, k, 'caso', { cls: 'big', data: { n: nextCase } });
+      else if (x.tipo === 'casos' && nextCase >= 0) out.primary = cenaBtn(`▶ Caso ${nextCase + 1}: ${esc(casos[nextCase].nome)}`, k, 'caso', { cls: 'big', data: { n: nextCase } });
       else out.primary = last ? null : cenaBtn(`Próximo slide → ${esc(sl[i + 1].parada)}`, k, 'prox', { cls: 'big' });
       out.back = i > 0 || st.fw || st.caso >= 0 ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
       out.secondary = [out.back, x.tipo === 'jornada' && !st.fw && st.fwVisto ? cenaBtn('◆ Abrir o AI Framework de novo', k, 'fw', { cls: 'ghost', data: { on: '1' } }) : '',
-        x.tipo === 'casos' && vis.length ? cenaBtn('↺ Virar todas de volta', k, 'limpar', { cls: 'ghost' }) : '', ...(last ? [] : [cenaBtn('⏭ Ir para o último slide', k, 'slide', { cls: 'ghost', data: { n: sl.length - 1 } })])];
-      out.busy = last ? '' : `Ainda faltam ${sl.length - 1 - i} slide(s) do How AI Helped Us. Avançar mesmo assim?`;
+        x.tipo === 'casos' && vis.length ? cenaBtn('↺ Reiniciar sequência de casos', k, 'limpar', { cls: 'ghost' }) : '', ...(last ? [] : [cenaBtn('⏭ Ir para AI in Action', k, 'slide', { cls: 'ghost', data: { n: sl.length - 1 } })])];
+      out.busy = !last ? `Ainda faltam ${sl.length - 1 - i} slide(s) do How AI Helped Us. Avançar mesmo assim?` : nextCase >= 0 ? 'Ainda há casos abertos ou a apresentar. Avançar mesmo assim?' : '';
       out.more = note;
     } else if (k === 'capajornada') {
       out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('almanaque') || 'quem conduz a Jornada 2026')}</div><p class="lead">${esc(cfg.sub)}</p>
@@ -1268,7 +1268,7 @@
   /* ====================== REINICIAR: tudo ou um bloco ======================
    * Reiniciar apaga o que foi feito durante o evento ou o ensaio; não mexe no que foi preparado (pessoas, fotos,
    * perguntas, roteiro, textos e conteúdo das cenas). Cada bloco do roteiro tem o seu "escopo" no servidor. */
-  const CENA_RESET = { sucfim: 'Volta o encerramento do Sucesso para o slide 7.', abertura: 'Volta o vídeo de abertura para o começo (parado).', ia26: 'Volta para o primeiro slide (a pergunta), com o AI Framework fechado e as cartas dos casos viradas de volta.', plano26: 'Tira o destaque: o telão volta a mostrar o plano inteiro.', almanaque: 'Volta o almanaque para dezembro (sem filtros).', reconhecimento: 'Lacra todos os prêmios de novo e volta para a abertura.', intervalo: 'Zera o cronômetro do intervalo e tira o alerta de volta.', visao: 'Volta para a capa do bloco e a página da estratégia para o modo padrão (direto no mapa).', mph: 'Volta o velocímetro para 0 MPH.' };
+  const CENA_RESET = { sucfim: 'Volta o encerramento do Sucesso para o slide 7.', abertura: 'Volta o vídeo de abertura para o começo (parado).', ia26: 'Volta para a pergunta, fecha o AI Framework e reinicia a sequência de casos.', plano26: 'Tira o destaque: o telão volta a mostrar o plano inteiro.', almanaque: 'Volta o almanaque para dezembro (sem filtros).', reconhecimento: 'Lacra todos os prêmios de novo e volta para a abertura.', intervalo: 'Zera o cronômetro do intervalo e tira o alerta de volta.', visao: 'Volta para a capa do bloco e a página da estratégia para o modo padrão (direto no mapa).', mph: 'Volta o velocímetro para 0 MPH.' };
   // o que dá para reiniciar em um passo do roteiro: escopo, como está agora, se há algo para apagar e o que o reinício faz
   function resetInfo(x) {
     const O = A.O, C = O.cenas;
@@ -1415,8 +1415,8 @@
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), NUM('min', 'Duração (minutos)'), AREA('texto', 'Texto'), T('alertaTitulo', '🚨 Alerta de volta · título'), AREA('alertaTexto', '🚨 Alerta de volta · mensagem'), T('alertaOrigem', '🚨 Alerta de volta · quem assina')]],
     visao: ['🔭 Visão 2027 · Estratégia', 'O bloco começa por uma capa (o nome do bloco e quem conduz) e depois a estratégia abre em tela cheia. A página da estratégia é o arquivo original (public/estrategia-2027.html), sem alterações: aqui só mudam os textos da capa.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('nota', 'Frase embaixo do título')]],
-    ia26: ['🤖 How AI Helped Us', 'Configure os vídeos de AI in Action. Use um endereço direto por caso ou escolha o arquivo na carta virada no telão. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
-      [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.raiz', 'Vídeo do caso Da Raiz ao Share'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
+    ia26: ['🤖 How AI Helped Us', 'Configure os vídeos de AI in Action. Use um endereço direto por caso ou abra o cartão no telão para escolher o arquivo. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
+      [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO'), T('videos.raiz', 'Vídeo do caso Da Raiz ao Share')]],
     capajornada: ['📅 Jornada 2026 · capa do bloco', 'A capa que abre o bloco, antes da Estratégia 2026 e do almanaque. Quem conduz vem de "Quem conduz cada bloco" → Jornada 2026.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco'), T('sub', 'Frase embaixo do título')]],
     capasucesso: ['🚀 Sucesso · roteiro da viagem', 'Abre o bloco Sucesso: o slide 2 do PPT, em português (como a dinâmica). Quem conduz vem de "Quem conduz cada bloco" → Sucesso.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), AREA('sub', 'Frase embaixo do título'), LINES('paradas', 'Paradas, uma por linha: mostrador (HOJE, 2026…) | etapa | frase | ícone (definir, lookback, ia, lookahead ou refletir)', ['quando', 'tag', 'txt', 'ic'])]],

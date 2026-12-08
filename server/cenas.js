@@ -25,7 +25,7 @@ const META = {
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
-  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'no lugar da Reflexão: o HTML How AI Helped Us v24 em 6 slides, no visual do app: a DeLorean na estrada, o AI Framework e as cartas dos casos com vídeo', tr: 'Fasten your seatbelts' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'no lugar da Reflexão: quatro slides com a DeLorean na estrada, o AI Framework e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
   ia: { name: 'How AI helped us in 2026', label: 'Como a IA nos ajudou em 2026', icon: '🦋', act: 1, hint: 'abertura da Frente 2 (antes da Reflexão)', tr: 'The butterfly effect' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
@@ -206,28 +206,24 @@ const DEFAULT_CONFIG = () => ({
       nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Values pending owner validation.',
     },
   },
-  // How AI Helped Us (no lugar da Reflexão): o conteúdo exato do HTML CDIO_LATAM_How_AI_Helped_Us_2026_v24, no visual do app
-  // (fontes, cores, a estrada com a DeLorean 3D). São 6 slides; "nota" é o roteiro de quem apresenta (só no Painel do Doc).
+  // How AI Helped Us: quatro slides com a DeLorean 3D. "nota" é o roteiro de quem apresenta (só no Painel do Doc).
   // Origem de cada marco da jornada: w = público · g = Unilever global · l = CDIO LATAM.
   ia26: {
     marca: 'CDIO LATAM | TOWNHALL 2026',
     videos: {
       aura: '/videos/ai-in-action/rafael-aura.mp4',
-      raiz: '',
       comm: '/videos/ai-in-action/thaiz-community-ai.mp4',
       radar: '/videos/ai-in-action/jesus-radar-omo.mp4',
+      raiz: '',
     },
     slides: [
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
         nota: 'Tell the year as four chapters. Q1: funding was cut, so we invested in skills. Q2: guardrails and governance came before speed. Q3: Copilot for All and the MAKE agents proved scale (11 solutions vs 5 target). Q4: AI became a governed portfolio of 45 initiatives, 15 already Live or Scaled. Sources: Unilever.com, Microsoft UK Stories, PCHC AI 2026 emails, Copilot for All note, AI Governance updates, Viva Engage, MAKE Copilot Agents Journey, DevOps AI export 25 Nov 2026.' },
-      { tipo: 'cadeia', parada: 'Value creation', kicker: 'CONNECTED JOURNEY · FROM THE FACTORY FLOOR TO THE CONSUMER', titulo: 'AI Framework in action: Value Creation across the chain',
-        nota: 'CDIO BPC cases come from the DevOps AI portfolio. Cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money. The next slide includes AURA and the Da Raiz ao Share proposed media pilot. Only delivered cases are shown on this slide.' },
-      { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'AI supporting portfolio governance, measurable geo-targeted media and practical capability building at scale.',
-        nota: 'Four examples closer to the work: AURA (portfolio governance), Da Raiz ao Share (proposed CMI geo-targeted media pilot using a store-level test vs. control), Community AI (capability building) and Radar OMO (HC LATAM social listening: 5,004 mentions in Sep 2026, from indicator to consumer evidence in one portable HTML). Click a card to flip it and play its video; when the video ends the card shows the case name and a button to move to the next case. Radar OMO source: AI Spotlight HC LATAM v5.' },
       { tipo: 'habito', parada: 'Daily habit', kicker: 'AI ENABLEMENT · CONSUMER LATAM', titulo: 'From training to daily habit: *AI capability at scale*',
         nota: 'Training turned licences into habit: +130 trainings and 6,000+ people upskilled; 76% of licensed users active in the last 30 days, with prompts per user up strongly since January. Source: Consumer LATAM H2 Priorities (AI Journey slides, data as of Oct 2026, Copilot licence dashboard). Note: trainings total and vs-January growth are flagged as unverified in the source.' },
-      { tipo: 'destino', parada: '2027', kicker: 'DESTINATION: 2027 AND BEYOND', titulo: 'Let’s accelerate to 88 mph and get to the AI Future', nota: 'Close on 2027: scale, connect and go agentic. End on the final line and pause.' },
+      { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'AI supporting portfolio governance, measurable geo-targeted media and practical capability building at scale.',
+        nota: 'Four examples closer to the work: AURA (portfolio governance), Community AI (capability building), Radar OMO (HC LATAM social listening: 5,004 mentions in Sep 2026) and Da Raiz ao Share (proposed CMI geo-targeted media pilot using a store-level test vs. control). Select a case to play its video. The full card and its metrics are visible after playback. Radar OMO source: AI Spotlight HC LATAM v5.' },
     ],
     origens: [['w', 'Public'], ['g', 'Unilever global'], ['l', 'CDIO LATAM']],
     capitulos: [
@@ -258,29 +254,12 @@ const DEFAULT_CONFIG = () => ({
       habilitadores: ['ENABLERS ACROSS THE LOOP', ['Governance & Risk', 'People & Culture', 'Security & Compliance', 'Technology & Architecture', 'Measurement & Value Realization']],
       voltar: '← Back to the journey',
     },
-    cadeia: {
-      label: ['DELIVERED', 'Live & Scaled · recorded impact'],
-      cards: [
-        { area: 'R&D', tag: 'LIVE', t: 'AI Anvisa Monitor', o: 'ANVISA registrations monitored with Databricks + GenAI.', v: '+6 months', l: 'anticipation · ~120 h/mo freed' },
-        { area: 'CSP', tag: 'LIVE', t: 'Agente Pricing Skin', o: 'Automated competitor ecommerce pricing.', v: '~€33.5k', l: 'saving in 3 months' },
-        { area: 'MAKE', tag: 'SCALED', t: 'Security System Aguaí', o: 'Visual recognition flags safety risks.', v: '−30%', l: 'accident risk' },
-        { area: 'CSP', tag: 'SCALED', t: 'Rede Entregáveis Inovação', o: 'Automated innovation-deliverable governance.', v: '88 h/mo', l: 'manual work reduced' },
-        { area: 'MAKE · NE PLANTS', tag: 'LIVE', hc: 'HC LATAM', t: 'Maintenance technical agent', o: 'Technical support agent for plant maintenance.', v: '40 h → 10 min', l: 'per week' },
-        { area: 'CMI', tag: 'LIVE', hc: 'HC LATAM', t: 'Nielsen market share report', o: 'Excel + VBA built with AI, co-created with CMI.', v: '1h30 → 30 s', l: '~78 h/year back · 180× faster' },
-        { area: 'ENGINEERING', tag: 'LIVE', hc: 'HC LATAM', t: 'RFP bid equalization', o: 'Agent compares bids and scorecards against criteria.', v: '3–5 d → ~5 h', l: 'per bidding process' },
-        { area: 'SALES NE', tag: 'LIVE', hc: 'HC LATAM', t: 'Settlement PDF reader', o: 'Reads settlements and builds Excel + executive summary.', v: '1h30 → 5–10 min', l: 'per settlement' },
-      ],
-    },
-    // os 4 casos (cartas que viram e tocam o vídeo do caso)
+    // Indicadores e vídeos dos quatro casos, na ordem de apresentação.
     casos: [
       { id: 'aura', cor: 'cyan', tag: 'AI CASE · CDIO', pill: 'LIVE · SCALED', nome: 'AURA', sub: 'AI Unified Reporting Agent',
         oque: 'Portfolio analyst in Teams and M365 Copilot: answers questions, generates reports, updates Azure DevOps and follows up with owners.',
         area: 'CDIO LATAM Strategy & Portfolio', areaTxt: 'Manual reporting becomes one interaction.',
         kpis: [['43.8h', 'saved in 30 days'], ['595', 'prompts · 118 conversations'], ['20', 'monthly users'], ['10', 'DevOps items updated'], ['97%', 'successful responses'], ['4', 'specialist assistants']] },
-      { id: 'raiz', cor: 'orange', tag: 'AI CASE · CMI', pill: 'PILOT · PROPOSED', nome: 'Da Raiz ao Share', sub: 'Geo-targeted media · measurable share growth',
-        oque: 'Data-led media capability that identifies priority stores and SKUs, prepares geo-targeted campaigns, and connects media exposure to store-level sell-out through test vs. control.',
-        area: 'CMI - Media, DataHub & agency', areaTxt: 'Alexandre Soares · Squad Da Raiz ao Share. Semi-automated pilot today; full automation is a next step.',
-        kpis: [['529', 'stores planned for media test'], ['131', 'control stores · no campaign'], ['8 weeks', 'proposed media pilot'], ['~R$88k', 'initial test budget · estimate']] },
       { id: 'comm', cor: 'purple', tag: 'AI CAPABILITY · CUSTOMER OPS', pill: 'FRIDAYS · 3 PM BRT', nome: 'Community AI', sub: 'People · Ideas · Real impact',
         oque: 'Weekly Customer Operations community in Brazil: trainings, use-case discussions, new AI opportunities and knowledge sharing.',
         area: 'Customer Operations · Brazil', areaTxt: 'A repeatable learning loop (Jun 26 – Nov 6, 2026).',
@@ -289,8 +268,12 @@ const DEFAULT_CONFIG = () => ({
         oque: 'Self-contained HTML dashboard for social listening: volume, sentiment, channels and reasons stay linked, record by record, to what consumers actually wrote.',
         area: 'Consumer insights · Social listening', areaTxt: 'A frozen deck becomes an explorable analysis, from executive panorama to consumer voice.',
         kpis: [['5,004', 'mentions · Sep 2–30, 2026'], ['95.3%', 'positive mentions'], ['93.7%', 'perception balance'], ['25.3%', 'negatives on Facebook (23 of 91)'], ['65.8%', 'of negatives in 3 reasons'], ['1', 'portable file · interface + data']] },
+      { id: 'raiz', cor: 'orange', tag: 'AI CASE · CMI', pill: 'PILOT · PROPOSED', nome: 'Da Raiz ao Share', sub: 'Geo-targeted media · measurable share growth',
+        oque: 'Data-led media capability that identifies priority stores and SKUs, prepares geo-targeted campaigns, and connects media exposure to store-level sell-out through test vs. control.',
+        area: 'CMI - Media, DataHub & agency', areaTxt: 'Alexandre Soares · Squad Da Raiz ao Share. Semi-automated pilot today; full automation is a next step.',
+        kpis: [['529', 'stores planned for media test'], ['131', 'control stores · no campaign'], ['8 weeks', 'proposed media pilot'], ['~R$88k', 'initial test budget · estimate']] },
     ],
-    casoTextos: { oque: 'What it is', area: 'AREA IMPACTED', play: '▶ Play case video', sem: 'No video linked yet', escolher: 'Select video', pular: 'Skip →', visto: '✓ Seen', proximo: 'Next:', fim: 'All cases seen ↻', detalhes: 'View details' },
+    casoTextos: { oque: 'What it is', area: 'AREA IMPACTED', play: '▶ Play case video', sem: 'No video linked yet', escolher: 'Select video', pular: 'Skip →' },
     habito: {
       bigs: [['COPILOT LICENCES', '4,805', 'AR · BR · MX · PY · UY', 'blue'], ['TRAININGS DELIVERED', '+130', 'BR 58 · MX 24 · AR 26 · LATAM 26', ''], ['UPSKILLED PEOPLE', '6,000+', 'with or without premium licence', 'orange'], ['AVG PROMPTS / USER', '98', 'last 30 days, excl. Argentina', '']],
       trimestresTitulo: 'Trainings by quarter', trimestres: [['Q1', 22], ['Q2', 32], ['Q3', 43], ['Q4', 30]],
@@ -298,9 +281,6 @@ const DEFAULT_CONFIG = () => ({
       ativosTitulo: ['The impact: active users by BU', '30 days'], ativos: [['B&W', 82], ['Foods', 82], ['Home Care', 76], ['Personal Care', 74]],
       promptsTitulo: 'Prompts per user by BU', prompts: [['B&W', '132', '+200% vs Jan'], ['Home Care', '95', '+148% vs Jan'], ['Foods', '91', '+145% vs Jan'], ['Personal Care', '89', '+68% vs Jan']],
     },
-    destino: { tag: 'WHERE WE\'RE GOING · 2027', titulo: 'AI as the way CDIO delivers',
-      itens: [['Scale', ' what already works across LATAM'], ['Enhance', ' agents, data and patterns so every new case starts ahead'], ['Go agentic', ': move from AI that assists to AI agents that act, coordinating work end-to-end alongside our teams']],
-      final: '2027 is the year AI becomes how we work.' },
   },
   ia: {
     kicker: 'Front 2 · AI in 2026', titulo: 'How AI helped us in *2026*', quem: 'Giovana, Pedro & Felipe',
@@ -551,7 +531,8 @@ const defaultState = () => ({
 // v10: UniVoice vira um item próprio na agenda, logo depois de How AI Helped Us
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
-const CONFIG_VERSION = 12;
+// v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
+const CONFIG_VERSION = 13;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -609,7 +590,18 @@ function createCenas() {
   }
   const state = defaultState();
   for (const k of Object.keys(state)) if (saved.state && saved.state[k] && typeof saved.state[k] === 'object') Object.assign(state[k], saved.state[k]);
-  { const x = state.ia26; x.slide = int(x.slide, 0, config.ia26.slides.length - 1, 0); x.fw = !!x.fw; x.fwVisto = !!x.fwVisto; x.caso = -1; x.vistos = Array.isArray(x.vistos) ? x.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < config.ia26.casos.length) : []; } // (a v24 tem 6 slides)
+  const ai = state.ia26, { slides, casos } = config.ia26;
+  if (!Array.isArray(ai.vistos)) ai.vistos = [];
+  if (savedV < 13) {
+    // A antiga cadeia de valor leva ao Daily Habit, e o antigo encerramento leva aos casos.
+    const oldSlideMap = [0, 1, 2, 3, 2, 3], oldCases = ['aura', 'raiz', 'comm', 'radar'];
+    ai.slide = oldSlideMap[int(ai.slide, 0, oldSlideMap.length - 1, 0)];
+    ai.vistos = ai.vistos.filter(Number.isInteger).map(i => casos.findIndex(c => c.id === oldCases[i]));
+  }
+  ai.slide = int(ai.slide, 0, slides.length - 1, 0);
+  ai.fw = !!ai.fw && slides[ai.slide].tipo === 'jornada'; ai.fwVisto = !!ai.fwVisto;
+  ai.caso = -1; ai.paused = false;
+  ai.vistos = ai.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < casos.length);
   if (savedV < 11) state.ia26.vistos = state.ia26.vistos.filter(i => config.ia26.casos[i].id !== 'raiz');
   if (savedV < 12) state.ia26.vistos = state.ia26.vistos.filter(i => !['comm', 'radar'].includes(config.ia26.casos[i].id));
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
@@ -856,8 +848,7 @@ function createCenas() {
     emit();
   }
 
-  // How AI Helped Us: um slide por vez; no slide da jornada, o AI Framework abre por cima; no slide dos casos, cada carta vira
-  // e toca o vídeo do caso. Quando o vídeo acaba (ou "pular"), a carta mostra o nome do caso e "visto".
+  // How AI Helped Us: a jornada abre o AI Framework; os casos abrem o vídeo por cima dos cartões com os indicadores.
   function ia26(a) {
     const n = config.ia26.slides.length - 1, s = state.ia26, nc = config.ia26.casos.length, casos = config.ia26.slides.findIndex(x => x.tipo === 'casos');
     const jornada = config.ia26.slides.findIndex(x => x.tipo === 'jornada');
@@ -867,7 +858,7 @@ function createCenas() {
       case 'prox': go(Math.min(n, s.slide + 1)); break;
       case 'ant': if (s.fw) s.fw = false; else if (s.caso >= 0) s.caso = -1; else go(Math.max(0, s.slide - 1)); break; // "voltar" primeiro fecha o que está aberto
       case 'fw': go(jornada >= 0 ? jornada : s.slide); s.fw = a.on === undefined ? !s.fw : !!a.on; if (s.fw) s.fwVisto = true; break;
-      case 'caso': { const i = int(a.n, 0, nc - 1, 0); go(casos >= 0 ? casos : s.slide); s.caso = i; s.paused = false; s.vistos = s.vistos.filter(x => x !== i); break; } // vira a carta (e toca o vídeo)
+      case 'caso': { const i = int(a.n, 0, nc - 1, 0); go(casos >= 0 ? casos : s.slide); s.caso = i; s.paused = false; s.vistos = s.vistos.filter(x => x !== i); break; }
       case 'video': if (s.caso < 0 || (a.n !== undefined && a.n !== s.caso)) fail('Abra a carta do caso antes.'); s.paused = !a.on; break;
       case 'visto': { const i = a.n === undefined ? s.caso : int(a.n, 0, nc - 1, 0); if (i < 0) break; if (!s.vistos.includes(i)) s.vistos.push(i); if (s.caso === i) s.caso = -1; break; } // o vídeo acabou (ou pulou)
       case 'fechar': s.caso = -1; break;                                                             // volta para os detalhes sem marcar como visto
@@ -910,7 +901,7 @@ function createCenas() {
   function enter(kind) {
     if (kind === 'abertura') Object.assign(state.abertura, { play: !!config.abertura.auto, at: now(), fim: false }); // o vídeo começa do início
     if (kind === 'nuvem') state.nuvem.foco = 0;
-    if (kind === 'ia26') Object.assign(state.ia26, { slide: 0, fw: false, fwVisto: false, caso: -1, vistos: [] }); // o bloco começa pela pergunta
+    if (kind === 'ia26') Object.assign(state.ia26, defaultState().ia26); // o bloco começa pela pergunta
     if (kind === 'univoice') state.univoice.resultados = false;
     if (kind === 'plano26') state.plano26.foco = 0;
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa

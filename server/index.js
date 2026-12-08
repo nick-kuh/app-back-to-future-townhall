@@ -711,7 +711,25 @@ const stepName = x => (!x ? '' : x.type === 'cena' ? (CENA_META[x.cena] || {}).l
 function clickerFallback(k, socket) {
   const ack = (msg, err) => socket.emit('remote:ack', { msg, err: !!err });
   const kind = cenaOnAir();
-  if (kind === 'ia26') { cenas.command('ia26', { action: k === 'next' ? 'prox' : 'ant' }); const l = cenas.publicState('ia26').live; return ack(`${k === 'next' ? '▶' : '◀'} slide ${l.slide + 1}${l.fw ? ' · AI Framework' : ''}`); }
+  if (kind === 'ia26') {
+    const { slides, casos, live } = cenas.publicState(kind);
+    const cmd = (action, extra) => cenas.command(kind, { action, ...extra });
+    const slide = slides[live.slide];
+    if (k === 'prev' && (live.slide > 0 || live.fw || live.caso >= 0)) {
+      cmd('ant'); return ack(`◀ ${slides[cenas.publicState(kind).live.slide].parada}`);
+    }
+    if (k === 'next') {
+      if (live.fw || (slide.tipo === 'jornada' && !live.fwVisto)) {
+        cmd('fw', { on: !live.fw }); return ack(`▶ ${live.fw ? slide.parada : 'AI Framework'}`);
+      }
+      if (slide.tipo === 'casos') {
+        if (live.caso >= 0) { cmd('visto'); return ack(`✓ ${casos[live.caso].nome}`); }
+        const next = casos.findIndex((_, i) => !live.vistos.includes(i));
+        if (next >= 0) { cmd('caso', { n: next }); return ack(`▶ ${casos[next].nome}`); }
+      }
+      if (live.slide < slides.length - 1) { cmd('prox'); return ack(`▶ ${slides[live.slide + 1].parada}`); }
+    }
+  }
   if (kind === 'univoice') {
     const showResults = k === 'next';
     if (showResults !== cenas.publicState(kind).live.resultados) {
@@ -787,14 +805,14 @@ io.on('connection', socket => {
       if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
       // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → a tela final
       if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at });
-      // How AI Helped Us: o vídeo do caso acabou no telão → a carta mostra "visto" (só se aquela carta ainda está virada)
+      // How AI Helped Us: o término do vídeo fecha a reprodução e marca o caso ativo como visto no painel.
       if (master() && payload?.kind === 'ia26' && cenaOnAir() === 'ia26') {
         const live = cenas.publicState('ia26').live;
         if (live.caso >= 0 && live.caso === Number(payload.caso) && !live.paused) cenas.command('ia26', { action: 'visto', n: live.caso });
       }
     } catch (e) { /* segue */ }
   });
-  // How AI Helped Us: dá para clicar direto no telão do Doc (abrir o AI Framework, virar a carta de um caso, pular, rever, ir para uma parada)
+  // How AI Helped Us: o telão do Doc também pode abrir o AI Framework, selecionar um caso ou trocar de parada.
   socket.on('cena:cmd', payload => {
     try {
       if (!master() || !payload || payload.kind !== cenaOnAir()) return;
