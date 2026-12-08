@@ -434,6 +434,27 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await cena('ia26', { action: 'visto' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1); assert.deepEqual(lv.vistos, [1]);
     r = await cena('ia26', { action: 'caso', n: 2 }); r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1, '"voltar" fecha o caso aberto'); assert.equal(lv.slide, 3); assert.deepEqual(lv.vistos, [1]);
     r = await cena('ia26', { action: 'rever', n: 1 }); assert.deepEqual((await state()).cena.live.vistos, []);
+    // A foto da apresentação ao vivo é enviada no painel e fica sob o modo confidencial.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Sm0AAAAASUVORK5CYII=', 'base64');
+    const uploadPhoto = (body, headers) => fetch(B + '/api/admin/cena/raiz-photo', { method: 'POST', headers: { 'Content-Type': 'image/png', ...headers }, body });
+    const master = { 'x-admin-key': 'teste' };
+    assert.equal((await uploadPhoto(png)).status, 401);
+    assert.equal((await uploadPhoto('arquivo inválido', master)).status, 415);
+    const uploaded = await uploadPhoto(png, master);
+    assert.equal(uploaded.status, 200);
+    const { raizPhoto } = await uploaded.json();
+    assert.equal((await state()).cena.raizPhoto, raizPhoto);
+    assert.equal((await call('GET', '/api/admin/overview')).json.cenas.raizPhoto, raizPhoto);
+    const image = await fetch(B + raizPhoto);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: true } });
+    assert.equal((await fetch(B + raizPhoto)).status, 404);
+    assert.equal((await fetch(B + raizPhoto, { headers: master })).status, 200);
+    await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false } });
+    await cena('ia26', { action: 'caso', n: 3 });
+    assert.equal((await cena('ia26', { action: 'video', n: 3, on: true })).status, 409);
+    await cena('ia26', { action: 'visto' }); assert.deepEqual((await state()).cena.live.vistos, [3]);
     r = await cena('ia26', { action: 'x' }); assert.equal(r.status, 400);
     assert.match((await call('GET', '/api/admin/overview')).json.cenas.config.ia26.slides[0].nota, /Pause on the question/, 'o painel recebe as notas');
     r = await call('POST', '/api/admin/cena', { action: 'config', config: { ia26: { videos: { aura: 'ftp://x' } } } }); assert.equal(r.status, 400);
@@ -441,6 +462,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.deepEqual((await state()).cena.videos, { ...AI_VIDEOS, aura: 'https://exemplo.com/aura.mp4', radar: '/videos/radar.mp4' });
     r = await go('almanaque'); r = await go('ia26'); lv = (await state()).cena.live; assert.deepEqual([lv.slide, lv.fw, lv.fwVisto, lv.caso, lv.vistos], [0, false, false, -1, []], 'o bloco recomeça pela pergunta');
     r = await go('almanaque'); st = await state(); assert.equal(st.cena.kind, 'almanaque'); assert.equal(st.cena.ato.n, 'ACT II'); assert.equal(st.cena.live.mes, 11, 'o almanaque entra em dezembro');
+    assert.equal((await fetch(B + raizPhoto)).status, 404, 'o público recebe a foto durante o bloco');
     assert.deepEqual(st.cena.hosts.map(h => h.nome), ['Claudia Meira', 'Fermín Grandas']); assert.equal(st.cena.quem, 'Claudia Meira & Fermín Grandas');
     r = await cena('almanaque', { action: 'mes', mes: 8 }); assert.equal(r.status, 200); assert.equal((await state()).cena.live.mes, 8);
     r = await cena('reconhecimento', { action: 'fase', fase: 'premios' }); assert.equal(r.status, 409, 'comando de outra cena é recusado');

@@ -859,7 +859,10 @@ function createCenas() {
       case 'ant': if (s.fw) s.fw = false; else if (s.caso >= 0) s.caso = -1; else go(Math.max(0, s.slide - 1)); break; // "voltar" primeiro fecha o que está aberto
       case 'fw': go(jornada >= 0 ? jornada : s.slide); s.fw = a.on === undefined ? !s.fw : !!a.on; if (s.fw) s.fwVisto = true; break;
       case 'caso': { const i = int(a.n, 0, nc - 1, 0); go(casos >= 0 ? casos : s.slide); s.caso = i; s.paused = false; s.vistos = s.vistos.filter(x => x !== i); break; }
-      case 'video': if (s.caso < 0 || (a.n !== undefined && a.n !== s.caso)) fail('Abra a carta do caso antes.'); s.paused = !a.on; break;
+      case 'video':
+        if (s.caso < 0 || (a.n !== undefined && a.n !== s.caso)) fail('Abra a carta do caso antes.');
+        if (config.ia26.casos[s.caso].id === 'raiz') fail('Da Raiz ao Share é uma apresentação com foto.');
+        s.paused = !a.on; break;
       case 'visto': { const i = a.n === undefined ? s.caso : int(a.n, 0, nc - 1, 0); if (i < 0) break; if (!s.vistos.includes(i)) s.vistos.push(i); if (s.caso === i) s.caso = -1; break; } // o vídeo acabou (ou pulou)
       case 'fechar': s.caso = -1; break;                                                             // volta para os detalhes sem marcar como visto
       case 'rever': { const i = int(a.n, 0, nc - 1, 0); s.vistos = s.vistos.filter(x => x !== i); if (s.caso === i) s.caso = -1; break; }

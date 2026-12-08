@@ -172,6 +172,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
 - **How AI Helped Us.** O botão principal percorre os quatro slides, o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel. A Reflexão continua disponível no editor do roteiro.
+  - **Da Raiz ao Share.** Em **Preparar → Agenda e cenas → How AI Helped Us**, use **Carregar foto**. Abra o caso durante a apresentação e clique em **Encerrar apresentação** para voltar aos indicadores.
 - **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe a pergunta.
 - **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
   (ou `Destacar a próxima parte →`) deixam uma parte em destaque e apagam as outras. O conteúdo (inclusive os líderes, com

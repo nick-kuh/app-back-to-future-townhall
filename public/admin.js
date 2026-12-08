@@ -709,13 +709,18 @@
       const sl = cfg.slides, i = st.slide || 0, x = sl[i] || {}, last = i >= sl.length - 1, vis = st.vistos || [], casos = cfg.casos || [], vt = (O.telao || {}).videos || {};
       const vidOf = c => (cfg.videos && cfg.videos[c.id] ? 'link' : vt['ia-' + c.id] ? 'telão' : '');
       const nextCase = casos.findIndex((c, j) => !vis.includes(j)), plainT = t => String(t || '').replace(/\*/g, '');
-      const where = st.fw ? ' · ◆ AI Framework aberto' : x.tipo === 'casos' && st.caso >= 0 ? ` · 🃏 ${casos[st.caso].nome} (vídeo)` : '';
+      const currentCase = casos[st.caso];
+      const where = st.fw ? ' · ◆ AI Framework aberto' : x.tipo === 'casos' && currentCase ? ` · ${currentCase.nome}` : '';
       let extra = '';
       if (x.tipo === 'jornada') extra = `<p class="small" style="margin-top:8px">◆ O <b>AI Framework</b> abre por cima da jornada (o botão do capítulo 2). O "próximo" abre o framework, depois fecha e só então vai para o próximo slide.</p>`;
-      if (x.tipo === 'casos') extra = `<div class="ia-adm">${casos.map((c, j) => { const v = vidOf(c), seen = vis.includes(j), on = st.caso === j;
-        return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ caso aberto no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>'}</small>
-          <div class="actions">${on ? cenaBtn(st.paused ? '▶ Continuar' : '⏸ Pausar', k, 'video', { cls: 'xs', data: { on: st.paused ? '1' : '', n: j }, disabled: !v }) + cenaBtn('✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : '▶ Abrir caso', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } })}</div></div>`; }).join('')}</div>
-        <p class="small">O vídeo abre em tela grande e, quando termina, o cartão volta a mostrar os indicadores. Configure os links em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')} ou arraste o arquivo para o cartão no telão.</p>`;
+      if (x.tipo === 'casos') extra = `<div class="ia-adm">${casos.map((c, j) => {
+        const v = vidOf(c), seen = vis.includes(j), on = st.caso === j, photo = c.id === 'raiz';
+        const media = photo ? (C.raizPhoto ? '📷 foto pronta' : '<span class="warn">foto pendente</span>') : (v ? `🎬 vídeo (${v})` : '<span class="warn">sem vídeo</span>');
+        const pause = photo ? '' : cenaBtn(st.paused ? '▶ Continuar' : '⏸ Pausar', k, 'video', { cls: 'xs', data: { on: st.paused ? '1' : '', n: j }, disabled: !v });
+        const controls = on ? pause + cenaBtn(photo ? '✓ Encerrar apresentação' : '✓ Terminar (visto)', k, 'visto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'fechar', { cls: 'xs ghost' }) : cenaBtn(seen ? '↺ De novo' : photo ? '📷 Mostrar foto' : '▶ Abrir caso', k, 'caso', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } });
+        return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(c.nome)}</b><small>${on ? '▶ caso aberto no telão' : seen ? '✓ visto' : 'a ver'} · ${media}</small>
+          <div class="actions">${controls}${photo ? raizPhotoButton(C, 'btn xs ghost') : ''}</div></div>`; }).join('')}</div>
+        <p class="small">A foto de Da Raiz ao Share fica no telão até você encerrar a apresentação. Os links dos vídeos ficam em ${cfgLink('ia26', 'Preparar → Agenda e cenas → How AI Helped Us')}.</p>`;
       out.body = `<div class="phase">No telão: slide ${i + 1} de ${sl.length} · ${esc(x.parada)}${esc(where)}</div>
         <div class="theme">${esc(plainT(x.titulo))}</div>${hostNames('ia26') ? `<div class="speaker">com ${esc(hostNames('ia26'))}</div>` : ''}
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${sl.map((y, n) => `<button class="${n === i ? 'on' : ''}" data-act="cena" data-kind="ia26" data-a="slide" data-n="${n}" title="${esc(plainT(y.titulo))}">${n + 1} · ${esc(y.parada)}</button>`).join('')}</div>
@@ -724,7 +729,7 @@
       // o "próximo" (e o passador de slides) percorre tudo: slides, o AI Framework e cada caso
       if (st.fw) out.primary = cenaBtn('← Fechar o AI Framework (voltar à jornada)', k, 'fw', { cls: 'big', data: { on: '' } });
       else if (x.tipo === 'jornada' && !st.fwVisto) out.primary = cenaBtn('◆ Abrir o AI Framework', k, 'fw', { cls: 'big', data: { on: '1' } });
-      else if (x.tipo === 'casos' && st.caso >= 0) out.primary = cenaBtn(`✓ Terminar ${esc(casos[st.caso].nome)} (visto)`, k, 'visto', { cls: 'big' });
+      else if (x.tipo === 'casos' && currentCase) out.primary = cenaBtn(currentCase.id === 'raiz' ? '✓ Encerrar apresentação' : `✓ Terminar ${esc(currentCase.nome)} (visto)`, k, 'visto', { cls: 'big' });
       else if (x.tipo === 'casos' && nextCase >= 0) out.primary = cenaBtn(`▶ Caso ${nextCase + 1}: ${esc(casos[nextCase].nome)}`, k, 'caso', { cls: 'big', data: { n: nextCase } });
       else out.primary = last ? null : cenaBtn(`Próximo slide → ${esc(sl[i + 1].parada)}`, k, 'prox', { cls: 'big' });
       out.back = i > 0 || st.fw || st.caso >= 0 ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
@@ -1415,8 +1420,8 @@
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), NUM('min', 'Duração (minutos)'), AREA('texto', 'Texto'), T('alertaTitulo', '🚨 Alerta de volta · título'), AREA('alertaTexto', '🚨 Alerta de volta · mensagem'), T('alertaOrigem', '🚨 Alerta de volta · quem assina')]],
     visao: ['🔭 Visão 2027 · Estratégia', 'O bloco começa por uma capa (o nome do bloco e quem conduz) e depois a estratégia abre em tela cheia. A página da estratégia é o arquivo original (public/estrategia-2027.html), sem alterações: aqui só mudam os textos da capa.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('nota', 'Frase embaixo do título')]],
-    ia26: ['🤖 How AI Helped Us', 'Configure os vídeos de AI in Action. Use um endereço direto por caso ou abra o cartão no telão para escolher o arquivo. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
-      [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO'), T('videos.raiz', 'Vídeo do caso Da Raiz ao Share')]],
+    ia26: ['🤖 How AI Helped Us', 'Configure os vídeos e a foto da apresentação ao vivo em AI in Action. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
+      [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
     capajornada: ['📅 Jornada 2026 · capa do bloco', 'A capa que abre o bloco, antes da Estratégia 2026 e do almanaque. Quem conduz vem de "Quem conduz cada bloco" → Jornada 2026.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco'), T('sub', 'Frase embaixo do título')]],
     capasucesso: ['🚀 Sucesso · roteiro da viagem', 'Abre o bloco Sucesso: o slide 2 do PPT, em português (como a dinâmica). Quem conduz vem de "Quem conduz cada bloco" → Sucesso.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), AREA('sub', 'Frase embaixo do título'), LINES('paradas', 'Paradas, uma por linha: mostrador (HOJE, 2026…) | etapa | frase | ícone (definir, lookback, ia, lookahead ou refletir)', ['quando', 'tag', 'txt', 'ic'])]],
@@ -1480,6 +1485,7 @@
         <div class="subtabs" style="margin-top:10px;flex-wrap:wrap">${Object.keys(CENA_FORM).filter(k => !EXTRA_CENAS.includes(k) || k === sec || A.O.settings.steps.some(x => x.type === 'cena' && x.cena === k)).map(k => `<button class="${k === sec ? 'on' : ''}" data-act="cenaSec" data-sec="${k}">${esc(CENA_FORM[k][0])}</button>`).join('')}</div></div>
       <div class="card"><h2>${esc(title)}</h2>${hint ? `<p class="small" style="margin-bottom:10px">${esc(hint)}</p>` : ''}
         <div class="form">${extra && sec === 'agenda' ? extra : ''}${fields.map(f => cenaField(f, cfg)).join('')}
+          ${sec === 'ia26' ? `<div class="actions"><b>Da Raiz ao Share</b>${raizPhotoButton(C)}${C.raizPhoto ? `<a href="${esc(C.raizPhoto)}" target="_blank" rel="noopener" class="small">Ver foto</a>` : ''}</div>` : ''}
           ${['almanaque', 'visao', 'reconhecimento', 'capasucesso', 'sucfim', 'capajornada'].includes(sec) ? '<p class="small">Quem apresenta este bloco (nomes e fotos no telão): em <a href="#" data-go="cenas" data-sec="anfitrioes">Quem conduz cada bloco</a>.</p>' : ''}
           <div class="actions"><button class="btn" data-act="cenaSave">Salvar</button><button class="btn ghost sm" data-act="cenaReset" style="margin-left:auto">Restaurar o conteúdo original desta seção</button></div></div></div>
       ${sec === 'reconhecimento' ? `${extra}<div class="card"><div class="actions"><button class="btn" data-act="cenaSave">Salvar os prêmios</button></div></div>` : ''}`;
@@ -1488,6 +1494,9 @@
   /* ---------- fotos de perfil ---------- */
   // abre o seletor de arquivos do computador (várias imagens de uma vez ou uma só)
   function pickFiles(multiple, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = !!multiple; i.onchange = () => cb([...i.files]); i.click(); }
+  function raizPhotoButton(C, cls = 'btn ghost') {
+    return `<button type="button" class="${cls}" data-act="raizPhotoUpload">${C.raizPhoto ? 'Trocar foto' : 'Carregar foto'}</button>`;
+  }
   // prepara a foto para envio: imagens pequenas vão como estão; as grandes são reduzidas para um quadrado de 320 px (corte central)
   function photoData(file) {
     return new Promise((resolve, reject) => {
@@ -1923,6 +1932,14 @@
         return run(() => api('POST', '/api/admin/cena', body));
       }
       case 'cenaSec': A.cenaSec = el.dataset.sec; return render(true);
+      case 'raizPhotoUpload': return pickFiles(false, ([photo]) => {
+        if (!photo) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 8 * 1024 * 1024) return toast('Escolha uma foto JPG, PNG ou WebP de até 8 MB.', true);
+        return run(async () => {
+          const res = await fetch('/api/admin/cena/raiz-photo', { method: 'POST', headers: { 'Content-Type': photo.type, 'x-admin-key': A.key }, body: photo });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Não foi possível carregar a foto.');
+        }, 'Foto de Da Raiz ao Share carregada');
+      });
       case 'cenaSave': return run(async () => { await api('POST', '/api/admin/cena', { action: 'config', config: cenaCollect(A.cenaSec) }); setTimeout(() => render(true), 600); }, 'Conteúdo salvo');
       case 'cenaReset': return confirmRun('Voltar esta seção para o conteúdo original do deck? O que foi editado nela se perde.', async () => { await api('POST', '/api/admin/cena', { action: 'resetConfig', key: A.cenaSec }); setTimeout(() => render(true), 600); }, 'Seção restaurada');
       // --- dinâmicas do Sucesso ---

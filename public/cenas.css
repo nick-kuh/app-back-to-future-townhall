@@ -630,7 +630,8 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .ia-theater.on{opacity:1;pointer-events:auto}
 .ia-theater .tv{position:relative;height:min(94%,calc(80vw * 9 / 16));aspect-ratio:16/9;border:3px solid var(--c,var(--cyan));border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 70px color-mix(in srgb,var(--c,var(--cyan)) 45%,transparent);transform:scale(.86) rotateY(-12deg);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .ia-theater.on .tv{transform:none}
-.ia-theater video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.ia-theater :is(video,.case-photo){width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.ia-theater :is(video,.case-photo)[hidden]{display:none}
 .ia-theater .cap{position:absolute;left:1vw;top:1.4vh;display:flex;align-items:baseline;gap:.8vw;padding:.6vh 1vw;border-radius:10px;background:rgba(11,6,24,.7)}
 .ia-theater .cap b{font:900 clamp(14px,1.3vw,24px) Inter;color:#fff}
 .ia-theater .cap span{font:800 clamp(8px,.7vw,12px) var(--led);letter-spacing:3px;color:var(--c,var(--cyan))}

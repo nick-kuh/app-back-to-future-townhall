@@ -10,6 +10,7 @@ const { DB_PATH, DATA_DIR } = require('./db');
 const { createSucesso } = require('./sucesso');
 const { createReflexao } = require('./reflexao');
 const { createCenas, OPEN_KINDS, META: CENA_META } = require('./cenas');
+const { sniff: imageMime } = require('./fotos');
 const doc = require('./doc');
 const lipsync = require('./lipsync');
 const aura = require('./aura');
@@ -47,6 +48,9 @@ const reflexaoOnAir = () => engine.state.block === 'reflexao' && !engine.state.p
 // a cena no ar é a do passo atual do roteiro, quando não há dinâmica do Sucesso nem tela avulsa por cima
 const cenas = createCenas();
 const cenaOnAir = () => (engine.state.block === 'cena' && !engine.state.presentation ? engine.currentStep().cena || null : null);
+const RAIZ_PHOTO = path.join(DATA_DIR, 'da-raiz-ao-share.image');
+let raizPhotoVersion = fs.statSync(RAIZ_PHOTO, { throwIfNoEntry: false })?.mtimeMs;
+const raizPhotoUrl = () => raizPhotoVersion ? `/api/cena/raiz-photo?v=${raizPhotoVersion}` : null;
 
 app.disable('x-powered-by');
 app.use(require('compression')()); // gzip: páginas e scripts chegam mais rápido no Wi-Fi do evento
@@ -117,6 +121,7 @@ function fullState() {
   s.reflexao = reflexaoOnAir() ? reflexao.publicState() : null;
   const kind = cenaOnAir();
   s.cena = kind ? withPhotos(cenas.publicState(kind, { steps: engine.settings.steps, index: s.step.index })) : null;
+  if (kind === 'ia26') s.cena.raizPhoto = raizPhotoUrl();
   if (s.presentation || kind === 'capasucesso' || kind === 'sucfim') s.sucessoOpening = cenas.config().sucfim.videoAbertura;
   s.words = { ...s.words, ...cenas.nuvemTexts() };                    // as duas perguntas da nuvem de palavras (inglês, português e espanhol)
   s.evento = cenas.evento();                                         // nome do evento e circuitos de tempo (check-in, créditos)
@@ -203,6 +208,13 @@ app.get('/api/me', wrap(req => {
   return { ok: true, me: meState(p.id), state: publicState(isMaster(req)), epoch: engine.epoch, now: Date.now() };
 }));
 app.get('/api/state', wrap(req => publicState(isMaster(req))));
+app.get('/api/cena/raiz-photo', wrapAsync(async (req, res) => {
+  if (!isMaster(req) && (confidential() || cenaOnAir() !== 'ia26')) return void res.status(404).end();
+  if (!raizPhotoVersion) return void res.status(404).end();
+  const image = await fs.promises.readFile(RAIZ_PHOTO), mime = imageMime(image);
+  if (!mime) return void res.status(404).end();
+  res.set({ 'Content-Type': mime, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }).send(image);
+}));
 // Telão: dinâmica do Sucesso em exibição. Fase, cronômetro e contagem são públicos; os textos das
 // respostas (nuvem de palavras, sorteio) só vão para o telão aberto no navegador logado no Painel do Doc.
 app.get('/api/sucesso/screen', wrap(req => {
@@ -434,6 +446,20 @@ app.post('/api/admin/reflexao', wrap(req => {
 // Cenas do deck: comandos do Doc (mês do almanaque, cerimônia dos prêmios, cronômetro do intervalo, 88 MPH) e o conteúdo.
 // A senha das dinâmicas só comanda as cenas do Sucesso (o encerramento) e não muda o conteúdo.
 const cenaRole = (req, res, next) => { const b = req.body || {}; return req.role === 'master' || (TEAM_CENAS.includes(String(b.kind || '')) && !['config', 'resetConfig', 'resetState'].includes(b.action)) ? next() : res.status(403).json({ error: onlyMaster().message }); };
+app.post('/api/admin/cena/raiz-photo', masterOnly, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }), wrapAsync(async req => {
+  const image = req.body;
+  if (!Buffer.isBuffer(image) || !imageMime(image)) throw Object.assign(new Error('Escolha uma foto JPG, PNG ou WebP.'), { status: 415 });
+  const temporary = `${RAIZ_PHOTO}.${crypto.randomUUID()}`;
+  try {
+    await fs.promises.writeFile(temporary, image, { mode: 0o600 });
+    fs.renameSync(temporary, RAIZ_PHOTO);
+    raizPhotoVersion = fs.statSync(RAIZ_PHOTO).mtimeMs;
+  } finally {
+    await fs.promises.rm(temporary, { force: true });
+  }
+  pushAll();
+  return { ok: true, raizPhoto: raizPhotoUrl() };
+}));
 app.post('/api/admin/cena', cenaRole, wrap(req => {
   const a = req.body || {};
   if (a.action === 'config') { cenas.setConfig(a.config || {}); return { ok: true }; }
@@ -671,7 +697,7 @@ function telaoStatus() {
   videos['suc-abertura'] = list.length > 0 && list.every(t => t.videos?.['suc-abertura']);
   return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos, doc, aura: au, blank: list.some(t => t.blank), clicker };
 }
-const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(), cenas: cenas.adminState(),
+const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, reflexao: reflexao.adminState(), cenas: { ...cenas.adminState(), raizPhoto: raizPhotoUrl() },
   doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
     lip: { key: lipsync.hasKey(), model: lipsync.MODEL, price: lipsync.PRICE_PER_SECOND, estimate: lipsync.estimate(lipsync.plan(engine.state.doc.message, { arrival: !!engine.settings.docVideoUrl, skip: lipSkip() })) } },
   aura: (() => { const src = engine.auraSource(); return { ai: aura.hasAI(), tts: aura.hasTTS(), ttsModel: aura.TTS_MODEL(), voices: aura.VOICES, source: src ? { name: src.name, chars: src.text.length, preview: src.text.slice(0, 600) } : null }; })() });
@@ -807,8 +833,8 @@ io.on('connection', socket => {
       if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at });
       // How AI Helped Us: o término do vídeo fecha a reprodução e marca o caso ativo como visto no painel.
       if (master() && payload?.kind === 'ia26' && cenaOnAir() === 'ia26') {
-        const live = cenas.publicState('ia26').live;
-        if (live.caso >= 0 && live.caso === Number(payload.caso) && !live.paused) cenas.command('ia26', { action: 'visto', n: live.caso });
+        const { live, casos } = cenas.publicState('ia26');
+        if (live.caso >= 0 && live.caso === Number(payload.caso) && !live.paused && casos[live.caso]?.id !== 'raiz') cenas.command('ia26', { action: 'visto', n: live.caso });
       }
     } catch (e) { /* segue */ }
   });

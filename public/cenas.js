@@ -437,11 +437,11 @@ window.Cenas = (() => {
         <div class="what"><b>${esc(T.oque)}</b><p>${esc(x.oque)}</p></div>
         <div class="area"><span>${esc(T.area)}</span><b>${esc(x.area)}</b><p>${esc(x.areaTxt)}</p></div>
         <div class="kpis n${x.kpis.length}">${x.kpis.map(([v, l]) => `<div><b${kpi(v)}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-        <button type="button" class="play" data-ia="caso" data-n="${k}">${esc(T.play)}</button></div>
+        <button type="button" class="play" data-ia="caso" data-n="${k}">${x.id === 'raiz' ? 'Show presentation photo' : esc(T.play)}</button></div>
       <div class="face setup">
-        <div class="empty"><b>${esc(x.nome)}</b><p>${esc(T.sem)}</p><label class="btn">${esc(T.escolher)}<input type="file" accept="video/*" hidden></label><small>or drop the video file here</small><button type="button" class="btn ghost" data-ia="visto" data-n="${k}">${esc(T.pular)}</button></div>
+        <div class="empty"><b>${esc(x.nome)}</b>${x.id === 'raiz' ? '<p>Add the presentation photo in the admin panel.</p>' : `<p>${esc(T.sem)}</p><label class="btn">${esc(T.escolher)}<input type="file" accept="video/*" hidden></label><small>or drop the video file here</small><button type="button" class="btn ghost" data-ia="visto" data-n="${k}">${esc(T.pular)}</button>`}</div>
         <button type="button" class="x" data-ia="fechar" title="Back to details">✕</button></div></article>`).join('')}</div>
-      <div class="ia-theater" id="iaTheater"><div class="tv"><video playsinline preload="auto"></video><div class="cap"><b></b><span>CASE VIDEO</span></div><button type="button" class="skip" data-ia="visto">Skip →</button></div></div>`;
+      <div class="ia-theater" id="iaTheater"><div class="tv"><video playsinline preload="auto"></video><img class="case-photo" alt="Da Raiz ao Share presentation photo" hidden><div class="cap"><b></b><span></span></div><button type="button" class="skip" data-ia="visto"></button></div></div>`;
   }
   function iaHabito(c) {
     const h = c.habito, mq = Math.max(...h.trimestres.map(x => x[1]));
@@ -470,14 +470,16 @@ window.Cenas = (() => {
   }
   // o vídeo de cada caso: o link do painel (Preparar → Agenda e cenas) ou o arquivo escolhido/arrastado neste telão (fica guardado aqui)
   const iaVidKey = id => 'ia-' + id;
-  function stopCaseVideo(tv) {
+  function stopCaseMedia(theater) {
     L.iaPlaying = null;
-    releaseVideo(tv);
+    releaseVideo(theater?.querySelector('video'));
+    theater?.querySelector('img').removeAttribute('src');
     if (L.iaUrl) { URL.revokeObjectURL(L.iaUrl); L.iaUrl = null; }
   }
   function iaWireCases(c) {
     $$('#iaCases .ia-case').forEach(card => {
       const id = card.dataset.id, inp = card.querySelector('input[type=file]');
+      if (!inp) return;
       const set = f => {
         if (!isVideo(f)) return;
         card.classList.add('has');
@@ -513,23 +515,31 @@ window.Cenas = (() => {
     });
   }
   function iaPlay(c) {
-    const th = $('#iaTheater'), tv = th && th.querySelector('video'); if (!th) return;
+    const th = $('#iaTheater'); if (!th) return;
     const i = c.live.caso, x = c.casos[i];
-    if (!x) { th.classList.remove('on'); stopCaseVideo(tv); return; }
+    if (!x) { th.classList.remove('on'); stopCaseMedia(th); return; }
+    const tv = th.querySelector('video'), photo = th.querySelector('img');
+    const isPhoto = x.id === 'raiz', photoUrl = isPhoto ? c.raizPhoto : null;
     const current = L.iaPlaying;
-    if (current?.id === x.id) {
-      if (th.classList.contains('on')) iaVideoPlayback(tv, c.live);
+    if (current?.id === x.id && current.photoUrl === photoUrl) {
+      if (!isPhoto && th.classList.contains('on')) iaVideoPlayback(tv, c.live);
       return;
     }
-    const playback = { id: x.id };
-    stopCaseVideo(tv);
-    L.iaPlaying = playback;
+    stopCaseMedia(th);
     th.classList.remove('on');
+    if (isPhoto && !photoUrl) return;
+    const playback = { id: x.id, photoUrl };
+    L.iaPlaying = playback;
+    th.style.setProperty('--c', IA_CC[x.cor]);
+    th.querySelector('.cap b').textContent = x.nome;
+    th.querySelector('.cap span').textContent = isPhoto ? 'LIVE PRESENTATION' : 'CASE VIDEO';
+    th.querySelector('.skip').textContent = isPhoto ? 'Finish →' : 'Skip →';
+    tv.hidden = isPhoto; photo.hidden = !isPhoto;
+    if (isPhoto) { photo.src = photoUrl; th.classList.add('on'); return; }
     Promise.resolve(c.videos?.[x.id] || Vid.get(iaVidKey(x.id))).then(source => {
       if (L.iaPlaying !== playback || !th.isConnected) return;
       if (!source) { L.iaPlaying = null; return; }
       const u = typeof source === 'string' ? source : (L.iaUrl = URL.createObjectURL(source));
-      th.style.setProperty('--c', IA_CC[x.cor]); th.querySelector('.cap b').textContent = x.nome;
       if (tv.getAttribute('src') !== u) tv.src = u;
       th.classList.add('on');
       iaVideoPlayback(tv, cena()?.live || c.live);
@@ -538,6 +548,7 @@ window.Cenas = (() => {
   function iaCases(c) {
     const l = c.live, box = $('#iaCases'); if (!box) return;
     $$('#iaCases .ia-case').forEach((el, k) => el.classList.toggle('selected', l.caso === k));
+    box.querySelector('[data-id="raiz"]')?.classList.toggle('has', !!c.raizPhoto);
     box.classList.toggle('playing', l.caso >= 0);
     iaPlay(c);
   }
@@ -550,7 +561,7 @@ window.Cenas = (() => {
     const n = c.slides.length - 1, el = $('#iaSlide'); if (!el) return;
     const x = c.slides[i] || {};
     root.dataset.slide = i; root.dataset.tipo = x.tipo; root.classList.toggle('ia-first', i === 0);
-    stopCaseVideo($('#iaTheater video'));
+    stopCaseMedia($('#iaTheater'));
     el.innerHTML = iaSlideHtml(c, i); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     $('#iaNum').textContent = pad(i + 1);
     const car = $('#iaCar'); car.style.left = i / n * 100 + '%'; $('#iaFill').style.width = i / n * 100 + '%';
@@ -576,14 +587,14 @@ window.Cenas = (() => {
     } else {
       if (p.i !== i) iaGo(c, i, true);
       if (p.fw !== !!l.fw) iaFw(c, !!l.fw, true);
-      if (p.i === i && (p.caso !== l.caso || p.vistos !== (l.vistos || []).join())) {
+      if (p.i === i && (p.caso !== l.caso || p.vistos !== (l.vistos || []).join() || p.raizPhoto !== c.raizPhoto)) {
         iaCases(c);
         if (l.caso >= 0 && p.caso !== l.caso) sfx('blip');
         if ((l.vistos || []).length > (p.vistos ? p.vistos.split(',').filter(Boolean).length : 0)) sfx('key', 3);
       }
     }
     if (p.i === i && p.caso === l.caso && p.paused !== l.paused && l.caso >= 0) iaPlay(c);
-    L.ia = { i, fw: !!l.fw, caso: l.caso, vistos: (l.vistos || []).join(), paused: l.paused };
+    L.ia = { i, fw: !!l.fw, caso: l.caso, vistos: (l.vistos || []).join(), paused: l.paused, raizPhoto: c.raizPhoto };
   }
 
   /* ================= IA EM 2026 ================= */
