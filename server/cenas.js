@@ -25,7 +25,7 @@ const META = {
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
-  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Daily Habit, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
@@ -292,10 +292,10 @@ const DEFAULT_CONFIG = () => ({
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
         nota: 'Tell the year as four chapters. Q1: funding was cut, so we invested in skills. Q2: guardrails and governance came before speed. Q3: Copilot for All and the MAKE agents proved scale (11 solutions vs 5 target). Q4: AI became a governed portfolio of 45 initiatives, 15 already Live or Scaled. Sources: Unilever.com, Microsoft UK Stories, PCHC AI 2026 emails, Copilot for All note, AI Governance updates, Viva Engage, MAKE Copilot Agents Journey, DevOps AI export 25 Nov 2026.' },
-      { tipo: 'cadeia', parada: 'Value creation', kicker: 'CONNECTED JOURNEY · FROM THE FACTORY FLOOR TO THE CONSUMER', titulo: 'AI Framework in action: *Value Creation* across the chain',
-        nota: 'Eight delivered cases, each with the person behind it. CDIO BPC cases come from the DevOps AI portfolio; cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money.' },
       { tipo: 'habito', parada: 'Daily habit', kicker: 'AI ENABLEMENT · CONSUMER LATAM', titulo: 'From training to daily habit: *AI capability at scale*',
         nota: 'Training turned licences into habit: +130 trainings and 6,000+ people upskilled; 76% of licensed users active in the last 30 days, with prompts per user up strongly since January. Source: Consumer LATAM H2 Priorities (AI Journey slides, data as of Oct 2026, Copilot licence dashboard). Note: trainings total and vs-January growth are flagged as unverified in the source.' },
+      { tipo: 'cadeia', parada: 'Value creation', kicker: 'CONNECTED JOURNEY · FROM THE FACTORY FLOOR TO THE CONSUMER', titulo: 'AI Framework in action: *Value Creation* across the chain',
+        nota: 'Eight delivered cases, each with the person behind it. CDIO BPC cases come from the DevOps AI portfolio; cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money.' },
       { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'AI supporting portfolio governance, measurable geo-targeted media and practical capability building at scale.',
         nota: 'Four examples closer to the work: AURA (portfolio governance), Community AI (capability building), Radar OMO (HC LATAM social listening: 5,004 mentions in Sep 2026) and Da Raiz ao Share (proposed CMI geo-targeted media pilot using a store-level test vs. control). Select a case to play its video. The full card and its metrics are visible after playback. Radar OMO source: AI Spotlight HC LATAM v5.' },
     ],
@@ -633,8 +633,9 @@ const defaultState = () => ({
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
 // v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos) · v18: Jornada 2026 com os itens do bloco v5
-// v19: How AI Helped Us ganha de volta o slide Value Creation (3º), com quem fez cada caso
-const CONFIG_VERSION = 19;
+// v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
+// v20: Value Creation passa para depois do Daily Habit (4º slide)
+const CONFIG_VERSION = 20;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -719,11 +720,12 @@ function createCenas() {
   if (!Array.isArray(ai.vistos)) ai.vistos = [];
   if (savedV < 13) {
     // A antiga cadeia de valor leva ao Daily Habit, e o antigo encerramento leva aos casos.
-    const oldSlideMap = [0, 1, 2, 4, 3, 4], oldCases = ['aura', 'raiz', 'comm', 'radar'];
+    const oldSlideMap = [0, 1, 2, 4, 2, 4], oldCases = ['aura', 'raiz', 'comm', 'radar'];
     ai.slide = oldSlideMap[int(ai.slide, 0, oldSlideMap.length - 1, 0)];
     ai.vistos = ai.vistos.filter(Number.isInteger).map(i => casos.findIndex(c => c.id === oldCases[i]));
   }
-  if (savedV < 19 && savedV >= 13 && Number.isInteger(ai.slide) && ai.slide >= 2) ai.slide += 1; // v19: Value Creation volta como 3º slide
+  if (savedV < 19 && savedV >= 13 && Number.isInteger(ai.slide) && ai.slide >= 3) ai.slide += 1; // Value Creation entra como 4º slide
+  if (savedV === 19 && (ai.slide === 2 || ai.slide === 3)) ai.slide = 5 - ai.slide; // v20: Daily Habit e Value Creation trocam de lugar
   ai.slide = int(ai.slide, 0, slides.length - 1, 0);
   ai.fw = !!ai.fw && slides[ai.slide].tipo === 'jornada'; ai.fwVisto = !!ai.fwVisto;
   ai.caso = -1; ai.paused = false;

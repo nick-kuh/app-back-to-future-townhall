@@ -270,7 +270,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 19, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 20, 'depois de atualizado, não volta a mexer');
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
@@ -426,7 +426,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // How AI Helped Us: um slide por vez; as notas de quem apresenta não saem do servidor
     r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Resck']); assert.equal(st.especial, undefined);
     // As cinco paradas do roteiro e da linha do tempo.
-    assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'cadeia', 'habito', 'casos']);
+    assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'habito', 'cadeia', 'casos']);
     assert.deepEqual(st.cena.cadeia.cards.map(x => x.quem), ['Mari Dellamea', 'Pedro Teixeira', 'Amanda Papucci', 'Italo', 'Duda', 'Jesus', 'Jesus', 'Jesus']);
     assert.ok(st.cena.cadeia.cards.every(x => Array.isArray(x.fotos)), 'cada projeto de Value Creation traz a foto de quem fez'); assert.equal(st.cena.slides[0].titulo, 'How AI Helped Us in 2026?');
     assert.equal(st.cena.live.slide, 0); assert.equal(st.step.transition, true); assert.ok(!JSON.stringify(st.cena).includes('Pause on the question'), 'a nota de quem apresenta fica só no painel');
@@ -441,8 +441,8 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
       assert.equal((await video.arrayBuffer()).byteLength, 64);
     }
     assert.equal(st.cena.habito.bigs[0][1], '4,805'); assert.equal(st.cena.destino, undefined);
-    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 2, 'Value Creation vem depois da jornada');
-    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 4, 'AI in Action vem depois de Daily Habit');
+    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 2, 'Daily Habit vem depois da jornada');
+    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 4, 'AI in Action vem depois de Value Creation');
     r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 4, 'o último slide é AI in Action');
     r = await cena('ia26', { action: 'ant' }); assert.equal((await state()).cena.live.slide, 3);
     // o AI Framework abre por cima da jornada; "voltar" primeiro fecha o que está aberto
