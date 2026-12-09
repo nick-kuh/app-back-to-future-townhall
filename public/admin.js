@@ -670,7 +670,7 @@
       out.more = `<p class="small">Endereço do vídeo (opcional) e se ele começa sozinho: ${cfgLink('abertura', 'Preparar → Agenda e cenas → Vídeo de abertura')}.</p>`;
     } else if (k === 'agenda') {
       out.body = `<p class="lead">O plano de voo de hoje, em 4 atos. No telão, um destaque suave passeia pelos itens. 📱 marca o que acontece no celular.</p>
-        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${PHONE_STEPS.includes(x.ref) ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td></tr>`).join('')}</table></div>${note}`;
+        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${PHONE_STEPS.includes(x.ref) ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td><td class="small"><b>${x.min} min</b></td></tr>`).join('')}</table></div>${note}`;
     } else if (k === 'boasvindas') {
       out.body = `<div class="theme">${esc(cfg.frase.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(cfg.pessoas.map(p => p.nome).join(', '))}</div>
         <p class="small" style="margin-top:10px">O próximo passo do roteiro é a <b>nuvem de palavras</b>: o telão mostra tudo o que foi respondido desde o login.</p>${note}`;
@@ -1279,7 +1279,7 @@
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],
     agenda: ['🗺️ Plano de voo (agenda)', '',
-      [T('kicker', 'Linha de cima'), T('titulo', 'Título'), LINES('itens', 'Itens, um por linha (ato de 1 a 4 | título | detalhe)', ['ato', 't', 'd'])]],
+      [T('kicker', 'Linha de cima'), T('titulo', 'Título'), LINES('itens', 'Itens, um por linha (ato de 1 a 4 | título | detalhe | minutos)', ['ato', 't', 'd', 'min'])]],
     boasvindas: ['👋 Boas-vindas e jornada', '', [T('kicker', 'Linha de cima'), AREA('frase', 'Frase de abertura'), LINES('pessoas', 'Quem fala, um por linha: nome | papel', ['nome', 'papel']), T('faixa', 'Faixa de baixo')]],
     nuvem: ['☁️ Nuvem de palavras', 'A pergunta é a primeira tela do celular depois do login, com um campo de texto, no idioma que a pessoa escolheu (Português ou Español); a versão em inglês é a que aparece no telão. Quando este passo entra no ar, o telão mostra a nuvem de palavras, já com tudo o que chegou. Respostas curtas (uma ou duas palavras) deixam a nuvem mais bonita; frases longas são quebradas em palavras.',
       [T('kicker', 'Linha de cima (telão)'), T('titulo', 'Título no telão'),

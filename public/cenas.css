@@ -417,6 +417,8 @@ body.vs-open .osd,body.vs-open .crt,body.vs-open .phonetag,body.vs-open .sound-c
 .nom .ph .avs .av+.av{margin-left:-3vh}
 
 /* ---- plano de voo: sem a duração de cada item; 📱 marca o que acontece no celular ---- */
+.ag-act .n{display:flex;justify-content:space-between;align-items:baseline}.ag-act .n .mn{color:var(--txt);opacity:.75}
+.ag-it b{display:flex!important;align-items:baseline;gap:.4em}.ag-it .mn{margin-left:auto;flex:none;padding:.15em .55em;border-radius:99px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font:800 clamp(10px,.95vw,16px) Inter;font-style:normal;white-space:nowrap}
 .ag-it .fone{font-style:normal;font-size:.9em;margin-left:.25em}
 .ag-note{flex:none;text-align:right;font:700 clamp(10px,1vw,16px) var(--led);letter-spacing:2px;color:var(--muted);margin-top:-.4vh}
 

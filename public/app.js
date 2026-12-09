@@ -638,8 +638,8 @@
     const l = c.live || {};
     if (c.kind === 'agenda') {
       return `${vHeader()}${cenaCard(c, c.kicker, plain(c.titulo), `<p class="small center">${esc(c.data)}</p>`, 'var(--cyan)')}
-        ${c.atos.map((a, k) => `<div class="panel ag" style="--c:${ACT_C[k]}"><div class="ag-h"><b>${esc(a.n)} · ${esc(a.nome)}</b></div>
-          ${c.itens.filter(x => x.ato === k + 1).map(x => `<div class="ag-it"><span>${esc(x.t)}<small>${esc(x.d)}</small></span>${x.fone ? '<i>📱</i>' : ''}</div>`).join('')}</div>`).join('')}
+        ${c.atos.map((a, k) => `<div class="panel ag" style="--c:${ACT_C[k]}"><div class="ag-h"><b>${esc(a.n)} · ${esc(a.nome)}</b> <small>${a.min} min</small></div>
+          ${c.itens.filter(x => x.ato === k + 1).map(x => `<div class="ag-it"><span>${esc(x.t)}<small>${esc(x.d)}</small></span>${x.min ? `<em>${x.min} min</em>` : ''}${x.fone ? '<i>📱</i>' : ''}</div>`).join('')}</div>`).join('')}
         <p class="small center">${esc(L('📱 = this one happens on your phone, in this app', '📱 = acontece no seu celular, neste app', '📱 = ocurre en tu celular, en esta app'))}</p>`;
     }
     if (c.kind === 'nuvem') { // o passo da nuvem: as respostas da pessoa e as duas nuvens crescendo (quem ainda não respondeu vê as perguntas antes)
