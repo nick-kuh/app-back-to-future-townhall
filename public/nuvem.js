@@ -168,8 +168,15 @@
       const fontSize = (11 + 15 * (w.c / mx) + w.pulse * 8) * dp * p.s * Math.min(1.4, Math.max(.75, W / (1000 * dp))) * (w.t.length > 16 ? .8 : 1) * (this.o.scale || 1);
       const size = doc ? Math.min(fontSize, H * .09) : fontSize;
       const font = `800 ${size}px Inter,"Segoe UI",Arial`;
-      if (!doc) return { w, p, font, x: p.x, y: p.y };
       c.font = font;
+      // Sem o Doc: a palavra da frente pode crescer bastante com a perspectiva. Limita o tamanho e mantém o texto
+      // inteiro dentro da caixa (antes, com poucas respostas, a palavra de cima saía cortada na borda).
+      if (!doc) {
+        const sz = Math.min(fontSize, H * .17), f2 = sz < fontSize ? `800 ${sz}px Inter,"Segoe UI",Arial` : font;
+        if (f2 !== font) c.font = f2;
+        const wd = Math.min(c.measureText(w.t).width, W * .9), gap = 8 * dp;
+        return { w, p, font: f2, width: wd, x: clamp(p.x, wd / 2 + gap, W - wd / 2 - gap), y: clamp(p.y, sz * .6 + gap, H - sz * .6 - gap) };
+      }
       const width = Math.min(c.measureText(w.t).width, W * .42);
       return { w, p, font, width, size, ...avoidDoc(p, w, width, size, doc, W, H, dp) };
     });
@@ -185,8 +192,7 @@
       c.globalAlpha = alpha + (1 - alpha) * highlight;
       c.shadowColor = w.col; c.shadowBlur = (18 + 10 * highlight) * dp;
       c.fillStyle = highlight > .45 ? '#fff2c1' : w.col;
-      if (doc) c.fillText(w.t, x, y, width);
-      else c.fillText(w.t, x, y);
+      c.fillText(w.t, x, y, width);
       c.shadowBlur = 0;
     });
     c.globalAlpha = 1;
