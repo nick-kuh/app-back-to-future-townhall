@@ -680,7 +680,8 @@ window.Cenas = (() => {
   }
   function rcWireVozes(c) {
     const cmd = (action, extra) => hooks.emit && hooks.emit('cena:cmd', { kind: 'reconhecimento', action, ...extra });
-    root.addEventListener('click', e => {
+    // (o mesmo elemento da cena é redesenhado ao trocar de fase: o clique é ligado uma vez só)
+    if (!root.rvWired) root.addEventListener('click', e => {
       const b = e.target.closest('[data-rv]'), card = e.target.closest('.vz'), cc = cena();
       if (!cc || cc.kind !== 'reconhecimento' || cc.live.fase !== 'vozes') return;
       if (b && root.contains(b)) {
@@ -689,6 +690,7 @@ window.Cenas = (() => {
       }
       if (card && cc.live.voz !== +card.dataset.i) cmd('voz', { n: +card.dataset.i });
     });
+    root.rvWired = true;
     $$('#rcVz .vz').forEach(card => {
       const i = +card.dataset.i, x = c.vozes[i];
       const set = f => { if (!isVideo(f)) return; card.classList.add('has'); Vid.set(vozKey(i), f).then(() => hooks.report && hooks.report()); const cc = cena(); if (cc?.live.voz === i) { L.rvPlaying = null; rcVozPlay(cc); } };
@@ -1093,7 +1095,8 @@ window.Cenas = (() => {
     if (s !== sig) { // o conteúdo ou a fase mudou: redesenha por dentro (sem a transição do telão)
       const keepCar = c.kind === 'mph'; if (keepCar) return (sig = s, LIVE.mph(c, false));
       const hadCar = !!root.querySelector('[data-car]');
-      clear(); sig = s; root.className = `cn cn-${c.kind}`; root.innerHTML = VIEW[c.kind](c);
+      // um elemento novo no lugar: os cliques e o arrastar de arquivo da fase anterior não ficam ligados (nem duplicados)
+      clear(); sig = s; const fresh = root.cloneNode(false); root.replaceWith(fresh); root = fresh; root.className = `cn cn-${c.kind}`; root.innerHTML = VIEW[c.kind](c);
       if (hooks.remount && (hadCar || root.querySelector('[data-car]'))) hooks.remount();
       start(true); return;
     }
