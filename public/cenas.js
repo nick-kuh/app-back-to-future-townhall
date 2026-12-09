@@ -534,7 +534,9 @@ window.Cenas = (() => {
     th.querySelector('.cap span').textContent = isPhoto ? 'LIVE PRESENTATION' : 'CASE VIDEO';
     th.querySelector('.skip').textContent = isPhoto ? 'Finish →' : 'Skip →';
     tv.hidden = isPhoto; photo.hidden = !isPhoto;
-    if (isPhoto) { photo.src = photoUrl; th.classList.add('on'); return; }
+    const box = th.querySelector('.tv'); box.style.aspectRatio = '';
+    // a foto em pé não fica espremida num quadro 16:9: o quadro toma a proporção da foto
+    if (isPhoto) { photo.onload = () => { if (photo.naturalWidth && photo.naturalHeight) box.style.aspectRatio = `${photo.naturalWidth} / ${photo.naturalHeight}`; }; photo.src = photoUrl; th.classList.add('on'); return; }
     Promise.resolve(c.videos?.[x.id] || Vid.get(iaVidKey(x.id))).then(source => {
       if (L.iaPlaying !== playback || !th.isConnected) return;
       if (!source) { L.iaPlaying = null; return; }
