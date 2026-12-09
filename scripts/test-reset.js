@@ -23,8 +23,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await waitUp();
     const ov = async () => (await call('GET', '/api/admin/overview')).json, state = async () => (await call('GET', '/api/state', undefined, false)).json;
     const reset = (scope, extra) => call('POST', '/api/admin/reset', { scope, ...extra }), action = (type, extra) => call('POST', '/api/admin/action', { type, ...extra });
-    // (a Reflexão saiu do roteiro padrão, mas continua existindo: o passo é acrescentado para testar o reinício dela)
-    let o = await ov(); await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...o.settings.steps, { type: 'reflexao' }] } }); o = await ov();
+    let o = await ov();
     const steps = o.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.type === 'sucesso' ? s.activity : s.type) === k).id, go = k => call('POST', '/api/admin/step', { id: id(k) });
     const cena = (kind, a) => call('POST', '/api/admin/cena', { kind, ...a });
     const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' }, false)).json.token; };
@@ -35,7 +34,6 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
       await action('testCheckinAll');
       const token = await tokenOf(NAMES[turn++]), token2 = await tokenOf(NAMES[turn++]);
       await go('connections'); await action('startJourney');
-      await go('reflexao'); await call('POST', '/api/admin/reflexao', { action: 'open', idx: 0 }); await call('POST', '/api/admin/reflexao', { action: 'fake', n: 5 });
       await go('d2'); const room = (await ov()).sucesso.roomId;
       await call('POST', `/api/rooms/${room}/activities/d2/command`, { action: 'start' });
       let r = await call('POST', '/api/sucesso/answer', { token, answer: 'Entregamos o Phoenix', clientRequestId: crypto.randomUUID() }, false); assert.equal(r.status, 200, JSON.stringify(r.json));
@@ -49,13 +47,13 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
       await new Promise(done => setTimeout(done, 300));
       return token;
     }
-    const snap = async () => { const x = await ov(), c = x.cenas.state; return { in: x.counts.checkedIn, conn: x.state.conn.phase, votes: x.reflexao.paradas.reduce((a, p) => a + p.votes, 0), d2: x.sucesso.acts.d2.responseCount, d4: x.sucesso.acts.d4.responseCount, doc: !!x.state.doc.message, mes: c.almanaque.mes, premios: c.reconhecimento.feitos.length, iv: c.intervalo.phase, mph: !!c.mph.at, step: x.settings.steps.findIndex(s => s.id === x.state.step) }; };
+    const snap = async () => { const x = await ov(), c = x.cenas.state; return { in: x.counts.checkedIn, conn: x.state.conn.phase, d2: x.sucesso.acts.d2.responseCount, d4: x.sucesso.acts.d4.responseCount, doc: !!x.state.doc.message, mes: c.almanaque.mes, premios: c.reconhecimento.feitos.length, iv: c.intervalo.phase, mph: !!c.mph.at, step: x.settings.steps.findIndex(s => s.id === x.state.step) }; };
 
     await call('POST', '/api/admin/photos', { files: [{ name: 'will.png', data: PNG }] });
     await call('POST', '/api/admin/cena', { action: 'config', config: { intervalo: { min: 20 } } });
     await action('settings', { settings: { closingText: 'Texto do encerramento', roundSeconds: 90 } });
     let token = await useEverything();
-    const used = { in: 48, conn: 'matching', votes: 5, d2: 1, d4: 1, doc: true, mes: 6, premios: 1, iv: 'run', mph: true, step: steps.findIndex(s => s.cena === 'mph') };
+    const used = { in: 48, conn: 'matching', d2: 1, d4: 1, doc: true, mes: 6, premios: 1, iv: 'run', mph: true, step: steps.findIndex(s => s.cena === 'mph') };
     assert.deepEqual(await snap(), used, 'o evento está em uso');
 
     // só o Doc reinicia; escopo desconhecido é recusado
@@ -81,7 +79,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     r = await reset('doc'); assert.deepEqual(await snap(), { ...used, mph: false, iv: 'idle', premios: 0, mes: 11, doc: false });
     r = await reset('sucesso:d2'); await new Promise(done => setTimeout(done, 300)); assert.deepEqual(await snap(), { ...used, mph: false, iv: 'idle', premios: 0, mes: 11, doc: false, d2: 0 }, 'só a dinâmica 02 perde as respostas');
     r = await reset('sucesso'); await new Promise(done => setTimeout(done, 300)); assert.deepEqual(await snap(), { ...used, mph: false, iv: 'idle', premios: 0, mes: 11, doc: false, d2: 0, d4: 0 });
-    r = await reset('reflexao'); assert.deepEqual(await snap(), { ...used, mph: false, iv: 'idle', premios: 0, mes: 11, doc: false, d2: 0, d4: 0, votes: 0 }); assert.equal((await ov()).reflexao.open, null);
+    r = await reset('reflexao'); assert.equal(r.status, 400, 'a Reflexão saiu do app');
     r = await reset('connections'); o = await ov(); assert.equal(o.state.conn.phase, 'idle'); assert.equal(o.rounds[0].groups.length, 0); assert.equal(o.counts.checkedIn, 48, 'reiniciar as Conexões mantém os check-ins');
     r = await reset('roteiro'); assert.equal(r.status, 200); assert.equal((await snap()).step, 0); assert.equal((await state()).block, 'welcome'); assert.equal((await ov()).counts.checkedIn, 48, 'voltar o roteiro não apaga nada');
     // check-in: todo mundo sai, e as Conexões vão junto
@@ -96,7 +94,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     // ---- tudo, mantendo os check-ins ----
     token = await useEverything();
     r = await reset('all', { keepCheckins: true }); assert.equal(r.status, 200); await new Promise(done => setTimeout(done, 400));
-    const zero = { in: 48, conn: 'idle', votes: 0, d2: 0, d4: 0, doc: false, mes: 11, premios: 0, iv: 'idle', mph: false, step: 0 };
+    const zero = { in: 48, conn: 'idle', d2: 0, d4: 0, doc: false, mes: 11, premios: 0, iv: 'idle', mph: false, step: 0 };
     assert.deepEqual(await snap(), zero, 'tudo no começo, com as pessoas ainda a bordo');
     assert.equal((await call('GET', '/api/me?token=' + token, undefined, false)).json.ok, true, 'o celular continua logado');
     let st = await state(); assert.equal(st.block, 'welcome'); assert.equal(st.presentation, null); assert.equal(st.cena, null);
@@ -112,7 +110,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     assert.equal(o.people.length, 48); assert.ok(o.people.find(p => p.name === 'William Manganeli').photo, 'as fotos ficam');
     assert.equal(o.questions.length, 30); assert.equal(o.settings.steps.length, steps.length); assert.deepEqual(o.settings.steps.map(s => s.id), steps.map(s => s.id), 'o roteiro fica');
     assert.equal(o.settings.closingText, 'Texto do encerramento'); assert.equal(o.settings.roundSeconds, 90); assert.equal(o.cenas.config.intervalo.min, 20, 'o conteúdo das cenas fica');
-    assert.equal(o.reflexao.config.projects.length, 36);
+    assert.equal(o.reflexao, undefined);
     // os comandos antigos continuam funcionando (ensaios e integrações)
     await action('testCheckinAll'); r = await action('resetEvent'); assert.equal(r.status, 200); assert.equal((await ov()).counts.checkedIn, 0);
     console.log('OK · reiniciar: tudo (com e sem os check-ins), cada bloco separado, e o que foi preparado continua lá');

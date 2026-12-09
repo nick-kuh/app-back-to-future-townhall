@@ -1,5 +1,10 @@
 # De Volta para o Sucesso — participação ao vivo
 
+> **Neste repositório** só ficaram as partes do projeto do Lucas que o townhall usa: `server/api.js` (salas, coleta e
+> respostas), `drizzle/` (esquema), `scripts/sqlite-db.mjs` (banco local) e `tests/api.test.mjs`. As páginas originais
+> (`/painel`, `/participar`, `/ao-vivo`) saíram: as dinâmicas rodam dentro do app do townhall (celular, telão e Painel
+> do Doc), pela ponte `server/sucesso.js` na raiz. O texto abaixo é a documentação original do projeto.
+
 Townhall integrado com check-in, viagens em duplas, telão e quatro dinâmicas 3D com QR por sala. As respostas são salvas em D1 e o formulário abre sem login.
 
 O app do viajante abre na raiz, o telão em `/telao.html` e o Painel do Doc em `/admin.html`. A conta ChatGPT do apresentador é vinculada pela variável de servidor `TOWNHALL_PRESENTER_ID`. **Dinâmicas ao vivo** abre `/painel`. O check-in começa com viajantes fictícios. Os cronômetros usam prazos persistidos e atualizam a fase na próxima consulta depois de um período sem conexões.
@@ -57,4 +62,4 @@ O check-in, as duplas e o telão foram adaptados de [`nick-kuh/app-back-to-futur
 
 ## Dependência vendorizada
 
-`public/vendor/qrcode.js`: qrcode-generator 2.0.4, Kazuhiko Arase, licença MIT. Código original: https://github.com/kazuhikoarase/qrcode-generator. O QR é gerado localmente no navegador; não usa serviço externo de imagem.
+`public/vendor/qrcode.js` (na raiz do townhall): qrcode-generator 2.0.4, Kazuhiko Arase, licença MIT. Código original: https://github.com/kazuhikoarase/qrcode-generator. O QR é gerado localmente no navegador; não usa serviço externo de imagem.

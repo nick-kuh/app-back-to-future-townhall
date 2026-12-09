@@ -2,16 +2,16 @@
 // no deck original) e com a cara do app. Cada cena é um passo do roteiro (tipo "cena") que o Doc coloca no telão:
 //   abertura (vídeo de abertura) · boasvindas · nuvem (duas perguntas no celular e as nuvens de palavras) · agenda (plano de voo)
 //   capajornada (capa da Jornada 2026) · plano26 (Estratégia 2026) · almanaque (Jornada 2026, de dezembro para janeiro) · ia26 (How AI Helped Us,
-//   no lugar da Reflexão: os 7 slides do HTML How_AI_Helped_Us_2026) · ia (IA em 2026, cena avulsa antiga)
+//   quatro paradas com o AI Framework e os casos com vídeo)
 //   reconhecimento (prêmios) · intervalo (cronômetro e o alerta de volta) · visao (capa e a Estratégia 2027 em tela cheia)
 //   capasucesso (o roteiro da viagem: o slide 2 do PPT do Sucesso, abre o bloco) · sucfim (encerramento do Sucesso, depois
-//   da dinâmica 4: slides 7 e 8, vídeo de abertura, nuvem do Look Ahead e vídeo de encerramento) · manifesto · mph (88 MPH)
+//   da dinâmica 4: slides 7 e 8, vídeo de abertura, nuvem do Look Ahead e vídeo de encerramento) · mph (88 MPH)
 // Aqui ficam o conteúdo (editável em Preparar → Agenda e cenas), o estado ao vivo de cada cena (mês do almanaque,
 // fase da cerimônia, cronômetro do intervalo…) e os comandos do Painel do Doc. Tudo guardado no banco.
-// As dinâmicas (Conexões, Reflexão e Sucesso) continuam em português e não ficam neste arquivo.
+// As dinâmicas (Conexões e Sucesso) continuam em português e não ficam neste arquivo.
 const { kvGet, kvSet } = require('./db');
 
-const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'ia', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'sucfim', 'manifesto', 'mph'];
+const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'sucfim', 'mph'];
 // Cenas que não são conteúdo confidencial do townhall: a nuvem de palavras (precisa dos celulares), o intervalo e as telas do
 // bloco Sucesso (o roteiro da viagem e o encerramento; as respostas da nuvem do Look Ahead continuam só no telão do Doc)
 const OPEN_KINDS = ['nuvem', 'intervalo', 'capasucesso', 'sucfim'];
@@ -25,15 +25,13 @@ const META = {
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
-  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'no lugar da Reflexão: quatro slides com a DeLorean na estrada, o AI Framework e os casos com vídeo', tr: 'Fasten your seatbelts' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'quatro slides com a DeLorean na estrada, o AI Framework e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
-  ia: { name: 'How AI helped us in 2026', label: 'Como a IA nos ajudou em 2026', icon: '🦋', act: 1, hint: 'abertura da Frente 2 (antes da Reflexão)', tr: 'The butterfly effect' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
   capasucesso: { name: 'De Volta para o Sucesso', label: 'Sucesso · roteiro da viagem', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: o slide 2 do PPT (o roteiro da viagem em 5 paradas), com quem conduz', tr: 'Your future is whatever you make it' },
   sucfim: { name: 'De Volta para o Sucesso', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
-  manifesto: { name: '2027 Manifesto', label: 'Manifesto 2027', icon: '📜', act: 3, hint: 'abertura da Frente 3 (antes das dinâmicas do Sucesso)', tr: 'Your future is whatever you make it' },
   mph: { name: '88 MPH', label: '88 MPH · Encerramento', icon: '🏎️', act: 3, hint: 'o velocímetro chega a 88 e todo mundo chega a 2027', tr: 'Hold on…' },
 };
 const UNIVOICE = {
@@ -56,8 +54,8 @@ const UNIVOICE = {
 };
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 0, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
-const HOST_KEYS = ['connections', 'almanaque', 'reflexao', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
-const PHONE_REFS = ['connections', 'reflexao', 'sucesso'];                                        // itens da agenda que usam o celular
+const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
+const PHONE_REFS = ['connections', 'sucesso'];                                        // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const BUS = { HC: 'HC', BPC: 'BPC', X: 'CROSS BU' };
 const TIPOS = { E: 'Delivered', M: 'Milestone', R: 'Result', C: 'Context' };
@@ -282,12 +280,6 @@ const DEFAULT_CONFIG = () => ({
       promptsTitulo: 'Prompts per user by BU', prompts: [['B&W', '132', '+200% vs Jan'], ['Home Care', '95', '+148% vs Jan'], ['Foods', '91', '+145% vs Jan'], ['Personal Care', '89', '+68% vs Jan']],
     },
   },
-  ia: {
-    kicker: 'Front 2 · AI in 2026', titulo: 'How AI helped us in *2026*', quem: 'Giovana, Pedro & Felipe',
-    texto: 'From experimentation to adoption, use cases and value realization. A concise view of the highlights that changed our timeline.',
-    faixa: 'AI 2026 HIGHLIGHTS · EXPERIMENTATION → VALUE REALIZATION',
-    nota: 'Use apenas destaques selecionados, exemplos e impacto mensurável. Deixe os bloqueios e o dashboard completo fora da narrativa do Townhall.',
-  },
   reconhecimento: {
     kicker: 'Recognition 2026',
     abertura: ['Technology moves us.', '*People take us there.*'], aberturaSub: 'Before the lightning strikes, let\'s hear why this matters most.',
@@ -345,14 +337,12 @@ const DEFAULT_CONFIG = () => ({
     videoAbertura: '/videos/sucesso-encerramento.mp4', videoFinal: '/videos/sucesso-abertura.mp4',
     nuvemTitulo: 'O que será sucesso em 2027?', nuvemFaixa: 'Destino: 2027 ⚡ Look Ahead',
   },
-  manifesto: { kicker: 'Front 3 · 2027 Commitment', mes: 'DEC', dia: '11', ano: '2027', titulo: 'We know the 2027 destination.', pergunta: 'What made it a success?', faixa: 'INTERACTIVE QR / APP · COLLECTIVE 2027 MANIFESTO', quem: 'Lucas & Giovana' },
   mph: { kicker: 'Closing', antes: '2026 gave us the momentum.', chegada: 'Welcome to 2027', depois: 'Where we\'re going, we build the road together.', quem: 'Young voices · accelerate together' },
   // Quem conduz cada bloco: aparece no telão com o nome e a foto de perfil (como nas boas-vindas).
-  // connections, reflexao e sucesso são os blocos interativos; os outros são cenas.
+  // connections e sucesso são os blocos interativos; os outros são cenas.
   anfitrioes: {
     connections: ['Nicolas Kuhnast', 'Douglas Hamasaki'],
     almanaque: ['Claudia Meira', 'Fermín Grandas'],
-    reflexao: ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira'],
     ia26: ['Felipe Resck'],
     univoice: ['Claudia Meira', 'Fermín Grandas'],
     reconhecimento: ['Fermín Grandas'],
@@ -458,7 +448,6 @@ function cleanSection(key, cur, p) {
     case 'ia26': // o vídeo de cada caso (link ou arquivo em /videos)
       if (p.videos && typeof p.videos === 'object') { out.videos = { ...cur.videos }; for (const k of Object.keys(cur.videos)) if (p.videos[k] !== undefined) { const u = url(p.videos[k]); if (String(p.videos[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400); out.videos[k] = u; } }
       break;
-    case 'ia': txt('kicker', 80); txt('titulo', 100); txt('texto', 400); txt('faixa', 120); txt('nota', 400); txt('quem', 80); break;
     case 'reconhecimento':
       txt('kicker', 80); txt('aberturaSub', 200); txt('tributo', 120); txt('fala', 160); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160);
       if (p.video !== undefined) out.video = url(p.video);
@@ -478,7 +467,6 @@ function cleanSection(key, cur, p) {
       break;
     case 'intervalo': txt('kicker', 80); txt('titulo', 100); txt('texto', 300); txt('alertaTitulo', 40); txt('alertaTexto', 200); txt('alertaOrigem', 80); if (p.min !== undefined) out.min = int(p.min, 1, 120, cur.min); break;
     case 'visao': txt('kicker', 100); txt('titulo', 80); txt('nota', 100); txt('quem', 80); break;
-    case 'manifesto': txt('kicker', 80); txt('mes', 6); txt('dia', 4); txt('ano', 6); txt('titulo', 120); txt('pergunta', 120); txt('faixa', 120); txt('quem', 80); break;
     case 'mph': txt('kicker', 80); txt('antes', 160); txt('chegada', 60); txt('depois', 160); txt('quem', 80); break;
     case 'anfitrioes':
       for (const k of [...HOST_KEYS, 'especial']) if (Array.isArray(p[k])) out[k] = p[k].slice(0, 6).map(x => clip(x, 60)).filter(Boolean);
@@ -520,7 +508,7 @@ const defaultState = () => ({
   mph: { at: null },
 });
 
-// v2: Reflexão e Sucesso na agenda, anfitriões por bloco · v3: o conteúdo das cenas passou para o inglês (deck original),
+// v2: as dinâmicas na agenda, anfitriões por bloco · v3: o conteúdo das cenas passou para o inglês (deck original),
 // entrou o vídeo de abertura e saíram os minutos de cada bloco
 // v4: o Aldo Medina saiu dos líderes da Estratégia 2026
 // v5: a cerimônia do Reconhecimento deixou de ter a etapa dos aplausos (as cartas viradas vão direto para a revelação)
@@ -567,8 +555,6 @@ function createCenas() {
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
     if (v >= 0 && su === v + 1) { [it[v], it[su]] = [it[su], it[v]]; if (it[v].d === '2027 Manifesto · collective commitment in the app') it[v].d = '2027 Manifesto in the app · the Doc’s video · AURA'; }
   }
-  // a Reflexão deu lugar ao How AI Helped Us: o item da agenda que apontava para ela passa a apontar para a cena nova
-  for (const it of config.agenda.itens) if (it.ref === 'reflexao') { it.ref = 'ia26'; if (it.t === 'Reflection') { it.t = 'How AI Helped Us'; it.d = AGENDA_AI_DETAIL; } }
   if (savedV < 8) {
     for (const it of config.agenda.itens) {
       if (it.ref === 'sucesso' && it.d === '2027 Manifesto in the app · the Doc’s video · AURA') it.d = '2027 Manifesto in the app · Look Ahead word cloud';
@@ -660,7 +646,6 @@ function createCenas() {
       case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, kpis: c.kpis, kpiEntregas: c.kpiEntregas, kpiBeneficios: c.kpiBeneficios, itens: c.itens, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, bus: BUS, tipos: TIPOS, live: { ...s } }; }
       case 'ia26': { const c = config.ia26; return { ...base, ...c, quem: names(hosts('ia26')), slides: c.slides.map(({ nota, ...x }) => x), live: { ...state.ia26 } }; } // as notas de quem apresenta ficam só no painel
       case 'univoice': return { ...base, ...UNIVOICE, quem: names(hosts('univoice')), live: { ...state.univoice } };
-      case 'ia': { const { nota, ...c } = config.ia; return { ...base, ...c }; } // a nota é para quem apresenta: fica só no painel
       case 'reconhecimento': {
         const c = config.reconhecimento, s = state.reconhecimento, feitos = new Set(s.feitos);
         // os indicados são cartas viradas: os aparelhos só sabem quantos são. O vencedor (e só ele) vai para os aparelhos quando a
@@ -674,7 +659,6 @@ function createCenas() {
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
       case 'visao': return { ...base, ...config.visao, quem: names(hosts('visao')) || config.visao.quem, src: '/estrategia-2027.html', live: { ...state.visao } };
-      case 'manifesto': return { ...base, ...config.manifesto };
       case 'mph': return { ...base, ...config.mph, live: { ...state.mph } };
       default: return base;
     }

@@ -239,7 +239,7 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 .host .av{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:2.6em;height:2.6em;border-radius:50%;font:900 clamp(14px,1.5vw,25px) var(--display);color:#2a0d00;background:radial-gradient(circle at 35% 30%,#ffe65c,#ff8a00 60%,#a33a00);box-shadow:0 0 0 3px #f0cf3c,0 0 22px rgba(255,138,0,.55)}
 .host .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .host .av.foto{color:transparent}
-/* versão compacta (linha de cima do Sucesso, menu da Reflexão, moldura da estratégia) */
+/* versão compacta (linha de cima do Sucesso, moldura da estratégia) */
 .hosts.sm{gap:.6vw}
 .hosts.sm .host{border-width:2px;border-radius:99px;padding:.35vh 1vw .35vh .35vw;gap:.55vw;box-shadow:0 3px 0 #0a1750,0 0 16px rgba(36,68,184,.4)}
 .hosts.sm .host b{font-size:clamp(10px,.95vw,16px);text-shadow:none}
@@ -268,69 +268,6 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 .sound-chip{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:40;border:2px solid var(--yellow);background:rgba(5,4,9,.92);color:var(--yellow);font:700 clamp(13px,1.3vw,20px) Inter;padding:12px 22px;border-radius:99px;cursor:pointer;animation:chip 1.6s ease-in-out infinite}
 .sound-chip[hidden]{display:none}
 @keyframes chip{50%{box-shadow:0 0 0 10px rgba(255,210,31,.12)}}
-
-/* ===== Reflexão no telão (Ato 1 · O Combustível do Futuro): menu das paradas, Flux Capacitor e sorteio ===== */
-.rfx{width:min(1500px,100%);display:flex;flex-direction:column;min-height:0;flex:1}
-.rfx .lbl{display:flex;justify-content:space-between;gap:12px;font:700 clamp(11px,1.15vw,18px) var(--led);color:var(--yellow);margin-bottom:5px;letter-spacing:1px;text-shadow:0 0 8px rgba(255,210,31,.5)}
-.rfx-menu{align-items:center;justify-content:center;gap:1.5vh}
-.rfx-tcs{display:flex;gap:1.4vw;justify-content:center}
-.rfx-tcs .tcbox b{font-size:clamp(22px,2.8vw,44px)}
-.rfx-title{font:900 italic clamp(26px,4.2vw,68px)/1.06 var(--display);margin-top:1vh;background:linear-gradient(180deg,#fff6b0 0%,#ffd21f 28%,#ff8a00 55%,#ff2d95 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #4a0823) drop-shadow(0 0 22px rgba(255,46,136,.5))}
-.rfx-sub{font:700 clamp(12px,1.3vw,20px) var(--led);letter-spacing:6px;color:var(--cyan);text-shadow:0 0 10px var(--cyan);background:rgba(11,6,24,.72);padding:5px 16px}
-.rfx-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vh 1.4vw;width:100%;margin-top:1vh}
-.rcard{position:relative;display:flex;gap:1.1vw;align-items:center;text-align:left;background:linear-gradient(160deg,rgba(29,24,64,.95),rgba(11,10,31,.95));border:2px solid var(--c);padding:1.7vh 1.2vw;box-shadow:0 0 18px color-mix(in srgb,var(--c) 40%,transparent)}
-.rcard .n{font:700 clamp(26px,3vw,48px) var(--led);color:var(--c);text-shadow:0 0 14px var(--c)}
-.rcard h3{font:800 clamp(15px,1.5vw,24px) Inter;margin-bottom:.4vh}
-.rcard p{font:italic 400 clamp(12px,1.1vw,18px) Inter;color:var(--muted)}
-.rcard .k{margin-top:.7vh;font:700 clamp(11px,1vw,16px) var(--led);color:var(--c)}
-.rcard .badge{display:none;position:absolute;top:8px;right:10px;font:800 clamp(9px,.8vw,12px) Inter;color:#0b0a1f;background:var(--c);padding:2px 6px}
-.rcard.done .badge{display:block}
-.rfx-gbar{width:100%;margin-top:1.6vh;text-align:left}
-.rfx-gbar .ebar{height:clamp(14px,2vh,24px)}
-.rfx-theme{gap:1.8vh}
-.rfx-top{display:flex;align-items:center;justify-content:space-between;gap:2vw}
-.rfx-top .ttl{font:900 italic clamp(20px,2.8vw,46px)/1.1 var(--display);color:var(--c);text-shadow:0 0 14px var(--c);text-align:left}
-.rfx-top .tcbox b{font-size:clamp(22px,2.6vw,42px)}
-.rfx-stage{flex:1;display:grid;grid-template-columns:minmax(240px,.36fr) 1fr;gap:2vw;min-height:0}
-.rfx-side{display:flex;flex-direction:column;gap:2.4vh;align-items:center;justify-content:center}
-.rfx-side .q{align-self:stretch;background:rgba(23,20,46,.94);border-left:6px solid var(--c);padding:1.8vh 1.2vw;font:800 clamp(18px,2vw,34px)/1.22 Inter;text-align:left;overflow-wrap:anywhere}
-.rfx-side .scan{font:700 clamp(11px,1.1vw,17px) var(--led);letter-spacing:2px;color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
-.rfx-view{position:relative;border:2px solid #3a3560;border-radius:16px;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 50% 40%,rgba(29,20,64,.6),rgba(5,4,9,.66) 75%)}
-.rfx-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rfx-view .timer{position:absolute;top:14px;right:14px;z-index:4}
-.rfx-view .rstatus{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;font:800 clamp(11px,1.1vw,16px) var(--led);letter-spacing:3px;padding:6px 14px;border:2px solid var(--c);color:var(--c);background:rgba(5,4,9,.8);white-space:nowrap}
-.rfx-view .rstatus[data-phase=run]{border-color:var(--green);color:var(--green)}
-.rfx-view .rstatus[data-phase=paused]{border-color:var(--amber);color:var(--amber)}
-.rfx-view .rfeed{position:absolute;left:14px;top:14px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none;text-align:left;max-width:34%}
-.rfx-view .rfeed div{background:rgba(23,20,46,.93);border-left:3px solid var(--c);padding:5px 10px;font:600 clamp(13px,1.2vw,19px) Inter;animation:rfeed 3s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rfx-view .rfeed b{color:var(--yellow)}
-@keyframes rfeed{0%{opacity:0;transform:translateX(-30px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
-.rfx-view .energy{position:absolute;left:18px;right:18px;bottom:14px;z-index:4}
-.rflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
-.rflash.on{animation:rfl .8s}
-@keyframes rfl{15%{opacity:.85}100%{opacity:0}}
-.rdraw{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8vh;padding:2vh 2vw;background:rgba(11,10,31,.93);perspective:1000px}
-.rdraw[hidden]{display:none}
-.rdraw .dk{font:700 clamp(12px,1.3vw,20px) var(--led);letter-spacing:5px;color:var(--cyan);text-shadow:0 0 10px rgba(46,230,214,.6)}
-.rdraw h2{font:900 italic clamp(20px,2.6vw,42px) var(--display);color:var(--yellow);text-shadow:0 0 20px #ff6b1a}
-.tcards{display:flex;gap:2vw;justify-content:center;align-items:stretch;width:100%}
-.tcard{position:relative;flex:1;max-width:46%;min-height:24vh;text-align:left;background:linear-gradient(160deg,#1d1840,#0b0a1f);border:2px solid var(--c);padding:2vh 1.4vw;box-shadow:0 0 30px color-mix(in srgb,var(--c) 50%,transparent);animation:cardin 1s cubic-bezier(.2,.9,.3,1.2) both}
-.tcard:nth-child(2){animation-delay:.25s}
-@keyframes cardin{from{transform:rotateY(180deg) translateZ(-200px);opacity:0}to{transform:none;opacity:1}}
-.tcard .lb{font:700 clamp(10px,1vw,15px) var(--led);letter-spacing:3px;color:var(--c)}
-.tcard .lb.mu{color:var(--muted)}
-.tcard .star{position:absolute;right:14px;top:10px;font-size:clamp(18px,1.8vw,28px);color:var(--yellow);text-shadow:0 0 12px var(--yellow)}
-.tcard .reel{font:900 clamp(20px,2.5vw,42px)/1.14 Inter;color:var(--yellow);text-shadow:0 0 22px #ff6b1a;margin:1.2vh 0 1.6vh;min-height:2.3em;overflow-wrap:anywhere}
-.tcard .reel.spin{animation:reelroll .12s linear infinite}
-.tcard .owner{font:800 clamp(14px,1.5vw,24px)/1.25 var(--led);color:var(--cyan);letter-spacing:.7px;text-transform:uppercase;margin-top:.6vh;min-height:1.3em;overflow-wrap:anywhere}
-.tcard .nv{display:none;margin-top:1vh;font:800 clamp(13px,1.3vw,21px) var(--led);letter-spacing:2px;color:var(--yellow)}
-.tcard.shown .nv{display:block}
-.tcard.shown{animation:cardin 1s cubic-bezier(.2,.9,.3,1.2) both,cardpop .7s ease-out}
-.tcard.shown.p1{border-color:var(--yellow);box-shadow:0 0 44px rgba(255,210,31,.55)}
-@keyframes cardpop{0%{filter:brightness(2.4)}100%{filter:none}}
-.tcard:not(.shown) .lb.mu{opacity:.35}
-@media (max-aspect-ratio:4/3){.rfx-stage{grid-template-columns:1fr}.rfx-cards{grid-template-columns:repeat(2,1fr)}.rfx-view{min-height:46vh}}
-@media (prefers-reduced-motion:reduce){.tcard,.rfx-view .rfeed div,.tcard .reel.spin{animation:none}}
 
 /* ===== transição entre blocos: viagem no tempo (circuitos de tempo → mostrador → raio) ===== */
 .tr{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1a0d3d 0%,#05030c 72%)}

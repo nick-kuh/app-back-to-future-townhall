@@ -14,27 +14,25 @@ const TOTAL_ROUNDS = 3;
 // Os nomes são os da lista de pessoas.
 const CONN_ARGENTINA = ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete'];
 const CONN_ONLINE = [];
-const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'reflexao', 'doc', 'aura', 'cena'];
+const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
 const AUDIO_MODES = ['off', 'music', 'ambient', 'spotify']; // spotify: a música vem do Spotify de quem está no Painel do Doc (o telão fica sem a trilha do app)
 
 // Roteiro do evento: a ordem dos passos que o Doc percorre no painel ("Próximo ▶").
 //  checkin · stage (bloco de fala: título, tema, quem fala) · connections · sucesso (dinâmica d1..d4)
-//  reflexao (as paradas com votação em projetos) · doc (Visão 2027: o Doc chega de 2027 e resume as respostas do Sucesso)
-//  aura (AURA: o administrador envia um .txt, a IA monta a fala e o AURA fala no telão)
+//  doc (Visão 2027: o Doc chega de 2027 e resume as respostas do Sucesso)
 //  cena (uma cena do deck do townhall: plano de voo, boas-vindas, almanaque 2026, IA, reconhecimento, intervalo,
-//        estratégia 2027, manifesto, 88 MPH; o conteúdo e os comandos ficam em server/cenas.js)
+//        estratégia 2027, 88 MPH; o conteúdo e os comandos ficam em server/cenas.js)
 //  message (aviso/intervalo) · standby (olhos no telão) · closing
-const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'aura', 'reflexao', 'cena', 'message', 'standby', 'closing'];
+const STEP_TYPES = ['checkin', 'stage', 'connections', 'sucesso', 'doc', 'cena', 'message', 'standby', 'closing'];
 const SUCESSO_ACTS = ['d1', 'd2', 'd3', 'd4'];
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
-// Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões, Reflexão e as dinâmicas do Sucesso são os
+// Roteiro padrão: a agenda do townhall (deck v18) em 4 atos. Conexões e as dinâmicas do Sucesso são os
 // blocos interativos de sempre; os outros passos são as cenas do deck.
 //   ATO I · Reconectar: chegada (check-in) · nuvem de palavras · vídeo de abertura · boas-vindas · plano de voo · Conexões
 //   ATO II · Rebobinar 2026: capa da Jornada 2026 · Estratégia 2026 · Jornada 2026 · How AI Helped Us · UniVoice
 //   ATO III · Reconhecer: Reconhecimento 2026 · intervalo
 //   ATO IV · Avançar para 2027: o roteiro da viagem (slide 2) + Sucesso 01 a 04 + encerramento do Sucesso (slides 7 e 8, vídeos e
 //   nuvem) · Visão 2027 (capa + estratégia) · 88 MPH · créditos e feedback
-// "Como a IA nos ajudou em 2026" é o próprio bloco Reflexão, e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada.
 function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
   return [
@@ -46,7 +44,7 @@ function defaultSteps() {
     { type: 'connections' },
     cena('capajornada'),                // capa do bloco Jornada 2026 (o nome e quem conduz)
     cena('plano26'), cena('almanaque'), // a Estratégia 2026 e, em seguida, o almanaque (de dezembro para janeiro)
-    cena('ia26'),                       // How AI Helped Us (no lugar da Reflexão)
+    cena('ia26'),                       // How AI Helped Us
     cena('univoice'),
     cena('reconhecimento'), cena('intervalo'),
     cena('capasucesso'),                // abre o bloco Sucesso: o roteiro da viagem (slide 2 do PPT)
@@ -61,8 +59,8 @@ function defaultSteps() {
 // Estratégia 2026 e almanaque (a transição do bloco acontece antes, na capa da Jornada 2026), reconhecimento, intervalo, as dinâmicas do
 // Sucesso (a transição acontece na capa do bloco) e o Doc, 88 MPH e os créditos. Em Preparar → Roteiro dá para ligar e desligar em cada passo.
 const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
-function noTransition(x) { return ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
-// Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões, Reflexão,
+function noTransition(x) { return ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
+// Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões,
 // Visão 2027 e cada dinâmica do Sucesso só entram uma vez (o estado delas é um só).
 function cleanSteps(list) {
   const out = [], ids = new Set(), once = new Set();
@@ -70,7 +68,7 @@ function cleanSteps(list) {
     if (!raw || !STEP_TYPES.includes(raw.type)) continue;
     if (raw.type === 'sucesso' && !SUCESSO_ACTS.includes(raw.activity)) continue;
     if (raw.type === 'cena' && !CENA_KINDS.includes(raw.cena)) continue;
-    const unique = ['connections', 'reflexao', 'doc', 'aura'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : raw.type === 'cena' ? 'cena:' + raw.cena : null;
+    const unique = ['connections', 'doc'].includes(raw.type) ? raw.type : raw.type === 'sucesso' ? raw.activity : raw.type === 'cena' ? 'cena:' + raw.cena : null;
     if (unique) { if (once.has(unique)) continue; once.add(unique); }
     let id = typeof raw.id === 'string' && /^[a-z0-9]{1,16}$/i.test(raw.id) && !ids.has(raw.id) ? raw.id : null;
     while (!id || ids.has(id)) id = 'p' + crypto.randomBytes(4).toString('hex');
@@ -90,7 +88,6 @@ const PHASES = ['idle', 'ready', 'matching', 'talk', 'roundEnd', 'ranking', 'res
 // Vídeos do Doc feitos no Gemini (public/videos): falando e parado/sorrindo. O telão corta entre eles ao vivo.
 const DOC_TALK = ['/videos/doc-falando-4.mp4', '/videos/doc-falando-5.mp4', '/videos/doc-falando-6.mp4', '/videos/doc-falando-7.mp4', '/videos/doc-falando-1.mp4', '/videos/doc-falando-2.mp4', '/videos/doc-falando-3.mp4'].join(' ');
 const DOC_IDLE = ['/videos/doc-sorrindo-1.mp4', '/videos/doc-sorrindo-2.mp4', '/videos/doc-parado.mp4'].join(' ');
-const DOC_OLD = { docTalkVideoUrl: '/videos/doc-falando-1.mp4 /videos/doc-falando-2.mp4 /videos/doc-falando-3.mp4', docIdleVideoUrl: '/videos/doc-parado.mp4' }; // padrão anterior
 const DEFAULT_SETTINGS = {
   eventName: 'CDIO HC + BPC · Townhall 2026',
   roundSeconds: 120,      // conversa de cada viagem (2 minutos)
@@ -117,7 +114,7 @@ const DEFAULT_SETTINGS = {
   // (aí a escolha vale só para as dinâmicas e para as duas perguntas da nuvem de palavras)
   appLang: 'pessoa',
   // quem não participa de cada bloco (ex.: quem coordena): faz o login e conta presença, mas fica fora das duplas, da votação ou das respostas
-  skip: { connections: [], reflexao: [], sucesso: [] },
+  skip: { connections: [], sucesso: [] },
   // Conexões: quem participa online (fora das duplas, que são presenciais) e os grupos à parte, que só formam duplas entre si
   online: [],
   connGroups: [],         // [{ name: 'Argentina', ids: [ids das pessoas] }]
@@ -135,12 +132,6 @@ const DEFAULT_SETTINGS = {
   // fala fixa com a boca sincronizada (ex.: feita no Higgsfield/MAGI-2): o texto é exatamente o que o Doc diz no vídeo
   docOpenText: '', docOpenVideo: '',    // abertura fixa (vazio = a IA escreve e o telão usa a voz)
   docCloseText: '', docCloseVideo: '',  // encerramento fixo
-  // AURA (voz no telão): voz do Google (Gemini TTS, gerada no servidor) ou do navegador do telão
-  auraEngine: 'gemini',   // gemini | browser
-  auraVoice: 'Charon',    // voz do Gemini TTS
-  auraBrowserPreset: 'jarvis', // voz do navegador: jarvis | antonio | francisca | thalita | google
-  auraRate: .95, auraPitch: .8, // velocidade e tom da voz do navegador
-  auraLogo: true,         // logo no canto do telão
   spotifyClientId: '',    // Client ID do app do Spotify (Preparar → Ajustes → Spotify); a conexão em si fica no navegador do Doc
   spotifyBreak: false,    // no intervalo, tocar o Spotify em vez da música do app
   agenda: [
@@ -150,8 +141,6 @@ const DEFAULT_SETTINGS = {
   ],
 };
 const DEFAULT_MESSAGE = { title: 'Break', body: 'Back in 15 minutes.', emoji: '☕' };
-// Textos padrão antigos (em português): quem ainda os tem guardados passa para os novos, em inglês (o app agora é em inglês)
-const OLD_TEXTS = { welcomeText: 'Aguarde: a viagem começa em breve.', closingText: 'Obrigado por viajar com a gente. Marque aquele café com a sua conexão!', standbyText: 'Agora você não precisa do celular.', stageText: 'Agora a atenção é no palco.' };
 // Passos do roteiro com conteúdo do townhall (confidencial até o Doc liberar): as cenas do deck e os blocos de fala. Ficam de fora
 // as cenas que não contam nada do townhall (nuvem de palavras, intervalo e a capa do Sucesso) e o encerramento (só os créditos são guardados).
 // Avisos das telas do townhall: em inglês, com a versão em português e em espanhol (o celular mostra no idioma que a pessoa escolheu).
@@ -190,9 +179,6 @@ const DEFAULT_SCREEN = { scene: 'auto', qrVisible: false };
 // Visão 2027: a mensagem do Doc (gerada no servidor) e a cena no telão (play: qual parte, pausada ou não)
 // lip: clipes do Doc com a boca sincronizada (server/lipsync.js), feitos para uma versão (rev) da mensagem
 const defaultDoc = () => ({ status: 'idle', message: null, error: '', rev: 0, play: null, phones: false, lip: null });
-// AURA: fala montada a partir do .txt (o arquivo cru fica no kv, fora do estado que vai para todos) e o áudio gerado no servidor
-const defaultAura = () => ({ status: 'idle', source: null, text: null, rev: 0, error: '', fonte: '', audio: { status: 'idle', url: '', voice: '', rev: 0, error: '' }, play: null, phones: false });
-const AURA_ENGINES = ['gemini', 'browser'], AURA_PRESETS = ['jarvis', 'antonio', 'francisca', 'thalita', 'google'];
 
 const now = () => Date.now();
 const iso = () => new Date().toISOString();
@@ -265,14 +251,10 @@ class Engine {
       audio: Object.assign({ mode: 'off', volume: 60, out: 'telao', beeps: true }, saved.audio || {}), // som: off | music | ambient · sai do telão ou do painel · bipes do cronômetro
       drawn: saved.drawn && typeof saved.drawn === 'object' ? saved.drawn : {}, // respostas já sorteadas por dinâmica/rodada
       doc: Object.assign(defaultDoc(), saved.doc || {}),
-      aura: Object.assign(defaultAura(), saved.aura || {}),
     };
     if (this.state.doc.status === 'generating') this.state.doc.status = this.state.doc.message ? 'ready' : 'idle'; // o servidor reiniciou no meio da geração
     const lip = this.state.doc.lip;
     if (lip && lip.status === 'generating') Object.assign(lip, { status: 'error', error: 'O servidor reiniciou no meio da geração dos clipes. Gere de novo.' });
-    const au = this.state.aura; au.audio = Object.assign(defaultAura().audio, au.audio || {});
-    if (au.status === 'generating') au.status = au.text ? 'ready' : 'idle';                     // o servidor reiniciou no meio
-    if (au.audio.status === 'generating') Object.assign(au.audio, { status: 'error', error: 'O servidor reiniciou no meio da geração da voz. Gere de novo.' });
     delete this.state.conn.talk; // modelo antigo
     this.settings = Object.assign({}, DEFAULT_SETTINGS, kvGet('settings', {}));
     this.settings.skip = this.cleanSkip(this.settings.skip);
@@ -299,71 +281,8 @@ class Engine {
       resetQuestions(); db.exec('DELETE FROM seen WHERE question_id NOT IN (SELECT id FROM questions)');
     }
     if (this.state.screen.scene === 'clock') this.state.screen.scene = 'auto'; // o modo "relógio" do telão saiu
-    // Roteiro na agenda do townhall (deck v18): vale uma vez para quem tinha o roteiro antigo guardado; depois,
-    // o que for mudado em Preparar → Roteiro fica.
-    if (!this.settings.agendaV18) {
-      this.settings.steps = null; this.settings.agendaV18 = true;
-      if (!kvGet('settings', {}).eventName || this.settings.eventName === 'Townhall · De Volta ao Futuro') this.settings.eventName = DEFAULT_SETTINGS.eventName;
-    }
-    let steps = cleanSteps(this.settings.steps);
-    // Roteiros guardados antes destes ajustes (valem uma vez): "IA em 2026" e "Manifesto 2027" saem, porque são os
-    // próprios blocos Reflexão e Sucesso; e os passos que entram sem transição ficam marcados.
     // Spotify: o Client ID também pode vir da instalação (variável SPOTIFY_CLIENT_ID), para não se perder quando o servidor reinicia
-    if (!this.settings.spotifyClientId && /^[0-9a-zA-Z]{20,64}$/.test(process.env.SPOTIFY_CLIENT_ID || '')) this.settings.spotifyClientId = process.env.SPOTIFY_CLIENT_ID;
-    if (!this.settings.roteiroV19) {
-      steps = steps.filter(x => !(x.type === 'cena' && ['ia', 'manifesto'].includes(x.cena))).map(x => (noTransition(x) ? { ...x, transition: false } : x));
-      this.settings.roteiroV19 = true;
-    }
-    // Novo começo do evento (vale uma vez para roteiros guardados): check-in → vídeo de abertura → boas-vindas → plano de voo.
-    if (!this.settings.roteiroV20) {
-      if (steps.length && !steps.some(x => x.type === 'cena' && x.cena === 'abertura')) {
-        const at = steps.findIndex(x => x.type === 'checkin');
-        steps.splice(at < 0 ? 0 : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'abertura', transition: false });
-      }
-      const ag = steps.findIndex(x => x.type === 'cena' && x.cena === 'agenda'), bv = steps.findIndex(x => x.type === 'cena' && x.cena === 'boasvindas');
-      if (ag >= 0 && bv === ag + 1) [steps[ag], steps[bv]] = [steps[bv], steps[ag]]; // a agenda passa para depois das boas-vindas
-      this.settings.roteiroV20 = true;
-    }
-    // Ajustes do roteiro (valem uma vez para roteiros guardados): a nuvem de palavras depois das boas-vindas, a Estratégia 2026 antes da
-    // Jornada 2026 (que passa a entrar direto), a capa do bloco Sucesso antes da primeira dinâmica e a Visão 2027 com transição.
-    if (!this.settings.roteiroV21) {
-      const has = k => steps.some(x => x.type === 'cena' && x.cena === k), at = k => steps.findIndex(x => x.type === 'cena' && x.cena === k);
-      const put = (i, k, tr) => steps.splice(i, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: k, ...(tr ? {} : { transition: false }) });
-      if (steps.length) {
-        if (!has('nuvem')) { const i = at('boasvindas') >= 0 ? at('boasvindas') : at('abertura') >= 0 ? at('abertura') : steps.findIndex(x => x.type === 'checkin'); put(i + 1, 'nuvem', false); }
-        if (!has('plano26') && has('almanaque')) { put(at('almanaque'), 'plano26', true); steps[at('almanaque')].transition = false; }
-        if (!has('capasucesso') && steps.some(x => x.type === 'sucesso')) put(steps.findIndex(x => x.type === 'sucesso'), 'capasucesso', true);
-        if (has('visao')) delete steps[at('visao')].transition;
-      }
-      this.settings.roteiroV21 = true;
-    }
-    // A capa do bloco Jornada 2026 vem antes da Estratégia 2026 (vale uma vez para roteiros guardados): capa (com a transição) →
-    // Estratégia 2026 → almanaque, os dois últimos entrando direto.
-    if (!this.settings.roteiroV22) {
-      const at = k => steps.findIndex(x => x.type === 'cena' && x.cena === k);
-      if (steps.length && at('capajornada') < 0 && (at('plano26') >= 0 || at('almanaque') >= 0)) {
-        steps.splice(at('plano26') >= 0 ? at('plano26') : at('almanaque'), 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'capajornada' });
-        for (const k of ['plano26', 'almanaque']) if (at(k) >= 0) steps[at(k)].transition = false;
-      }
-      this.settings.roteiroV22 = true;
-    }
-    // Transição entre blocos mais rápida (vale uma vez): quem estava com os 15 s de antes passa para 8 s.
-    if (!this.settings.fastV1) { if ((this.settings.transitionSeconds || 15) >= 15) this.settings.transitionSeconds = 8; this.settings.fastV1 = true; }
-    // A Reflexão deu lugar ao How AI Helped Us (vale uma vez para roteiros guardados): o passo é trocado no mesmo lugar, com o mesmo id.
-    if (!this.settings.roteiroV23) {
-      steps = steps.map(x => (x.type === 'reflexao' ? { id: x.id, type: 'cena', cena: 'ia26', ...(x.transition === false ? { transition: false } : {}) } : x));
-      this.settings.roteiroV23 = true;
-    }
-    // Mais rápida ainda (vale uma vez): quem estava com 8 s ou mais passa para a versão rápida de 4 s.
-    if (!this.settings.fastV2) { if ((this.settings.transitionSeconds || 4) >= 8) this.settings.transitionSeconds = 4; this.settings.fastV2 = true; }
-    // E mais rápida ainda (vale uma vez): quem estava no padrão de 4 s passa para o salto relâmpago de 1,5 s.
-    if (!this.settings.fastV3) { if ((this.settings.transitionSeconds || 4) === 4) this.settings.transitionSeconds = 1.5; this.settings.fastV3 = true; }
-    delete this.settings.wordsLive;
-    // O app passou para o inglês: quem ainda tem os textos padrão antigos (em português) guardados recebe os novos, uma vez.
-    if (!this.settings.enV1) {
-      for (const [k, old] of Object.entries(OLD_TEXTS)) if (this.settings[k] === old) this.settings[k] = DEFAULT_SETTINGS[k];
-      this.settings.enV1 = true;
-    }
+    // Spotify: o Client ID também pode vir da instalação (variável SPOTIFY_CLIENT_ID), para não se perder quando o servidor reinicia
     // Perguntas guardadas antes de existir a versão em espanhol recebem a tradução do banco padrão (pelo texto em português)
     if (!kvGet('questionsEs', false)) {
       const es = new Map(require('./seed/questions').map(q => [normText(q.text), q.es])), upd = db.prepare("UPDATE questions SET text_es = ? WHERE id = ? AND COALESCE(text_es, '') = ''");
@@ -371,64 +290,13 @@ class Engine {
       kvSet('questionsEs', true);
     }
     this.epoch = dbEpoch(); // muda quando o banco nasce de novo (servidor reiniciado sem disco): os celulares refazem o check-in sozinhos
+    // Roteiro guardado (Preparar → Roteiro): passos de blocos que saíram do app são descartados; vazio = o roteiro padrão
+    const steps = cleanSteps(this.settings.steps);
     this.settings.steps = steps.length ? steps : defaultSteps();
-    delete this.settings.stages;
-    // roteiros salvos antes de existir o bloco Reflexão ganham o passo uma vez (depois do primeiro bloco de fala)
-    if (!this.settings.reflexaoStep) {
-      const list = this.settings.steps;
-      if (!list.some(x => x.type === 'reflexao' || x.cena === 'ia26')) { const at = list.findIndex(x => x.type === 'stage'); list.splice(at < 0 ? Math.min(1, list.length) : at + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'reflexao' }); }
-      this.settings.reflexaoStep = true;
-    }
-    for (const [k, v] of Object.entries(DOC_OLD)) if (this.settings[k] === v) this.settings[k] = DEFAULT_SETTINGS[k]; // vídeos novos no lugar do padrão antigo
-    // Nova ordem do fim do evento (vale uma vez para roteiros guardados): Sucesso + vídeo do Doc + AURA e, só depois, a Visão 2027.
-    if (!this.settings.roteiroV24) {
-      const list = this.settings.steps, vi = list.findIndex(x => x.type === 'cena' && x.cena === 'visao');
-      const tail = list.map((x, i) => ((x.type === 'cena' && x.cena === 'capasucesso') || ['sucesso', 'doc', 'aura'].includes(x.type) ? i : -1)).filter(i => i >= 0);
-      if (vi >= 0 && tail.length && vi < tail[0]) { const [v] = list.splice(vi, 1); list.splice(tail[tail.length - 1], 0, v); } // (o índice do último já andou uma casa)
-      this.settings.roteiroV24 = true;
-    }
-    // O encerramento do Sucesso (slides 7 e 8, vídeos e a nuvem do Look Ahead) entra logo depois da dinâmica 4 (vale uma vez).
-    if (!this.settings.roteiroV25) {
-      const list = this.settings.steps;
-      if (!list.some(x => x.type === 'cena' && x.cena === 'sucfim') && list.some(x => x.type === 'sucesso')) {
-        const d4 = list.findIndex(x => x.type === 'sucesso' && x.activity === 'd4'), last = d4 >= 0 ? d4 : list.map(x => x.type).lastIndexOf('sucesso');
-        list.splice(last + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'sucfim', transition: false });
-      }
-      this.settings.roteiroV25 = true;
-    }
-    let resumeStep = null;
-    if (!this.settings.roteiroV26) {
-      const list = this.settings.steps, keep = x => x.type !== 'doc' && x.type !== 'aura';
-      const active = list.findIndex(x => x.id === this.state.step);
-      this.settings.steps = list.filter(keep);
-      if (!this.settings.steps.length) this.settings.steps = defaultSteps();
-      const updated = this.settings.steps;
-      if (active >= 0 && !keep(list[active])) {
-        const canResume = x => keep(x) && x.type !== 'sucesso';
-        resumeStep = list.slice(active + 1).find(canResume) || list.slice(0, active).findLast(canResume) || updated[0];
-      }
-      const ai = updated.findIndex(x => x.cena === 'ia26');
-      if (ai >= 0 && !updated.some(x => x.cena === 'univoice')) {
-        updated.splice(ai + 1, 0, { id: 'p' + crypto.randomBytes(4).toString('hex'), type: 'cena', cena: 'univoice', transition: false });
-      }
-      this.settings.roteiroV26 = true;
-    }
-    if (!this.settings.roteiroV27) {
-      const list = this.settings.steps;
-      const opening = [list.find(x => x.type === 'checkin'), ...['nuvem', 'abertura', 'boasvindas', 'agenda'].map(kind => list.find(x => x.type === 'cena' && x.cena === kind))];
-      if (opening.every(Boolean)) this.settings.steps = [...opening, ...list.filter(x => !opening.includes(x))];
-      this.settings.roteiroV27 = true;
-    }
-    if (!this.stepById(this.state.step)) this.state.step = this.settings.steps[0].id;
+    // o passo que estava no ar saiu do roteiro (ex.: um bloco removido do app): volta para o primeiro passo
+    if (!this.stepById(this.state.step)) { this.state.step = this.settings.steps[0].id; this.state.block = 'welcome'; this.state.detour = null; }
     this.listeners = [];
     this.timer = null;
-    if (resumeStep) {
-      if (this.state.detour || this.state.presentation) this.state.step = resumeStep.id;
-      else {
-        this.state.block = 'standby';
-        this.applyStep(resumeStep.id, { silent: true });
-      }
-    }
     this.rearmTimer();
   }
 
@@ -472,7 +340,7 @@ class Engine {
   cleanIds(list) { return [...new Set((Array.isArray(list) ? list : []).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500); }
   cleanSkip(v) {
     const ids = list => this.cleanIds(list);
-    return { connections: ids(v && v.connections), reflexao: ids(v && v.reflexao), sucesso: ids(v && v.sucesso) };
+    return { connections: ids(v && v.connections), sucesso: ids(v && v.sucesso) };
   }
   // grupos à parte das Conexões: nome + pessoas (cada pessoa em um grupo só; grupo sem ninguém sai da lista)
   cleanConnGroups(v) {
@@ -1023,7 +891,7 @@ class Engine {
     if (block === 'stage' && this.settings.stageMutes) this.state.audio.mode = 'off';
     // mensagem e "olhos no telão" são telas avulsas (fora do roteiro); as outras levam o cursor junto
     if (block === 'message' || block === 'standby') { this.state.detour = block; this.holdJourney(); }
-    else { this.state.detour = null; this.syncCursor({ welcome: 'checkin', connections: 'connections', closing: 'closing', stage: 'stage', reflexao: 'reflexao', doc: 'doc', aura: 'aura' }[block]); if (block === 'connections') this.releaseJourney(); else this.holdJourney(); }
+    else { this.state.detour = null; this.syncCursor({ welcome: 'checkin', connections: 'connections', closing: 'closing', stage: 'stage', doc: 'doc' }[block]); if (block === 'connections') this.releaseJourney(); else this.holdJourney(); }
     const notices = {
       message: { title: this.state.message.title, body: this.state.message.body },
       welcome: wasOff ? NOTICES.back() : null,
@@ -1068,12 +936,6 @@ class Engine {
     if (partial.docVideoFull !== undefined) s.docVideoFull = !!partial.docVideoFull;
     if (partial.docVoiceName !== undefined) s.docVoiceName = clip(partial.docVoiceName, 80);
     if (partial.docRate !== undefined) s.docRate = Math.max(.7, Math.min(1.4, Math.round((Number(partial.docRate) || 1) * 100) / 100));
-    if (partial.auraEngine !== undefined) s.auraEngine = AURA_ENGINES.includes(partial.auraEngine) ? partial.auraEngine : 'gemini';
-    if (partial.auraVoice !== undefined) { const v = String(partial.auraVoice).trim(); s.auraVoice = /^[A-Za-z]{2,24}$/.test(v) ? v : 'Charon'; }
-    if (partial.auraBrowserPreset !== undefined) s.auraBrowserPreset = AURA_PRESETS.includes(partial.auraBrowserPreset) ? partial.auraBrowserPreset : 'jarvis';
-    if (partial.auraRate !== undefined) s.auraRate = Math.max(.7, Math.min(1.4, Math.round((Number(partial.auraRate) || .95) * 100) / 100));
-    if (partial.auraPitch !== undefined) s.auraPitch = Math.max(.5, Math.min(1.5, Math.round((Number(partial.auraPitch) || .8) * 100) / 100));
-    if (partial.auraLogo !== undefined) s.auraLogo = !!partial.auraLogo;
     if (partial.steps !== undefined) {
       const list = cleanSteps(partial.steps);
       if (!list.length) throw new Error('O roteiro precisa de pelo menos um passo.');
@@ -1102,14 +964,13 @@ class Engine {
   }
   // Reiniciar tudo: o roteiro volta para o primeiro passo e somem check-ins, duplas, avaliações e a mensagem do Doc.
   // keepCheckins: as pessoas continuam a bordo (útil para recomeçar com a sala já cheia). Pessoas, fotos, perguntas,
-  // roteiro e textos não são tocados. (Reflexão, Sucesso e cenas são reiniciados pelo servidor, que conhece esses blocos.)
+  // roteiro e textos não são tocados. (Sucesso e cenas são reiniciados pelo servidor, que conhece esses blocos.)
   resetEvent({ keepCheckins = false } = {}) {
     this.resetConnections();
     db.exec('DELETE FROM words; DELETE FROM feedback;'); // as respostas da nuvem de palavras e o feedback do encerramento
     if (!keepCheckins) db.exec("UPDATE people SET checked_in_at = NULL, token = NULL;");
     this.state.presentation = null; this.state.returnStep = null; this.state.drawn = {};
     this.state.doc = defaultDoc();
-    this.state.aura = defaultAura(); kvSet('auraSource', null);
     this.state.screen = Object.assign({}, DEFAULT_SCREEN);
     this.applyStep(this.settings.steps[0].id); // o roteiro volta para o começo
   }
@@ -1292,66 +1153,6 @@ class Engine {
     return { status: d.status, rev: d.rev || 0, play: d.play, phones: !!d.phones, ready: !!d.message, message: open ? d.message : null, lip: open ? this.lipPublic() : null };
   }
 
-  /* ---------------- AURA (voz no telão) ---------------- */
-  // O .txt cru fica no kv ('auraSource'); o estado guarda só nome e tamanho. A fala (text) e o áudio têm versão (rev).
-  auraSetSource(name, content) {
-    const text = String(content || '').replace(/\r\n?/g, '\n').trim();
-    if (!text) throw Object.assign(new Error('O arquivo está vazio.'), { status: 400 });
-    kvSet('auraSource', { name: clip(name, 120) || 'arquivo.txt', text, at: now() });
-    const a = this.state.aura; a.source = { name: clip(name, 120) || 'arquivo.txt', chars: text.length, at: now() }; a.error = '';
-    this.commit();
-  }
-  auraSource() { const s = kvGet('auraSource', null); return s && s.text ? s : null; }
-  auraSetGenerating() {
-    const a = this.state.aura;
-    if (a.status === 'generating') throw Object.assign(new Error('O AURA já está montando a fala. Aguarde.'), { status: 409 });
-    a.status = 'generating'; a.error = ''; this.commit();
-  }
-  auraSetText(text, fonte) {
-    const a = this.state.aura;
-    a.text = text ? String(text).replace(/\s+/g, ' ').trim().slice(0, 4000) : null; a.fonte = text ? (fonte || a.fonte || '') : '';
-    a.status = a.text ? 'ready' : 'idle'; a.error = ''; a.rev = (a.rev || 0) + 1;
-    if (!a.text) { a.play = null; a.phones = false; }
-    this.commit();
-  }
-  auraSetError(msg) { const a = this.state.aura; a.status = a.text ? 'ready' : 'idle'; a.error = String(msg || 'Não foi possível montar a fala.'); this.commit(); }
-  auraAudioStart(voice) {
-    const a = this.state.aura;
-    if (!a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
-    if (a.audio.status === 'generating') throw Object.assign(new Error('A voz já está sendo gerada. Aguarde.'), { status: 409 });
-    a.audio = { status: 'generating', url: '', voice, rev: a.rev, error: '' }; this.commit();
-    return a.rev;
-  }
-  auraAudioEnd(rev, { url, error } = {}) {
-    const a = this.state.aura; if (a.audio.rev !== rev || a.audio.status !== 'generating') return; // texto mudou no meio
-    Object.assign(a.audio, error ? { status: 'error', error: String(error) } : { status: 'ready', url, error: '' }); this.commit();
-  }
-  auraPlay(action) {
-    const a = this.state.aura;
-    if (!a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
-    if (this.state.block !== 'aura' || this.state.presentation) throw Object.assign(new Error('Coloque o AURA no ar (no roteiro) antes.'), { status: 409 });
-    const p = a.play, seq = ((p && p.seq) || 0) + 1, at = now();
-    if (action === 'start') a.play = { seq, paused: false, at };
-    else if (action === 'stop') a.play = null;
-    else if (!p) throw Object.assign(new Error('O AURA ainda não começou a falar.'), { status: 409 });
-    else if (action === 'pause') a.play = { ...p, paused: true };
-    else if (action === 'resume') a.play = { ...p, paused: false, at };
-    else throw Object.assign(new Error('Comando inválido.'), { status: 400 });
-    this.commit(action === 'start' ? { title: 'AURA', body: 'O AURA está falando. Olhe para o telão!' } : null);
-  }
-  auraSetPhones(on) {
-    const a = this.state.aura;
-    if (on && !a.text) throw Object.assign(new Error('Monte a fala antes.'), { status: 409 });
-    a.phones = !!on; this.commit(on ? { title: 'AURA', body: 'A fala do AURA chegou no seu celular.' } : null);
-  }
-  auraClear() { this.state.aura = defaultAura(); kvSet('auraSource', null); this.commit(); }
-  // O que vai para todos: o texto só depois que o AURA começa a falar ou é enviado aos celulares; o áudio só da versão atual
-  auraPublic() {
-    const a = this.state.aura, open = !!(a.play || a.phones), au = a.audio || {};
-    const audio = au.status === 'ready' && au.rev === a.rev ? { status: 'ready', url: au.url, rev: au.rev } : { status: au.rev === a.rev ? au.status : 'idle', rev: au.rev || 0 };
-    return { status: a.status, rev: a.rev || 0, ready: !!a.text, play: a.play, phones: !!a.phones, text: open ? a.text : null, audio };
-  }
-
   /* ---------------- roteiro do evento ---------------- */
   stepById(id) { return (this.settings.steps || []).find(x => x.id === id) || null; }
   currentStep() { return this.stepById(this.state.step) || this.settings.steps[0]; }
@@ -1377,7 +1178,6 @@ class Engine {
       case 'message': this.state.message = { title: step.title, body: step.body, emoji: step.emoji }; this.state.block = 'message'; notice = { title: step.title, body: step.body }; break;
       case 'standby': this.state.block = 'standby'; break;
       case 'closing': this.state.block = 'closing'; notice = NOTICES.closing(); break;
-      case 'reflexao': this.state.block = 'reflexao'; notice = { title: 'Reflexão', body: '📱 Pegue o celular: esta dinâmica acontece no app.', es: { title: 'Reflexión', body: '📱 Toma tu celular: esta dinámica ocurre en la app.' } }; break;
       case 'doc': this.state.block = 'doc'; notice = { title: 'Visão 2027', body: 'Olhe para o telão: o Doc está chegando de 2027.', es: { title: 'Visión 2027', body: 'Mira la pantalla: el Doc está llegando de 2027.' } }; break;
       case 'cena': // cena do deck: atenção no telão; o som segue a regra dos blocos de fala (no intervalo, a música entra)
         this.state.block = 'cena';
@@ -1387,7 +1187,6 @@ class Engine {
           : step.cena === 'sucfim' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o encerramento do Sucesso.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el cierre del bloque Éxito.' } }
           : lookNotice(CENA_META[step.cena].name, confidentialStep(step)); // secret: no modo confidencial, só quem tem a senha mestra recebe
         break;
-      case 'aura': this.state.block = 'aura'; notice = { title: 'AURA', body: 'Olhe para o telão: o AURA vai falar.', es: { title: 'AURA', body: 'Mira la pantalla: AURA va a hablar.' } }; break;
       default: break; // sucesso: a apresentação entra em seguida
     }
     if (step.type === 'connections') this.releaseJourney(); else this.holdJourney();
@@ -1434,7 +1233,6 @@ class Engine {
       screen: this.state.screen,
       presentation: this.presentation(),
       doc: this.docPublic(),
-      aura: this.auraPublic(),
       stage: this.stageInfo(),
       // nuvem de palavras: open = os celulares pedem as duas respostas a quem ainda não respondeu (do check-in até o passo da nuvem) ·
       // live = as nuvens estão no telão (só aí as palavras vão para todos); cada nuvem = [termo, quantas pessoas]
@@ -1446,8 +1244,7 @@ class Engine {
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
       settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
-        docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '',
-        auraEngine: this.settings.auraEngine || 'gemini', auraVoice: this.settings.auraVoice || 'Charon', auraBrowserPreset: this.settings.auraBrowserPreset || 'jarvis', auraRate: this.settings.auraRate || .95, auraPitch: this.settings.auraPitch || .8, auraLogo: this.settings.auraLogo !== false },
+        docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '' },
       now: now(),
     };
   }
@@ -1493,7 +1290,7 @@ class Engine {
     const rk = db.prepare('SELECT round, rank FROM rankings WHERE person_id = ?').all(p.id);
     const ranking = rk.length ? Object.fromEntries(rk.map(r => [r.round, r.rank])) : null;
     const result = c.phase === 'results' ? this.resultOf(p.id) : null;
-    const skip = { connections: this.skips('connections', p.id), reflexao: this.skips('reflexao', p.id), sucesso: this.skips('sucesso', p.id) };
+    const skip = { connections: this.skips('connections', p.id), sucesso: this.skips('sucesso', p.id) };
     return { person: { ...this.publicPerson(p), checkedInAt: p.checkedInAt }, group, conversations, ranking, result, skip, online: this.isOnline(p.id), connGroup: this.connGroupOf(p.id), words: this.wordsOf(p.id), feedback: this.feedbackOf(p.id) };
   }
   // Extração de dados das Conexões: duplas de cada viagem com as perguntas que tiveram, a avaliação

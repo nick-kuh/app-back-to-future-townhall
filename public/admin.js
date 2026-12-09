@@ -13,8 +13,8 @@
   const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', ranking: 'avaliação aberta', results: 'resultados publicados' };
   const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'avaliação' };
   // roteiro do evento
-  const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', aura: '🔊', reflexao: '💭', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
-  const PHONE_STEPS = ['connections', 'reflexao', 'sucesso']; // dinâmicas que acontecem no celular (o telão e o roteiro avisam)
+  const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
+  const PHONE_STEPS = ['connections', 'sucesso']; // dinâmicas que acontecem no celular (o telão e o roteiro avisam)
   const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && ['nuvem', 'capasucesso'].includes(x.cena));
   // passos com conteúdo do townhall (confidencial até liberar): blocos de fala e cenas, menos nuvem de palavras, intervalo e capa do Sucesso
   const confStep = x => !!x && (x.type === 'stage' || (x.type === 'cena' && !(((A.O && A.O.cenas && A.O.cenas.open) || [])).includes(x.cena)));
@@ -22,17 +22,16 @@
   const cenaMeta = x => { const m = ((A.O && A.O.cenas && A.O.cenas.meta) || {})[x.cena]; return m ? { ...m, name: m.label || m.name } : { name: 'Cena', icon: '🎬', hint: '' }; }; // no painel, o nome da cena em português
   const STEP_ICON = new Proxy({}, { get: (_, t) => STEP_ICONS[t] }); // por tipo (o editor do roteiro usa); stepIcon(x) sabe o ícone de cada cena
   const stepIcon = x => (x.type === 'cena' ? cenaMeta(x).icon : STEP_ICONS[x.type]);
-  const STEP_KIND = { checkin: 'Chegada · check-in', stage: 'Bloco de fala', connections: 'Dinâmica · Conexões', sucesso: 'Dinâmica · Sucesso', doc: 'Encerramento do Sucesso', aura: 'AURA · voz no telão', reflexao: 'Dinâmica · Reflexão', cena: 'Cena do townhall', message: 'Aviso', standby: 'Olhos no telão', closing: 'Encerramento', hidden: 'Bloco do townhall' };
-  const STEP_HINT = { checkin: 'as pessoas entram pelo nome', connections: '3 viagens em duplas e avaliação', sucesso: 'pergunta ao vivo, nuvem de palavras', doc: 'o Doc chega de 2027 e resume tudo o que foi escrito', aura: 'o AURA lê o arquivo enviado e fala no telão', reflexao: 'paradas com votação em projetos e os 2 mais votados', standby: 'celulares em pausa, atenção no telão', closing: 'créditos no telão e o formulário de feedback nos celulares' };
+  const STEP_KIND = { checkin: 'Chegada · check-in', stage: 'Bloco de fala', connections: 'Dinâmica · Conexões', sucesso: 'Dinâmica · Sucesso', doc: 'Encerramento do Sucesso', cena: 'Cena do townhall', message: 'Aviso', standby: 'Olhos no telão', closing: 'Encerramento', hidden: 'Bloco do townhall' };
+  const STEP_HINT = { checkin: 'as pessoas entram pelo nome', connections: '3 viagens em duplas e avaliação', sucesso: 'pergunta ao vivo, nuvem de palavras', doc: 'o Doc chega de 2027 e resume tudo o que foi escrito', standby: 'celulares em pausa, atenção no telão', closing: 'créditos no telão e o formulário de feedback nos celulares' };
   const SUC_NAME = { d1: 'Antes de Partir', d2: 'Look Back', d3: 'Uso de IA', d4: 'Look Ahead' };
   const SUC_COLOR = { d1: 'var(--cyan)', d2: 'var(--yellow)', d3: 'var(--magenta)', d4: 'var(--orange)' };
   const SUC_PHASE = { idle: 'aguardando você iniciar', run: 'recebendo respostas', paused: 'recebimento pausado', done: 'recebimento encerrado' };
   const TALK = { d2: 60, d3: 60 }; // dinâmicas com sorteio: 1 minuto de fala para cada sorteado
   const DRAW_ROUNDS = 2;           // e duas rodadas de sorteio (dois viajantes) em cada uma
-  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'reflexao' ? 'Reflexão' : x.type === 'doc' ? 'Vídeo do Doc · 2027' : x.type === 'aura' ? 'AURA · voz' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
+  const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'doc' ? 'Vídeo do Doc · 2027' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
-  // ("Como a IA nos ajudou" é o próprio bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um passo só para cada)
-  const NO_TRANSITION = x => ['sucesso', 'doc', 'aura', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
+  const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
     return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
       cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
@@ -81,7 +80,7 @@
   }
   function onHello(res) {
     if (!res || !res.ok) { localStorage.removeItem('bttf.admin'); A.key = ''; $('#login').classList.remove('hidden'); $('#loginMsg').textContent = 'Senha inválida.'; return; }
-    // mesmo login libera o painel 3D do Sucesso (/painel): o servidor grava um cookie
+    // mesmo login libera o telão: o servidor grava um cookie
     if (!A.cookie) { A.cookie = true; api('POST', '/api/admin/login', { password: A.key }).then(() => {
       const next = new URLSearchParams(location.search).get('next');
       if (next && next.startsWith('/') && !next.startsWith('//')) location.assign(next);
@@ -89,18 +88,18 @@
     A.connected = true; A.O = res.overview; A.offset = res.overview.now - Date.now(); brand(); render(true); kbActive(true);
   }
   // Dois níveis de acesso: a senha mestra abre o Painel do Doc completo; a senha das dinâmicas abre o "segundo app",
-  // só com Conexões, Reflexão e Sucesso (o servidor não envia o resto e recusa os comandos).
+  // só com Conexões e Sucesso (o servidor não envia o resto e recusa os comandos).
   const team = () => !!(A.O && A.O.role === 'team');
   function brand() {
     document.body.classList.toggle('team', team());
-    document.title = team() ? 'Painel das Dinâmicas · Conexões, Reflexão e Sucesso' : 'Painel do Doc · De Volta ao Futuro';
-    const k = $('.brand .k'), n = $('.brand .n'); if (k) k.textContent = team() ? 'PAINEL DAS DINÂMICAS' : 'PAINEL DO DOC'; if (n) n.textContent = team() ? 'Conexões · Reflexão · Sucesso' : 'De Volta ao Futuro · Townhall';
-    if (team() && A.prep !== 'reflexao' && !PREP_TEAM.some(([key]) => key === A.prep)) A.prep = 'people';
+    document.title = team() ? 'Painel das Dinâmicas · Conexões e Sucesso' : 'Painel do Doc · De Volta ao Futuro';
+    const k = $('.brand .k'), n = $('.brand .n'); if (k) k.textContent = team() ? 'PAINEL DAS DINÂMICAS' : 'PAINEL DO DOC'; if (n) n.textContent = team() ? 'Conexões · Sucesso' : 'De Volta ao Futuro · Townhall';
+    if (team() && !PREP_TEAM.some(([key]) => key === A.prep)) A.prep = 'people';
   }
 
   /* ---------- render ---------- */
   // Duas áreas: "Ao vivo" (o roteiro e o passo que está no ar) e "Preparar" (roteiro, pessoas, perguntas, ajustes, testes).
-  const PREP = [['roteiro', 'Roteiro'], ['cenas', 'Agenda e cenas'], ['reflexao', 'Reflexão'], ['people', 'Pessoas'], ['questions', 'Perguntas'], ['config', 'Ajustes'], ['tests', 'Testes']];
+  const PREP = [['roteiro', 'Roteiro'], ['cenas', 'Agenda e cenas'], ['people', 'Pessoas'], ['questions', 'Perguntas'], ['config', 'Ajustes'], ['tests', 'Testes']];
   const PREP_TEAM = PREP.filter(([k]) => !['roteiro', 'cenas'].includes(k)); // a senha das dinâmicas não vê o roteiro nem as cenas
   function render(force) {
     if (!A.O) return;
@@ -108,9 +107,9 @@
     renderStatus(); renderAudio(); micAuto();
     if (A.pressing) { clearTimeout(A.renderLater); A.renderLater = setTimeout(() => render(force), 250); return; }
     const view = A.tab === 'live' ? 'live' : 'prep-' + A.prep;
-    if (!force && ['prep-config', 'prep-tests', 'prep-reflexao', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
+    if (!force && ['prep-config', 'prep-tests', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
     const html = A.tab === 'live' ? vLive()
-      : `<div class="subtabs prepnav">${(team() ? PREP_TEAM : PREP).map(([k, l]) => `<button class="${A.prep === k ? 'on' : ''}" data-prep="${k}">${l}</button>`).join('')}<a class="datalink" href="/dados.html" target="_blank" title="Página de extração: Conexões, Reflexão e Sucesso, com download em .csv">📊 Dados do evento ↗</a></div>` + ({ roteiro: vRoteiro, cenas: vCenasCfg, reflexao: vReflexaoCfg, people: vPeople, questions: vQuestions, config: vConfig, tests: vTests })[A.prep]();
+      : `<div class="subtabs prepnav">${(team() ? PREP_TEAM : PREP).map(([k, l]) => `<button class="${A.prep === k ? 'on' : ''}" data-prep="${k}">${l}</button>`).join('')}<a class="datalink" href="/dados.html" target="_blank" title="Página de extração: Conexões e Sucesso, com download em .csv">📊 Dados do evento ↗</a></div>` + ({ roteiro: vRoteiro, cenas: vCenasCfg, people: vPeople, questions: vQuestions, config: vConfig, tests: vTests })[A.prep]();
     if (!force && $('#main').dataset.view === view && html === A.lastHtml) return;
     A.lastHtml = html;
     const y = window.scrollY;
@@ -134,10 +133,6 @@
   const sucAct = k => (A.O.sucesso && A.O.sucesso.acts[k]) || {};
   const sucEff = a => (a.phase === 'run' && a.endsAt && a.endsAt <= Date.now() + A.offset ? 'done' : a.phase || null); // o prazo pode acabar entre dois avisos do servidor
   const sucLeft = a => (a.phase === 'run' && a.endsAt ? Math.max(0, Math.ceil((a.endsAt - Date.now() - A.offset) / 1000)) : a.remainingSeconds || 0);
-  // Reflexão: parada aberta, fase e tempo que falta
-  const rfxOnAir = () => A.O.state.block === 'reflexao' && !A.O.state.presentation;
-  const rfxLeft = p => (p.phase === 'run' && p.endsAt ? Math.max(0, Math.ceil((p.endsAt - Date.now() - A.offset) / 1000)) : p.remaining || 0);
-  const RFX_PHASE = { idle: 'aguardando você iniciar', run: 'votação aberta', paused: 'votação pausada', done: 'votação encerrada' };
   // O que está no ar agora, em uma linha
   function nowText() {
     const O = A.O, { steps, i, step } = liveStep();
@@ -147,7 +142,6 @@
     if (step.type === 'connections') { const c = O.state.conn, t = c.timer; extra = ` · ${c.round ? `viagem ${c.round}/3 · ` : ''}${t ? `${TIMER_LABEL[t.kind] || t.kind} ${fmt(timerLeft(t))}${t.paused ? ' ⏸' : ''}` : PHASE_LABEL[c.phase] || c.phase}`; }
     if (step.type === 'sucesso') { const a = sucAct(step.activity), ph = sucEff(a); if (ph) extra = ` · ${ph === 'run' ? 'recebendo' + (a.endsAt ? ' ' + fmt(sucLeft(a)) : '') : ph === 'done' ? 'encerrado' : ph === 'paused' ? 'pausado' : 'não iniciado'} · ${a.responseCount} resp.`; }
     if (step.type === 'stage' && step.theme) extra = ` · ${step.theme}`;
-    if (step.type === 'reflexao' && O.reflexao) { const R = O.reflexao, p = R.open === null ? null : R.paradas[R.open]; extra = p ? ` · parada ${pad(R.open + 1)} · ${p.phase === 'run' ? 'votando ' + fmt(rfxLeft(p)) : p.phase === 'done' ? 'encerrada' : p.phase === 'paused' ? 'pausada' : 'não iniciada'} · ${p.votes} votos` : ' · menu das paradas'; }
     if (step.type === 'cena') extra = cenaSub(step, true) ? ` · ${cenaSub(step, true)}` : '';
     return `${i + 1}/${steps.length} · ${step.type === 'sucesso' ? 'Sucesso ' + step.activity.slice(1).padStart(2, '0') : stepTitle(step)}${extra}`;
   }
@@ -159,7 +153,7 @@
       ${A.connected ? '' : '<span class="pill off">sem conexão</span>'}
       <span class="nowchip" title="No ar agora: ${esc(nowText())}"><small>NO AR</small><span>${esc(nowText())}</span></span>
       <span class="pill" title="Pessoas que já fizeram check-in">👥 ${O.counts.checkedIn}/${O.counts.total}</span>
-      ${team() ? '<span class="pill" title="Você entrou com a senha das dinâmicas: este painel alcança só Conexões, Reflexão e Sucesso.">🔑 dinâmicas</span>'
+      ${team() ? '<span class="pill" title="Você entrou com a senha das dinâmicas: este painel alcança só Conexões e Sucesso.">🔑 dinâmicas</span>'
         : `<button type="button" class="pill ${O.settings.confidencial !== false ? 'hot' : 'on'}" data-act="confOpen" title="${O.settings.confidencial !== false ? 'Modo confidencial LIGADO: as cenas do townhall só aparecem neste painel e no telão aberto neste navegador. Os celulares veem “olhe para o telão”. Clique para liberar no dia do evento.' : 'Conteúdo do townhall liberado para todos os celulares e telões. Clique para voltar ao modo confidencial.'}">${O.settings.confidencial !== false ? '🔒 confidencial' : '🔓 liberado para todos'}</button>`}
       ${team() || !micUsed() ? '' : Mic.on ? '<a class="pill on" href="#" data-go="tests" title="O microfone deste aparelho está ouvindo a sala (aplausos do Reconhecimento). O som não é gravado. Clique para ver a barra do som.">🎤 ouvindo</a>'
         : `<button type="button" class="pill ${Mic.perm === 'denied' ? 'off' : 'hot'}" data-act="micTop" title="Microfone dos aplausos (Reconhecimento): clique para liberar e testar">🎤 ${Mic.starting ? 'aguardando…' : Mic.perm === 'granted' ? 'microfone liberado ✓' : Mic.perm === 'denied' ? 'microfone bloqueado' : 'liberar microfone'}</button>`}
@@ -219,14 +213,12 @@
     }
     if (x.type === 'message') return x.body || '';
     if (x.type === 'doc') { const d = O.state.doc || {}, n = docTotal(); return d.status === 'generating' ? 'o Doc está escrevendo…' : d.play ? (d.play.paused ? 'cena pausada' : 'cena no telão') : d.message ? `mensagem pronta${d.phones ? ' · nos celulares' : ''}` : `${n} ${n === 1 ? 'resposta' : 'respostas'} para o Doc ler`; }
-    if (x.type === 'aura') { const a = O.state.aura || {}; return a.status === 'generating' ? 'o AURA está montando a fala…' : a.play ? (a.play.paused ? 'pausado' : 'falando no telão') : a.text ? `fala pronta${a.audio && a.audio.status === 'ready' && a.audio.rev === a.rev ? ' · voz pronta' : ''}${a.phones ? ' · nos celulares' : ''}` : a.source ? `arquivo: ${a.source.name}` : 'envie o arquivo .txt'; }
     if (x.type === 'cena') return cenaSub(x) || cenaMeta(x).hint;
-    if (x.type === 'reflexao' && O.reflexao) { const R = O.reflexao, done = R.paradas.filter(p => p.top.length).length, votes = R.paradas.reduce((a, p) => a + p.votes, 0); return votes || done ? `${done} de ${R.paradas.length} paradas reveladas · ${votes} votos` : `${R.paradas.length} paradas · votação em projetos`; }
     return STEP_HINT[x.type] || '';
   }
   // Quem fica de fora de um bloco (coordenação): nomes e botão para editar a lista
-  const SKIP_OF = { connections: 'connections', reflexao: 'reflexao', sucesso: 'sucesso' };
-  const SKIP_LABEL = { connections: 'Conexões', reflexao: 'Reflexão', sucesso: 'Sucesso (as 4 dinâmicas)' };
+  const SKIP_OF = { connections: 'connections', sucesso: 'sucesso' };
+  const SKIP_LABEL = { connections: 'Conexões', sucesso: 'Sucesso (as 4 dinâmicas)' };
   const skipIds = block => ((A.O.settings.skip || {})[block] || []);
   // Conexões: quem participa online (fora das duplas, que são presenciais) e os grupos à parte (ex.: Argentina), que só fazem duplas entre si
   function connPlacesLine() {
@@ -250,7 +242,7 @@
         <span class="n">${n === i ? n + 1 : held(x) ? '⏸' : n < i ? '✓' : n + 1}</span><span class="ic">${stepIcon(x)}</span>
         <span class="tx"><b>${esc(stepTitle(x))}${phoneStep(x) ? ' <i class="fone" title="Este passo acontece no celular: o telão mostra o ícone do celular no canto">📱</i>' : ''}</b><small>${esc(stepSub(x))}</small></span>${n === i ? `<span class="air">${detour ? 'pausado' : 'no ar'}</span>` : ''}</button>`).join('');
     const extras = team() ? `<div class="road-extra">
-        <div class="small">🔑 Painel das dinâmicas: aqui ficam só Conexões, Reflexão e Sucesso (com o check-in e o Doc). O resto do townhall é conduzido pelo Painel do Doc.</div>
+        <div class="small">🔑 Painel das dinâmicas: aqui ficam só Conexões e Sucesso (com o check-in e o Doc). O resto do townhall é conduzido pelo Painel do Doc.</div>
         <div class="actions">${btn('↺ Reiniciar…', 'resetOpen', { cls: 'ghost sm' })}</div>
         <label class="sw" style="margin-top:8px"><input type="checkbox" data-act="toggleMutual" ${O.settings.showMutualOnScreen ? 'checked' : ''}> Mostrar no telão os nomes das conexões mútuas</label>
       </div>` : `<div class="road-extra">
@@ -293,11 +285,6 @@
         ...(m ? (info.parts || []).map((pt, i) => SUB(`▶ ${pt.label}`, play && cur === i, play && i < cur, play ? { via: 'docCmd', cmd: 'goto', part: i } : { via: 'docCmd', cmd: 'start' }, !play && i > 0)) : []),
         SUB('📱 Nos celulares', !!d.phones, false, { via: 'docPhones', on: '1' }, !m)];
     }
-    if (x.type === 'aura') {
-      const a = O.state.aura || {};
-      return [SUB(a.status === 'generating' ? '📄 Montando a fala…' : '📄 Fala pronta', !a.text, !!a.text, null), SUB(a.play ? (a.play.paused ? '❚❚ Pausado' : '🔊 Falando no telão') : '🔊 Falar no telão', !!a.play, false, { via: 'auraCmd', cmd: 'start' }, !a.text),
-        SUB('📱 Texto nos celulares', !!a.phones, false, { via: 'auraPhones', on: '1' }, !a.text)];
-    }
     if (x.type !== 'cena' || !C || !C.state || (C.team && x.cena !== 'sucfim')) return []; // (a senha das dinâmicas comanda só o encerramento do Sucesso)
     const k = x.cena, st = C.state[k] || {}, cfg = C.config[k] || {}, S = (l, a, d, cur, done) => subCena(x, [l, a], d, cur, done);
     if (k === 'abertura') return [S('Cartão do evento', 'reset', {}, !st.play && !st.fim, st.play || st.fim), S('▶ Vídeo tocando', 'play', { on: 1 }, !!st.play, !!st.fim), S('Fim do vídeo', 'fim', {}, !!st.fim && !st.play)];
@@ -337,7 +324,7 @@
   function panelPreview(x, n, total, live, detour) {
     const ed = editing(x), O = A.O;
     const what = { checkin: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in', stage: 'Celulares: nome e tema do bloco · Telão calmo, com o título do bloco', connections: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetros',
-      reflexao: 'Celulares: escolher 1 projeto por parada · Telão: Flux Capacitor e os 2 mais votados', doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: ' + (x.activity === 'd4' ? 'carro carregando' : 'nuvem de palavras ao vivo'), message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', aura: 'Celulares: "olhe para o telão" e, depois, o texto · Telão: o AURA fala com a onda de voz e a legenda', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
+      doc: 'Celulares: "olhe para o telão" e, depois, a mensagem · Telão: o Doc chega de 2027 e lê o resumo das 4 dinâmicas', sucesso: 'Celulares: pergunta e resposta · Telão: ' + (x.activity === 'd4' ? 'carro carregando' : 'nuvem de palavras ao vivo'), message: 'Celulares e telão: este aviso', standby: 'Celulares em pausa · Telão: logo', closing: 'Celulares: agradecimento e o formulário de feedback (nota de 1 a 5 e dois textos) · Telão: as frases finais e os créditos', cena: x.type === 'cena' ? CENA_AIR[x.cena] : '' }[x.type];
     const description = x.type === 'sucesso' && x.activity === 'd4'
       ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
       : what;
@@ -348,8 +335,6 @@
       : `<div class="theme">${esc(x.body || 'Sem texto.')}</div><div class="actions">${btn('✎ Editar aviso', 'editStep', { cls: 'ghost sm', data: { id: x.id } })}</div>`;
     if (x.type === 'sucesso') body += `<p class="question">${esc(sucAct(x.activity).question || '')}</p>`;
     if (x.type === 'doc') body += `<p class="small">${docTotal()} respostas nas 4 dinâmicas · ${O.state.doc && O.state.doc.message ? 'mensagem pronta' : 'a mensagem pode ser gerada agora, antes de colocar no ar'}</p>${O.state.doc && O.state.doc.message ? '' : `<div class="actions">${btn('✨ Gerar a mensagem agora', 'docGen', { cls: 'ghost sm', disabled: O.state.doc && O.state.doc.status === 'generating' })}</div>`}`;
-    if (x.type === 'aura') { const a = O.state.aura || {}; body += `<p class="small">${a.source ? `Arquivo: <b>${esc(a.source.name)}</b> · ${a.text ? 'fala pronta' : 'a fala pode ser montada agora'}` : 'Envie o arquivo .txt e monte a fala antes de colocar no ar.'}</p><div class="actions">${auraFileBtn('ghost sm')}${a.source && !a.text ? btn('✨ Montar a fala', 'auraCompose', { cls: 'ghost sm', disabled: a.status === 'generating' }) : ''}</div>`; }
-    if (x.type === 'reflexao' && O.reflexao) body += `<p class="small">${O.reflexao.config.themes.length} paradas · ${O.reflexao.config.projects.length} projetos na lista · <a href="#" data-go="reflexao">editar</a></p>`;
     if (x.type === 'cena') body += `<p class="small">${esc(cenaMeta(x).hint)}${team() || !CENA_FORM[x.cena] ? '' : ` · <a href="#" data-go="cenas" data-sec="${x.cena}">editar o conteúdo</a>`}</p>`;
     if (SKIP_OF[x.type]) body += skipLine(SKIP_OF[x.type]);
     return `<section class="stepbox preview t-${x.type}" ${x.type === 'sucesso' ? `style="--c:${SUC_COLOR[x.activity]}"` : ''}>
@@ -363,7 +348,7 @@
   }
   // Painel do passo atual: um botão principal por vez; quando o passo não pede mais nada, o principal é "Próximo".
   function panelStep(step, i, total, next, prev) {
-    const p = ({ checkin: pCheckin, stage: pStage, connections: pConnections, sucesso: pSucesso, doc: pDoc, aura: pAura, reflexao: pReflexao, cena: pCena, message: pMessage, standby: pStandby, closing: pClosing })[step.type](step);
+    const p = ({ checkin: pCheckin, stage: pStage, connections: pConnections, sucesso: pSucesso, doc: pDoc, cena: pCena, message: pMessage, standby: pStandby, closing: pClosing })[step.type](step);
     // "Próximo" vira o botão principal quando o passo não pede mais nada; com algo em andamento ele fica discreto
     const nextBig = !p.primary && !p.busy;
     const nextBtn = next ? btn(`Mostrar o próximo: ${esc(stepTitle(next))} ▶`, 'goStep', { cls: nextBig ? 'big next' : 'ghost next', data: { id: next.id, guard: p.busy || '' } }) : '';
@@ -385,7 +370,7 @@
     return `<section class="stepbox t-detour">
       <div class="sb-head"><span class="kick">Fora das dinâmicas</span><span class="offair">no ar: um bloco do townhall</span></div>
       <h1>🔒 O townhall está em outro bloco</h1>
-      <p class="lead">Agora está no ar uma parte do townhall que é conduzida pelo Painel do Doc. Este painel alcança só <b>Conexões, Reflexão e Sucesso</b>.</p>
+      <p class="lead">Agora está no ar uma parte do townhall que é conduzida pelo Painel do Doc. Este painel alcança só <b>Conexões e Sucesso</b>.</p>
       <p class="small">Abra um dos passos no roteiro ao lado para conferir ou preparar. Ele só vai para o telão e os celulares quando você clicar em <b>📺 Mostrar</b>: combine o momento com quem está no Painel do Doc.</p>
       <div class="actions" style="margin-top:12px">${steps.map(x => btn(`${stepIcon(x)} Abrir ${esc(x.type === 'sucesso' ? 'Sucesso' : stepTitle(x))}`, 'jumpStep', { cls: 'ghost', data: { id: x.id } })).join('')}</div>
     </section>`;
@@ -458,7 +443,7 @@
     sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
     reconhecimento: 'Celulares: o prêmio, o botão de carregar e o vencedor · Telão: a cerimônia', intervalo: 'Celulares e telão: o cronômetro do intervalo e, quando ele zera, o alerta de volta · a música entra',
-    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', manifesto: 'Celulares: "olhe para o telão" · Telão: a pergunta do manifesto e o QR do app', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
+    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
   const cenaBtn = (label, kind, a, o = {}) => btn(label, 'cena', { ...o, data: { kind, a, ...(o.data || {}) } });
   const cfgLink = (sec, label = 'editar o conteúdo') => `<a href="#" data-go="cenas" data-sec="${sec}">${label}</a>`;
   const ivLeft = () => { const C = A.O.cenas, s = C.state.intervalo; return s.phase === 'run' && s.endsAt ? Math.max(0, Math.ceil((s.endsAt - Date.now() - A.offset) / 1000)) : s.remaining === null ? C.config.intervalo.min * 60 : s.remaining; };
@@ -784,9 +769,6 @@
       out.busy = st.tocando ? 'A viagem pelo ano ainda está passando no telão. Avançar mesmo assim?' : '';
       out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.bus).map(u => [u, C.bus[u]]), ['E', 'Entregue'], ['M', 'Marco'], ['C', 'Contexto']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
         ${note}`;
-    } else if (k === 'ia') {
-      out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(cfg.quem)}</div><p class="lead">${esc(cfg.texto)}</p>
-        ${cfg.nota ? `<div class="sb-warn">📝 Para quem apresenta (não aparece no telão): ${esc(cfg.nota)}</div>` : ''}<p class="small" style="margin-top:8px">O telão mostra o QR do app. A parte interativa da Frente 2 é o próximo passo: a Reflexão.</p>${note}`;
     } else if (k === 'reconhecimento') {
       const P = cfg.premios, done = new Set(st.feitos), p = st.premio !== null ? P[st.premio] : null, w = p ? p.indicados[p.vencedor - 1] : null, next = P.findIndex((x, i) => !done.has(i));
       const list = `<div class="tblwrap"><table class="tbl">${P.map((x, i) => `<tr><td>${done.has(i) ? '🏆' : '✉️'} <b>${esc(x.n)}</b><div class="small">${esc(x.k)}</div></td><td class="small">${done.has(i) ? `revelado: <b>${esc(x.indicados[x.vencedor - 1].nome)}</b>` : `lacrado · vencedor definido: ${esc(x.indicados[x.vencedor - 1].nome)}`}</td><td class="r">${cenaBtn(done.has(i) ? 'Refazer a cerimônia' : 'Abrir a cerimônia', k, 'abrir', { cls: 'ghost xs', data: { premio: i } })}</td></tr>`).join('')}</table></div>`;
@@ -846,8 +828,6 @@
         ] : []),
         cenaBtn('← Voltar para a capa do bloco', k, 'abrir', { cls: 'ghost', data: { on: '', kb: 'back' } }),
       ] : [];
-    } else if (k === 'manifesto') {
-      out.body = `<div class="theme">${esc(cfg.titulo)} ${esc(cfg.pergunta)}</div><div class="speaker">com ${esc(cfg.quem)}</div><p class="small">O telão mostra o calendário de ${esc(cfg.dia)} ${esc(cfg.mes)} ${esc(cfg.ano)}, a pergunta e o QR do app. O manifesto coletivo acontece nos próximos passos: as dinâmicas do Sucesso e a mensagem do Doc.</p>${note}`;
     } else if (k === 'mph') {
       out.body = `<div class="phase">${st.at ? 'Chegamos: "' + esc(cfg.chegada) + '"' : 'No telão: o velocímetro em 0 MPH'}</div><p class="lead">${esc(st.at ? cfg.depois : cfg.antes)}</p><p class="small">${esc(cfg.quem)}</p>`;
       out.primary = st.at ? null : cenaBtn('🏎️ Acelerar até 2027 (88 MPH)', k, 'go', { cls: 'big' });
@@ -940,13 +920,11 @@
     }
     const warn = !onScreen ? '' : !tl.count ? '⚠ Nenhum telão aberto. <a href="/telao.html" target="_blank">Abrir telão ↗</a>' : !tl.auth ? '⚠ O telão está aberto sem login e não vai mostrar as respostas, a nuvem nem o sorteio. Abra-o neste navegador: <a href="/telao.html" target="_blank">abrir telão ↗</a>' : '';
     const more = `<div class="actions">${btn(`Ver e baixar as respostas (${n})`, 'sucAnswers', { cls: 'ghost sm', data: { k } })}${btn('↺ Reabrir o recebimento', 'sucCmd', { cls: 'ghost sm', data: { k, cmd: 'reset' }, disabled: !(ph === 'done' || ph === 'paused') })}${btn('🗑 Apagar as respostas', 'sucCmd', { cls: 'red sm', data: { k, cmd: 'clear' } })}</div>
-      ${skipLine('sucesso')}
-      <p class="small" style="margin-top:8px"><a href="/painel?sala=${encodeURIComponent(room || '')}&d=${k}" target="_blank">Abrir o painel 3D original ↗</a></p>`;
+      ${skipLine('sucesso')}`;
     return { title: `Dinâmica ${k.slice(1)} · ${a.title || SUC_NAME[k]}`, body, primary, secondary, more, warn, busy, onair: k === 'd4'
       ? 'Celulares: pergunta e resposta · Telão: carro carregando; a nuvem fica no encerramento do Sucesso'
       : 'Celulares: pergunta e resposta · Telão: nuvem de palavras ao vivo' };
   }
-  // Reflexão: uma parada por vez. Abrir parada → iniciar votação → encerrar → revelar os 2 mais votados → próxima parada.
   /* ---------- Visão 2027 · o Doc ---------- */
   const docTotal = () => ['d1', 'd2', 'd3', 'd4'].reduce((n, k) => n + (sucAct(k).responseCount || 0), 0);
   const DOC_SRC = { ia: '🤖 escrita pela IA (Claude)', auto: '⚙ montada com as palavras mais citadas', editado: '✎ editada por você', 'editado-ia': '🤖 escrita pela IA e ✎ editada por você' };
@@ -1032,57 +1010,6 @@
       </div>`;
     return { title: 'Vídeo do Doc · 2027', body, primary, secondary, more, warn, busy, color: 'var(--orange)', onair: 'Celulares: olhe para o telão · Telão: o Doc chega de 2027' };
   }
-  /* ---------- AURA · voz no telão ---------- */
-  const AURA_SRC = { ia: '🤖 montada pela IA (Claude) a partir do arquivo', auto: '⚙ resumo automático do arquivo', editado: '✎ editada por você' };
-  const AURA_PRESET = [['jarvis', 'JARVIS · Antonio grave e calmo'], ['antonio', 'Antonio natural'], ['francisca', 'Francisca'], ['thalita', 'Thalita'], ['google', 'Google português (Chrome)']];
-  const auraFileBtn = (cls = 'ghost') => `<label class="btn ${cls}">📄 ${A.O.state.aura && A.O.state.aura.source ? 'Trocar o arquivo .txt' : 'Enviar o arquivo .txt'}<input type="file" accept=".txt,text/plain" data-act="auraFile" hidden></label>`;
-  function pAura() {
-    const O = A.O, a = O.state.aura || {}, info = O.aura || { voices: [] }, S2 = O.settings, tl = O.telao || { count: 0 }, tp = tl.aura;
-    const au = a.audio || {}, gem = S2.auraEngine !== 'browser', audioOk = au.status === 'ready' && au.rev === a.rev, stale = au.rev && au.rev !== a.rev && au.status !== 'generating';
-    const play = a.play, here = tp && play && tp.seq === play.seq ? tp : null, done = !!(here && here.done), speaking = !!(here && here.speaking);
-    let body = `<p class="lead">O AURA lê o arquivo que você enviar, monta a fala e fala no telão, com a onda de voz e a legenda palavra por palavra.</p>`;
-    body += `<div class="aura-steps"><div class="aura-step ${a.source ? 'ok' : ''}"><b>1 · Arquivo</b>${a.source ? `<span>${esc(a.source.name)} · ${Number(a.source.chars).toLocaleString('pt-BR')} caracteres</span>` : '<span>nenhum arquivo ainda</span>'}<div class="actions">${auraFileBtn('ghost sm')}</div>${info.source ? det('aurasrc', 'Ver o começo do arquivo', `<pre class="small aura-pre">${esc(info.source.preview)}${info.source.chars > 600 ? '…' : ''}</pre>`) : ''}</div>
-      <div class="aura-step ${a.text ? 'ok' : ''}"><b>2 · Fala</b><span>${a.status === 'generating' ? '🧪 montando a fala…' : a.text ? esc(AURA_SRC[a.fonte] || 'pronta') : a.source ? 'pronta para montar' : 'envie o arquivo antes'}</span></div>
-      <div class="aura-step ${gem ? (audioOk ? 'ok' : '') : 'ok'}"><b>3 · Voz</b><span>${gem ? (au.status === 'generating' ? '🎙 gerando a voz…' : audioOk ? `✔ voz pronta (${esc(au.voice || S2.auraVoice)})` : au.status === 'error' && au.rev === a.rev ? '⚠ não foi possível gerar' : stale ? 'o texto mudou: gere a voz de novo' : 'gerar a voz depois de revisar o texto') : 'voz do navegador do telão'}</span></div></div>`;
-    if (a.error) body += `<p class="warn">⚠ ${esc(a.error)}</p>`;
-    if (gem && au.status === 'error' && au.rev === a.rev && au.error) body += `<p class="warn">⚠ ${esc(au.error)}</p>`;
-    if (a.text) body += `<div class="doc-msg aura-text"><div class="doc-src">${esc(AURA_SRC[a.fonte] || '')}</div><p>${esc(a.text)}</p></div>`;
-    if (gem && audioOk) body += `<audio class="aura-audio" controls preload="none" src="${esc(au.url)}"></audio>`;
-    if (play) body += `<p class="small">${play.paused ? '❚❚ Pausado.' : done ? '✔ O AURA terminou de falar.' : here ? `No telão: ${speaking ? '🔊 o AURA está falando' : 'preparando'}${here.voice ? ` · ${esc(here.voice)}` : ''}.` : tl.count ? 'Aguardando o telão…' : '⚠ Nenhum telão aberto.'}</p>`;
-    let primary = null, secondary = [], busy = '';
-    const cmd = (label, c, cls) => btn(label, 'auraCmd', { cls, data: { cmd: c } });
-    if (!a.source) primary = auraFileBtn('big');
-    else if (!a.text) primary = btn(a.status === 'generating' ? '🧪 Montando…' : '✨ Montar a fala', 'auraCompose', { cls: 'big', disabled: a.status === 'generating' });
-    else if (!play && gem && !audioOk && info.tts) { primary = btn(au.status === 'generating' ? '🎙 Gerando a voz…' : '🎙 Gerar a voz', 'auraVoice', { cls: 'big', disabled: au.status === 'generating' }); secondary = [cmd('🔊 AURA, falar (voz do navegador)', 'start', 'ghost')]; }
-    else if (!play) { primary = cmd('🔊 AURA, falar', 'start', 'big'); secondary = [btn('✎ Editar o texto', 'auraEdit', { cls: 'ghost' })]; }
-    else if (play.paused) { primary = cmd('▶ Retomar', 'resume', 'big'); secondary = [cmd('⏹ Parar', 'stop', 'ghost')]; busy = 'O AURA está pausado no telão. Avançar mesmo assim?'; }
-    else if (!done) { primary = cmd('❚❚ Pausar', 'pause', 'big'); secondary = [cmd('⏹ Parar', 'stop', 'ghost'), cmd('↺ Repetir do começo', 'start', 'ghost')]; busy = 'O AURA ainda está falando no telão. Avançar mesmo assim?'; }
-    else if (!a.phones) { primary = btn('📱 Enviar o texto aos celulares', 'auraPhones', { cls: 'big', data: { on: '1' } }); secondary = [cmd('↺ Repetir', 'start', 'ghost')]; }
-    else secondary = [cmd('↺ Repetir', 'start', 'ghost'), btn('📱 Tirar dos celulares', 'auraPhones', { cls: 'ghost' })];
-    const warn = !tl.count ? '⚠ Nenhum telão aberto. <a href="/telao.html" target="_blank">Abrir telão ↗</a>' : !tl.sound ? '⚠ Clique uma vez na tela do telão para o navegador liberar o som e a voz do AURA.' : !gem || info.tts ? '' : '⚠ Sem a chave GEMINI_API_KEY no servidor: o AURA usa a voz do navegador do telão.';
-    const voices = (info.voices || []).map(v => `<option value="${esc(v.name)}" ${S2.auraVoice === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.desc)}</option>`).join('');
-    const more = `<div class="actions">${a.source ? btn(a.text ? '↻ Montar de novo (IA)' : '✨ Montar com IA', 'auraCompose', { cls: 'ghost sm', disabled: a.status === 'generating' }) + btn('⚙ Montar sem IA (resumo automático)', 'auraCompose', { cls: 'ghost sm', data: { ai: '0' }, disabled: a.status === 'generating' }) : ''}
-        ${a.text ? btn('✎ Editar o texto', 'auraEdit', { cls: 'ghost sm' }) : ''}${a.text && gem && info.tts ? btn(audioOk ? '↻ Gerar a voz de novo' : '🎙 Gerar a voz', 'auraVoice', { cls: 'ghost sm', disabled: au.status === 'generating' }) : ''}${a.source ? btn('🗑 Apagar arquivo e fala', 'auraClear', { cls: 'red sm' }) : ''}</div>
-      <div class="form doc-cfg aura-cfg">
-        <label class="f">Voz do AURA<select class="input" id="auraEngine"><option value="gemini" ${gem ? 'selected' : ''}>Voz do Google (Gemini · natural, gerada no servidor)</option><option value="browser" ${gem ? '' : 'selected'}>Voz do navegador do telão (grátis, na hora)</option></select></label>
-        <label class="f">Voz do Google<select class="input" id="auraVoice">${voices}</select></label>
-        <label class="f">Voz do navegador<select class="input" id="auraBrowserPreset">${AURA_PRESET.map(([v, l]) => `<option value="${v}" ${S2.auraBrowserPreset === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="f">Velocidade (voz do navegador)<input class="input" id="auraRate" type="number" step=".05" min=".7" max="1.4" value="${S2.auraRate || .95}"></label>
-        <label class="f">Tom (voz do navegador)<input class="input" id="auraPitch" type="number" step=".05" min=".5" max="1.5" value="${S2.auraPitch || .8}"></label>
-        <label class="sw"><input type="checkbox" id="auraLogo" ${S2.auraLogo !== false ? 'checked' : ''}> Logo no canto do telão</label>
-        <div class="actions">${btn('Salvar', 'auraSaveCfg', { cls: 'sm' })}${btn('🔈 Testar a voz no telão', 'auraTest', { cls: 'ghost sm' })}</div>
-        <p class="small">Voz do Google: mudou a voz, gere a voz de novo. ${info.tts ? '' : 'Precisa da chave <span class="mono">GEMINI_API_KEY</span> no Render.'} Voz do navegador: as vozes naturais "Antonio", "Francisca" e "Thalita" aparecem no Microsoft Edge.${tp && tp.voice ? ` Em uso no telão: <b>${esc(tp.voice)}</b>.` : ''}</p>
-      </div>`;
-    return { title: 'AURA · voz no telão', body, primary, secondary, more, warn, busy, color: 'var(--cyan)', onair: 'Celulares: olhe para o telão · Telão: o AURA fala' };
-  }
-  function auraEditDialog() {
-    const a = A.O.state.aura || {}; if (!a.text) return toast('Monte a fala antes.', true);
-    dialog(`<h3>✎ Fala do AURA</h3><p class="small">O AURA fala exatamente este texto. Com a voz do Google, gere a voz de novo depois de salvar.</p>
-      <div class="form" style="margin-top:10px"><label class="f">Texto<textarea class="input" id="auText" rows="12">${esc(a.text)}</textarea></label></div>
-      <div class="actions" style="margin-top:12px"><button class="btn" id="auSave">Salvar</button><button class="btn ghost" data-close>Cancelar</button></div>`, () => {
-      $('#auSave').onclick = () => run(async () => { await api('POST', '/api/admin/aura', { action: 'edit', text: $('#auText').value }); closeDialog(); }, 'Texto salvo');
-    });
-  }
   function docEditDialog() {
     const m = A.O.state.doc && A.O.state.doc.message; if (!m) return toast('Gere a mensagem antes.', true);
     const ta = (id, label, v, rows = 3) => `<label class="f">${label}<textarea class="input" id="${id}" rows="${rows}">${esc(v)}</textarea></label>`;
@@ -1106,84 +1033,11 @@
     if (!r.ok) throw new Error('Não foi possível baixar o arquivo.');
     const link = document.createElement('a'); link.href = URL.createObjectURL(await r.blob()); link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
-  function pReflexao(step) {
-    const O = A.O, R = O.reflexao, on = rfxOnAir();
-    if (!R) return { title: 'Reflexão', body: '<p class="lead">Carregando…</p>' };
-    const cfg = R.config, n = cfg.themes.length, i = R.open, p = i === null ? null : R.paradas[i], COLORS = ['#22d3ee', '#ff2e88', '#ffd23f', '#ff6b1a'];
-    const cmd = (label, c, cls, data = {}) => btn(label, 'rfx', { cls, data: { cmd: c, ...data } });
-    const undone = k => !R.paradas[k].top.length, order = [...Array(n).keys()];
-    const nextIdx = i === null ? order.find(undone) : [...order.filter(k => k > i), ...order.filter(k => k < i)].find(undone);
-    const openNext = (label, cls) => (nextIdx === undefined ? null : cmd(`${label} ${pad(nextIdx + 1)} · ${esc(cfg.themes[nextIdx].t)}${label.startsWith('▶') ? '' : ' ▶'}`, 'open', cls, { idx: nextIdx }));
-    const state = q => (q.top.length ? '✓ revelada' : q.phase === 'done' ? 'encerrada' : q.phase === 'run' ? 'votando' : q.phase === 'paused' ? 'pausada' : '');
-    const chips = `<div class="rfx-chips">${cfg.themes.map((t, k) => { const q = R.paradas[k]; return `<button type="button" class="chip ${k === i ? 'on' : ''} ${q.top.length ? 'done' : ''}" style="--c:${COLORS[k % 4]}" data-act="rfx" data-cmd="open" data-idx="${k}" title="${esc(t.q)}" ${on ? '' : 'disabled'}><b>${pad(k + 1)}</b><span>${esc(t.t)}<small>${q.votes} ${q.votes === 1 ? 'voto' : 'votos'}${state(q) ? ' · ' + state(q) : ''}</small></span></button>`; }).join('')}</div>`;
-    const more = `<div class="actions">${cmd('🤖 +5 votos de teste', 'fake', 'ghost sm', { n: 5 })}${btn('Ver os votos', 'rfxVotes', { cls: 'ghost sm' })}${btn('⬇ Exportar votos (.csv)', 'rfxCsv', { cls: 'ghost sm' })}${cmd('↺ Reiniciar a votação desta parada', 'reset', 'ghost sm')}${cmd('🗑 Limpar os votos desta parada', 'clear', 'red sm')}${cmd('🗑 Limpar tudo', 'clearAll', 'red sm')}</div>
-      ${skipLine('reflexao')}
-      <p class="small" style="margin-top:8px">Os votos de teste servem para ensaiar sem os celulares (os nomes saem marcados como "teste"). Paradas e projetos: <a href="#" data-go="reflexao">Preparar → Reflexão</a>.</p>`;
-    const base = { title: cfg.title, more, onair: 'Celulares: escolher 1 projeto · Telão: Flux Capacitor e os 2 mais votados' };
-    if (!on) return { ...base, body: `<p class="warn">A Reflexão não está na tela agora.</p>${chips}`, primary: btn('📺 Exibir no telão e nos celulares', 'goStep', { cls: 'big', data: { id: step.id } }) };
-    if (!p) { // menu das paradas
-      const total = R.paradas.reduce((a, q) => a + q.votes, 0);
-      return { ...base, body: `<p class="lead">${esc(cfg.subtitle)}. O telão mostra as ${n} paradas, os votos de cada uma e a energia total do Flux Capacitor${total ? ` (${total} votos até agora)` : ''}.</p>${chips}`,
-        primary: openNext(R.paradas.some(q => q.top.length) ? 'Próxima parada:' : '▶ Abrir a parada', 'big') };
-    }
-    const t = cfg.themes[i], left = rfxLeft(p), ph = p.phase;
-    const stats = `<div class="suc-stats"><div class="tcx"><b>${String(p.votes).padStart(3, '0')}</b><span>VOTOS</span></div>${ph !== 'done' ? `<div class="tcx ${ph === 'run' && left <= 15 ? 'alert' : ''}" style="--c:var(--yellow)"><b data-timer="rfx">${fmt(left)}</b><span>VOTAÇÃO</span></div>` : ''}<span class="suc-ph" data-phase="${ph}">${RFX_PHASE[ph]}${p.votes ? ` · ${p.projects} ${p.projects === 1 ? 'projeto votado' : 'projetos votados'}` : ''}</span></div>`;
-    let body = `<div class="phase">Parada ${pad(i + 1)} de ${n} · ${esc(t.t)}</div><p class="question">${esc(t.q)}</p>${stats}`, primary = null, secondary = [], busy = '';
-    if (ph === 'idle') primary = cmd(`▶ Iniciar votação (${fmt(p.remaining)})`, 'start', 'big');
-    else if (ph === 'run') { primary = cmd('⏭ Encerrar votação', 'end', 'big'); secondary = [cmd('❚❚ Pausar', 'pause', 'ghost')]; busy = 'A votação ainda está aberta. Avançar mesmo assim?'; }
-    else if (ph === 'paused') { primary = cmd('▶ Retomar votação', 'start', 'big'); secondary = [cmd('⏭ Encerrar', 'end', 'ghost')]; }
-    else if (!p.top.length) {
-      if (p.votes) { primary = cmd('🏆 Revelar os 2 mais votados', 'reveal', 'big'); body += '<p class="small reveal">O telão faz o suspense: primeiro aparece o 2º mais votado e, por último, o 1º. Nunca saem dois projetos do mesmo responsável.</p>'; }
-      else { body += '<p class="warn">Nenhum voto nesta parada.</p>'; primary = openNext('Próxima parada:', 'big'); secondary = [cmd('↺ Reiniciar a votação', 'reset', 'ghost')]; }
-    } else {
-      body += `<div class="rfx-drawn">${p.top.map((v, k) => `<div class="suc-draw on"><div class="small">${k ? '★' : '🏆'} ${k + 1}º MAIS VOTADO · ${v.n} ${v.n === 1 ? 'voto' : 'votos'}</div><div class="who">${esc(v.p)}</div><div class="what">${esc(v.o)}</div></div>`).join('')}</div>
-        <p class="small reveal ${cfg.showCounts ? 'on' : ''}">${cfg.showCounts ? 'O telão e os celulares mostram a quantidade de votos de cada um.' : 'A quantidade de votos aparece só aqui para você. No telão e nos celulares, só o projeto e o responsável.'}</p>`;
-      primary = openNext('Próxima parada:', 'big');
-      secondary = [cmd('↻ Revelar de novo (com suspense)', 'reveal', 'ghost'), p.show ? cmd('Ver o Flux Capacitor', 'showTop', 'ghost', { on: '' }) : cmd('Mostrar os mais votados', 'showTop', 'ghost', { on: 1 }),
-        cfg.showCounts ? cmd('Esconder nº de votos no telão', 'counts', 'ghost', { on: '' }) : cmd('Mostrar nº de votos no telão', 'counts', 'ghost', { on: 1 })];
-    }
-    secondary.push(cmd('☰ Menu das paradas', 'menu', 'ghost'));
-    if (ph === 'done' && p.tally.length) body += det('rfx-tally', `Ver a contagem de todos os projetos (${p.tally.length})`, `<div class="anslist" style="margin-top:6px">${p.tally.map(x => `<p><b>${x.n}</b> · ${esc(x.p)} <span class="small">· ${esc(x.o)}</span>${x.pick ? ` <span class="ok">· ${x.pick}º</span>` : x.skip ? ' <span class="warn">· pulado: mesmo responsável de um dos escolhidos</span>' : ''}</p>`).join('')}</div>`);
-    return { ...base, color: COLORS[i % 4], body, after: `<div class="small" style="margin-top:16px">Paradas (clique para abrir outra):</div>${chips}`, primary, secondary, busy };
-  }
-  // Preparar → Reflexão: título, tempo, paradas e a lista de projetos (um por linha)
-  function vReflexaoCfg() {
-    const R = A.O.reflexao; if (!R) return '<div class="card"><p class="lead">Carregando…</p></div>';
-    const c = R.config;
-    return `<div class="card"><h2>Reflexão · paradas e projetos</h2>
-      <p class="small">Em cada parada as pessoas escolhem 1 projeto pelo celular (com o nome do check-in), o Flux Capacitor do telão carrega e você revela os 2 mais votados (nunca dois do mesmo responsável). Aqui você ajusta os textos e a lista. No <a href="#" data-go="live">Ao vivo</a> a Reflexão é um passo do roteiro.</p>
-      <div class="form two" style="margin-top:12px">
-        <label class="f">Título no telão<input class="input" id="rfTitle" value="${esc(c.title)}"></label>
-        <label class="f">Subtítulo<input class="input" id="rfSub" value="${esc(c.subtitle)}"></label>
-        <label class="f">Tempo de votação por parada (segundos)<input class="input" id="rfSeconds" type="number" min="10" max="900" value="${c.voteSeconds}"><span class="small">90 = 1min30</span></label>
-        <label class="f">Votos para carregar 100% do Flux Capacitor em uma parada<input class="input" id="rfFull" type="number" min="1" max="500" value="${c.fullVotes}"></label>
-      </div>
-      <h3 style="margin-top:16px">Paradas</h3>
-      <p class="small">Uma por linha: <span class="mono">nome da parada | pergunta</span> (até 8).</p>
-      <textarea class="input mono" id="rfThemes" rows="${Math.max(6, c.themes.length + 1)}" spellcheck="false">${esc(c.themes.map(t => `${t.t} | ${t.q}`).join('\n'))}</textarea>
-      <h3 style="margin-top:16px">Projetos (${c.projects.length})</h3>
-      <p class="small">Um por linha: <span class="mono">projeto | responsável</span>. É a lista que aparece no celular e o que o telão mostra ao revelar os mais votados. Para vários responsáveis no mesmo projeto, separe os nomes com <span class="mono">/</span>.</p>
-      <textarea class="input mono" id="rfProjects" rows="18" spellcheck="false">${esc(c.projects.map(x => `${x.name} | ${x.owner}`).join('\n'))}</textarea>
-      <div class="actions" style="margin-top:14px"><button class="btn" data-act="rfxSaveCfg">Salvar</button><button class="btn ghost sm" data-act="rfxResetCfg" style="margin-left:auto">Restaurar o padrão</button></div>
-    </div>`;
-  }
-  async function rfxVotesDialog() {
-    const R = A.O.reflexao, d = await api('GET', '/api/admin/reflexao/votes'), list = d.votes || [];
-    dialog(`<h3>Reflexão · ${list.length} ${list.length === 1 ? 'voto' : 'votos'}</h3>
-      <div class="anslist">${list.length ? R.config.themes.map((t, k) => { const v = list.filter(x => x.parada === k); return v.length ? `<p class="small" style="margin-top:8px"><b>${pad(k + 1)} · ${esc(t.t)}</b> (${v.length})</p>${v.map(x => `<p><b>${esc(x.name)}</b> · ${esc(x.project)}</p>`).join('')}` : ''; }).join('') : '<p class="muted">Nenhum voto ainda.</p>'}</div>
-      <div class="actions" style="margin-top:12px"><button class="btn sm" data-act="rfxCsv" ${list.length ? '' : 'disabled'}>⬇ Exportar votos (.csv)</button><button class="btn ghost sm" data-close>Fechar</button></div>`);
-  }
-  async function rfxCsv() {
-    const r = await fetch('/api/admin/reflexao/votes.csv', { headers: { 'x-admin-key': A.key } });
-    if (!r.ok) throw new Error('Não foi possível exportar os votos.');
-    const link = document.createElement('a'); link.href = URL.createObjectURL(await r.blob()); link.download = 'Votos_Reflexao.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000); toast('Download iniciado');
-  }
   // cronômetros e viradas de fase que dependem só do relógio
   function tickLive() {
     if (!A.O || A.tab !== 'live') return;
     const t = A.O.state.conn.timer, c = $('[data-timer=conn]'); if (c && t) c.textContent = fmt(timerLeft(t));
     const su = $('[data-timer=suc]'); if (su) su.textContent = fmt(sucLeft(sucAct(su.dataset.k)));
-    const rx = $('[data-timer=rfx]'), R = A.O.reflexao; if (rx && R && R.open !== null) rx.textContent = fmt(rfxLeft(R.paradas[R.open]));
     const d = A.O.state.presentation && A.O.state.presentation.draw, tk = $('[data-timer=talk]'); if (tk && d) tk.textContent = fmt(talkLeft(d.talk));
     const iv = $('[data-timer=iv]'); if (iv && A.O.cenas) iv.textContent = fmt(ivLeft());
   }
@@ -1199,11 +1053,10 @@
   setInterval(() => {
     const O = A.O; if (!O || !window.Trilha) return;
     const sec = at => at - Date.now() - A.offset; // milissegundos que faltam
-    const t = O.state.conn.timer, pr = O.state.presentation, l = pr ? sucAct(pr.activityId) : null, talk = pr && pr.draw && pr.draw.talk, R = O.reflexao, c = R && R.open !== null && rfxOnAir() ? R.paradas[R.open] : null;
+    const t = O.state.conn.timer, pr = O.state.presentation, l = pr ? sucAct(pr.activityId) : null, talk = pr && pr.draw && pr.draw.talk;
     Trilha.countdown('conn', t && !t.paused && t.kind !== 'break' && !pr && O.state.block === 'connections' ? sec(t.endsAt) : null);
     Trilha.countdown('suc', l && l.phase === 'run' && l.endsAt ? sec(l.endsAt) : null);
     Trilha.countdown('talk', talk && talk.endsAt ? sec(talk.endsAt) : null);
-    Trilha.countdown('rfx', c && c.phase === 'run' && c.endsAt ? sec(c.endsAt) : null);
   }, 100);
 
   // Respostas de uma dinâmica do Sucesso: lista + download (.txt ou Word), como no painel 3D
@@ -1232,7 +1085,7 @@
     const O = A.O, on = new Set(skipIds(block)), people = O.people.filter(p => p.active).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     const inGroups = block === 'connections' && O.state.conn.generatedAt;
     dialog(`<h3>🚫 Quem não participa · ${esc(SKIP_LABEL[block])}</h3>
-      <p class="small">Marque quem coordena ou não vai participar deste bloco. A pessoa faz o login normalmente (conta presença), mas ${block === 'connections' ? 'não entra no sorteio das duplas' : block === 'reflexao' ? 'não vota nos projetos' : 'não envia respostas'} e vê no celular que está na coordenação.</p>
+      <p class="small">Marque quem coordena ou não vai participar deste bloco. A pessoa faz o login normalmente (conta presença), mas ${block === 'connections' ? 'não entra no sorteio das duplas' : 'não envia respostas'} e vê no celular que está na coordenação.</p>
       ${inGroups ? '<p class="warn" style="margin-top:6px">⚠ As duplas já foram sorteadas. Para tirar alguém agora, sorteie as duplas de novo depois de salvar (enquanto nenhuma viagem aconteceu).</p>' : ''}
       <input class="input" id="skQ" placeholder="🔎 Buscar pelo nome…" style="margin-top:10px">
       <div class="sklist" id="skList">${people.map(p => `<label class="sk" data-n="${esc(p.name.toLowerCase())}"><input type="checkbox" value="${p.id}" ${on.has(p.id) ? 'checked' : ''}> <span>${esc(p.name)} <small>${esc([p.area, p.wl].filter(Boolean).join(' · '))}</small></span></label>`).join('')}</div>
@@ -1281,7 +1134,6 @@
     if (x.type === 'cena' && x.cena === 'nuvem' && C && !C.team) { const n = (O.words || []).length; return { scope: 'words', now: `${n} ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}`, dirty: n > 0 || !!(C.state.nuvem || {}).foco, what: 'Apaga as respostas da pergunta da nuvem (cada pessoa responde de novo).' }; }
     if (x.type === 'closing' && !team()) { const n = ((O.feedback || {}).stats || {}).count || 0; return { scope: 'feedback', now: `${n} ${n === 1 ? 'feedback' : 'feedbacks'}`, dirty: n > 0, what: 'Apaga as respostas do formulário de feedback (cada pessoa pode responder de novo).' }; }
     if (x.type === 'connections') { const c = O.state.conn; return { scope: 'connections', now: c.phase === 'idle' ? 'sem duplas' : c.phase === 'ready' ? 'duplas sorteadas' : c.phase === 'results' ? 'conexões enviadas' : `${PHASE_LABEL[c.phase]}${c.round ? ` · viagem ${c.round}/3` : ''}`, dirty: c.phase !== 'idle', what: 'Apaga as duplas sorteadas, as perguntas já vistas, as avaliações e as conexões calculadas. Os check-ins ficam.' }; }
-    if (x.type === 'reflexao' && O.reflexao) { const R = O.reflexao, votes = R.paradas.reduce((a, p) => a + p.votes, 0), done = R.paradas.filter(p => p.top.length).length; return { scope: 'reflexao', now: `${votes} ${votes === 1 ? 'voto' : 'votos'} · ${done} de ${R.paradas.length} paradas reveladas`, dirty: votes > 0 || done > 0 || R.open !== null || R.paradas.some(p => p.phase !== 'idle'), what: 'Apaga os votos e os mais votados de todas as paradas e volta para o menu das paradas.' }; }
     if (x.type === 'sucesso') { const a = sucAct(x.activity), n = a.responseCount || 0; return { scope: 'sucesso:' + x.activity, now: `${n} ${n === 1 ? 'resposta' : 'respostas'}`, dirty: n > 0 || ['paused', 'done'].includes(a.phase) || (a.phase === 'run' && !!a.endsAt), what: 'Apaga as respostas desta dinâmica e reinicia o sorteio. O recebimento volta ao começo.' }; }
     if (x.type === 'doc') { const d = O.state.doc || {}; return { scope: 'doc', now: d.message ? `mensagem pronta${d.play ? ' · cena no telão' : ''}` : 'sem mensagem', dirty: !!d.message || d.status === 'generating', what: 'Apaga a mensagem do Doc e tira a cena do telão. Dá para gerar de novo.' }; }
     if (x.type === 'cena' && C && CENA_RESET[x.cena]) { const st = C.state[x.cena] || {};
@@ -1324,7 +1176,7 @@
         confirmRun('Deslogar todos os celulares? Cada participante vai precisar entrar novamente.', () => resetScope('logout'), 'Sessões dos celulares encerradas');
       };
       if (!team()) $('#rsAll').onclick = () => { const keep = $('#rsKeep').checked;
-        if (!confirm(`Reiniciar TUDO? O roteiro volta para o primeiro passo e são apagados ${keep ? '' : 'os check-ins, '}as duplas e avaliações, os votos da Reflexão, as respostas do Sucesso, a mensagem do Doc, os prêmios revelados e os cronômetros.${keep ? ' Os check-ins ficam.' : ''} Não dá para desfazer.`)) return;
+        if (!confirm(`Reiniciar TUDO? O roteiro volta para o primeiro passo e são apagados ${keep ? '' : 'os check-ins, '}as duplas e avaliações, as respostas do Sucesso, a mensagem do Doc, os prêmios revelados e os cronômetros.${keep ? ' Os check-ins ficam.' : ''} Não dá para desfazer.`)) return;
         run(async () => { await resetScope('all', { keepCheckins: keep }); A.sel = null; again(); }, 'Tudo reiniciado'); };
       document.querySelectorAll('#dlg [data-reset]').forEach(b => { b.onclick = () => { const d = b.dataset;
         if (!confirm(`Reiniciar ${d.title}? ${d.what}${d.scope === 'roteiro' ? '' : ' Não dá para desfazer.'}`)) return;
@@ -1337,7 +1189,7 @@
     const O = A.O, conf = O.settings.confidencial !== false;
     dialog(`<h3>${conf ? '🔒 Modo confidencial ligado' : '🔓 Conteúdo liberado para todos'}</h3>
       <p class="small">${conf ? 'O conteúdo do townhall (vídeo de abertura, boas-vindas, plano de voo, Jornada 2026, prêmios, estratégia 2027, 88 MPH e créditos) só aparece <b>neste painel e no telão aberto neste navegador</b>. Enquanto uma dessas cenas está no ar, os celulares e os outros telões veem só “olhe para o telão”. Quem entra com a senha das dinâmicas não vê nada disso.' : 'Quando uma cena do townhall entra no ar, <b>todos os celulares e telões</b> a veem. É como deve ficar no dia do evento.'}</p>
-      <p class="small" style="margin-top:8px">Conexões, Reflexão e Sucesso não são confidenciais: aparecem para todos nos dois modos.</p>
+      <p class="small" style="margin-top:8px">Conexões e Sucesso não são confidenciais: aparecem para todos nos dois modos.</p>
       <div class="actions" style="margin-top:12px"><button class="btn" data-act="confSet" data-on="${conf ? '' : 1}">${conf ? '🔓 Liberar para todos (dia do evento)' : '🔒 Voltar ao modo confidencial'}</button><button class="btn ghost" data-close>Fechar</button></div>`);
   }
 
@@ -1364,13 +1216,12 @@
     };
     const add = (label, type, extra = '') => `<button class="btn ghost xs" data-act="rsAdd" data-type="${type}" ${extra}>＋ ${label}</button>`;
     return `<div class="card"><h2>Roteiro do evento</h2>
-      <p class="small">O roteiro padrão segue a agenda do townhall em 4 atos: check-in → vídeo de abertura → boas-vindas → plano de voo → Conexões e o resto (as cenas do deck mais Conexões, Reflexão e Sucesso). O conteúdo de cada cena fica em <a href="#" data-go="cenas">Agenda e cenas</a>. 📱 marca as dinâmicas que acontecem no celular.</p>
+      <p class="small">O roteiro padrão segue a agenda do townhall em 4 atos: check-in → vídeo de abertura → boas-vindas → plano de voo → Conexões e o resto (as cenas do deck mais Conexões e Sucesso). O conteúdo de cada cena fica em <a href="#" data-go="cenas">Agenda e cenas</a>. 📱 marca as dinâmicas que acontecem no celular.</p>
       <p class="small">Em cada passo, o botão <b>⚡ transição</b> / <b>⏭ direto</b> escolhe se ele entra com a viagem no tempo (os segundos de 88 MPH no telão e nos celulares) ou direto. Os nomes e as fotos de quem conduz cada bloco ficam em <a href="#" data-go="cenas" data-sec="anfitrioes">Agenda e cenas → Quem conduz</a>.</p>
-      <p class="small">A ordem dos passos do evento. No <a href="#" data-go="live">Ao vivo</a> você abre cada passo e clica em "Mostrar" para ele ir para o telão e os celulares. Dá para mudar a qualquer momento, inclusive durante o evento. Em Conexões, Reflexão e Sucesso, o botão 🚫 marca quem coordena e não participa.</p>
+      <p class="small">A ordem dos passos do evento. No <a href="#" data-go="live">Ao vivo</a> você abre cada passo e clica em "Mostrar" para ele ir para o telão e os celulares. Dá para mudar a qualquer momento, inclusive durante o evento. Em Conexões e Sucesso, o botão 🚫 marca quem coordena e não participa.</p>
       <div class="rlist">${list.map(row).join('')}</div>
-      <div class="actions radd"><span class="small">Adicionar:</span>${add('Bloco de fala', 'stage')}${add('Aviso / intervalo', 'message')}${add('Olhos no telão', 'standby')}${add('Check-in', 'checkin')}${has('connections') ? '' : add('Conexões', 'connections')}${has('reflexao') ? '' : add('Reflexão', 'reflexao')}${['d1', 'd2', 'd3', 'd4'].filter(k => !hasAct(k)).map(k => add(`Sucesso ${k.slice(1).padStart(2, '0')}`, 'sucesso', `data-activity="${k}"`)).join('')}${add('Créditos', 'closing')}</div>
-      ${(O.cenas ? O.cenas.kinds : []).some(k => !hasCena(k) && !EXTRA_CENAS.includes(k)) ? `<div class="actions radd"><span class="small">Cenas do townhall:</span>${O.cenas.kinds.filter(k => !hasCena(k) && !EXTRA_CENAS.includes(k)).map(k => add(`${O.cenas.meta[k].icon} ${O.cenas.meta[k].label}`, 'cena', `data-cena="${k}"`)).join('')}</div>` : ''}
-      ${(O.cenas ? O.cenas.kinds : []).some(k => !hasCena(k) && EXTRA_CENAS.includes(k)) ? det('rsExtras', 'Cenas extras (telas de abertura que hoje fazem parte dos blocos Reflexão e Sucesso)', `<div class="actions radd" style="margin-top:8px">${O.cenas.kinds.filter(k => !hasCena(k) && EXTRA_CENAS.includes(k)).map(k => add(`${O.cenas.meta[k].icon} ${O.cenas.meta[k].label}`, 'cena', `data-cena="${k}"`)).join('')}</div>`) : ''}
+      <div class="actions radd"><span class="small">Adicionar:</span>${add('Bloco de fala', 'stage')}${add('Aviso / intervalo', 'message')}${add('Olhos no telão', 'standby')}${add('Check-in', 'checkin')}${has('connections') ? '' : add('Conexões', 'connections')}${['d1', 'd2', 'd3', 'd4'].filter(k => !hasAct(k)).map(k => add(`Sucesso ${k.slice(1).padStart(2, '0')}`, 'sucesso', `data-activity="${k}"`)).join('')}${add('Créditos', 'closing')}</div>
+      ${(O.cenas ? O.cenas.kinds : []).some(k => !hasCena(k)) ? `<div class="actions radd"><span class="small">Cenas do townhall:</span>${O.cenas.kinds.filter(k => !hasCena(k)).map(k => add(`${O.cenas.meta[k].icon} ${O.cenas.meta[k].label}`, 'cena', `data-cena="${k}"`)).join('')}</div>` : ''}
       <div class="actions" style="margin-top:14px;align-items:center">${dirty ? '<button class="btn" data-act="rsSave">Salvar roteiro</button><button class="btn ghost" data-act="rsDiscard">Descartar alterações</button><span class="warn">alterações não salvas</span>' : '<span class="ok">✔ Roteiro salvo</span>'}<button class="btn ghost sm" data-act="rsDefault" style="margin-left:auto">Restaurar o roteiro padrão</button></div>
     </div>`;
   }
@@ -1388,7 +1239,7 @@
     evento: ['Evento · check-in e créditos', 'O nome do evento aparece no telão do check-in e nos créditos.',
       [T('titulo', 'Título'), T('sub', 'Subtítulo'), T('data', 'Data'), T('local', 'Local')]],
     anfitrioes: ['🎙️ Quem conduz cada bloco', 'Aparecem no telão com a foto de perfil e o nome (como nas boas-vindas), e nos celulares. Um nome por linha, escrito como na lista de pessoas (é assim que a foto é encontrada). Deixe em branco para não mostrar ninguém.',
-      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reflexao', 'Reflexão'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
+      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
         LIST('especial', '★ Conexões · participação especial (aparece em uma placa dourada, abaixo de quem conduz)'), T('especialNota', '★ Participação especial · frase que aparece embaixo do nome')]],
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],
@@ -1411,7 +1262,6 @@
         LINES('kpis', 'Indicadores fixos, um por linha: valor | rótulo', ['v', 'l']), T('kpiEntregas', 'Rótulo do total de entregas'), T('kpiBeneficios', 'Rótulo do total de benefícios'),
         LINES('itens', 'Itens do ano, um por linha: mês | tipo (E entregue · M marco · R resultado · C contexto) | BU (HC, BPC, X ou -) | benefício somado em € (0 se não soma) | texto', ['m', 'k', 'bu', 'v', 't'], { m: MONTH_MAP, k: TIPO_MAP, bu: BU_MAP }),
         AREA('fonte', 'Fonte (rodapé)'), T('pagina.kicker', 'Uma página · linha de cima'), T('pagina.titulo', 'Uma página · título'), AREA('pagina.nota', 'Uma página · nota dos benefícios')]],
-    ia: ['🦋 Como a IA nos ajudou em 2026', '', [T('kicker', 'Linha de cima'), T('titulo', 'Título'), AREA('texto', 'Texto'), T('quem', 'Quem apresenta'), T('faixa', 'Faixa de baixo'), AREA('nota', 'Nota para quem apresenta (só aparece no painel)')]],
     reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui. No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas e a do vencedor vira. Só o Painel do Doc vê os nomes antes.',
       [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('tributo', 'Tributo · título'), T('fala', 'Tributo · quem fala'),
         T('video', 'Vídeo-tributo (endereço https://… ou caminho do site; vazio = arrastar o arquivo para o telão, onde ele fica guardado)'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
@@ -1429,13 +1279,10 @@
       [T('tag', 'Slide 7 · etiqueta'), AREA('titulo', 'Slide 7 · título'), LINES('cards', 'Slide 7 · cartões, um por linha: mostrador | título | frase', ['k', 't', 'd']), T('destaque', 'Slide 7 · frase em laranja'), T('destaque2', 'Slide 7 · frase em negrito'), AREA('texto', 'Slide 7 · texto'),
         T('pergunta', 'Slide 7 · pergunta (itálico)'), T('pergunta2', 'Slide 7 · pergunta (em amarelo)'), T('frase', 'Slide 8 · frase'), T('frase2', 'Slide 8 · frase em laranja'), T('obrigado', 'Slide 8 e tela final · "Obrigado(a)! Destino: 2027"'),
         T('videoAbertura', '🎬 Vídeo de abertura (https://… ou /videos/…)'), T('videoFinal', '🎬 Vídeo de encerramento (https://… ou /videos/…)'), T('nuvemTitulo', '☁️ Nuvem · título'), T('nuvemFaixa', '☁️ Nuvem · linha de cima')]],
-    manifesto: ['📜 Manifesto 2027', '', [T('kicker', 'Linha de cima'), T('mes', 'Calendário · mês'), T('dia', 'Calendário · dia'), T('ano', 'Calendário · ano'), T('titulo', 'Título'), T('pergunta', 'Pergunta (aparece sendo digitada)'), T('faixa', 'Faixa de baixo'), T('quem', 'Quem conduz')]],
     mph: ['🏎️ 88 MPH · Encerramento', '', [T('kicker', 'Linha de cima'), T('antes', 'Frase antes de acelerar'), T('chegada', 'Chegada (em letras do logo)'), T('depois', 'Frase da chegada'), T('quem', 'Quem conduz')]],
     creditos: ['🏁 Créditos', 'O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
       [LINES('blocos', 'Blocos, um por linha: TÍTULO | nome | nome…', ['h', 'l'], { l: BLOCO_MAP }), LINES('final', 'Frases finais (passam antes dos créditos), uma por linha: palavra | frase', ['0', '1']), T('fim', 'Última palavra'), T('fimSub', 'Última frase')]],
   };
-  // "Como a IA nos ajudou" e "Manifesto 2027" viraram os blocos Reflexão e Sucesso: as cenas avulsas continuam existindo, mas só aparecem para quem as colocar no roteiro
-  const EXTRA_CENAS = ['ia', 'manifesto'];
   const cfGet = (o, k) => k.split('.').reduce((v, p) => (v == null ? v : v[p]), o);
   const cfSet = (o, k, v) => { const ps = k.split('.'); let t = o; ps.slice(0, -1).forEach(p => { t = t[p] = t[p] || {}; }); t[ps[ps.length - 1]] = v; };
   const linesOut = (list, f) => (list || []).map(x => f.cols.map(c => (f.map && f.map[c] ? f.map[c].out(x[c]) : x[c] ?? '')).join(' | ')).join('\n');
@@ -1481,8 +1328,8 @@
         <label class="f">Vencedor: a posição na lista de indicados (1 = primeira linha)<input class="input" id="pf-${i}-vencedor" type="number" min="1" max="6" value="${p.vencedor}"><span class="small">Hoje: <b>${esc((p.indicados[p.vencedor - 1] || {}).nome || '?')}</b></span></label>
         ${f('citacao', 'Citação lida na revelação', 'area')}</div></div>`; }).join('');
     return `<div class="card"><h2>Agenda e cenas</h2>
-        <p class="small">O conteúdo do deck do townhall, <b>em inglês</b> (como no deck original; as dinâmicas Conexões, Reflexão e Sucesso continuam em português). Cada seção é uma cena do roteiro; o que você salvar aqui vai para o telão e os celulares. <span class="mono">*Asteriscos*</span> marcam as palavras em destaque. Nas listas, uma linha por item, com as colunas separadas por <span class="mono"> | </span>.</p>
-        <div class="subtabs" style="margin-top:10px;flex-wrap:wrap">${Object.keys(CENA_FORM).filter(k => !EXTRA_CENAS.includes(k) || k === sec || A.O.settings.steps.some(x => x.type === 'cena' && x.cena === k)).map(k => `<button class="${k === sec ? 'on' : ''}" data-act="cenaSec" data-sec="${k}">${esc(CENA_FORM[k][0])}</button>`).join('')}</div></div>
+        <p class="small">O conteúdo do deck do townhall, <b>em inglês</b> (como no deck original; as dinâmicas Conexões e Sucesso continuam em português). Cada seção é uma cena do roteiro; o que você salvar aqui vai para o telão e os celulares. <span class="mono">*Asteriscos*</span> marcam as palavras em destaque. Nas listas, uma linha por item, com as colunas separadas por <span class="mono"> | </span>.</p>
+        <div class="subtabs" style="margin-top:10px;flex-wrap:wrap">${Object.keys(CENA_FORM).map(k => `<button class="${k === sec ? 'on' : ''}" data-act="cenaSec" data-sec="${k}">${esc(CENA_FORM[k][0])}</button>`).join('')}</div></div>
       <div class="card"><h2>${esc(title)}</h2>${hint ? `<p class="small" style="margin-bottom:10px">${esc(hint)}</p>` : ''}
         <div class="form">${extra && sec === 'agenda' ? extra : ''}${fields.map(f => cenaField(f, cfg)).join('')}
           ${sec === 'ia26' ? `<div class="actions"><b>Da Raiz ao Share</b>${raizPhotoButton(C)}${C.raizPhoto ? `<a href="${esc(C.raizPhoto)}" target="_blank" rel="noopener" class="small">Ver foto</a>` : ''}</div>` : ''}
@@ -1615,11 +1462,11 @@
   // Acesso: as duas senhas, os endereços e o modo confidencial
   function accessCard() {
     const O = A.O, conf = O.settings.confidencial !== false, o = esc(location.origin);
-    if (team()) return `<div class="card"><h2>Acesso</h2><p class="small">Você entrou com a <b>senha das dinâmicas</b>: este painel alcança só Conexões, Reflexão e Sucesso. Link do app para os viajantes: <span class="mono">${o}/</span> · Telão: <span class="mono">${o}/telao.html</span></p>
+    if (team()) return `<div class="card"><h2>Acesso</h2><p class="small">Você entrou com a <b>senha das dinâmicas</b>: este painel alcança só Conexões e Sucesso. Link do app para os viajantes: <span class="mono">${o}/</span> · Telão: <span class="mono">${o}/telao.html</span></p>
       <div class="actions" style="margin-top:10px"><button class="btn ghost sm" data-act="logout">Sair do painel</button></div></div>`;
     return `<div class="card"><h2>🔐 Acesso e modo confidencial</h2>
       <p class="small"><b>Senha mestra</b> (variável <span class="mono">ADMIN_PASSWORD</span> no servidor): abre este Painel do Doc completo, em <span class="mono">${o}/admin.html</span>.</p>
-      <p class="small" style="margin-top:6px"><b>Senha das dinâmicas</b> (variável <span class="mono">DINAMICAS_PASSWORD</span>): abre o painel só com Conexões, Reflexão e Sucesso, em <span class="mono copy" data-act="copy" data-text="${o}/dinamicas" title="Clique para copiar">${o}/dinamicas 📋</span>. Quem entra com ela não vê o roteiro, a agenda, as cenas, os prêmios nem a estratégia, e não consegue mexer neles. ${O.team ? '<span class="ok">✔ ligada</span>' : '<span class="warn">⚠ ainda não definida no servidor: hoje só a senha mestra entra</span>'}</p>
+      <p class="small" style="margin-top:6px"><b>Senha das dinâmicas</b> (variável <span class="mono">DINAMICAS_PASSWORD</span>): abre o painel só com Conexões e Sucesso, em <span class="mono copy" data-act="copy" data-text="${o}/dinamicas" title="Clique para copiar">${o}/dinamicas 📋</span>. Quem entra com ela não vê o roteiro, a agenda, as cenas, os prêmios nem a estratégia, e não consegue mexer neles. ${O.team ? '<span class="ok">✔ ligada</span>' : '<span class="warn">⚠ ainda não definida no servidor: hoje só a senha mestra entra</span>'}</p>
       <p class="small" style="margin-top:6px"><b>Modo confidencial:</b> ${conf ? '<span class="warn">🔒 ligado</span>. As cenas do townhall (vídeo, boas-vindas, plano de voo, Jornada 2026, prêmios, estratégia 2027, créditos) só aparecem neste painel e no telão aberto neste navegador. Os celulares e os outros telões veem “olhe para o telão”.' : '<span class="ok">🔓 liberado</span>. Quando uma cena entra no ar, todos os celulares e telões a veem (é assim no dia do evento).'}</p>
       <div class="actions" style="margin-top:10px"><button class="btn ${conf ? '' : 'ghost'} sm" data-act="confSet" data-on="${conf ? '' : 1}">${conf ? '🔓 Liberar para todos (dia do evento)' : '🔒 Voltar ao modo confidencial'}</button><button class="btn ghost sm" data-act="logout">Sair do painel</button></div>
       <p class="small" style="margin-top:8px">Link do app para os viajantes: <span class="mono">${o}/</span> · Telão: <span class="mono">${o}/telao.html</span> (abra o telão neste navegador, já logado).</p></div>`;
@@ -1701,7 +1548,7 @@
         <p class="small" style="margin-bottom:4px">Na cerimônia dos prêmios, os aplausos da sala carregam o Flux Capacitor do telão. Quem ouve é o microfone <b>deste aparelho</b>. Libere aqui uma vez, antes do evento, no mesmo computador e navegador que você vai usar no dia; depois é automático.</p>
         ${micBox('test')}</div>`}
       <div class="card"><h2>↺ Reiniciar</h2>
-        <p class="small" style="margin-bottom:10px">${team() ? 'Depois do ensaio, reinicie o bloco que você testou (Conexões, Reflexão ou cada dinâmica do Sucesso). O que foi preparado (pessoas, fotos e perguntas) não é apagado.' : 'Depois do ensaio, reinicie tudo para o evento começar do zero. Dá para reiniciar tudo de uma vez ou um bloco por vez; o que foi preparado (pessoas, fotos, perguntas, roteiro e textos) não é apagado.'}</p>
+        <p class="small" style="margin-bottom:10px">${team() ? 'Depois do ensaio, reinicie o bloco que você testou (Conexões ou cada dinâmica do Sucesso). O que foi preparado (pessoas, fotos e perguntas) não é apagado.' : 'Depois do ensaio, reinicie tudo para o evento começar do zero. Dá para reiniciar tudo de uma vez ou um bloco por vez; o que foi preparado (pessoas, fotos, perguntas, roteiro e textos) não é apagado.'}</p>
         <div class="actions">
           <button class="btn red" data-act="resetOpen">${team() ? '↺ Reiniciar um bloco…' : '↺ Reiniciar tudo ou um bloco…'}</button>
         </div>
@@ -1944,25 +1791,6 @@
       case 'cenaReset': return confirmRun('Voltar esta seção para o conteúdo original do deck? O que foi editado nela se perde.', async () => { await api('POST', '/api/admin/cena', { action: 'resetConfig', key: A.cenaSec }); setTimeout(() => render(true), 600); }, 'Seção restaurada');
       // --- dinâmicas do Sucesso ---
       case 'sucDraw': return run(() => api('POST', '/api/admin/sucesso/draw', { action: el.dataset.cmd }));
-      // --- Reflexão ---
-      case 'rfx': {
-        const cmd = el.dataset.cmd, R = O.reflexao, d = el.dataset;
-        if (cmd === 'open' && R && R.open === +d.idx) return;
-        if (cmd === 'open' && R && R.open !== null && R.paradas[R.open].phase === 'run' && !confirm('A votação desta parada ainda está aberta. Ela fica pausada se você trocar de parada. Trocar mesmo assim?')) return;
-        if (cmd === 'end' && !confirm('Encerrar a votação agora?')) return;
-        if (cmd === 'clear' && !confirm('Apagar os votos e o resultado desta parada? Não dá para desfazer.')) return;
-        if (cmd === 'clearAll' && !confirm('Apagar os votos e os resultados de TODAS as paradas? Não dá para desfazer.')) return;
-        return run(() => api('POST', '/api/admin/reflexao', { action: cmd, idx: d.idx === undefined ? undefined : +d.idx, k: d.k === undefined ? undefined : +d.k, n: d.n === undefined ? undefined : +d.n, on: !!d.on }));
-      }
-      case 'rfxVotes': return run(() => rfxVotesDialog());
-      case 'rfxCsv': return run(() => rfxCsv());
-      case 'rfxSaveCfg': {
-        const lines = v => v.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const at = l.lastIndexOf('|'); return at < 0 ? [l, ''] : [l.slice(0, at).trim(), l.slice(at + 1).trim()]; });
-        const config = { title: $('#rfTitle').value, subtitle: $('#rfSub').value, voteSeconds: +$('#rfSeconds').value, fullVotes: +$('#rfFull').value,
-          themes: lines($('#rfThemes').value).map(([t, q]) => ({ t, q })), projects: lines($('#rfProjects').value).map(([name, owner]) => ({ name, owner })) };
-        return run(async () => { await api('POST', '/api/admin/reflexao', { action: 'config', config }); render(true); }, 'Reflexão salva');
-      }
-      case 'rfxResetCfg': if (!confirm('Voltar as paradas e os projetos para a lista original?')) return; return run(async () => { await api('POST', '/api/admin/reflexao', { action: 'resetConfig' }); render(true); }, 'Lista original restaurada');
       // --- Visão 2027 (o Doc) ---
       case 'docGen': {
         const d = O.state.doc || {};
@@ -1976,20 +1804,6 @@
       }
       case 'docLipUse': return run(() => api('POST', '/api/admin/doc', { action: 'lipUse', on: el.checked }), el.checked ? 'O telão vai usar os clipes' : 'O telão vai usar a voz do navegador');
       case 'docLipClear': return confirmRun('Apagar os clipes sincronizados? (A geração em andamento é cancelada.)', () => api('POST', '/api/admin/doc', { action: 'lipClear' }), 'Clipes apagados');
-      case 'auraFile': {
-        const f = el.files && el.files[0]; el.value = '';
-        if (!f) return;
-        if (f.size > 300 * 1024) return toast('O arquivo passa de 300 KB.', true);
-        return run(async () => { const content = await f.text(); await api('POST', '/api/admin/aura', { action: 'upload', name: f.name, content }); }, 'Arquivo enviado 📄');
-      }
-      case 'auraCompose': return run(async () => { const r = await api('POST', '/api/admin/aura', { action: 'compose', ai: el.dataset.ai !== '0' }); if (r.aviso) toast(r.aviso, true); else toast(r.fonte === 'ia' ? 'Fala montada pela IA ✨' : 'Fala montada'); });
-      case 'auraEdit': return auraEditDialog();
-      case 'auraVoice': return run(() => api('POST', '/api/admin/aura', { action: 'voice' }), 'Gerando a voz 🎙');
-      case 'auraCmd': return run(() => api('POST', '/api/admin/aura', { action: el.dataset.cmd }));
-      case 'auraPhones': return run(() => api('POST', '/api/admin/aura', { action: 'phones', on: !!el.dataset.on }), el.dataset.on ? 'Texto enviado para os celulares 📱' : 'Texto tirado dos celulares');
-      case 'auraClear': return confirmRun('Apagar o arquivo, a fala e a voz do AURA?', () => api('POST', '/api/admin/aura', { action: 'clear' }), 'Apagado');
-      case 'auraTest': return run(() => api('POST', '/api/admin/aura', { action: 'testVoice' }), 'O telão vai testar a voz');
-      case 'auraSaveCfg': return run(() => act('settings', { settings: { auraEngine: $('#auraEngine').value, auraVoice: $('#auraVoice').value, auraBrowserPreset: $('#auraBrowserPreset').value, auraRate: +$('#auraRate').value, auraPitch: +$('#auraPitch').value, auraLogo: $('#auraLogo').checked } }), 'Voz do AURA salva');
       case 'docEdit': return docEditDialog();
       case 'docCmd': {
         const c = el.dataset.cmd;

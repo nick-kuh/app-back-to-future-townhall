@@ -23,13 +23,12 @@ const AI_VIDEOS = {
 const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* espera o relógio andar 1 ms */ } };
 {
   const c = createCenas();
-  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'ia', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'sucfim', 'manifesto', 'mph']);
+  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'sucfim', 'mph']);
   for (const k of KINDS) { assert.ok(META[k].name); assert.ok(META[k].label, 'cada cena tem o nome em inglês (telas) e em português (painel)'); assert.equal(c.publicState(k).kind, k); assert.equal(c.publicState(k).name, META[k].name); }
   assert.equal(c.publicState('nao-existe'), null);
   assert.equal(c.evento().titulo, 'CDIO HC + BPC'); assert.equal(c.evento().destino, 'DEC 11 2027'); assert.equal(c.evento().sub, '2026 Townhall');
 
   // plano de voo: 14:00 às 17:00, 180 minutos em 4 atos (40 · 50 · 40 · 50), como na agenda do deck
-  // ("Como a IA nos ajudou em 2026" é o bloco Reflexão e o "Manifesto 2027" é o bloco Sucesso: um item e um passo para cada)
   const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'univoice' }, { type: 'cena', cena: 'reconhecimento' },
     { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
@@ -66,10 +65,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.command('almanaque', { action: 'pagina', on: true }); assert.equal(c.publicState('almanaque').live.pagina, true);
   c.command('almanaque', { action: 'tocar' }); let l = c.publicState('almanaque').live; assert.equal(l.tocando, true); assert.equal(l.mes, 11); assert.equal(l.pagina, false, 'a viagem pelo ano começa em dezembro');
   c.command('almanaque', { action: 'tocar' }); assert.equal(c.publicState('almanaque').live.tocando, false, 'tocar de novo pausa');
-  c.command('almanaque', { action: 'tocar' }); c.sync('ia'); assert.equal(c.publicState('almanaque').live.tocando, false, 'sair da cena para o ano');
+  c.command('almanaque', { action: 'tocar' }); c.sync('univoice'); assert.equal(c.publicState('almanaque').live.tocando, false, 'sair da cena para o ano');
   c.enter('almanaque'); assert.equal(c.publicState('almanaque').live.mes, 11, 'entrar na cena recomeça em dezembro');
   assert.equal(c.publicState('almanaque').live.tocando, true, 'a reprodução começa ao entrar');
-  c.sync('ia');
+  c.sync('univoice');
 
   // reconhecimento: o vencedor só vai para os aparelhos quando o sorteio do prêmio começa
   let rc = c.publicState('reconhecimento');
@@ -125,9 +124,9 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
-  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'reflexao', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']);
   assert.deepEqual(c.hosts('univoice'), ['Claudia Meira', 'Fermín Grandas']);
-  assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']); assert.deepEqual(c.hosts('reflexao'), ['Felipe Zompero', 'Mayara Gomes', 'Pedro Teixeira', 'Geovanna Moreira']);
+  assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki']);
   assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('ia26'), ['Felipe Resck']); assert.deepEqual(c.hosts('reconhecimento'), ['Fermín Grandas']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
   assert.equal(c.publicState('almanaque').quem, 'Claudia Meira & Fermín Grandas'); assert.equal(c.publicState('visao').quem, 'Claudia Meira & Fermín Grandas'); assert.deepEqual(c.hosts('visao'), ['Claudia Meira', 'Fermín Grandas']); assert.equal(c.publicState('reconhecimento').quem, 'Fermín Grandas');
   c.setConfig({ anfitrioes: { visao: ['Ana', '  ', 'Bia', 'Caio'], sucesso: [] } }); assert.deepEqual(c.hosts('visao'), ['Ana', 'Bia', 'Caio']); assert.equal(c.publicState('visao').quem, 'Ana, Bia & Caio'); assert.deepEqual(c.hosts('sucesso'), []);
@@ -158,7 +157,6 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.command('visao', { action: 'abrir', on: true }); c.enter('visao'); assert.equal(c.publicState('visao').live.aberta, false, 'entrar no bloco começa pela capa');
   assert.throws(() => c.command('visao', { action: 'xyz' }), /inválido/);
   assert.throws(() => c.command('agenda', { action: 'x' }), /não tem comandos/);
-  assert.equal(c.publicState('ia').nota, undefined, 'a nota para quem apresenta não vai para o telão'); assert.ok(c.adminState().config.ia.nota);
 
   // conteúdo editável: valida, guarda e restaura
   c.setConfig({ agenda: { inicio: '15:30', itens: [{ ato: 1, t: 'Arrival & opening video', d: 'x', min: 20 }, { ato: 4, t: 'Novo item', d: '', min: 40 }] }, atos: ['Um', 'Dois', 'Três', 'Quatro'] });
@@ -190,7 +188,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.throws(() => c.command('abertura', { action: 'xyz' }), /inválido/);
   // boas-vindas: só a frase e quem fala (a nuvem de palavras agora é um passo próprio do roteiro)
   assert.throws(() => c.command('boasvindas', { action: 'nuvem', on: true }), /não tem comandos/); assert.equal(c.publicState('boasvindas').live, undefined);
-  for (const k of ['boasvindas', 'almanaque', 'ia', 'reconhecimento', 'visao', 'manifesto', 'mph', 'nuvem', 'plano26', 'capasucesso', 'sucfim']) assert.equal(c.publicState(k).min, undefined, `${k}: sem minutos`);
+  for (const k of ['boasvindas', 'almanaque', 'reconhecimento', 'visao', 'mph', 'nuvem', 'plano26', 'capasucesso', 'sucfim']) assert.equal(c.publicState(k).min, undefined, `${k}: sem minutos`);
   // nuvem de palavras: uma pergunta só (editável nos três idiomas)
   let nv = c.publicState('nuvem'); assert.equal(nv.perguntas.length, 1); assert.equal(nv.perguntasPt.length, 1); assert.equal(nv.perguntasEs.length, 1); assert.ok(nv.dicaPt);
   c.setConfig({ nuvem: { perguntas: ['Como você chega?', 'Uma segunda é ignorada'] } }); assert.deepEqual(c.publicState('nuvem').perguntas, ['Como você chega?'], 'só a primeira pergunta fica');
@@ -402,7 +400,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // quem conduz: nomes e fotos no estado público (Conexões, e a cena leva os seus)
     r = await go('connections'); st = await state(); assert.deepEqual(st.hosts.map(h => h.nome), ['Nicolas Kuhnast', 'Douglas Hamasaki']); assert.ok(st.hosts.every(h => 'foto' in h)); assert.equal(st.step.transition, true);
     assert.deepEqual(st.especial.pessoas.map(p => p.nome), ['Vinicius Santos']); assert.match(st.especial.nota, /organização/); // participação especial, só nas Conexões
-    // How AI Helped Us (no lugar da Reflexão): quem conduz é quem conduzia a Reflexão; um slide por vez; as notas de quem apresenta não saem do servidor
+    // How AI Helped Us: um slide por vez; as notas de quem apresenta não saem do servidor
     r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Resck']); assert.equal(st.especial, undefined);
     // As quatro paradas do roteiro e da linha do tempo.
     assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'habito', 'casos']); assert.equal(st.cena.slides[0].titulo, 'How AI Helped Us in 2026?');
@@ -441,7 +439,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     const defaultPhoto = await fetch(B + (await state()).cena.raizPhoto);
     assert.equal(defaultPhoto.status, 200);
     assert.equal(defaultPhoto.headers.get('content-type'), 'image/jpeg');
-    assert.deepEqual(Buffer.from(await defaultPhoto.arrayBuffer()), fs.readFileSync(path.join(__dirname, '..', 'ale soares.jpeg')));
+    assert.deepEqual(Buffer.from(await defaultPhoto.arrayBuffer()), fs.readFileSync(path.join(__dirname, '..', 'server', 'seed', 'foto-raiz.jpeg')));
     assert.equal((await uploadPhoto(png)).status, 401);
     assert.equal((await uploadPhoto('arquivo inválido', master)).status, 415);
     const uploaded = await uploadPhoto(png, master);
@@ -520,7 +518,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // reconhecimento pelo servidor: o estado público não entrega o vencedor antes da hora
     r = await go('reconhecimento'); await cena('reconhecimento', { action: 'fase', fase: 'premios' }); await cena('reconhecimento', { action: 'abrir', premio: 0 });
     st = await state(); assert.equal(st.cena.premios[0].vencedor, undefined); assert.ok(!JSON.stringify(st.cena).includes('For moving Phoenix'), 'a citação do vencedor não vaza');
-    const ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.cenas.config.reconhecimento.premios[0].vencedor, 1, 'o Painel do Doc sabe o vencedor'); assert.equal(ov.cenas.kinds.length, 17); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'capasucesso', 'sucfim']);
+    const ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.cenas.config.reconhecimento.premios[0].vencedor, 1, 'o Painel do Doc sabe o vencedor'); assert.equal(ov.cenas.kinds.length, 15); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'capasucesso', 'sucfim']);
     await cena('reconhecimento', { action: 'indicados' }); await cena('reconhecimento', { action: 'raio' }); await cena('reconhecimento', { action: 'vencedor' });
     st = await state(); assert.equal(st.cena.premios[0].feito, true); assert.equal(st.cena.premios[0].indicados[st.cena.premios[0].vencedor].nome, 'Caio Souza');
 
@@ -539,9 +537,9 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await call('POST', '/api/admin/action', { type: 'resetEvent' }); assert.equal(r.status, 200);
     const after = (await call('GET', '/api/admin/overview')).json.cenas.state; assert.deepEqual(after.reconhecimento.feitos, []); assert.equal(after.intervalo.phase, 'idle'); assert.equal(after.mph.at, null);
     // um roteiro editado aceita cada cena uma vez só e ignora cenas desconhecidas
-    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [{ type: 'checkin' }, { type: 'cena', cena: 'mph' }, { type: 'cena', cena: 'mph' }, { type: 'cena', cena: 'xyz' }, { type: 'cena', cena: 'agenda', transition: false }, { type: 'cena', cena: 'ia', transition: 'x' }] } });
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [{ type: 'checkin' }, { type: 'cena', cena: 'mph' }, { type: 'cena', cena: 'mph' }, { type: 'cena', cena: 'xyz' }, { type: 'cena', cena: 'agenda', transition: false }, { type: 'cena', cena: 'visao', transition: 'x' }, { type: 'cena', cena: 'ia' }, { type: 'cena', cena: 'manifesto' }] } });
     const saved = (await call('GET', '/api/admin/overview')).json.settings.steps;
-    assert.deepEqual(saved.map(x => x.cena || x.type), ['checkin', 'mph', 'agenda', 'ia'], '"IA em 2026" continua disponível como cena avulsa');
+    assert.deepEqual(saved.map(x => x.cena || x.type), ['checkin', 'mph', 'agenda', 'visao'], 'as cenas que saíram do app (ia, manifesto) são descartadas');
     assert.deepEqual(saved.map(x => x.transition), [undefined, undefined, false, undefined], 'cada passo guarda se entra direto (sem transição)');
     console.log('OK · cenas no servidor: roteiro em 4 atos, comandos do Doc, estratégia original, créditos e reset');
   } catch (e) {

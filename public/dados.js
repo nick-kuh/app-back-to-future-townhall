@@ -1,10 +1,10 @@
-/* ===== Dados do evento: página de extração (Conexões · Reflexão · Sucesso · nuvem de palavras · feedback) =====
- * Usa a mesma senha do Painel do Doc (com a senha das dinâmicas, só Conexões, Reflexão e Sucesso). Busca tudo em /api/admin/export e monta as tabelas;
+/* ===== Dados do evento: página de extração (Conexões · Sucesso · nuvem de palavras · feedback) =====
+ * Usa a mesma senha do Painel do Doc (com a senha das dinâmicas, só Conexões e Sucesso). Busca tudo em /api/admin/export e monta as tabelas;
  * cada bloco baixa em um arquivo Excel (.xlsx, uma aba por tabela) e cada tabela também em .csv. */
 (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TABS = [['conexoes', '⚡ Conexões'], ['reflexao', '💭 Reflexão'], ['sucesso', '🚀 Sucesso']];
+  const TABS = [['conexoes', '⚡ Conexões'], ['sucesso', '🚀 Sucesso']];
   const MASTER_TABS = [['nuvem', '☁️ Nuvem de palavras'], ['feedback', '📝 Feedback']]; // só com a senha mestra (o servidor só manda esses dados para ela)
   const tabs = () => (D.data && D.data.feedback ? [...TABS, ...MASTER_TABS] : TABS);
   const D = { key: localStorage.getItem('bttf.admin') || '', data: null, tab: [...TABS, ...MASTER_TABS].some(t => '#' + t[0] === location.hash) ? location.hash.slice(1) : 'conexoes' };
@@ -63,31 +63,19 @@
   // um arquivo Excel por bloco (uma aba por tabela) e um com o evento inteiro
   const BOOKS = {
     conexoes: () => [['Duplas', CSV.pares()[1]], ['Perguntas por dupla', CSV.duplas()[1]], ['Ranking de cada pessoa', CSV.ranking()[1]], ['Matches', CSV.matches()[1]]],
-    reflexao: () => [['Escolhas por pessoa', CSV.rfEscolhas()[1]], ['Votos', CSV.rfVotos()[1]], ['Mais votados por parada', CSV.rfResultado()[1]]],
     sucesso: () => [['Respostas', CSV.sucesso()[1]]],
     nuvem: () => [['Respostas', CSV.nuvem()[1]], ['Termos das nuvens', CSV.nuvemTermos()[1]]],
     feedback: () => [['Feedback', CSV.feedback()[1]]],
   };
-  const BOOK_FILE = { conexoes: 'Conexoes.xlsx', reflexao: 'Reflexao.xlsx', sucesso: 'Sucesso.xlsx', nuvem: 'Nuvem_de_palavras.xlsx', feedback: 'Feedback.xlsx', tudo: 'Townhall_Dados.xlsx' };
-  const book = k => xlsx(BOOK_FILE[k], k === 'tudo' ? [...BOOKS.conexoes().map(([n, r]) => ['Conexões · ' + n.replace(' de cada pessoa', ''), r]), ...BOOKS.reflexao().map(([n, r]) => ['Reflexão · ' + n.replace(' por parada', ''), r]), ['Sucesso · Respostas', CSV.sucesso()[1]],
+  const BOOK_FILE = { conexoes: 'Conexoes.xlsx', sucesso: 'Sucesso.xlsx', nuvem: 'Nuvem_de_palavras.xlsx', feedback: 'Feedback.xlsx', tudo: 'Townhall_Dados.xlsx' };
+  const book = k => xlsx(BOOK_FILE[k], k === 'tudo' ? [...BOOKS.conexoes().map(([n, r]) => ['Conexões · ' + n.replace(' de cada pessoa', ''), r]), ['Sucesso · Respostas', CSV.sucesso()[1]],
     ...(D.data.feedback ? [['Nuvem · Respostas', CSV.nuvem()[1]], ['Nuvem · Termos', CSV.nuvemTermos()[1]], ['Feedback', CSV.feedback()[1]]] : [])] : BOOKS[k]());
-  // Reflexão: uma linha por pessoa, uma coluna por parada, com o projeto que ela escolheu
-  function choices() {
-    const R = D.data.reflexao, by = new Map();
-    R.paradas.forEach((p, i) => p.votes.forEach(v => { if (!by.has(v.name)) by.set(v.name, { name: v.name, test: v.test, picks: R.paradas.map(() => null) }); by.get(v.name).picks[i] = v; }));
-    return [...by.values()].sort((a, b) => a.test - b.test || a.name.localeCompare(b.name, 'pt-BR'));
-  }
   const CSV = {
     // Conexões: quem formou dupla com quem em cada viagem
     pares() {
       const rows = [['Viagem', 'Era', 'Dupla', 'Pessoa 1', 'Área 1', 'WL 1', 'Pessoa 2', 'Área 2', 'WL 2', 'Pessoa 3 (trio)', 'Perguntas que apareceram']];
       for (const r of D.data.conexoes.rounds) for (const g of r.groups) { const m = g.members; rows.push([r.round, `${r.era.label} ${r.era.year}`, g.code, m[0] ? m[0].name : '', m[0] ? m[0].area : '', m[0] ? m[0].wl : '', m[1] ? m[1].name : '', m[1] ? m[1].area : '', m[1] ? m[1].wl : '', m[2] ? m[2].name : '', g.questions.filter(q => q.shown).length]); }
       return ['Conexoes_Duplas.csv', rows];
-    },
-    rfEscolhas() {
-      const R = D.data.reflexao, rows = [['Nome', ...R.paradas.map(p => `${p.n} · ${p.title}`), 'Paradas em que votou', 'Voto de teste']];
-      for (const c of choices()) rows.push([c.name, ...c.picks.map(v => (v ? v.project : '')), c.picks.filter(Boolean).length, c.test ? 'Sim' : 'Não']);
-      return ['Reflexao_Escolhas_por_pessoa.csv', rows];
     },
     // Conexões: uma linha por pergunta que cada dupla teve (as que apareceram durante a conversa)
     duplas() {
@@ -110,16 +98,6 @@
       const rows = [['Pessoa', 'Área', 'WL', 'Conexão sugerida', 'Área da conexão', 'WL da conexão', 'Pontos', 'Mútua']];
       for (const p of D.data.conexoes.people) if (p.hasResult) rows.push([p.name, p.area, p.wl, p.match ? p.match.name : '', p.match ? p.match.area : '', p.match ? p.match.wl : '', p.score ?? '', p.mutual ? 'Sim' : 'Não']);
       return ['Conexoes_Matches.csv', rows];
-    },
-    rfVotos() {
-      const rows = [['Parada', 'Pergunta', 'Nome', 'Projeto', 'Responsável pelo projeto', 'Data/Hora', 'Voto de teste']];
-      for (const p of D.data.reflexao.paradas) for (const v of p.votes) rows.push([`${p.n} · ${p.title}`, p.question, v.name, v.project, v.owner, when(v.at), v.test ? 'Sim' : 'Não']);
-      return ['Reflexao_Votos.csv', rows];
-    },
-    rfResultado() {
-      const rows = [['Parada', 'Pergunta', 'Projeto', 'Responsável pelo projeto', 'Votos', 'Colocação', 'Observação']];
-      for (const p of D.data.reflexao.paradas) for (const t of p.tally) rows.push([`${p.n} · ${p.title}`, p.question, t.project, t.owner, t.votes, t.place ? `${t.place}º mais votado` : '', t.skipped ? 'Fora dos 2 mais votados: mesmo responsável de um dos escolhidos' : '']);
-      return ['Reflexao_Resultado.csv', rows];
     },
     // Sucesso: todas as respostas de todas as perguntas, em uma tabela só
     sucesso() {
@@ -174,19 +152,6 @@
         ${table(['Pessoa', 'Conexão sugerida', 'Pontos', 'Mútua'], matchRows, 'As conexões ainda não foram calculadas.')}</div>`;
   }
 
-  /* ---------- Reflexão: resultado e votos de cada parada ---------- */
-  function vReflexao() {
-    const R = D.data.reflexao, votes = R.paradas.reduce((a, p) => a + p.votes.length, 0), list = choices();
-    const matrix = table(['Pessoa', ...R.paradas.map(p => `${p.n} · ${esc(p.title)}`)], list.map(c => `<tr><td>${esc(c.name)}</td>${c.picks.map(v => `<td>${v ? esc(v.project) : '<span class="muted">—</span>'}</td>`).join('')}</tr>`), 'Ninguém votou ainda.');
-    const paradas = R.paradas.map(p => `<h3>Parada ${p.n} · ${esc(p.title)}</h3><p class="small">${esc(p.question)} · ${plural(p.votes.length, 'voto', 'votos')} em ${plural(p.tally.length, 'projeto', 'projetos')}${p.revealed ? ' · revelada no telão' : ''}</p>
-        ${table(['Colocação', 'Projeto', 'Responsável pelo projeto', 'Votos'], p.tally.map(t => `<tr><td>${t.place ? `<span class="tag gold">${t.place === 1 ? '🏆 ' : ''}${t.place}º mais votado</span>` : t.skipped ? '<span class="tag warn">mesmo responsável</span>' : '<span class="muted">—</span>'}</td><td>${esc(t.project)}</td><td>${esc(t.owner)}</td><td class="n">${t.votes}</td></tr>`), 'Nenhum voto nesta parada.')}`).join('');
-    return `<div class="card"><h1>💭 Reflexão · ${esc(R.title)}</h1>
-        <div class="stats"><div class="stat"><b>${list.length}</b><span>pessoas votaram</span></div><div class="stat"><b>${votes}</b><span>votos no total</span></div><div class="stat"><b>${R.paradas.filter(p => p.votes.length).length}/${R.paradas.length}</b><span>paradas com votos</span></div></div>
-        <div class="actions">${dx('Baixar tudo da Reflexão (Excel)', 'reflexao', votes)}<span class="small">ou em .csv:</span>${dl('Escolhas por pessoa', 'rfEscolhas', '', votes)}${dl('Todos os votos', 'rfVotos', '', votes)}${dl('Mais votados por parada', 'rfResultado', '', votes)}</div></div>
-      <div class="card"><h2>1 · O que cada pessoa escolheu</h2><p class="small">Uma linha por pessoa; em cada parada, o projeto em que ela votou.</p>${matrix}</div>
-      <div class="card"><h2>2 · Contagem e mais votados de cada parada</h2><p class="small">Os 2 mais votados nunca são do mesmo responsável: o projeto de quem já está entre os escolhidos fica marcado como "mesmo responsável" e dá lugar ao seguinte.</p>${paradas}</div>`;
-  }
-
   /* ---------- Sucesso: as respostas de cada pergunta ---------- */
   function vSucesso() {
     const acts = D.data.sucesso.acts, total = acts.reduce((a, x) => a + x.responses.length, 0);
@@ -224,7 +189,7 @@
     $('#tabs').innerHTML = tabs().map(([k, l]) => `<button type="button" class="${D.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
     if (!D.data) return;
     $('#stamp').textContent = `${D.data.event} · atualizado às ${new Date(D.data.now).toLocaleTimeString('pt-BR')}`;
-    $('#main').innerHTML = ({ conexoes: vConexoes, reflexao: vReflexao, sucesso: vSucesso, nuvem: vNuvem, feedback: vFeedback })[D.tab]();
+    $('#main').innerHTML = ({ conexoes: vConexoes, sucesso: vSucesso, nuvem: vNuvem, feedback: vFeedback })[D.tab]();
   }
   async function load(quiet) {
     try {

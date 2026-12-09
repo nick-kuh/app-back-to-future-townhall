@@ -161,16 +161,6 @@ body:has(.cn-agenda) #osdNow{display:none}
 .pg-row strong,.pg-note strong{font-weight:800}
 .pg-row .pg-number,.pg-note .pg-number{font-size:1.08em}
 
-/* ---------- IA em 2026 / manifesto ---------- */
-.cn-ia,.cn-manifesto{gap:3vh}
-.cn-rings{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.cn-rings i{position:absolute;width:12vh;height:12vh;border-radius:50%;border:2px solid rgba(46,230,214,.55);opacity:0;animation:cn-ring 6s ease-out infinite}
-.cn-rings i:nth-child(1){left:12%;top:18%}.cn-rings i:nth-child(2){left:58%;top:62%;border-color:rgba(255,106,0,.55);animation-delay:1.5s}
-.cn-rings i:nth-child(3){left:78%;top:14%;border-color:rgba(176,140,255,.55);animation-delay:3s}.cn-rings i:nth-child(4){left:34%;top:70%;animation-delay:4.5s}
-@keyframes cn-ring{from{transform:scale(.2);opacity:.75}to{transform:scale(5.5);opacity:0}}
-.mf-cal{display:flex;gap:.8vw;margin:2.2vh 0 1.4vh}
-.mf-cal .tcbox{min-width:0}.mf-cal .tcbox b{font-size:clamp(26px,3.6vw,60px)}
-.cn-manifesto .cn-h1{font-size:clamp(28px,4.2vw,74px)}
 .typed{display:inline-block;min-height:1.1em}
 .typed::after{content:"▌";-webkit-text-fill-color:var(--yellow);color:var(--yellow);margin-left:.08em;animation:blink 1s steps(2) infinite}
 
@@ -488,7 +478,7 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 /* nuvem de palavras com uma pergunta só: a pergunta é o título e a nuvem ocupa a tela */
 .nv-top:has(+ .nv-grid .nv-box.solo) .cn-h1{white-space:normal;font-size:clamp(24px,3.2vw,56px)}
 
-/* ===== HOW AI HELPED US (no lugar da Reflexão): o HTML v24 em 6 slides, com a estrada das paradas e a DeLorean 3D ===== */
+/* ===== HOW AI HELPED US: o HTML v24 em 6 slides, com a estrada das paradas e a DeLorean 3D ===== */
 .cn-ia26{gap:0;width:100%;--rh:7vh}
 .scene.projection-scene:has(.cn-ia26){padding:clamp(48px,6vh,72px) 2.4vw 1.6vh}
 .ia-slide{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.3vh;text-align:left;position:relative}

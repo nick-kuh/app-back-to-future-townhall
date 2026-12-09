@@ -6,6 +6,9 @@ data
 .dockerignore
 Dockerfile
 render.yaml
-caricaturas/
-videos townhall/
-tools/doc-lipsync/fontes/
+# não vão para o servidor: documentação, ferramentas de produção e testes
+*.md
+docs/
+tools/
+scripts/
+sucesso/tests/

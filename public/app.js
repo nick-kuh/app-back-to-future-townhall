@@ -1,6 +1,6 @@
 /* ===== Back to the Future · app do participante =====
  * A primeira coisa que a pessoa faz é escolher o idioma (Português ou Español): o app inteiro passa para ele, inclusive
- * as dinâmicas (Conexões, Reflexão e Sucesso). O conteúdo do deck (agenda, títulos das cenas, prêmios) fica como foi
+ * as dinâmicas (Conexões e Sucesso). O conteúdo do deck (agenda, títulos das cenas, prêmios) fica como foi
  * escrito, em inglês. O login fica guardado no aparelho: apagar a tela, fechar a aba ou perder a rede não tira
  * ninguém do evento, e a tela se atualiza sozinha quando o celular volta. */
 (() => {
@@ -48,7 +48,6 @@
     draft: [], editing: false, lastKey: '', audio: null, offline: false, lock: null, jump: true,
     lang: startLang(),                                                                  // idioma das dinâmicas: pt | es
     answerDraft: '', anon: false, sending: false, pendingAnswer: null, // resposta das dinâmicas do Sucesso
-    rfProjects: null, rfRev: null, rfPick: null, rfQ: '', rfSending: false,             // Reflexão: lista de projetos e o voto em andamento
     wordsDraft: '', wordsSending: false, wordsEdit: false, checkingIn: false,
     fbDraft: { rating: 0, liked: '', improve: '' }, fbSending: false, fbEdit: false,                   // feedback do encerramento
     alertOn: 0,                                                                         // alerta de volta do intervalo que está na tela
@@ -56,15 +55,10 @@
   };
   if (S.token && !store.get('bttf.token')) store.set('bttf.token', S.token); // voltou pelo cookie: guarda de novo no navegador
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)));
-  // O nome do check-in vale para tudo: fica guardado para o formulário do Sucesso (/participar) também usar.
+  // O nome do check-in fica guardado no celular: se o servidor esquecer todo mundo, o check-in é refeito sozinho.
   function rememberMe(me) {
     if (me && me.person) { store.set('bttf.name', me.person.name); store.set('bttf.pid', String(me.person.id)); }
     else { store.del('bttf.name'); store.del('bttf.pid'); store.del('bttf.epoch'); store.del('bttf.words'); }
-  }
-  // Veio do QR do painel do Sucesso sem estar logado: depois do check-in, volta para lá.
-  function nextPage() {
-    const next = new URLSearchParams(location.search).get('next');
-    return next && /^\/participar\/[0-9a-f-]{36}(\?d=d[1-4])?$/i.test(next) ? next : null;
   }
 
   /* ---------------- idioma do app ----------------
@@ -81,7 +75,7 @@
   const D = {
     pt: {
       here: '📱 Esta dinâmica acontece aqui, no seu celular', langSet: 'Dinâmicas em português',
-      coordTitle: 'Você está na coordenação', coord: w => `Você não participa ${{ sucesso: 'desta dinâmica', reflexao: 'da votação', connections: 'das duplas deste bloco' }[w]}. Acompanhe pelo telão.`,
+      coordTitle: 'Você está na coordenação', coord: w => `Você não participa ${{ sucesso: 'desta dinâmica', connections: 'das duplas deste bloco' }[w]}. Acompanhe pelo telão.`,
       look: 'Olhe para o telão.', eyes: 'Olhos no telão. 👀', and: 'e', with: 'com',
       // Sucesso
       sKick: n => `DE VOLTA PARA O SUCESSO · DINÂMICA ${n}`, myAnswers: n => (n > 1 ? 'Suas respostas' : 'Sua resposta'), noName: 'sem nome',
@@ -90,11 +84,6 @@
       mayShow: 'Sua resposta pode aparecer no telão.', sent: 'Resposta enviada!', sPaused: '❚❚ RECEBIMENTO PAUSADO PELO DOC', sDone: 'Recebimento encerrado',
       syncing: 'Sincronizando com a linha do tempo…', sWait: 'Aguarde: o Doc vai abrir o recebimento.', received: 'respostas recebidas',
       tWrite: 'Escreva sua resposta antes de enviar.', tDup: 'Envio confirmado! Sua resposta já está no telão.', tSent: 'Resposta enviada! ⚡', tOffAns: 'Sem conexão. Sua resposta está guardada: toque para tentar de novo.',
-      // Reflexão
-      rf: 'REFLEXÃO', rfStop: n => `REFLEXÃO · PARADA ${n}`, rfNext: 'Aguarde: o Doc vai abrir a próxima parada.', myVote: 'Seu voto nesta parada', andTop: 'E os mais votados são…', top: 'Projetos mais votados',
-      nth: k => `${k}º MAIS VOTADO`, vote1: 'VOTO', voteN: 'VOTOS', votingAs: 'Votando como', pick1: 'Escolha 1 projeto', rfSearch: '🔎 Buscar projeto ou responsável…', sendVote: '⚡ Enviar voto',
-      voted: 'Voto registrado!', plusEnergy: '+energia para o Flux Capacitor', rfPaused: '❚❚ VOTAÇÃO PAUSADA PELO DOC', rfDone: 'Votação encerrada', rfWait: 'Aguarde: o Doc vai abrir a votação.', rfVotes: 'Votos no Flux Capacitor:',
-      loadingProj: 'Carregando projetos…', noProj: 'Nenhum projeto encontrado', tPick: 'Escolha um projeto antes de enviar.', tVoted: 'Voto registrado! ⚡', tOffVote: 'Sem conexão. Toque em enviar de novo.',
       // Conexões
       prep: 'Preparando as viagens', trip: 'VIAGEM', eras: { presente: 'PRESENTE', passado: 'PASSADO', futuro: 'FUTURO' }, offRoute: 'Fora da rota', offRouteBody: 'Você entrou depois do sorteio. Fale com o apresentador.',
       talkIn: 'a conversa começa em', waiting: 'aguardando', find: names => `Encontre ${names} pela foto. Não se conhecem? Toque em <b style="color:var(--txt)">Nome gigante</b> e levante o celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
@@ -102,13 +91,13 @@
       noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há conversas para avaliar.', rankSent: 'Avaliação enviada!', ranked: (a, b) => `${a} de ${b} já avaliaram`, rankedT: (a, b) => `${a} de ${b} viajantes já avaliaram`,
       resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Avalie as conversas', rankHow: 'Toque na ordem: primeiro a melhor.', rankCloses: 'a avaliação fecha em', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
       tRanked: 'Avaliação enviada! ⚡', noServer: 'Sem resposta do servidor', noConn: 'Sem conexão', talkHost: 'Fale com o apresentador.', yourConn: 'Sua conexão do futuro', mutual: '⚡ CONEXÃO MÚTUA', coffee: n => `Marque um café com ${n}. ☕`,
-      wTrip: (n, y) => `VIAGEM ${n} · RUMO A ${y}`, wBack: 'VOLTANDO PARA O PRESENTE...', wCalc: 'CALCULANDO CONEXÕES...', wConn: 'RUMO ÀS CONEXÕES', wFuel: 'ABASTECENDO: 1,21 GIGAWATTS', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 OLHE PARA O TELÃO',
+      wTrip: (n, y) => `VIAGEM ${n} · RUMO A ${y}`, wBack: 'VOLTANDO PARA O PRESENTE...', wCalc: 'CALCULANDO CONEXÕES...', wConn: 'RUMO ÀS CONEXÕES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 OLHE PARA O TELÃO',
       // Visão 2027 · o Doc (fecha o Sucesso)
       docMsg: 'MENSAGEM DO DOC · DIRETO DE 2027', gazette: 'GAZETA DO FUTURO · 1º DE JANEIRO DE 2027', lookBig: 'OLHE PARA O TELÃO', docComing: 'O DOC ESTÁ CHEGANDO', docArrived: 'O Doc acabou de chegar de 2027 com uma mensagem para vocês.', docSignal: 'Um sinal vindo de 2027 está chegando ao telão.',
     },
     es: {
       here: '📱 Esta dinámica ocurre aquí, en tu celular', langSet: 'Dinámicas en español',
-      coordTitle: 'Estás en la coordinación', coord: w => `No participas ${{ sucesso: 'en esta dinámica', reflexao: 'en la votación', connections: 'en las parejas de este bloque' }[w]}. Síguelo en la pantalla.`,
+      coordTitle: 'Estás en la coordinación', coord: w => `No participas ${{ sucesso: 'en esta dinámica', connections: 'en las parejas de este bloque' }[w]}. Síguelo en la pantalla.`,
       look: 'Mira la pantalla.', eyes: 'Ojos en la pantalla. 👀', and: 'y', with: 'con',
       sKick: n => `DE VUELTA AL ÉXITO · DINÁMICA ${n}`, myAnswers: n => (n > 1 ? 'Tus respuestas' : 'Tu respuesta'), noName: 'sin nombre',
       drawn: 'Viajero sorteado', itsYou: n => `¡Eres tú, ${n}! ⚡`, talkTime: 'tiempo para hablar', tellAll: 'Cuéntaselo a todos. La pantalla está contigo.',
@@ -116,17 +105,13 @@
       mayShow: 'Tu respuesta puede aparecer en la pantalla.', sent: '¡Respuesta enviada!', sPaused: '❚❚ RECEPCIÓN PAUSADA POR EL DOC', sDone: 'Recepción cerrada',
       syncing: 'Sincronizando con la línea del tiempo…', sWait: 'Espera: el Doc va a abrir la recepción.', received: 'respuestas recibidas',
       tWrite: 'Escribe tu respuesta antes de enviar.', tDup: '¡Envío confirmado! Tu respuesta ya está en la pantalla.', tSent: '¡Respuesta enviada! ⚡', tOffAns: 'Sin conexión. Tu respuesta está guardada: toca para intentar de nuevo.',
-      rf: 'REFLEXIÓN', rfStop: n => `REFLEXIÓN · PARADA ${n}`, rfNext: 'Espera: el Doc va a abrir la próxima parada.', myVote: 'Tu voto en esta parada', andTop: 'Y los más votados son…', top: 'Proyectos más votados',
-      nth: k => `${k}.º MÁS VOTADO`, vote1: 'VOTO', voteN: 'VOTOS', votingAs: 'Votando como', pick1: 'Elige 1 proyecto', rfSearch: '🔎 Buscar proyecto o responsable…', sendVote: '⚡ Enviar voto',
-      voted: '¡Voto registrado!', plusEnergy: '+energía para el Flux Capacitor', rfPaused: '❚❚ VOTACIÓN PAUSADA POR EL DOC', rfDone: 'Votación cerrada', rfWait: 'Espera: el Doc va a abrir la votación.', rfVotes: 'Votos en el Flux Capacitor:',
-      loadingProj: 'Cargando proyectos…', noProj: 'Ningún proyecto encontrado', tPick: 'Elige un proyecto antes de enviar.', tVoted: '¡Voto registrado! ⚡', tOffVote: 'Sin conexión. Toca enviar de nuevo.',
       prep: 'Preparando los viajes', trip: 'VIAJE', eras: { presente: 'PRESENTE', passado: 'PASADO', futuro: 'FUTURO' }, offRoute: 'Fuera de ruta', offRouteBody: 'Entraste después del sorteo. Habla con el presentador.',
       talkIn: 'la conversación empieza en', waiting: 'esperando', find: names => `Encuentra a ${names} por la foto. ¿No se conocen? Toca <b style="color:var(--txt)">Nombre gigante</b> y levanta el celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
       mph: '¡88 MPH alcanzadas!', rankIn: 'evaluación en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
       noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay conversaciones para evaluar.', rankSent: '¡Evaluación enviada!', ranked: (a, b) => `${a} de ${b} ya evaluaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya evaluaron`,
       resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Evalúa las conversaciones', rankHow: 'Toca en orden: primero la mejor.', rankCloses: 'la evaluación cierra en', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
       tRanked: '¡Evaluación enviada! ⚡', noServer: 'Sin respuesta del servidor', noConn: 'Sin conexión', talkHost: 'Habla con el presentador.', yourConn: 'Tu conexión del futuro', mutual: '⚡ CONEXIÓN MUTUA', coffee: n => `Agenda un café con ${n}. ☕`,
-      wTrip: (n, y) => `VIAJE ${n} · RUMBO A ${y}`, wBack: 'VOLVIENDO AL PRESENTE...', wCalc: 'CALCULANDO CONEXIONES...', wConn: 'RUMBO A LAS CONEXIONES', wFuel: 'CARGANDO: 1,21 GIGAWATTS', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 MIRA LA PANTALLA',
+      wTrip: (n, y) => `VIAJE ${n} · RUMBO A ${y}`, wBack: 'VOLVIENDO AL PRESENTE...', wCalc: 'CALCULANDO CONEXIONES...', wConn: 'RUMBO A LAS CONEXIONES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 MIRA LA PANTALLA',
       docMsg: 'MENSAJE DEL DOC · DIRECTO DESDE 2027', gazette: 'GACETA DEL FUTURO · 1.º DE ENERO DE 2027', lookBig: 'MIRA LA PANTALLA', docComing: 'EL DOC ESTÁ LLEGANDO', docArrived: 'El Doc acaba de llegar de 2027 con un mensaje para ustedes.', docSignal: 'Una señal de 2027 está llegando a la pantalla.',
     },
   };
@@ -199,11 +184,10 @@
   function hideAlert() { S.alertOn = 0; clearInterval(checkAlert._t); buzz(0); const el = $('#ealert'); if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); } }
   function dismissAlert() { const at = alertAt() || S.alertOn; if (at) store.set('bttf.alert', String(at)); hideAlert(); }
   // A tela do celular fica acesa nos momentos em que a dinâmica é no celular: encontro e conversa das Conexões,
-  // votação aberta da Reflexão e recebimento aberto do Sucesso.
+  // e recebimento aberto do Sucesso.
   function phoneBusy() {
     if (S.screen !== 'app' || !S.state || !S.me) return false;
     const pr = currentPresentation(); if (pr) return sucPhase(pr) === 'run';
-    const rf = currentReflexao(); if (rf) return !!rf.cur && rfPhase(rf.cur) === 'run';
     if (needWords()) return true;                                                                             // respondendo as duas perguntas
     if (S.state.block === 'closing') return !S.me.feedback || S.fbEdit;                                       // respondendo o feedback
     return S.state.block === 'connections' && ['matching', 'talk'].includes(S.state.conn.phase);
@@ -265,7 +249,6 @@
     if (res.ok) {
       S.me = res.me; S.screen = 'app'; rememberMe(res.me); if (res.epoch) store.set('bttf.epoch', res.epoch);
       if (S.restored) { S.restored = false; resendWords(); }
-      const next = nextPage(); if (next) { location.replace(next); return true; }
     } else if (S.token) {
       // O servidor não conhece este login. Se o banco dele nasceu de novo (reiniciou e esqueceu todo mundo), o celular
       // refaz o check-in sozinho, com o mesmo nome. Se o banco é o mesmo, foi o apresentador que encerrou o check-in.
@@ -357,10 +340,6 @@
     if (!p || typeof p.roomId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.roomId) || !['d1', 'd2', 'd3', 'd4'].includes(p.activityId)) return null;
     return p;
   }
-  // Bloco Reflexão no ar (votação em projetos, parada por parada): também usa o nome do check-in.
-  function currentReflexao() {
-    return (S.screen === 'app' && S.me && S.state && !currentPresentation() && S.state.reflexao) || null;
-  }
   // Cena do deck do townhall no ar (vídeo de abertura, boas-vindas, plano de voo, almanaque, reconhecimento…): a atenção é no telão
   function currentCena() {
     return (S.screen === 'app' && S.me && S.state && !currentPresentation() && S.state.block === 'cena' && S.state.cena) || null;
@@ -371,7 +350,7 @@
   const wordsLive = () => !!(S.state && S.state.words && S.state.words.live);
   const needsCheckinAnswer = () => !!(S.state?.words?.open && !S.pick?.answeredWords);
   function needWords() {
-    if (S.screen !== 'app' || !S.me || !S.state || !S.state.words || !S.state.words.open || currentPresentation() || currentReflexao()) return false;
+    if (S.screen !== 'app' || !S.me || !S.state || !S.state.words || !S.state.words.open || currentPresentation()) return false;
     return S.wordsEdit || !S.me.words;
   }
   const wordsSig = i => { const w = S.state && S.state.words; return w && w.clouds ? `${w.count}:${(w.clouds[i] || []).map(x => x[0] + x[1]).join('|')}` : ''; };
@@ -385,11 +364,6 @@
       const su = S.me.sucesso || {}, d = pr.draw;
       return ['presentation', pr.roomId, pr.activityId, sucPhase(pr), (pr.live && pr.live.roundId) || '', (su.answers || []).length, su.drawn ? 'eu' : '', d ? d.at : '', S.pendingAnswer ? 'pend' : '', sitsOut('sucesso') ? 'fora' : '', S.lang].join('|');
     }
-    const rf = currentReflexao();
-    if (rf) {
-      const c = rf.cur, mine = (S.me.reflexao && S.me.reflexao.votes) || [], d = c && c.top;
-      return ['reflexao', rf.open === null ? 'menu' : rf.open, c ? rfPhase(c) : '', mine.filter(Boolean).length, d ? `${d.at}:${rfShown(d) ? 'ok' : 'suspense'}:${d.items.map(v => v.votes).join()}` : '', rf.rev, S.rfSending ? 'env' : '', S.rfProjects ? 'lista' : '', sitsOut('reflexao') ? 'fora' : '', S.lang].join('|');
-    }
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
       const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.')].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
@@ -400,10 +374,9 @@
     if (S.screen !== 'app' || !S.state) return `${S.screen}|${S.pick?.id || ''}|${S.lang}|${fixedEn() ? 'en' : ''}|${S.pick && S.state ? (needsCheckinAnswer() ? hash(JSON.stringify([wordsQ(), wordsTip()])) : 'ready') : ''}`;
     const c = S.state.conn, g = S.me && S.me.group, tm = c.timer;
     const dc = S.state.doc || {}, docKey = S.state.block === 'doc' ? [dc.status, !!dc.play, dc.phones, dc.phones ? dc.rev : 0] : ''; // Visão 2027: espera, cena no telão, mensagem no celular
-    const au = S.state.aura || {}, auraKey = S.state.block === 'aura' ? [!!au.play, au.phones, au.phones ? au.rev : 0] : ''; // AURA: espera, falando no telão, texto no celular
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
-    const content = JSON.stringify([docKey, auraKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
+    const content = JSON.stringify([docKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
     return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
@@ -413,7 +386,6 @@
     if (needWords()) return { id: 'words' };
     const st = S.state, pr = currentPresentation(), i = st.step ? st.step.index : 0;
     if (pr) return { id: 'sucesso:' + pr.activityId, msg: t('wDest', pr.title), dyn: true };
-    if (st.reflexao) return { id: 'reflexao', msg: t('wFuel'), dyn: true };
     switch (st.block) {
       case 'stage': return { id: 'stage:' + i, msg: `${L('NEXT STOP', 'PRÓXIMA PARADA', 'PRÓXIMA PARADA')}: ${(st.stage && st.stage.title) || L('ON STAGE', 'NO PALCO', 'EN EL ESCENARIO')}` };
       case 'connections': return { id: 'connections', msg: t('wConn'), dyn: true };
@@ -451,16 +423,6 @@
       }
       return show();
     }
-    if (n[0] === 'reflexao' || p[0] === 'reflexao') {
-      stopWarp();
-      if (n[0] === 'reflexao') {
-        if (p[0] !== 'reflexao' || p[1] !== n[1]) { S.rfPick = null; S.rfQ = ''; }                                                    // outra parada: escolha nova
-        if (prev && n[4].includes(':ok:') && !p[4].includes(':ok:')) { beep('result'); buzz([120, 60, 120]); flashSky(); }           // mais votados revelados
-        else if (prev && (p[0] !== 'reflexao' || p[1] !== n[1] || (n[2] === 'run' && p[2] !== 'run'))) { beep('ok'); buzz([80, 40, 160]); flashSky(); } // parada aberta / votação aberta
-        else if (prev && n[2] === 'done' && p[2] === 'run') { beep('end'); buzz(120); }
-      }
-      return show();
-    }
     if (n[0] === 'cena' || p[0] === 'cena') {
       stopWarp();
       if (prev && n[0] === 'cena' && !moved) {
@@ -494,33 +456,30 @@
   }
   function render() {
     const app = $('#app');
-    const words = needWords(), presentation = currentPresentation(), reflexao = currentReflexao(), cena = currentCena();
-    const ae = document.activeElement, typing = ae && ae.id === 'ans', searching = ae && ae.id === 'rfQ', writing = ae && ['w1', 'fbLiked', 'fbImprove'].includes(ae.id) ? ae.id : null;
+    const words = needWords(), presentation = currentPresentation(), cena = currentCena();
+    const ae = document.activeElement, typing = ae && ae.id === 'ans', writing = ae && ['w1', 'fbLiked', 'fbImprove'].includes(ae.id) ? ae.id : null;
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en' }[ui()];
     if (words) app.innerHTML = vWords();
     else if (presentation) app.innerHTML = vPresentation(presentation);
-    else if (reflexao) app.innerHTML = vReflexao(reflexao);
     else if (cena) app.innerHTML = vCena(cena);
     else if (S.screen === 'splash') app.innerHTML = vSplash();
     else if (S.screen === 'identify') app.innerHTML = S.pick ? vConfirm() : vIdentify();
     else if (!S.state || !S.me) app.innerHTML = vLoading();
     else {
       const b = S.state.block;
-      app.innerHTML = b === 'standby' ? vStandby() : b === 'stage' ? vStage() : b === 'welcome' ? vWelcome() : b === 'message' ? vMessage() : b === 'closing' ? vClosing() : b === 'doc' ? vDoc() : b === 'aura' ? vAura() : vConnections();
+      app.innerHTML = b === 'standby' ? vStandby() : b === 'stage' ? vStage() : b === 'welcome' ? vWelcome() : b === 'message' ? vMessage() : b === 'closing' ? vClosing() : b === 'doc' ? vDoc() : vConnections();
     }
     // "olhos no telão" e blocos de fala: tela calma, com o fundo mais apagado (mas sempre rodando: parado, parecia travado)
     const calm = !words && !presentation && S.screen === 'app' && !!S.state && !!S.me && (['standby', 'stage'].includes(S.state.block) || (!!cena && CENA_CALM.includes(cena.kind)));
     document.body.classList.toggle('off', calm);
     if (window.Delorean3D) Delorean3D.pause(false);
     const ans = $('#ans'); if (ans) { ans.value = S.answerDraft; countAnswer(); if (typing && !ans.disabled) { ans.focus(); ans.setSelectionRange(ans.value.length, ans.value.length); } }
-    const rq = $('#rfQ'); if (rq) { rq.value = S.rfQ; if (searching) { rq.focus(); rq.setSelectionRange(rq.value.length, rq.value.length); } }
     // campos de texto livre (nuvem de palavras e feedback): o rascunho volta para o campo e o cursor continua onde estava
     const word = $('#w1'); if (word) { word.value = S.wordsDraft; countField(word); }
     [['fbLiked', 'liked'], ['fbImprove', 'improve']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.value = S.fbDraft[k] || ''; });
     updateSubmitButtons();
     if (writing) { const el = $('#' + writing); if (el && !el.disabled) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
-    if (reflexao) loadProjects(reflexao.rev);
     mountCar();
     if (S.bigName) bigDraw();
     wakeLock();
@@ -539,8 +498,6 @@
     if (needWords()) return;
     const pr = currentPresentation();
     if (pr) { const n = $('#sucCount'); if (n && pr.live) n.textContent = pr.live.responseCount; return; }
-    const rf = currentReflexao();
-    if (rf) { const n = $('#rfCount'); if (n && rf.cur) n.textContent = rf.cur.votes; return; }
     if (currentCena()) { patchCharge(); return; }
     const c = $('#count'); if (c) { c.textContent = S.state.counts.checkedIn; setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), true); }
     const rp = $('#rankProgress'); if (rp) rp.textContent = t('rankedT', S.state.conn.rankingDone, S.state.conn.rankingTotal);
@@ -631,65 +588,11 @@
       </section>`;
     return su.drawn ? `${vHeader()}${body}${card}` : `${vHeader()}${here()}${card}${body}`; // sorteado(a): o aviso e o tempo de fala vêm primeiro
   }
-  /* ---- Reflexão · Ato 1: O Combustível do Futuro ----
-   * Menu das paradas e, com uma parada aberta, a votação: a pessoa escolhe 1 projeto da lista
-   * (com busca) e envia. O nome é o do check-in; vale um voto por parada. */
-  const rfPhase = c => (c.phase === 'run' && c.endsAt && c.endsAt <= serverNow() ? 'done' : c.phase);
-  const rfShown = top => serverNow() - top.at > 6200; // o telão faz o suspense primeiro: o celular só mostra os nomes depois
-  const rfNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  async function loadProjects(rev) {
-    if (S.rfRev === rev) return; S.rfRev = rev;
-    try { S.rfProjects = (await api('/api/reflexao/projects')).projects || []; } catch { S.rfRev = null; return; }
-    const l = $('#rfList'); if (l) l.innerHTML = vProjects();
-  }
-  function vProjects() {
-    if (!S.rfProjects) return `<p class="muted center" style="padding:14px">${esc(t('loadingProj'))}</p>`;
-    const q = rfNorm(S.rfQ), list = S.rfProjects.filter(x => !q || rfNorm(x.name + ' ' + x.owner).includes(q));
-    return list.length ? list.map(x => `<button type="button" class="rf-proj ${S.rfPick === x.name ? 'on' : ''}" data-action="pickProject" data-name="${esc(x.name)}"><small>${esc(tx(x.owner, x.ownerEs))}</small><span>${esc(x.name)}</span></button>`).join('')
-      : `<p class="muted center" style="padding:14px">${esc(t('noProj'))}</p>`;
-  }
-  function vReflexao(r) {
-    const me = S.me.person, mine = (S.me.reflexao && S.me.reflexao.votes) || [];
-    const head = (kicker, title, q, c, extra = '') => `<section class="panel glow presentation-card ${extra ? 'compact' : ''}" style="--c:${c}"><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1>${q ? `<p class="pq">${esc(q)}</p>` : ''}${extra}</section>`;
-    if (r.open === null || !r.cur) {
-      return `${vHeader()}${here()}${head(t('rf'), tx(r.title, r.titleEs), tx(r.subtitle, r.subtitleEs), 'var(--yellow)')}
-        <div class="panel"><div class="rf-list">${r.themes.map((th, i) => `<div class="rf-item ${mine[i] ? 'ok' : ''}" style="--c:${th.c}"><b>${th.n}</b><span>${esc(tx(th.t, th.tEs))}<small>${mine[i] ? '✓ ' + esc(mine[i].project) : esc(tx(th.q, th.qEs))}</small></span></div>`).join('')}</div>
-        <p class="muted center" style="margin-top:12px">${esc(t('rfNext'))}</p></div>`;
-    }
-    const c = r.cur, th = r.themes[r.open], ph = rfPhase(c), my = mine[r.open], d = c.top;
-    const timer = '<span class="suc-timer">⏱ <b id="rfTimer">--:--</b></span>';
-    const myVote = my ? `<div class="panel"><div class="kicker">${esc(t('myVote'))}</div><p class="myans">${esc(my.project)}</p><p class="small">${esc(tx(my.owner, my.ownerEs))}</p></div>` : '';
-    let body;
-    if (d && !rfShown(d)) {
-      body = `<div class="panel glow msgbox"><div class="e">🥁</div><h2>${esc(t('andTop'))}</h2><p>${esc(t('eyes'))}</p></div>${myVote}`;
-    } else if (d) {
-      body = `<div class="panel glow"><div class="kicker">${esc(t('top'))}</div>${d.items.map((v, k) => `<div class="rf-drawn"><small>${esc(t('nth', k + 1))}${v.votes === undefined ? '' : ` · ${v.votes} ${v.votes === 1 ? t('vote1') : t('voteN')}`}</small><b>${esc(v.name)}</b><span>${esc(tx(v.owner, v.ownerEs))}</span></div>`).join('')}</div>${myVote}`;
-    } else if (sitsOut('reflexao')) {
-      body = coordinating('reflexao');
-    } else if (ph === 'run' && !my) {
-      body = `<div class="panel">
-          <div class="who">${esc(t('votingAs'))} <b>${esc(me.name)}</b></div>
-          <div class="ansmeta" style="margin:8px 0">${timer}<span>${esc(t('pick1'))}</span></div>
-          <input class="input" id="rfQ" placeholder="${esc(t('rfSearch'))}" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <div class="rf-projects" id="rfList">${vProjects()}</div>
-          <button class="btn" id="rfSend" data-action="sendVote" ${S.rfPick && !S.rfSending ? '' : 'disabled'}>${esc(S.rfSending ? t('sending') : t('sendVote'))}</button>
-        </div>`;
-    } else if (ph === 'run') {
-      body = `<div class="panel glow msgbox"><div class="e">⚡</div><h2>${esc(t('voted'))}</h2><p>${esc(t('plusEnergy'))}</p><div class="ansmeta" style="justify-content:center;margin-top:10px">${timer}</div></div>${myVote}`;
-    } else if (ph === 'paused') {
-      body = `<div class="panel center"><div class="ptag" style="display:inline-block">${esc(t('rfPaused'))}</div><div class="ansmeta" style="justify-content:center;margin-top:10px">${timer}</div></div>${myVote}`;
-    } else if (ph === 'done') {
-      body = `<div class="panel glow msgbox"><div class="e">🏁</div><h2>${esc(t('rfDone'))}</h2><p>${esc(t('look'))}</p></div>${myVote}`;
-    } else {
-      body = `<div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div><p class="muted">${esc(t('rfWait'))}</p></div></div>${myVote}`;
-    }
-    return `${vHeader()}${here()}${head(t('rfStop', th.n), tx(th.t, th.tEs), tx(th.q, th.qEs), th.c, `<p class="small center" style="margin-top:10px">${esc(t('rfVotes'))} <b id="rfCount">${c.votes}</b></p>`)}${body}`;
-  }
   /* ---- Cenas do deck do townhall ----
    * A atenção é no telão: o celular mostra onde o evento está (ato, tema, quem fala). Em algumas cenas ele participa:
    * a agenda completa, as duas perguntas da nuvem de palavras, o cronômetro do intervalo (e o alerta de volta), o botão que carrega o Flux Capacitor na
    * cerimônia dos prêmios (cada toque soma energia no telão), o vencedor de cada prêmio e a chegada a 2027. */
-  const CENA_CALM = ['abertura', 'boasvindas', 'almanaque', 'ia', 'visao', 'manifesto'];
+  const CENA_CALM = ['abertura', 'boasvindas', 'almanaque', 'visao'];
   const ACT_C = ['var(--cyan)', 'var(--orange)', 'var(--yellow)', 'var(--green)'];
   const MPH_MS = 6000;
   const plain = s => String(s ?? '').replace(/\*/g, '');
@@ -809,7 +712,6 @@
     }
     if (c.kind === 'almanaque') return cenaLook(c, c.name, c.quem, l.pagina ? `📄 ${c.stats.entregues} ${L('deliveries', 'entregas', 'entregas')} · ${esc(c.stats.beneficiosTxt)} ${L('in benefits', 'em benefícios', 'en beneficios')}<br>${look()}` : l.mes >= 0 ? `📅 ${esc(c.meses[l.mes])} 2026<br>${look()}` : '');
     if (c.kind === 'visao') return cenaLook(c, plain(c.titulo), c.quem, l.aberta ? L('🔭 The 2027 strategy is on the big screen.', '🔭 A estratégia 2027 está no telão.', '🔭 La estrategia 2027 está en la pantalla.') : '');
-    if (c.kind === 'manifesto') return cenaLook(c, c.name, c.quem, `${esc(c.titulo)} <b style="color:var(--yellow)">${esc(c.pergunta)}</b><br>${look()}`);
     return cenaLook(c, plain(c.titulo || c.name), c.quem);
   }
   // Bloco de fala: o celular mostra o nome e o tema do bloco e fica quieto.
@@ -989,22 +891,6 @@
   }
   // Visão 2027: enquanto o Doc fala no telão, o celular pede para olhar para lá; depois, a mensagem fica no celular.
   const DOC_C = { d1: 'var(--cyan)', d2: 'var(--yellow)', d3: 'var(--magenta)', d4: 'var(--orange)' };
-  // AURA: "olhe para o telão" enquanto ele fala; depois, o texto no celular (se o painel enviar)
-  function vAura() {
-    const a = S.state.aura || {};
-    if (a.phones && a.text) {
-      return `${vHeader()}
-        <section class="panel glow presentation-card aura-card" style="--c:#23E7FF"><div class="kicker">AURA · AI UNIFIED REPORTING AGENT</div><h1>O que o AURA disse</h1></section>
-        <div class="panel docm aura-msg"><p>${esc(a.text)}</p></div>`;
-    }
-    return `<div class="spacer"></div>
-      <div class="standby aura-wait">
-        <div class="aura-orb"><img src="/aura/orb.webp" alt=""></div>
-        <div class="st-title">${a.play ? 'OLHE PARA O TELÃO' : 'O AURA VAI FALAR'}</div>
-        <p class="muted">${a.play ? 'O AURA está falando agora.' : 'Fique de olho no telão.'}</p>
-      </div>
-      <div class="spacer"></div>`;
-  }
   function vDoc() {
     const d = S.state.doc || {}, m = d.message;
     if (d.phones && m) {
@@ -1302,13 +1188,6 @@
       if (viewKey() !== S.lastKey) maybeRender();
       return;
     }
-    const rf = currentReflexao();
-    if (rf) { // Reflexão: prazo da votação
-      const c = rf.cur, el = $('#rfTimer');
-      if (el && c) el.textContent = fmt(c.phase === 'run' && c.endsAt ? Math.max(0, Math.ceil((c.endsAt - serverNow()) / 1000)) : c.remaining || 0);
-      if (viewKey() !== S.lastKey) maybeRender();
-      return;
-    }
     const cn = currentCena();
     if (cn) { // cenas do deck: cronômetro do intervalo; o fim do prazo e a chegada aos 88 viram a tela sozinhos
       const cd = $('#ivCd'); if (cd && cn.kind === 'intervalo') cd.textContent = fmt(ivLeft(cn));
@@ -1366,23 +1245,6 @@
             if (e.status && e.status < 500) S.pendingAnswer = null;
             toast(e.status ? e.message : t('tOffAns'), true);
           } finally { S.sending = false; maybeRender(true); }
-          break;
-        }
-        case 'pickProject': { // marca o projeto sem redesenhar a lista (a rolagem fica onde está)
-          S.rfPick = el.dataset.name; buzz(20);
-          document.querySelectorAll('.rf-proj.on').forEach(x => x.classList.remove('on')); el.classList.add('on');
-          const b = $('#rfSend'); if (b) b.disabled = false;
-          break;
-        }
-        case 'sendVote': {
-          if (!S.rfPick) { toast(t('tPick'), true); break; }
-          S.rfSending = true; maybeRender(true);
-          try {
-            const r = await api('/api/reflexao/vote', { token: S.token, project: S.rfPick });
-            S.rfPick = null; S.rfQ = ''; if (r.me) S.me = r.me;
-            toast(t('tVoted')); buzz(60); beep('ok');
-          } catch (e) { toast(e.status ? e.message : t('tOffVote'), true); }
-          finally { S.rfSending = false; maybeRender(true); }
           break;
         }
         case 'tapCharge': { // cada toque soma energia no telão (o servidor limita a 12 por segundo por pessoa)
@@ -1499,7 +1361,6 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'q') { S.q = e.target.value; const l = $('#plist'); if (l) l.innerHTML = vPeopleList(); }
     if (e.target.id === 'ans') { S.answerDraft = e.target.value; countAnswer(); }
-    if (e.target.id === 'rfQ') { S.rfQ = e.target.value; const l = $('#rfList'); if (l) l.innerHTML = vProjects(); }
     if (e.target.id === 'w1') { S.wordsDraft = e.target.value; countField(e.target); }
     if (e.target.id === 'fbLiked') S.fbDraft.liked = e.target.value;
     if (e.target.id === 'fbImprove') S.fbDraft.improve = e.target.value;

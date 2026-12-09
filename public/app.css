@@ -324,19 +324,13 @@ textarea.input{resize:none;line-height:1.4;font-size:16px;font-weight:500;min-he
 .stage .st-arrow{display:block;width:62%;height:9px;margin:10px auto 0;background:linear-gradient(180deg,#ff3a14,#ffa012 60%,#ffe65c);clip-path:polygon(0 30%,calc(100% - 14px) 30%,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,calc(100% - 14px) 70%,0 70%)}
 .stage .st-speaker{font:600 15px Inter;color:var(--yellow);margin-bottom:12px}
 
-/* ===== Reflexão: paradas e votação em projetos ===== */
+/* ===== listas e cartões (prêmios no celular, respostas da nuvem) ===== */
 .rf-list{display:flex;flex-direction:column;gap:8px}
 .rf-item{display:flex;gap:12px;align-items:center;background:rgba(23,20,46,.7);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
 .rf-item b{font:700 22px var(--led);color:var(--c);text-shadow:0 0 10px var(--c)}
 .rf-item span{font:700 15px Inter;min-width:0;overflow-wrap:anywhere}
 .rf-item small{display:block;font:400 12.5px/1.35 Inter;color:var(--muted);font-style:italic;margin-top:2px}
 .rf-item.ok small{color:var(--green);font-style:normal;font-weight:600}
-.rf-projects{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow-y:auto;margin:10px 0 12px;padding-right:2px;-webkit-overflow-scrolling:touch}
-.rf-proj{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);cursor:pointer}
-.rf-proj small{font:800 10px var(--led);letter-spacing:.5px;text-transform:uppercase;color:var(--cyan);overflow-wrap:anywhere}
-.rf-proj span{font:600 15px/1.3 Inter;overflow-wrap:anywhere}
-.rf-proj.on{border-color:var(--yellow);background:rgba(255,210,31,.12);box-shadow:0 0 0 1px var(--yellow) inset}
-.rf-proj.on span::before{content:"✓ ";color:var(--yellow)}
 .rf-drawn{display:flex;flex-direction:column;gap:3px;margin-top:12px;background:rgba(23,20,46,.8);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:10px 12px}
 .rf-drawn small{font:700 9px var(--led);letter-spacing:2px;color:var(--muted)}
 .rf-drawn b{font:800 18px/1.25 Inter;color:var(--yellow);overflow-wrap:anywhere}
@@ -361,13 +355,6 @@ textarea.input{resize:none;line-height:1.4;font-size:16px;font-weight:500;min-he
 .docm.end{text-align:center}
 .docyear{margin-top:10px;font:900 italic 54px var(--display);background:linear-gradient(180deg,#ff2a12,#ffab12 62%,#ffe65c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,120,20,.45))}
 
-/* AURA: espera e texto no celular */
-.aura-wait .aura-orb{width:132px;height:132px;margin:0 auto;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 50px rgba(35,231,255,.55);animation:auraPulse 2.6s ease-in-out infinite}
-.aura-wait .aura-orb img{width:100%;height:100%;display:block;animation:auraSpin 30s linear infinite}
-.aura-wait .st-title{color:#23E7FF}
-@keyframes auraPulse{50%{box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 80px rgba(35,231,255,.85)}}
-@keyframes auraSpin{to{transform:rotate(360deg)}}
-.aura-msg p{font-size:16px;line-height:1.6}
 /* ===== cenas do deck do townhall (plano de voo, intervalo, prêmios) ===== */
 .panel.ag{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
 .panel.ag::before{background:var(--c)}
@@ -400,7 +387,7 @@ textarea.input{resize:none;line-height:1.4;font-size:16px;font-weight:500;min-he
 @keyframes clap{to{transform:scale(1.18) rotate(-8deg)}}
 @media (prefers-reduced-motion:reduce){.clap{animation:none}}
 
-/* ---- dinâmicas (Conexões, Reflexão, Sucesso): o aviso de que esta parte acontece no celular ---- */
+/* ---- dinâmicas (Conexões, Sucesso): o aviso de que esta parte acontece no celular ---- */
 .phonechip{align-self:center;display:inline-flex;gap:6px;align-items:center;font:700 11.5px/1.2 Inter;color:#0b0618;background:linear-gradient(90deg,var(--cyan),#9ff8ef);border-radius:99px;padding:6px 14px;box-shadow:0 0 18px rgba(46,230,214,.45);animation:chipglow 2.4s ease-in-out infinite;text-align:center}
 @keyframes chipglow{50%{box-shadow:0 0 30px rgba(46,230,214,.85)}}
 .ag-it>i{background:none;padding:0;font-size:16px;line-height:1.2}

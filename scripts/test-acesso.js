@@ -2,7 +2,7 @@
 //  · dois níveis de acesso ao painel (senha mestra e senha das dinâmicas) e o modo confidencial;
 //  · a nuvem de palavras (uma pergunta, texto livre, respondida logo depois do login) e o feedback do encerramento;
 //  · o login que não se perde (o celular refaz o check-in sozinho se o servidor esquecer todo mundo);
-//  · perguntas das Conexões e paradas da Reflexão também em espanhol; o roteiro novo (vídeo de abertura, nuvem, Estratégia 2026, capas);
+//  · perguntas das Conexões também em espanhol; o roteiro novo (vídeo de abertura, nuvem, Estratégia 2026, capas);
 //  · o alerta de volta do intervalo, que chega a todos.
 // 1) o motor direto, com banco em memória · 2) pelo servidor de verdade (HTTP e WebSocket).
 process.env.DB_PATH = ':memory:';
@@ -14,13 +14,13 @@ const assert = require('assert/strict');
 const WebSocket = require('ws');
 const { Engine } = require('../server/engine');
 const { kvGet, kvSet } = require('../server/db');
-const { createReflexao } = require('../server/reflexao');
 
 /* ---------------- 1) o motor ---------------- */
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → nuvem de palavras → vídeo de abertura → boas-vindas → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  assert.deepEqual(e.settings.steps.map(kind), ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'mph', 'closing']);
+  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'mph', 'closing'];
+  assert.deepEqual(e.settings.steps.map(kind), defaultKinds);
   assert.equal(e.settings.steps[2].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[1].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
   assert.equal(e.settings.transitionSeconds, 1.5, 'a transição entre blocos ficou mais rápida (o salto relâmpago de 1,5 s)'); assert.equal(e.publicState().settings.transitionSeconds, 1.5);
@@ -85,18 +85,9 @@ const { createReflexao } = require('../server/reflexao');
   e.startJourney(); const g = e.meState(e.listPeople().find(p => p.checkedInAt).id).group; assert.ok(g.queue.length); assert.ok(g.queue.every(q => q.text && q.es), 'a fila da dupla leva a pergunta nos dois idiomas');
   e.resetConnections();
 
-  // Reflexão: os textos originais ganham a versão em espanhol; o que for editado aparece como foi escrito
-  const rf = createReflexao(); let ps = rf.publicState();
-  assert.equal(ps.titleEs, 'Acto 1 · El Combustible del Futuro'); assert.equal(ps.themes[0].tEs, 'El Condensador de Flujo'); assert.match(ps.themes[5].qEs, /^¿Quién ayudó/);
-  rf.setConfig({ themes: [{ t: 'Tema novo', q: 'Pergunta nova?' }, ...ps.themes.slice(1).map(x => ({ t: x.t, q: x.q }))] }); ps = rf.publicState();
-  assert.equal(ps.themes[0].tEs, ''); assert.equal(ps.themes[1].tEs, 'Cambiamos la Línea del Tiempo'); rf.resetConfig();
-  assert.equal(rf.catalog().projects.find(x => /não identificado/.test(x.owner)).ownerEs, 'Responsable no identificado en la planilla');
-
   // avisos: as dinâmicas levam a versão em espanhol; os das cenas são marcados como conteúdo do townhall
   const notes = []; e.onChange(n => { if (n) notes.push(n); });
   e.applyStep(id('connections')); assert.equal(notes.at(-1).title, 'Conexões'); assert.equal(notes.at(-1).es.title, 'Conexiones'); assert.match(notes.at(-1).body, /📱/);
-  e.updateSettings({ steps: [...e.settings.steps, { type: 'reflexao' }] }); // (a Reflexão saiu do roteiro padrão; continua disponível)
-  e.applyStep(id('reflexao')); assert.equal(notes.at(-1).es.title, 'Reflexión');
   e.applyStep(id('ia26')); assert.equal(notes.at(-1).title, 'How AI Helped Us'); assert.equal(notes.at(-1).secret, true, 'o How AI Helped Us é conteúdo do townhall');
   // os avisos das telas do townhall são em inglês, com a versão em português e em espanhol (o celular mostra no idioma da pessoa)
   e.applyStep(id('agenda')); assert.deepEqual(notes.at(-1), { title: 'Flight plan', body: 'Look at the big screen.', pt: { title: 'Flight plan', body: 'Olhe para o telão.' }, es: { title: 'Flight plan', body: 'Mira la pantalla.' }, secret: true });
@@ -108,48 +99,20 @@ const { createReflexao } = require('../server/reflexao');
   e.applyStep(id('sucfim')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.match(notes.at(-1).body, /encerramento/); assert.match(notes.at(-1).es.body, /cierre/); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('closing')); assert.equal(notes.at(-1).title, 'End of the journey'); assert.match(notes.at(-1).body, /📱/); assert.equal(notes.at(-1).pt.title, 'Fim da viagem'); assert.equal(notes.at(-1).secret, undefined);
 
-  // roteiro e textos guardados antes destas mudanças: o vídeo de abertura entra depois do check-in, a agenda vai para depois das
-  // boas-vindas, entram a nuvem de palavras (depois das boas-vindas), a Estratégia 2026 (antes da Jornada 2026, que passa a entrar
-  // direto), a capa da Jornada 2026 (antes da Estratégia 2026) e a capa do Sucesso (antes da primeira dinâmica); a Visão 2027 ganha a transição; a transição de 15 s passa para 8 s;
-  // e os textos padrão antigos (português) passam para o inglês. O que foi escrito à mão fica.
-  const s = kvGet('settings'); delete s.roteiroV20; delete s.roteiroV21; delete s.roteiroV22; delete s.roteiroV27; delete s.fastV1; delete s.fastV2; delete s.fastV3; delete s.enV1; s.transitionSeconds = 15;
-  s.steps = [{ id: 'a1', type: 'checkin' }, { id: 'a2', type: 'cena', cena: 'agenda' }, { id: 'a3', type: 'cena', cena: 'boasvindas', transition: false }, { id: 'a4', type: 'connections' }, { id: 'a6', type: 'cena', cena: 'almanaque' },
-    { id: 'a7', type: 'cena', cena: 'visao', transition: false }, { id: 'a8', type: 'sucesso', activity: 'd1', transition: false }, { id: 'a5', type: 'closing', transition: false }];
-  s.welcomeText = 'Aguarde: a viagem começa em breve.'; s.closingText = 'Obrigado, pessoal!'; kvSet('settings', s);
-  const st = kvGet('state'); st.step = 'a4'; kvSet('state', st);
-  const e2 = new Engine(), migrated = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'visao', 'capasucesso', 'd1', 'closing'];
-  assert.deepEqual(e2.settings.steps.map(kind), migrated);
-  assert.deepEqual(e2.settings.steps.map(x => x.transition !== false), [true, false, false, false, true, true, true, false, false, true, true, false, false], 'quem entra com a transição do filme (a capa da Jornada 2026 sim; a Estratégia 2026 e o almanaque entram direto)');
-  assert.equal(e2.settings.transitionSeconds, 1.5, 'quem estava com 15 s passa para o salto relâmpago');
-  assert.equal(e2.state.step, 'a4', 'o passo que estava no ar continua no ar'); assert.match(e2.settings.welcomeText, /^Hang tight/); assert.equal(e2.settings.closingText, 'Obrigado, pessoal!');
-  e2.updateSettings({ transitionSeconds: 15 }); e2.save();
-  const e3 = new Engine(); assert.deepEqual(e3.settings.steps.map(kind), migrated, 'a mudança vale uma vez só'); assert.equal(e3.settings.transitionSeconds, 15, 'quem escolher 15 s de novo fica com 15 s');
-  // roteiro guardado com a Visão 2027 antes do Sucesso: o Sucesso + o vídeo do Doc + o AURA passam para antes dela (uma vez só)
-  const s4 = kvGet('settings'); delete s4.roteiroV24;
-  s4.steps = [{ id: 'b1', type: 'checkin' }, { id: 'b2', type: 'cena', cena: 'visao' }, { id: 'b3', type: 'cena', cena: 'capasucesso' }, { id: 'b4', type: 'sucesso', activity: 'd1' }, { id: 'b5', type: 'doc' }, { id: 'b6', type: 'aura' }, { id: 'b7', type: 'cena', cena: 'mph' }, { id: 'b8', type: 'closing' }];
-  kvSet('settings', s4);
-  const e4 = new Engine(); assert.deepEqual(e4.settings.steps.map(x => x.id), ['b1', 'b3', 'b4', 'b5', 'b6', 'b2', 'b7', 'b8']);
-  e4.updateSettings({ steps: [s4.steps[0], s4.steps[1], ...s4.steps.slice(2)] }); e4.save();
-  assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'], 'quem quiser a Visão 2027 antes de novo, fica com ela antes');
-  // roteiro guardado antes do encerramento do Sucesso: ele entra logo depois da dinâmica 4, direto (uma vez só)
-  const s5 = kvGet('settings'); delete s5.roteiroV25;
-  s5.steps = [{ id: 'c1', type: 'checkin' }, { id: 'c2', type: 'cena', cena: 'capasucesso' }, { id: 'c3', type: 'sucesso', activity: 'd3' }, { id: 'c4', type: 'sucesso', activity: 'd4', transition: false }, { id: 'c5', type: 'doc' }, { id: 'c6', type: 'closing' }];
-  kvSet('settings', s5);
-  const e5 = new Engine(); assert.deepEqual(e5.settings.steps.map(kind), ['checkin', 'capasucesso', 'd3', 'd4', 'sucfim', 'doc', 'closing']); assert.equal(e5.settings.steps[4].transition, false);
-  e5.updateSettings({ steps: s5.steps }); e5.save(); assert.deepEqual(new Engine().settings.steps.map(kind), ['checkin', 'capasucesso', 'd3', 'd4', 'doc', 'closing'], 'quem tirar o encerramento do roteiro fica sem ele');
-  const s6 = kvGet('settings'); delete s6.roteiroV26;
-  s6.steps = [
-    { id: 'v1', type: 'checkin' }, { id: 'v2', type: 'cena', cena: 'ia26' },
-    { id: 'v3', type: 'cena', cena: 'sucfim' }, { id: 'v4', type: 'doc' }, { id: 'v5', type: 'aura' }, { id: 'v6', type: 'cena', cena: 'visao' },
-  ];
-  kvSet('settings', s6);
-  kvSet('state', { ...kvGet('state'), step: 'v4', block: 'doc' });
-  const e6 = new Engine();
-  assert.deepEqual(e6.settings.steps.map(kind), ['checkin', 'ia26', 'univoice', 'sucfim', 'visao']);
-  assert.equal(e6.state.step, 'v6', 'o roteiro avança quando o bloco no ar foi removido');
-  assert.equal(e6.state.block, 'cena');
-  e6.save();
-  assert.deepEqual(new Engine().settings.steps, e6.settings.steps);
+  // roteiro guardado com blocos que saíram do app (Reflexão, AURA, cenas "IA em 2026" e "Manifesto 2027"): esses passos são descartados,
+  // o resto fica na mesma ordem; se o passo no ar era um deles, o roteiro volta para o primeiro passo
+  const s = kvGet('settings');
+  s.steps = [{ id: 'a1', type: 'checkin' }, { id: 'a2', type: 'reflexao' }, { id: 'a3', type: 'cena', cena: 'agenda', transition: false }, { id: 'a4', type: 'aura' },
+    { id: 'a5', type: 'cena', cena: 'ia' }, { id: 'a6', type: 'cena', cena: 'manifesto' }, { id: 'a7', type: 'doc' }, { id: 'a8', type: 'closing' }];
+  s.closingText = 'Obrigado, pessoal!'; kvSet('settings', s);
+  kvSet('state', { ...kvGet('state'), step: 'a4', block: 'aura' });
+  const e2 = new Engine();
+  assert.deepEqual(e2.settings.steps.map(x => x.id), ['a1', 'a3', 'a7', 'a8']); assert.equal(e2.settings.steps[1].transition, false);
+  assert.equal(e2.state.step, 'a1'); assert.equal(e2.state.block, 'welcome'); assert.equal(e2.settings.closingText, 'Obrigado, pessoal!', 'o que foi escrito à mão fica');
+  e2.save(); assert.deepEqual(new Engine().settings.steps, e2.settings.steps);
+  // o passo no ar que continua no roteiro continua no ar; roteiro vazio = o roteiro padrão
+  kvSet('state', { ...kvGet('state'), step: 'a7', block: 'doc' }); const e3 = new Engine(); assert.equal(e3.state.step, 'a7'); assert.equal(e3.state.block, 'doc');
+  kvSet('settings', { ...kvGet('settings'), steps: [{ id: 'z', type: 'reflexao' }] }); assert.deepEqual(new Engine().settings.steps.map(kind), defaultKinds);
   console.log('OK · motor: roteiro novo, nuvem de palavras (uma pergunta), feedback, check-in refeito pelo nome, espanhol nas dinâmicas e avisos');
 }
 
@@ -203,7 +166,7 @@ function sock({ cookie } = {}) {
     await call('POST', '/api/admin/action', { type: 'setScreenQr', on: false }, M);
     assert.deepEqual((await call('GET', '/api/state')).json.screen, { scene: 'auto', qrVisible: false });
 
-    /* ----- senha das dinâmicas: só Conexões, Reflexão e Sucesso ----- */
+    /* ----- senha das dinâmicas: só Conexões e Sucesso ----- */
     let ovT = (await call('GET', '/api/admin/overview', undefined, T)).json;
     assert.equal(ovT.role, 'team'); assert.deepEqual(ovT.words, []); assert.equal(ovT.wordsCloud, null); assert.equal(ovT.feedback, null); assert.equal(ovT.hidden, false);
     // das cenas, só as do bloco Sucesso: o roteiro da viagem e o encerramento (slides 7 e 8, vídeos e nuvem)
@@ -212,26 +175,23 @@ function sock({ cookie } = {}) {
     assert.ok(!('confidencial' in ovT.settings) && !('agenda' in ovT.settings) && !('welcomeText' in ovT.settings), 'só os ajustes das dinâmicas');
     assert.ok(!/Monserrat|Clock Tower|Flight plan|almanac|EXECUTIVE PRODUCERS|Desire at Scale|Emergency alert|flight plan/i.test(JSON.stringify({ ...ovT, people: null })), 'nada do conteúdo do townhall vai para o painel das dinâmicas');
     for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('ia26') }], ['/api/admin/step', { id: id('intervalo') }],
-      ['/api/admin/cena', { kind: 'intervalo', action: 'alerta' }], ['/api/admin/reset', { scope: 'feedback' }], ['/api/admin/cena', { action: 'config', config: { evento: { titulo: 'x' } } }], ['/api/admin/cena', { kind: 'mph', action: 'go' }], ['/api/admin/aura', { action: 'clear' }],
+      ['/api/admin/cena', { kind: 'intervalo', action: 'alerta' }], ['/api/admin/reset', { scope: 'feedback' }], ['/api/admin/cena', { action: 'config', config: { evento: { titulo: 'x' } } }], ['/api/admin/cena', { kind: 'mph', action: 'go' }],
       ['/api/admin/reset', { scope: 'all' }], ['/api/admin/reset', { scope: 'checkin' }], ['/api/admin/reset', { scope: 'roteiro' }], ['/api/admin/reset', { scope: 'cenas' }], ['/api/admin/reset', { scope: 'words' }], ['/api/admin/words', { action: 'clear' }],
       ['/api/admin/action', { type: 'resetEvent' }], ['/api/admin/action', { type: 'setBlock', block: 'standby' }], ['/api/admin/action', { type: 'setMessage', message: { title: 'x' }, show: true }], ['/api/admin/action', { type: 'setScene', scene: 'logo' }]]) {
       r = await call('POST', url, body, T); assert.equal(r.status, 403, `${url} ${JSON.stringify(body)}`); assert.match(r.json.error, /senha mestra/);
     }
     // os ajustes que não são das dinâmicas são ignorados (o roteiro e o modo confidencial não mudam)
-    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false, steps: [{ type: 'checkin' }], eventName: 'Hackeado', roundSeconds: 95, skip: { reflexao: [3] } } }, T); assert.equal(r.status, 200);
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false, steps: [{ type: 'checkin' }], eventName: 'Hackeado', roundSeconds: 95, skip: { sucesso: [3] } } }, T); assert.equal(r.status, 200);
     let s2 = (await call('GET', '/api/admin/overview', undefined, M)).json.settings;
-    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, steps.length); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.reflexao, [3]);
+    assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, steps.length); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.sucesso, [3]);
     // o que é das dinâmicas funciona: pôr no ar, conduzir, reiniciar, extrair os dados, pessoas e perguntas
     r = await call('POST', '/api/admin/action', { type: 'testCheckinAll' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/step', { id: id('connections') }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/action', { type: 'startJourney' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/reset', { scope: 'connections' }, T); assert.equal(r.status, 200);
-    // (a Reflexão saiu do roteiro padrão; acrescentada pela senha mestra, ela continua sendo das dinâmicas)
-    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { steps: [...steps, { type: 'reflexao' }] } }, M); assert.equal(r.status, 200);
-    const rfId = (await call('GET', '/api/admin/overview', undefined, M)).json.settings.steps.find(x => x.type === 'reflexao').id;
-    r = await call('POST', '/api/admin/step', { id: rfId }, T); assert.equal(r.status, 200);
-    r = await call('POST', '/api/admin/reflexao', { action: 'open', idx: 0 }, T); assert.equal(r.status, 200);
-    r = await call('POST', '/api/admin/reset', { scope: 'reflexao' }, T); assert.equal(r.status, 200);
+    // a Reflexão e o AURA saíram do app: as rotas antigas não existem mais
+    r = await call('POST', '/api/admin/reflexao', { action: 'open', idx: 0 }, M); assert.equal(r.status, 404);
+    r = await call('POST', '/api/admin/aura', { action: 'clear' }, M); assert.equal(r.status, 404);
     // a capa do bloco Sucesso faz parte do Sucesso: a senha das dinâmicas coloca no ar e ela chega a todos, mesmo no modo confidencial
     r = await call('POST', '/api/admin/step', { id: id('capasucesso') }, T); assert.equal(r.status, 200);
     let cv = (await call('GET', '/api/state')).json; assert.equal(cv.cena.kind, 'capasucesso'); assert.equal(cv.cena.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(cv.step.transition, true);
@@ -242,7 +202,7 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/cena', { kind: 'sucfim', action: 'prox' }, T); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.cena.live.fase, 'slide8');
     r = await call('POST', '/api/admin/cena', { kind: 'sucfim', action: 'config', config: { sucfim: { titulo: 'x' } } }, T); assert.equal(r.status, 403);
     r = await call('POST', '/api/admin/reset', { scope: 'cena:sucfim' }, T); assert.equal(r.status, 200); assert.equal((await call('GET', '/api/state')).json.cena.live.fase, 'slide7');
-    r = await call('GET', '/api/admin/export', undefined, T); assert.equal(r.status, 200); assert.ok(r.json.conexoes && r.json.reflexao && r.json.sucesso); assert.equal(r.json.feedback, undefined, 'o feedback e a nuvem são só da senha mestra'); assert.equal(r.json.nuvem, undefined);
+    r = await call('GET', '/api/admin/export', undefined, T); assert.equal(r.status, 200); assert.ok(r.json.conexoes && r.json.sucesso); assert.equal(r.json.reflexao, undefined); assert.equal(r.json.feedback, undefined, 'o feedback e a nuvem são só da senha mestra'); assert.equal(r.json.nuvem, undefined);
     r = await call('POST', '/api/admin/questions', { text: 'Pergunta da equipe?', cat: 'alem', es: '¿Pregunta del equipo?' }, T); assert.equal(r.status, 200);
     assert.equal((await call('GET', '/api/admin/overview', undefined, T)).json.questions.at(-1).es, '¿Pregunta del equipo?');
     r = await call('POST', '/api/admin/reset', { scope: 'checkin' }, M); assert.equal(r.status, 200); r = await call('POST', '/api/admin/step', { id: id('checkin') }, M);
@@ -342,8 +302,8 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/cena', { kind: 'abertura', action: 'reiniciar' }, M); assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.live.play, true);
     // as dinâmicas não são confidenciais: todo mundo recebe, com o aviso também em espanhol
     for (const x of [anon, phone]) x.clear();
-    r = await call('POST', '/api/admin/step', { id: rfId }, M); await wait(250);
-    assert.equal(anon.last('state').data.block, 'reflexao'); assert.ok(anon.last('state').data.reflexao.themes[0].tEs); assert.equal(phone.last('notify').data.es.title, 'Reflexión');
+    r = await call('POST', '/api/admin/step', { id: id('connections') }, M); await wait(250);
+    assert.equal(anon.last('state').data.block, 'connections'); assert.equal(phone.last('notify').data.es.title, 'Conexiones');
     // o Doc libera (dia do evento): as cenas passam a ir para todos
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false } }, M); for (const x of [anon, team, phone]) x.clear();
     r = await call('POST', '/api/admin/step', { id: id('agenda') }, M); await wait(250);

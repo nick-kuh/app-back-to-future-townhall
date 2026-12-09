@@ -1,5 +1,5 @@
 /* ===== Telão · segue o estado do evento (sem identidade) =====
- * O telão é em INGLÊS (as cenas do deck, o check-in, as transições e os créditos). As dinâmicas (Conexões, Reflexão e
+ * O telão é em INGLÊS (as cenas do deck, o check-in, as transições e os créditos). As dinâmicas (Conexões e
  * Sucesso) continuam em português, com um aviso de que acontecem no celular. */
 (() => {
   const $ = s => document.querySelector(s);
@@ -16,9 +16,7 @@
     responses: null, auth: false, drawAnswer: null, seen: new Set(), roundId: null, liveCount: null, prevPhase: null, endStage: null, endTok: 0,
     cloud: null, drawAt: null, reelT: null, revealed: false, talkDone: null,
     blk: null, trT: [], trI: null, // transição entre blocos
-    master: false, sockMaster: false, // senha mestra (modo confidencial)
-    // Reflexão em exibição
-    fx: null, rf: null, rfProjects: null, rfRev: null, rfTimers: [] };
+    master: false, sockMaster: false }; // senha mestra (modo confidencial)
   // De Volta para o Sucesso: as quatro dinâmicas (mesmas cores do painel do Lucas)
   const DYN = { d1: { n: '01', c: 'var(--cyan)' }, d2: { n: '02', c: 'var(--yellow)' }, d3: { n: '03', c: 'var(--magenta)' }, d4: { n: '04', c: 'var(--orange)' } };
   const TARGET = 20; // respostas para energia máxima (igual ao painel)
@@ -36,13 +34,12 @@
     S.socket.on('sucesso:pulse', () => pollScreen());
     S.socket.on('cena:pulse', p => { if (window.Cenas) Cenas.pulse(p); }); // Reconhecimento: a carga do Flux Capacitor subindo com os toques dos celulares
     S.socket.on('doc:test', () => { if (window.DocCena) { DocCena.testVoice(S.state); setTimeout(report, 300); } }); // Painel do Doc: "Testar a voz no telão"
-    S.socket.on('aura:test', () => { if (window.AuraCena) { AuraCena.testVoice(S.state); setTimeout(report, 300); } }); // AURA: "Testar a voz no telão"
     S.socket.on('connect', () => pollScreen());
     S.socket.on('remote:ack', a => { if (a && a.msg) kbHud(esc(a.msg), a.err); });              // o que o passador fez (o Painel do Doc respondeu)
     S.socket.on('telao:blank', p => { setBlank(p ? p.on : null); kbHud(S.blank ? '⬛ Telão apagado · B para acender' : '▶ Telão aceso'); }); // "B" no painel
   }
   // Avisa o Painel do Doc como este telão está: logado (pode mostrar respostas) e com o som liberado.
-  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, blank: !!S.blank, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null, aura: window.AuraCena ? AuraCena.progress() : null }); }
+  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, blank: !!S.blank, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null }); }
   // O telão sabe se este navegador está logado no Painel do Doc e com qual senha. No modo confidencial, as cenas do townhall
   // só chegam ao telão logado com a senha mestra: se o login foi feito depois de o telão abrir, a conexão é refeita para valer.
   async function checkAuth() {
@@ -229,126 +226,6 @@
     }
   }
 
-  /* ---------- Reflexão · Ato 1: O Combustível do Futuro ----------
-   * Menu com as paradas (votos e energia de cada uma) e, com uma parada aberta, a pergunta, o Flux
-   * Capacitor carregando a cada voto, o cronômetro da votação e, com suspense, os 2 projetos mais votados. */
-  const RF_STATUS = { idle: 'AGUARDANDO INÍCIO', run: '● VOTAÇÃO ABERTA', paused: '❚❚ VOTAÇÃO PAUSADA', done: 'VOTAÇÃO ENCERRADA' };
-  const clockNow = () => { const d = new Date(serverNow()); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const rfPhase = c => (c.phase === 'run' && c.endsAt && c.endsAt <= serverNow() ? 'done' : c.phase);
-  const rfLeft = c => (c.phase === 'run' && c.endsAt ? Math.max(0, Math.ceil((c.endsAt - serverNow()) / 1000)) : c.remaining);
-  async function loadProjects(rev) {
-    if (S.rfRev === rev) return; S.rfRev = rev;
-    try { const d = await (await fetch('/api/reflexao/projects', { cache: 'no-store' })).json(); S.rfProjects = (d.projects || []).map(x => x.name); } catch { S.rfRev = null; }
-  }
-  function reflexaoScene(r) {
-    if (r.open === null || !r.cur) {
-      return `<section class="rfx rfx-menu">
-        <div class="rfx-tcs"><div class="tcbox" style="--c:var(--yellow)"><b>2026</b><span>LAST TIME DEPARTED</span></div><div class="tcbox" style="--c:var(--cyan)"><b id="rClock">${clockNow()}</b><span>PRESENT TIME</span></div><div class="tcbox" style="--c:var(--orange)"><b>2027</b><span>DESTINATION TIME</span></div></div>
-        <h1 class="rfx-title">${esc(r.title.toUpperCase())}</h1>
-        <div class="rfx-sub">${esc(r.subtitle.toUpperCase())}</div>${hosts('sm')}
-        <div class="rfx-cards n${r.themes.length}">${r.themes.map((t, i) => `<div class="rcard" data-i="${i}" style="--c:${t.c}"><div class="n">${t.n}</div><div class="tx"><h3>${esc(t.t)}</h3><p>${esc(t.q)}</p><div class="k"></div></div><span class="badge">✓ REVELADA</span></div>`).join('')}</div>
-        <div class="rfx-gbar"><div class="lbl"><span>⚡ FLUX CAPACITOR · ENERGIA TOTAL</span><span id="rGTot"></span></div><div class="ebar"><i id="rGBar"></i></div></div>
-      </section>`;
-    }
-    const t = r.themes[r.open];
-    return `<section class="rfx rfx-theme" style="--c:${t.c}">
-      <div class="rfx-top"><div class="ttl">PARADA ${t.n} · ${esc(t.t.toUpperCase())}</div><div class="tcbox" style="--c:${t.c}"><b id="rGw">0.00</b><span>GW NESTA PARADA</span></div></div>
-      <div class="rfx-stage">
-        <div class="rfx-side">
-          <div class="q">${esc(t.q)}</div>
-          <div class="scan">▲ ESCOLHA 1 PROJETO NO APP ▲</div>
-          <div class="tcbox" style="--c:var(--cyan)"><b id="rCnt">000</b><span>VOTOS</span></div>
-        </div>
-        <div class="rfx-view" id="rView">
-          <canvas id="rFlux"></canvas>
-          <div class="rfeed" id="rFeed"></div>
-          <div class="rstatus" id="rStatus"></div>
-          <div class="tcbox timer" id="rTimerW" style="--c:var(--yellow)"><b id="rTimer">--:--</b><span>TEMPO DE VOTAÇÃO</span></div>
-          <div class="energy"><div class="lbl"><span>⚡ FLUX CAPACITOR</span><span id="rLvl"></span></div><div class="ebar" id="rBarW"><i id="rBar"></i></div></div>
-          <div class="rflash" id="rFlash"></div>
-          <div class="rdraw" id="rDraw" hidden>
-            <div class="dk" id="rDk">OS PROJETOS MAIS VOTADOS</div>
-            <h2>${esc(t.t)}</h2>
-            <div class="tcards" id="rCards"></div>
-          </div>
-        </div>
-      </div>
-    </section>`;
-  }
-  function mountReflexao() {
-    S.rfTimers.forEach(clearTimeout); S.rfTimers = [];
-    if (S.fx) { S.fx.destroy(); S.fx = null; }
-    S.rf = null;
-    const r = S.state && S.state.reflexao; if (!r) return;
-    loadProjects(r.rev);
-    if (r.cur && window.FluxCapacitor && $('#rFlux')) { S.fx = FluxCapacitor($('#rFlux')); S.fx.setColor(r.themes[r.open].c); S.fx.setEnergy(r.cur.energy); }
-    patchReflexao();
-  }
-  // suspense de um cartão: nomes de projetos girando até parar no mais votado
-  function spinCard(k, item, ms, last) {
-    const reel = $('#rReel' + k), owner = $('#rOwner' + k), card = reel && reel.closest('.tcard'); if (!reel) return;
-    const names = S.rfProjects && S.rfProjects.length ? S.rfProjects : ['• • •', '• •', '•'];
-    reel.classList.add('spin'); reel.textContent = '???'; owner.textContent = '';
-    const iv = setInterval(() => { reel.textContent = names[Math.floor(Math.random() * names.length)]; }, 85);
-    S.rfTimers.push(setTimeout(() => {
-      clearInterval(iv); if (!reel.isConnected) return;
-      reel.classList.remove('spin'); reel.textContent = item.name; owner.textContent = item.owner; card.classList.add('shown');
-      if (S.fx) S.fx.burst(); if (window.Trilha) Trilha.sfx('reveal');
-      if (last) { const f = $('#rFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); $('#rDk').textContent = 'OS PROJETOS MAIS VOTADOS'; }
-    }, ms), iv);
-  }
-  const SUSPENSE = [5600, 3200]; // o 2º mais votado aparece primeiro; o 1º fica para o final
-  function patchReflexao() {
-    const r = S.state && S.state.reflexao; if (!r) return;
-    const gw = e => (e * 1.21).toFixed(2);
-    if (r.open === null || !r.cur) { // menu das paradas
-      document.querySelectorAll('.rcard').forEach(el => { const t = r.themes[+el.dataset.i]; if (!t) return; el.querySelector('.k').textContent = `${t.votes} ${t.votes === 1 ? 'voto' : 'votos'} · ${t.gw.toFixed(2)} GW`; el.classList.toggle('done', t.revealed); });
-      const b = $('#rGBar'); if (b) b.style.width = (r.energy * 100).toFixed(1) + '%';
-      const g = $('#rGTot'); if (g) g.textContent = `${gw(r.energy)} / 1.21 GIGAWATTS`;
-      return;
-    }
-    const c = r.cur, t = r.themes[r.open], ph = rfPhase(c), prev = S.rf, first = !prev;
-    if (!$('#rCnt')) return;
-    $('#rCnt').textContent = String(c.votes).padStart(3, '0');
-    $('#rBar').style.width = (c.energy * 100).toFixed(1) + '%';
-    $('#rLvl').textContent = c.energy >= 1 ? '⚡ ENERGIA MÁXIMA' : `NÍVEL ${Math.round(c.energy * 100)}%`;
-    $('#rGw').textContent = t.gw.toFixed(2);
-    const st = $('#rStatus'); st.textContent = RF_STATUS[ph] || ''; st.dataset.phase = ph;
-    if (S.fx) S.fx.setEnergy(c.energy);
-    // voto novo: o Flux Capacitor carrega, o nome de quem votou passa na tela
-    if (!first && c.votes > prev.votes && ph !== 'done') {
-      if (S.fx) S.fx.charge(false);
-      if (c.last && c.last.name) { const f = $('#rFeed'), el = document.createElement('div'), b = document.createElement('b'); b.textContent = c.last.name; el.append(b, document.createTextNode(' votou ⚡')); f.prepend(el); setTimeout(() => el.remove(), 3100); while (f.children.length > 5) f.lastChild.remove(); }
-      const view = $('#rView'), g = document.createElement('div'); g.className = 'gwplus'; g.textContent = `+${((c.votes - prev.votes) * 1.21 / r.themes.length / r.fullVotes).toFixed(3)} GW ⚡`; view.appendChild(g); setTimeout(() => g.remove(), 1300);
-      const w = $('#rBarW'); w.classList.remove('hit'); void w.offsetWidth; w.classList.add('hit');
-      if (window.Trilha) Trilha.sfx('blip');
-    }
-    if (!first && ph === 'done' && prev.phase !== 'done') { if (S.fx) S.fx.burst(); const f = $('#rFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); if (window.Trilha) Trilha.sfx('timeup'); }
-    // os 2 mais votados: suspense (roleta de nomes), primeiro o 2º lugar e por último o 1º
-    const d = c.top, ov = $('#rDraw'), topAt = d ? d.at : null, counts = d ? d.items.map(v => v.votes).join() : '';
-    const card = (v, k, hidden) => `<div class="tcard ${hidden ? '' : 'shown'} p${k + 1}"><span class="star">${k ? '★' : '🏆'}</span><div class="lb">${k + 1}º MAIS VOTADO</div><div class="reel" id="rReel${k}">${hidden ? '???' : esc(v.name)}</div><div class="lb mu">RESPONSÁVEL PELO PROJETO</div><div class="owner" id="rOwner${k}">${hidden ? '' : esc(v.owner)}</div>${v.votes === undefined ? '' : `<div class="nv">${v.votes} ${v.votes === 1 ? 'VOTO' : 'VOTOS'}</div>`}</div>`;
-    if (d && (first || prev.topAt !== topAt)) {
-      const fresh = serverNow() - d.at < 1500, n = d.items.length;
-      S.rfTimers.forEach(clearTimeout); S.rfTimers = [];
-      ov.hidden = false;
-      $('#rDk').textContent = fresh ? 'E OS MAIS VOTADOS SÃO…' : 'OS PROJETOS MAIS VOTADOS';
-      $('#rCards').innerHTML = d.items.map((v, k) => card(v, k, fresh)).join('');
-      if (fresh) { d.items.forEach((v, k) => spinCard(k, v, n === 1 ? SUSPENSE[1] : SUSPENSE[k], k === 0)); if (window.Trilha) Trilha.sfx('roll', (n === 1 ? SUSPENSE[1] : SUSPENSE[0]) / 1000); }
-    } else if (d && prev.counts !== counts && !$('#rCards .spin')) $('#rCards').innerHTML = d.items.map((v, k) => card(v, k, false)).join(''); // o Doc ligou/desligou a quantidade de votos
-    else if (!d && !ov.hidden) { ov.hidden = true; S.rfTimers.forEach(clearTimeout); S.rfTimers = []; }
-    S.rf = { votes: c.votes, phase: ph, topAt, counts };
-    tickReflexao();
-  }
-  function tickReflexao() {
-    const r = S.state && S.state.reflexao; if (!r) return;
-    const ck = $('#rClock'); if (ck) ck.textContent = clockNow();
-    const c = r.cur, w = $('#rTimerW'); if (!c || !w) return;
-    if (S.rf && rfPhase(c) !== S.rf.phase) return patchReflexao(); // o prazo acabou entre dois avisos do servidor
-    const left = rfLeft(c);
-    $('#rTimer').textContent = fmt(left);
-    w.classList.toggle('alert', c.phase === 'run' && left <= 15 && left > 0);
-  }
-
   /* ---------- transições entre blocos (viagem no tempo) ----------
    * Ao trocar de bloco, o telão mostra por alguns segundos os circuitos de tempo (de onde saímos, para
    * onde vamos) e um elemento do filme: velocímetro até 88 MPH com rastros de fogo, o Flux Capacitor
@@ -357,7 +234,6 @@
     checkin: { kind: 'circuits', ms: 2800, quote: ['Time circuits on.', 'Doc Brown · 1985'] },
     stage: { kind: 'clock', ms: 3200, quote: ['Save the clock tower!', 'Hill Valley · 1985'] },
     connections: { kind: 'speed', ms: 3800, quote: ['Roads? Where we\'re going, we don\'t need roads.', 'Doc Brown · 1985'] },
-    reflexao: { kind: 'fuel', ms: 3800, quote: ['1.21 gigawatts!', 'Doc Brown · 1955'] },
     sucesso: { kind: 'speed', ms: 3800, quote: ['When this baby hits 88 miles per hour, you\'re gonna see some serious stuff.', 'Doc Brown · 1985'] },
     message: { kind: 'circuits', ms: 2400, quote: ['Great Scott!', 'Doc Brown'] },
     standby: { kind: 'circuits', ms: 2400, quote: ['This is heavy.', 'Marty McFly · 1985'] },
@@ -369,9 +245,7 @@
   function blockInfo(st) {
     const pr = st.presentation, i = st.step ? st.step.index : 0;
     if (pr) { const d = DYN[pr.activityId] || DYN.d1; return { id: 'sucesso:' + pr.activityId, type: 'sucesso', name: `SUCESSO ${d.n} · ${pr.title}` }; }
-    if (st.reflexao || st.block === 'reflexao') return { id: 'reflexao', type: 'reflexao', name: 'REFLEXÃO' };
     if (st.block === 'doc') return { id: 'doc', type: 'doc', name: 'VISÃO 2027' };
-    if (st.block === 'aura') return { id: 'aura', type: 'aura', name: 'AURA' };
     if (st.block === 'cena' && st.cena && window.Cenas) return Cenas.info(st);
     switch (st.block) {
       case 'stage': return { id: 'stage:' + i, type: 'stage', name: (st.stage && st.stage.title) || 'ON STAGE' };
@@ -496,12 +370,11 @@
   });
 
   /* ---------- dinâmicas no celular ----------
-   * Conexões, Reflexão e Sucesso acontecem no app. Enquanto o celular é necessário, um selo animado (o celular vibrando) fica
+   * Conexões e Sucesso acontecem no app. Enquanto o celular é necessário, um selo animado (o celular vibrando) fica
    * no canto do telão: entra grande, assenta no canto e de tempos em tempos dá uma chamada (nada em tela cheia). A nuvem de palavras e o feedback do encerramento têm o próprio chamado dentro da cena. */
   function phoneNeeded(st) {
     if (!st || ((st.screen && st.screen.scene) || 'auto') !== 'auto') return false;
     if (st.presentation) return sucPhase(st.presentation.live) !== 'done';               // depois de encerrar: nuvem e sorteio são no telão
-    if (st.reflexao) { const c = st.reflexao.cur; return !c || rfPhase(c) !== 'done'; }  // votação encerrada: os mais votados são no telão
     return st.block === 'connections' || st.cena?.kind === 'capasucesso';
   }
   // (o selo só entra depois que a transição do bloco termina, para a animação de entrada dele ser vista)
@@ -512,9 +385,7 @@
     const st = S.state, c = st.conn, sc = (st.screen && st.screen.scene) || 'auto';
     if (st.presentation) return ['projection', projectionScene(st.presentation)];
     if (sc === 'logo') return ['logo', `${logo()}${flux()}`];
-    if (st.reflexao) return ['reflexao', reflexaoScene(st.reflexao)];
     if (st.block === 'doc' && window.DocCena) return ['doc', DocCena.html(st)]; // Visão 2027: o Doc chega de 2027
-    if (st.block === 'aura' && window.AuraCena) return ['aura', AuraCena.html(st)]; // AURA: voz no telão
     if (st.block === 'cena' && st.cena && window.Cenas) return ['cena', null]; // cenas do deck do townhall (plano de voo, almanaque, prêmios, estratégia…)
 
     const b = st.block;
@@ -587,24 +458,20 @@
     else if (changed) stopTransition(); // entrou direto: uma transição que ainda estivesse passando sai da frente
     S.blk = info;
     const [key, html] = sceneFor();
-    const pr = S.state.presentation, rf = key === 'reflexao' ? S.state.reflexao : null;
+    const pr = S.state.presentation;
     const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}:${S.state.settings.docImageUrl || ''}:${S.state.settings.docIdleVideoUrl || ''}:${S.state.settings.docTalkVideoUrl || ''}` : ''; // nova mensagem (ou a cena começou): monta de novo
-    const ak = key === 'aura' && S.state.aura ? `${S.state.aura.rev}` : ''; // texto novo: monta de novo
     const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
-    const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${ak}|${rf ? `${rf.open}:${rf.rev}` : ''}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
+    const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
       if (key === 'projection' || $('#pStage')) resetProjection();
       if (window.DocCena) DocCena.unmount();
-      if (window.AuraCena) AuraCena.unmount();
       if (window.Cenas) Cenas.unmount();
       clearInterval(S.finT);
       S.key = k; $('#scene').innerHTML = key === 'cena' ? Cenas.html(S.state) : html;
-      $('#scene').classList.toggle('projection-scene', key === 'projection' || key === 'reflexao' || key === 'cena');
+      $('#scene').classList.toggle('projection-scene', key === 'projection' || key === 'cena');
       $('#scene').dataset.key = key;
       mountCar(key);
-      mountReflexao();
       if (key === 'doc') DocCena.mount($('#scene'), S.state);
-      if (key === 'aura') AuraCena.mount($('#scene'), S.state);
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
       if (key === 'closing' && S.people) startFinale();
       if (key === 'roundEnd' || key === 'results') flash();
@@ -620,9 +487,7 @@
       const fc = $('#fbCount'); if (fc && S.state.feedback) fc.textContent = S.state.feedback.count;
       const wa = $('#wAns'); if (wa && S.state.words) wa.textContent = S.state.words.count;
       if (key === 'projection') patchProjection();
-      if (key === 'reflexao') patchReflexao();
       if (key === 'doc') DocCena.update(S.state);
-      if (key === 'aura') AuraCena.update(S.state);
       if (key === 'cena') { Cenas.update(S.state); syncVideoGraphics(); }
       const rd = $('#rankDone'); if (rd) { rd.textContent = S.state.conn.rankingDone; const b = $('#rankBar'); if (b) b.style.width = Math.round(100 * S.state.conn.rankingDone / Math.max(1, S.state.conn.rankingTotal)) + '%'; }
     }
@@ -636,7 +501,6 @@
     if (!S.state) return;
     phoneTag();
     tickProjection();
-    tickReflexao();
     if (window.Cenas) Cenas.tick();
     const t = S.state.conn.timer, wrap = $('#cdwrap');
     if (!t || !wrap || wrap.dataset.kind !== t.kind) return;
@@ -651,16 +515,15 @@
     }
   }
   setInterval(tick, 500);
-  // Bipes dos cronômetros (Conexões, recebimento do Sucesso, tempo de fala, votação da Reflexão):
+  // Bipes dos cronômetros (Conexões, recebimento do Sucesso, tempo de fala):
   // um "pi" aos 30 s e um por segundo nos últimos 10 s. Saem do telão, a não ser que o som esteja no painel.
   setInterval(() => {
     if (!window.Trilha || !S.state) return;
     const st = S.state, sec = at => at - serverNow(); // milissegundos que faltam
-    const t = st.conn.timer, pr = st.presentation, l = pr && pr.live, talk = pr && pr.draw && pr.draw.talk, c = st.reflexao && st.reflexao.cur;
+    const t = st.conn.timer, pr = st.presentation, l = pr && pr.live, talk = pr && pr.draw && pr.draw.talk;
     Trilha.countdown('conn', t && !t.paused && t.kind !== 'break' && !pr && st.block === 'connections' ? sec(t.endsAt) : null);
     Trilha.countdown('suc', l && l.phase === 'run' && l.endsAt ? sec(l.endsAt) : null);
     Trilha.countdown('talk', talk && talk.endsAt ? sec(talk.endsAt) : null);
-    Trilha.countdown('rfx', c && c.phase === 'run' && c.endsAt ? sec(c.endsAt) : null, { end: false }); // o fim da votação já tem o seu som
     const iv = st.cena && st.cena.kind === 'intervalo' ? st.cena.live : null;                            // cronômetro do intervalo
     Trilha.countdown('brk', iv && iv.phase === 'run' && iv.endsAt ? sec(iv.endsAt) : null);
   }, 100);
@@ -668,12 +531,11 @@
   // som do telão (música, trilha de fundo ou silêncio, escolhido no Painel do Doc)
   function applyAudio() {
     if (!window.Trilha || !S.state || !S.state.audio) return;
-    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || (window.AuraCena && AuraCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante o vídeo-tributo)
+    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante o vídeo-tributo)
     Trilha.apply({ mode: a.out === 'painel' || a.mode === 'spotify' ? 'off' : a.mode, beeps: a.out !== 'painel' && a.beeps !== false, volume: a.volume * duck, musicUrl: a.musicUrl, ambientUrl: a.ambientUrl });
   }
   // a cena do Doc avisa quando começa/para de falar e em que parte está: abaixa a música e conta para o Painel do Doc
   if (window.DocCena) { let rt = null; DocCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }
-  if (window.AuraCena) { let rt = null; AuraCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }
   if (window.Trilha) {
     const chip = $('#soundChip');
     Trilha.onChange(locked => { chip.hidden = !locked; report(); });

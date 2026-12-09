@@ -4,12 +4,10 @@
 // (sucesso/scripts/sqlite-db.mjs). A identidade do apresentador, que lá vinha da
 // conta ChatGPT, aqui vem do login do Painel do Doc (cookie assinado com a senha de admin).
 const path = require('path');
-const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..', 'sucesso');
-const PUBLIC = path.join(ROOT, 'public');
 const PRESENTER_ID = 'painel-do-doc';
 const COOKIE = 'bttf_admin';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,7 +36,7 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
   }
 
   /* ---------- login do apresentador (cookie) ---------- */
-  // Dois níveis de acesso: 'master' (a senha mestra: tudo) e 'team' (a senha das dinâmicas: só Conexões, Reflexão e Sucesso).
+  // Dois níveis de acesso: 'master' (a senha mestra: tudo) e 'team' (a senha das dinâmicas: só Conexões e Sucesso).
   // O cookie guarda a assinatura feita com a senha de quem entrou; é por ela que o servidor sabe o nível.
   const signature = (role = 'master') => crypto.createHmac('sha256', String(role === 'team' ? teamPassword : adminPassword)).update(role === 'team' ? 'painel-das-dinamicas' : 'painel-do-doc').digest('hex');
   const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -194,54 +192,16 @@ function createSucesso({ dbPath, adminPassword, teamPassword = '' }) {
     if (hasBody && result.status < 300) for (const fn of listeners) fn();
   }
 
-  // O painel do Lucas é servido como está, com uma única linha a mais no fim: o script que troca o
-  // carro de polígonos pelo DeLorean 3D realista (public/painel-carro.js). O arquivo dele não muda.
-  let painelCache = null;
-  function painelHtml() {
-    if (!painelCache || process.env.NODE_ENV !== 'production') {
-      const html = fs.readFileSync(path.join(PUBLIC, 'painel.html'), 'utf8');
-      const at = html.lastIndexOf('</body>'); // o último: há outro "</body>" dentro do script de exportar para Word
-      painelCache = html.slice(0, at) + '<script src="/delorean3d.js"></script><script src="/painel-carro.js"></script>\n' + html.slice(at);
-    }
-    return painelCache;
-  }
-
-  // O formulário do Lucas também é servido como está, com um script no começo que preenche o nome
-  // com o do check-in (public/participar-login.js) antes de o formulário carregar.
-  let participarCache = null;
-  function participarHtml() {
-    if (!participarCache || process.env.NODE_ENV !== 'production') {
-      const html = fs.readFileSync(path.join(PUBLIC, 'participar.html'), 'utf8'), at = html.indexOf('<body>') + 6;
-      participarCache = html.slice(0, at) + '\n<script src="/participar-login.js"></script>' + html.slice(at);
-    }
-    return participarCache;
-  }
-
   /* ---------- rotas ---------- */
-  function mount(app, { isAdmin, roleOf = () => 'master', participant }) {
+  function mount(app, { isAdmin, participant }) {
     isPresenter = req => hasCookie(req) || isAdmin(req);
     findParticipant = participant;
-    const send = file => (req, res) => res.sendFile(path.join(PUBLIC, file), { headers: { 'Cache-Control': 'no-store' } });
     app.all(/^\/api\/rooms(\/.*)?$/, (req, res) => {
       forward(req, res).catch(e => {
         if (!e.status) console.error('[sucesso]', e);
         if (!res.headersSent) res.status(e.status || 500).json({ error: e.status ? e.message : 'Não foi possível concluir agora. Tente novamente.' });
       });
     });
-    // Painel do apresentador: o login é o mesmo do Painel do Doc.
-    app.get(['/painel', '/painel.html'], (req, res, next) => {
-      if (hasCookie(req) || isAdmin(req)) { if (!hasCookie(req)) setCookie(req, res, roleOf(req) || 'master'); return res.set('Cache-Control', 'no-store').type('html').send(painelHtml()); }
-      res.redirect(302, '/admin.html?next=' + encodeURIComponent('/painel' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
-    });
-    // O painel original manda "entrar de novo" para o login do ChatGPT: aqui vira o login do Doc.
-    app.get('/signin-with-chatgpt', (req, res) => {
-      const back = String(req.query.return_to || '/painel');
-      res.redirect(302, '/admin.html?next=' + encodeURIComponent(back.startsWith('/') && !back.startsWith('//') ? back : '/painel'));
-    });
-    // Formulário original de resposta (QR do painel 3D): entra com o nome do check-in do app.
-    app.get('/participar/:roomId', (req, res, next) => (UUID.test(req.params.roomId) ? res.set('Cache-Control', 'no-store').type('html').send(participarHtml()) : next()));
-    app.get('/ao-vivo', send('index.html'));
-    for (const file of ['live-panel.js', 'live-panel.css', 'townhall-sync.js', 'vendor/qrcode.js']) app.get('/' + file, send(file));
   }
 
   return {
