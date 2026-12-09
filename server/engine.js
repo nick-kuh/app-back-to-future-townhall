@@ -704,10 +704,12 @@ class Engine {
     this.clearTimer();
     if (!t) return;
     c.timer = null;
-    if (t.kind === 'matching' && c.phase === 'matching') return this.startTalk();
-    if (t.kind === 'talk' && c.phase === 'talk') return this.endTalk();
-    if (t.kind === 'break' && c.phase === 'roundEnd') return this.afterBreak();
-    if (t.kind === 'ranking' && c.phase === 'ranking') return this.lockRanking(); // o tempo acabou: a votação fecha; o match sai quando o Doc liberar
+    try {
+      if (t.kind === 'matching' && c.phase === 'matching') return this.startTalk();
+      if (t.kind === 'talk' && c.phase === 'talk') return this.endTalk();
+      if (t.kind === 'break' && c.phase === 'roundEnd') return this.afterBreak();
+      if (t.kind === 'ranking' && c.phase === 'ranking') return this.lockRanking(); // o tempo acabou: a votação fecha; o match sai quando o Doc liberar
+    } catch (e) { console.error('[conexões] o fim da etapa não avançou:', e.message); } // o painel continua mostrando a fase, e os botões dela seguem valendo
     this.commit();
   }
   auto() { return !!this.settings.autoFlow; }

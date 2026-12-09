@@ -60,6 +60,11 @@ window.Cenas = (() => {
       async del(k) { delete mem[k]; has[k] = false; try { await tx('readwrite', o => o.delete(k)); } catch { /* segue */ } },
     };
   })();
+  // o navegador só deixou tocar sem som (o telão ainda não recebeu um clique): o primeiro clique ou tecla liga o som
+  function unmuteOnGesture(v) {
+    const on = () => { document.removeEventListener('pointerdown', on, true); document.removeEventListener('keydown', on, true); if (v.isConnected) v.muted = false; };
+    document.addEventListener('pointerdown', on, true); document.addEventListener('keydown', on, true);
+  }
   function releaseVideo(v) {
     if (!v?.hasAttribute('src')) return;
     v.pause();
@@ -108,7 +113,7 @@ window.Cenas = (() => {
     } catch { /* URL externa, falta de espaço ou falha de rede: o player ainda pode usar o endereço original */ }
     finally { entry.pending = false; if (entry === opening) queueMicrotask(notify); }
   }
-  let root = null, st = null, kind = null, hooks = {}, timers = [], L = {}, sig = '', offset = 0;
+  let root = null, st = null, kind = null, hooks = {}, timers = [], L = {}, sig = '', offset = 0, resumeVoz = null;
   const now = () => Date.now() + offset;
   const later = (ms, fn) => { const t = setTimeout(fn, Math.max(0, ms)); timers.push(t); return t; };
   const every = (ms, fn) => { const t = setInterval(fn, ms); timers.push(t); return t; };
@@ -496,6 +501,7 @@ window.Cenas = (() => {
     const tv = $('#iaTheater video');
     if (tv) {
       tv.addEventListener('play', () => hooks.duck && hooks.duck(true)); ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => hooks.duck && hooks.duck(false)));
+      tv.addEventListener('error', () => { if (!tv.getAttribute('src') || !L.iaPlaying) return; const th = $('#iaTheater'); th?.classList.remove('on'); stopCaseMedia(th); iaCmd('fechar'); }); // o arquivo não abriu: fecha o quadro
       tv.addEventListener('ended', () => {
         const cc = cena();
         if (cc?.kind === 'ia26' && tv.isConnected && L.iaPlaying && cc.casos[cc.live.caso]?.id === L.iaPlaying.id && !cc.live.paused) hooks.emit?.('cena:fim', { kind: 'ia26', caso: cc.live.caso });
@@ -510,7 +516,7 @@ window.Cenas = (() => {
       const current = cena();
       if (err.name !== 'NotAllowedError' || !video.isConnected || current?.kind !== 'ia26' || current.live.caso !== live.caso || current.live.paused) return;
       video.muted = true;
-      video.play().catch(() => {});
+      video.play().catch(() => {}); unmuteOnGesture(video);
     });
   }
   function iaPlay(c) {
@@ -541,7 +547,7 @@ window.Cenas = (() => {
       if (L.iaPlaying !== playback || !th.isConnected) return;
       if (!source) { L.iaPlaying = null; return; }
       const u = typeof source === 'string' ? source : (L.iaUrl = URL.createObjectURL(source));
-      if (tv.getAttribute('src') !== u) tv.src = u;
+      if (tv.getAttribute('src') !== u) { tv.muted = false; tv.src = u; }
       th.classList.add('on');
       iaVideoPlayback(tv, cena()?.live || c.live);
     });
@@ -651,7 +657,7 @@ window.Cenas = (() => {
     video.play().catch(err => {
       const cur = cena()?.live;
       if (err.name !== 'NotAllowedError' || !video.isConnected || cur?.voz !== live.voz || cur.vozPaused) return;
-      video.muted = true; video.play().catch(() => {});
+      video.muted = true; video.play().catch(() => {}); unmuteOnGesture(video);
     });
   }
   function rcVozPlay(c) {
@@ -666,7 +672,10 @@ window.Cenas = (() => {
       if (L.rvPlaying !== playing || !th.isConnected) return;
       if (!source) { L.rvPlaying = null; return; }
       const u = typeof source === 'string' ? source : (L.rvUrl = URL.createObjectURL(source));
-      if (tv.getAttribute('src') !== u) tv.src = u;
+      if (tv.getAttribute('src') !== u) { tv.muted = false; tv.src = u; }
+      // a cena foi redesenhada no meio do vídeo (ex.: conteúdo salvo com a cena no ar): continua de onde estava
+      if (resumeVoz && resumeVoz.i === i) { const t = resumeVoz.t; tv.addEventListener('loadedmetadata', () => { if (t < tv.duration - 1) tv.currentTime = t; }, { once: true }); }
+      resumeVoz = null;
       th.classList.add('on');
       rcVozPlayback(tv, cena()?.live || c.live);
     });
@@ -686,7 +695,7 @@ window.Cenas = (() => {
       if (!cc || cc.kind !== 'reconhecimento' || cc.live.fase !== 'vozes') return;
       if (b && root.contains(b)) {
         e.preventDefault(); e.stopPropagation();
-        return cmd(b.dataset.rv, { n: +b.dataset.n });
+        return cmd(b.dataset.rv, b.dataset.n === undefined ? {} : { n: +b.dataset.n }); // o "Skip" do vídeo não leva número: vale o stakeholder que está tocando
       }
       if (card && cc.live.voz !== +card.dataset.i) cmd('voz', { n: +card.dataset.i });
     });
@@ -705,6 +714,7 @@ window.Cenas = (() => {
     tv.addEventListener('play', () => { L.rcDuck = true; hooks.duck && hooks.duck(true); });
     ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => { L.rcDuck = false; hooks.duck && hooks.duck(false); }));
     tv.addEventListener('click', () => { const cc = cena(); if (cc?.live.voz >= 0) cmd('vozVideo', { on: tv.paused }); });
+    tv.addEventListener('error', () => { if (!tv.getAttribute('src') || !L.rvPlaying) return; const th = $('#rcTh'); th?.classList.remove('on'); rcVozStop(th); cmd('vozFechar'); }); // o arquivo não abriu: fecha o quadro (não fica a tela preta)
     tv.addEventListener('ended', () => {
       const cc = cena();
       if (cc?.kind === 'reconhecimento' && tv.isConnected && L.rvPlaying && L.rvPlaying.i === cc.live.voz && !cc.live.vozPaused) hooks.emit && hooks.emit('cena:fim', { kind: 'reconhecimento', voz: cc.live.voz });
@@ -1084,7 +1094,7 @@ window.Cenas = (() => {
     if (LIVE[c.kind]) LIVE[c.kind](c, first);
   }
   function mount(el, state, h) {
-    clear(); st = state; hooks = h || {}; offset = state.now - Date.now();
+    clear(); resumeVoz = null; st = state; hooks = h || {}; offset = state.now - Date.now();
     root = el.querySelector('#cn'); const c = cena(); if (!root || !c) return;
     kind = c.kind; sig = signature(c); start(true);
   }
@@ -1096,13 +1106,14 @@ window.Cenas = (() => {
       const keepCar = c.kind === 'mph'; if (keepCar) return (sig = s, LIVE.mph(c, false));
       const hadCar = !!root.querySelector('[data-car]');
       // um elemento novo no lugar: os cliques e o arrastar de arquivo da fase anterior não ficam ligados (nem duplicados)
+      { const v = root.querySelector('#rcTh video'); resumeVoz = L.rvPlaying && v && v.currentTime > 1 ? { i: L.rvPlaying.i, t: v.currentTime } : null; } // (só no redesenho: sair da cena e voltar começa do zero)
       clear(); sig = s; const fresh = root.cloneNode(false); root.replaceWith(fresh); root = fresh; root.className = `cn cn-${c.kind}`; root.innerHTML = VIEW[c.kind](c);
       if (hooks.remount && (hadCar || root.querySelector('[data-car]'))) hooks.remount();
       start(true); return;
     }
     if (LIVE[c.kind]) LIVE[c.kind](c, false);
   }
-  function unmount() { clear(); confetti.run++; const cv = $('#cnConfetti'); if (cv) cv.remove(); document.body.classList.remove('vs-open', 'iv-alerting', 'ab-playing'); root = null; kind = null; sig = ''; }
+  function unmount() { clear(); resumeVoz = null; confetti.run++; const cv = $('#cnConfetti'); if (cv) cv.remove(); document.body.classList.remove('vs-open', 'iv-alerting', 'ab-playing'); root = null; kind = null; sig = ''; }
   function tick() { const c = cena(); if (c && root && c.kind === 'intervalo') tIntervalo(c); }
   function pulse(p) { if (p && p.kind === 'reconhecimento' && kind === 'reconhecimento') { const c = cena(); if (c && c.live.passo === 'carga') { c.live.carga = p.carga; c.live.nivel = p.nivel || 0; rcCharge(p.carga, p.nivel); } } }
   // O céu e a estrada continuam rodando no fundo em todas as cenas (parado, parecia que o telão tinha travado).

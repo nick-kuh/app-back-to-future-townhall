@@ -782,7 +782,7 @@ function createCenas() {
         break;
       }
       case 'vozVideo': if (s.fase !== 'vozes' || s.voz < 0) fail('Abra a carta de um stakeholder antes.'); s.vozPaused = !a.on; break;
-      case 'vozVisto': { const i = a.n === undefined ? s.voz : int(a.n, 0, c.vozes.length - 1, -1); if (i < 0) break; if (!s.vozVistas.includes(i)) s.vozVistas.push(i); if (s.voz === i) { s.voz = -1; s.vozPaused = false; } break; }
+      case 'vozVisto': { const i = a.n === undefined || a.n === null ? s.voz : int(a.n, 0, c.vozes.length - 1, -1); if (i < 0) break; if (!s.vozVistas.includes(i)) s.vozVistas.push(i); if (s.voz === i) { s.voz = -1; s.vozPaused = false; } break; }
       case 'vozFechar': s.voz = -1; s.vozPaused = false; break;
       case 'vozLimpar': s.voz = -1; s.vozPaused = false; s.vozVistas = []; break;
       case 'abrir': {
@@ -901,7 +901,7 @@ function createCenas() {
         if (s.caso < 0 || (a.n !== undefined && a.n !== s.caso)) fail('Abra a carta do caso antes.');
         if (config.ia26.casos[s.caso].id === 'raiz') fail('Da Raiz ao Share é uma apresentação com foto.');
         s.paused = !a.on; break;
-      case 'visto': { const i = a.n === undefined ? s.caso : int(a.n, 0, nc - 1, 0); if (i < 0) break; if (!s.vistos.includes(i)) s.vistos.push(i); if (s.caso === i) s.caso = -1; break; } // o vídeo acabou (ou pulou)
+      case 'visto': { const i = a.n === undefined || a.n === null ? s.caso : int(a.n, 0, nc - 1, 0); if (i < 0) break; if (!s.vistos.includes(i)) s.vistos.push(i); if (s.caso === i) s.caso = -1; break; } // o vídeo acabou (ou pulou)
       case 'fechar': s.caso = -1; break;                                                             // volta para os detalhes sem marcar como visto
       case 'rever': { const i = int(a.n, 0, nc - 1, 0); s.vistos = s.vistos.filter(x => x !== i); if (s.caso === i) s.caso = -1; break; }
       case 'limpar': s.caso = -1; s.vistos = []; break;
