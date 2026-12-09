@@ -56,7 +56,7 @@ const UNIVOICE = {
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 10, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
 const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
-const PHONE_REFS = ['connections', 'sucesso'];                                        // itens da agenda que usam o celular
+const PHONE_REFS = ['connections', 'sucesso', 'mph'];                                 // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // Jornada 2026 (v4): cada item é de um departamento; os do Consumer têm uma sub-categoria e o Consumer mostra indicadores
 // de negócio (não benefícios em €). Nome e cor de cada departamento, como no bloco v4.

@@ -220,7 +220,7 @@ window.Cenas = (() => {
         <div class="cn-meta">${[['DATE', c.data], ['ACTS', c.atos.length]].map(([l, v]) => `<div class="tcbox"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div></div>
       <div class="ag-bar" aria-hidden="true">${c.itens.map(x => `<i style="--c:${ACT_C[x.ato - 1]}"></i>`).join('')}</div>
       <div class="ag-acts">${c.atos.map((a, k) => `<div class="ag-act" style="--c:${ACT_C[k]}"><div class="n">${esc(a.n)}<span class="mn">${a.min} MIN</span></div><h3>${esc(a.nome)}</h3>
-        ${c.itens.map((x, i) => (x.ato === k + 1 ? `<div class="ag-it" data-i="${i}"><b>${esc(x.t)}${x.fone ? ' <i class="fone" title="On your phone">📱</i>' : ''}${x.min ? `<em class="mn">${x.min} min</em>` : ''}</b><small>${esc(x.d)}</small></div>` : '')).join('')}</div>`).join('')}</div>
+        ${c.itens.map((x, i) => (x.ato === k + 1 ? `<div class="ag-it" data-i="${i}"><b><span>${esc(x.t)}${x.fone ? '&nbsp;<i class="fone" title="On your phone">📱</i>' : ''}</span>${x.min ? `<em class="mn">${x.min} min</em>` : ''}</b><small>${esc(x.d)}</small></div>` : '')).join('')}</div>`).join('')}</div>
       <div class="ag-note">📱 = happens on your phone, in the app</div>`;
   }
   // Nenhum item fica marcado como "no ar": um destaque suave passeia por todos, um de cada vez, do começo ao fim do dia

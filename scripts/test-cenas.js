@@ -33,7 +33,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
     { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
   assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'UniVoice', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
-  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
+  assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false, true], 'Conexão, Sucesso e o encerramento são no celular (o How AI Helped Us é no telão)');
   assert.equal(ag.itens[4].d, 'From our 2026 AI portfolio to the AI-powered CDIO'); assert.match(ag.itens[8].d, /2027 Manifesto.*Look Ahead word cloud/);
   assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '16:30'); assert.equal(ag.total, 150);
   assert.deepEqual(ag.atos.map(a => [a.n, a.nome, a.de, a.ate, a.min]), [['ACT I', 'Reconnect', '14:00', '14:30', 30], ['ACT II', 'Rewind 2026', '14:30', '15:20', 50], ['ACT III', 'Recognize', '15:20', '15:40', 20], ['ACT IV', 'Fast-forward 2027', '15:40', '16:30', 50]]);

@@ -670,7 +670,7 @@
       out.more = `<p class="small">Endereço do vídeo (opcional) e se ele começa sozinho: ${cfgLink('abertura', 'Preparar → Agenda e cenas → Vídeo de abertura')}.</p>`;
     } else if (k === 'agenda') {
       out.body = `<p class="lead">O plano de voo de hoje, em 4 atos. No telão, um destaque suave passeia pelos itens. 📱 marca o que acontece no celular.</p>
-        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${PHONE_STEPS.includes(x.ref) ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td><td class="small"><b>${x.min} min</b></td></tr>`).join('')}</table></div>${note}`;
+        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${(PHONE_STEPS.includes(x.ref) || x.ref === 'mph') ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td><td class="small"><b>${x.min} min</b></td></tr>`).join('')}</table></div>${note}`;
     } else if (k === 'boasvindas') {
       out.body = `<div class="theme">${esc(cfg.frase.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(cfg.pessoas.map(p => p.nome).join(', '))}</div>
         <p class="small" style="margin-top:10px">O próximo passo do roteiro é a <b>nuvem de palavras</b>: o telão mostra tudo o que foi respondido desde o login.</p>${note}`;
