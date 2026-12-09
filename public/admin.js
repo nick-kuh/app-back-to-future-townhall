@@ -10,7 +10,7 @@
   const color = area => FIXED[area] || PALETTE[[...String(area || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
   const av = p => `<span class="av ${p.photo ? 'foto' : ''}" style="--c:${color(p.area)}">${esc(ini(p.name))}${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : ''}</span>`;
   const WLS = ['Estag', 'WL1', 'WL2', 'WL3'];
-  const phaseLabel = c => (c.phase === 'ranking' && c.locked ? 'votação encerrada' : phaseLabel(c));
+  const phaseLabel = c => (c.phase === 'ranking' && c.locked ? 'votação encerrada' : PHASE_LABEL[c.phase] || c.phase);
   const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', howto: 'como funciona o match', ranking: 'votação aberta', results: 'match liberado' };
   const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'votação' };
   // roteiro do evento
