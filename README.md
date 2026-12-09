@@ -269,7 +269,7 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   - **As três categorias misturadas**: em toda viagem, uma pergunta de cada categoria, em ordem sorteada.
 - No celular aparece **só a pergunta** (com o nome da categoria): não há "pergunta 2 de 10" nem quantas faltam.
 - **❓ Como funciona o match** (página antes da votação). Depois da 3ª viagem, o Doc abre **❓ Como funciona o match**: o telão
-  (em inglês) e os celulares (em português ou espanhol) mostram uma animação da votação, e o celular já lista as pessoas
+  (em inglês) e os celulares (em português ou espanhol) mostram uma simulação com a cara do app: alguém vota, as outras pessoas votam e o match chega no celular (sem placar de pontos). O celular já lista as pessoas
   com quem cada um conversou. A votação só abre quando o Doc escolhe o tempo (1, 2, 3 ou 5 min, ou sem tempo).
 - **🗳 Votação por pessoa.** Não é por viagem: cada pessoa ordena **todo mundo com quem conversou**. No trio, as duas
   pessoas entram separadas (ex.: Fulano, Ciclano, Ana e João). Quando o tempo acaba, ou o Doc clica em **⏹ Encerrar a

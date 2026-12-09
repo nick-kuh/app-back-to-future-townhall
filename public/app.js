@@ -1165,7 +1165,7 @@
         ${window.MatchDemo ? MatchDemo.html({ lang: dyn(), small: true }) : ''}
         <div class="sync" style="margin-top:12px"><i></i> ${esc(t('howWait'))}</div>
       </div>
-      ${who.length ? `<div class="panel"><div class="kicker">${esc(t('howWho'))}</div>${who.map(p => `<div class="ritem">${av(p)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="th">${esc(t('tripN', p.round))} · ${esc(p.era.year)}</div></div></div>`).join('')}</div>` : ''}`;
+      ${who.length ? `<div class="panel"><div class="kicker">${esc(t('howWho'))}</div>${who.map(p => `<div class="ritem">${av(p)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="small">${esc(t('tripN', p.round))} · ${esc(p.era.year)}</div></div></div>`).join('')}</div>` : ''}`;
   }
   // a votação: cada pessoa com quem conversou, uma vez (o trio conta as duas); toque na ordem, do 1º ao último
   function vRanking() {
