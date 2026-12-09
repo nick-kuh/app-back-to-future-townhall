@@ -118,7 +118,7 @@ function fullState() {
   const kind = cenaOnAir();
   s.cena = kind ? withPhotos(cenas.publicState(kind, { steps: engine.settings.steps, index: s.step.index })) : null;
   if (kind === 'ia26') s.cena.raizPhoto = raizPhotoUrl();
-  if (s.presentation || kind === 'capasucesso' || kind === 'sucfim') s.sucessoOpening = cenas.config().sucfim.videoAbertura;
+  if (s.presentation || ['sucessocapa', 'capasucesso', 'sucfim'].includes(kind)) s.sucessoOpening = cenas.config().sucfim.videoAbertura;
   s.words = { ...s.words, ...cenas.nuvemTexts() };                    // as duas perguntas da nuvem de palavras (inglês, português e espanhol)
   s.evento = cenas.evento();                                         // nome do evento e circuitos de tempo (check-in, créditos)
   // quem conduz o bloco que está no ar, com a foto de perfil (Conexões, Sucesso e as cenas que têm anfitrião)
@@ -151,9 +151,9 @@ const wrapAsync = fn => (req, res) => {
 const adminOnly = (req, res, next) => { req.role = roleOf(req); return req.role ? next() : res.status(401).json({ error: 'Senha de admin inválida.' }); };
 // O que a senha das dinâmicas alcança: os passos do roteiro, os comandos, os ajustes e os reinícios de Conexões e Sucesso.
 const TEAM_STEPS = ['checkin', 'connections', 'sucesso', 'doc']; // o check-in é a porta de entrada; o Doc fecha o Sucesso
-const TEAM_CENAS = ['capasucesso', 'sucfim'];                                // o roteiro da viagem e o encerramento fazem parte do Sucesso
+const TEAM_CENAS = ['sucessocapa', 'capasucesso', 'sucfim'];                                // o roteiro da viagem e o encerramento fazem parte do Sucesso
 const teamStep = x => !!x && (TEAM_STEPS.includes(x.type) || (x.type === 'cena' && TEAM_CENAS.includes(x.cena)));
-const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openRanking', 'computeResults', 'resetConnections',
+const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openHowto', 'openRanking', 'lockRanking', 'computeResults', 'resetConnections',
   'testCheckinAll', 'testRandomRankings', 'setAudio', 'settings']);
 const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'online', 'connGroups', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
 const TEAM_SETTINGS_VIEW = [...TEAM_SETTINGS, 'eventName', 'musicUrl', 'ambientUrl', 'transitions', 'transitionSeconds'];
@@ -250,7 +250,7 @@ app.get('/api/admin/overview', wrap(req => overviewFor(req.role)));
 
 // Enquanto uma dinâmica do Sucesso está no telão, a viagem fica congelada (como no projeto do Lucas).
 const JOURNEY_ACTIONS = new Set(['setBlock', 'generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip',
-  'startJourney', 'openRanking', 'computeResults', 'resetConnections', 'testRandomRankings']);
+  'startJourney', 'openHowto', 'openRanking', 'lockRanking', 'computeResults', 'resetConnections', 'testRandomRankings']);
 // Tela avulsa (mensagem rápida, olhos no telão): tira a dinâmica do Sucesso do ar; o Doc volta ao roteiro depois.
 const isDetour = a => (a.type === 'setMessage' && a.show) || (a.type === 'setBlock' && (a.block === 'message' || a.block === 'standby'));
 function dropPresentation() {
@@ -281,7 +281,9 @@ app.post('/api/admin/action', wrap(req => {
     case 'setScene': engine.setScene(a.scene); break;
     case 'setScreenQr': engine.setScreenQr(a.on); break;
     case 'setAudio': engine.setAudio({ mode: a.mode, volume: a.volume, out: a.out, beeps: a.beeps }); break;
-    case 'openRanking': engine.openRanking(); break;
+    case 'openHowto': engine.openHowto(); break;
+    case 'openRanking': engine.openRanking(a.seconds); break;
+    case 'lockRanking': engine.lockRanking(); break;
     case 'computeResults': engine.computeResults(); break;
     case 'resetConnections': engine.resetConnections(); break;
     case 'resetEvent': cenas.resetState({ silent: true }); engine.resetEvent(); sucesso.clearRoom(engine.state.sucessoRoom).catch(e => console.error('[sucesso] limpar sala:', e.message)); break;

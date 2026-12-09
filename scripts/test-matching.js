@@ -73,4 +73,20 @@ for (const n of [2, 3, 4, 5, 6]) {
   }
   console.log(`${n} pessoas: ok · repete duplas: ${res.repeats}`);
 }
+// votação por pessoa (o exemplo do pedido): conversei com Fulano (1), Ciclano (2) e, no trio, com Ana (3) e João (4)
+{
+  const assert = require('node:assert');
+  const { computeResults } = require('../server/results');
+  const groups = [{ round: 1, members: [9, 1] }, { round: 2, members: [9, 2] }, { round: 3, members: [9, 3, 4] }, { round: 1, members: [3, 4] }];
+  const rankings = { 9: { 3: 1, 1: 2, 2: 3, 4: 4 }, 3: { 9: 1, 4: 2 }, 1: { 9: 1 }, 2: { 9: 1 }, 4: { 3: 1, 9: 2 } };
+  const r = computeResults({ groups, rankings, personIds: [9, 1, 2, 3, 4] });
+  assert.deepStrictEqual(r[9].detail.map(d => d.id).sort(), [1, 2, 3, 4], 'as quatro pessoas entram na votação, cada uma separada');
+  assert.deepStrictEqual(r[9].detail.find(d => d.id === 4), { id: 4, round: 3, mine: 0, theirs: 2, score: 2 }, '4º lugar vale 0 ponto');
+  assert.strictEqual(r[9].match, 3, 'Ana: 3 + 3 = 6 pontos');
+  assert.strictEqual(r[9].score, 6);
+  assert.strictEqual(r[9].mutual, 1); assert.strictEqual(r[3].mutual, 1, 'Ana também escolheu: conexão mútua');
+  assert.strictEqual(r[1].match, 9, 'Fulano: 3 + 2 = 5');
+  assert.strictEqual(r[1].mutual, 0);
+  console.log('votação por pessoa (trio conta separado, 3/2/1/0 pontos): ok');
+}
 console.log('\nOK');

@@ -87,10 +87,10 @@
       // Conexões
       prep: 'Preparando as viagens', trip: 'VIAGEM', eras: { presente: 'PRESENTE', passado: 'PASSADO', futuro: 'FUTURO' }, offRoute: 'Fora da rota', offRouteBody: 'Você entrou depois do sorteio. Fale com o apresentador.',
       talkIn: 'a conversa começa em', waiting: 'aguardando', find: names => `Encontre ${names} pela foto. Não se conhecem? Toque em <b style="color:var(--txt)">Nome gigante</b> e levante o celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
-      mph: '88 MPH atingidos!', rankIn: 'avaliação em', nextTripIn: 'próxima viagem em', route: 'OUTATIME · ROTA', noQ: 'SEM PERGUNTAS', noQBody: 'O banco de perguntas está vazio. Conversem livremente!',
-      noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há conversas para avaliar.', rankSent: 'Avaliação enviada!', ranked: (a, b) => `${a} de ${b} já avaliaram`, rankedT: (a, b) => `${a} de ${b} viajantes já avaliaram`,
-      resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Avalie as conversas', rankHow: 'Toque na ordem: primeiro a melhor.', rankCloses: 'a avaliação fecha em', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
-      tRanked: 'Avaliação enviada! ⚡', noServer: 'Sem resposta do servidor', noConn: 'Sem conexão', talkHost: 'Fale com o apresentador.', yourConn: 'Sua conexão do futuro', mutual: '⚡ CONEXÃO MÚTUA', coffee: n => `Marque um café com ${n}. ☕`,
+      mph: '88 MPH atingidos!', rankIn: 'o match em', nextTripIn: 'próxima viagem em', route: 'OUTATIME · ROTA', noQ: 'SEM PERGUNTAS', noQBody: 'O banco de perguntas está vazio. Conversem livremente!',
+      noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há em quem votar.', rankSent: 'Voto enviado!', ranked: (a, b) => `${a} de ${b} já votaram`, rankedT: (a, b) => `${a} de ${b} viajantes já votaram`,
+      resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Vote nas pessoas', rankHow: 'Toque na ordem: primeiro quem mais combinou com você. No trio, cada pessoa conta separado.', rankCloses: 'a votação fecha em', howT: 'Como funciona o match', howWait: 'Olhe para o telão. A votação já vai abrir aqui no celular.', howWho: 'Você vai votar em:', locked: 'Votação encerrada', lockedBody: 'O match já vai chegar. Fique de olho no celular.', lockedLate: 'A votação fechou antes do seu voto. O match já vai chegar.', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
+      tRanked: 'Voto enviado! ⚡', noServer: 'Sem resposta do servidor', noConn: 'Sem conexão', talkHost: 'Fale com o apresentador.', yourConn: 'Sua conexão do futuro', mutual: '⚡ CONEXÃO MÚTUA', coffee: n => `Marque um café com ${n}. ☕`,
       wTrip: (n, y) => `VIAGEM ${n} · RUMO A ${y}`, wBack: 'VOLTANDO PARA O PRESENTE...', wCalc: 'CALCULANDO CONEXÕES...', wConn: 'RUMO ÀS CONEXÕES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 OLHE PARA O TELÃO',
       // Visão 2027 · o Doc (fecha o Sucesso)
       docMsg: 'MENSAGEM DO DOC · DIRETO DE 2027', gazette: 'GAZETA DO FUTURO · 1º DE JANEIRO DE 2027', lookBig: 'OLHE PARA O TELÃO', docComing: 'O DOC ESTÁ CHEGANDO', docArrived: 'O Doc acabou de chegar de 2027 com uma mensagem para vocês.', docSignal: 'Um sinal vindo de 2027 está chegando ao telão.',
@@ -107,10 +107,10 @@
       tWrite: 'Escribe tu respuesta antes de enviar.', tDup: '¡Envío confirmado! Tu respuesta ya está en la pantalla.', tSent: '¡Respuesta enviada! ⚡', tOffAns: 'Sin conexión. Tu respuesta está guardada: toca para intentar de nuevo.',
       prep: 'Preparando los viajes', trip: 'VIAJE', eras: { presente: 'PRESENTE', passado: 'PASADO', futuro: 'FUTURO' }, offRoute: 'Fuera de ruta', offRouteBody: 'Entraste después del sorteo. Habla con el presentador.',
       talkIn: 'la conversación empieza en', waiting: 'esperando', find: names => `Encuentra a ${names} por la foto. ¿No se conocen? Toca <b style="color:var(--txt)">Nombre gigante</b> y levanta el celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
-      mph: '¡88 MPH alcanzadas!', rankIn: 'evaluación en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
-      noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay conversaciones para evaluar.', rankSent: '¡Evaluación enviada!', ranked: (a, b) => `${a} de ${b} ya evaluaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya evaluaron`,
-      resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Evalúa las conversaciones', rankHow: 'Toca en orden: primero la mejor.', rankCloses: 'la evaluación cierra en', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
-      tRanked: '¡Evaluación enviada! ⚡', noServer: 'Sin respuesta del servidor', noConn: 'Sin conexión', talkHost: 'Habla con el presentador.', yourConn: 'Tu conexión del futuro', mutual: '⚡ CONEXIÓN MUTUA', coffee: n => `Agenda un café con ${n}. ☕`,
+      mph: '¡88 MPH alcanzadas!', rankIn: 'el match en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
+      noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay a quién votar.', rankSent: '¡Voto enviado!', ranked: (a, b) => `${a} de ${b} ya votaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya votaron`,
+      resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Vota por las personas', rankHow: 'Toca en orden: primero quien más conectó contigo. En el trío, cada persona cuenta por separado.', rankCloses: 'la votación cierra en', howT: 'Cómo funciona el match', howWait: 'Mira la pantalla. La votación se abre aquí en el celular en un momento.', howWho: 'Vas a votar por:', locked: 'Votación cerrada', lockedBody: 'El match ya viene. Atento al celular.', lockedLate: 'La votación cerró antes de tu voto. El match ya viene.', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
+      tRanked: '¡Voto enviado! ⚡', noServer: 'Sin respuesta del servidor', noConn: 'Sin conexión', talkHost: 'Habla con el presentador.', yourConn: 'Tu conexión del futuro', mutual: '⚡ CONEXIÓN MUTUA', coffee: n => `Agenda un café con ${n}. ☕`,
       wTrip: (n, y) => `VIAJE ${n} · RUMBO A ${y}`, wBack: 'VOLVIENDO AL PRESENTE...', wCalc: 'CALCULANDO CONEXIONES...', wConn: 'RUMBO A LAS CONEXIONES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 MIRA LA PANTALLA',
       docMsg: 'MENSAJE DEL DOC · DIRECTO DESDE 2027', gazette: 'GACETA DEL FUTURO · 1.º DE ENERO DE 2027', lookBig: 'MIRA LA PANTALLA', docComing: 'EL DOC ESTÁ LLEGANDO', docArrived: 'El Doc acaba de llegar de 2027 con un mensaje para ustedes.', docSignal: 'Una señal de 2027 está llegando a la pantalla.',
     },
@@ -153,6 +153,22 @@
     } catch { /* ignora */ }
   }
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignora */ } };
+  // Vibração que chama a atenção. Android: o padrão de vibração. iPhone (o Safari não tem vibrate): o "toque" que o iOS 18+
+  // dá ao virar um interruptor (<input switch>), repetido algumas vezes; em versões antigas do iOS, não vibra (fica o som e o flash).
+  function haptic(pattern) {
+    if (navigator.vibrate) return buzz(pattern);
+    try {
+      let lb = document.getElementById('hapticSw');
+      if (!lb) {
+        lb = document.createElement('label'); lb.id = 'hapticSw'; lb.setAttribute('aria-hidden', 'true');
+        lb.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+        const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.tabIndex = -1;
+        lb.appendChild(sw); document.body.appendChild(lb);
+      }
+      const n = Math.max(1, Math.ceil(pattern.filter((_, i) => i % 2 === 0).length));
+      for (let i = 0; i < n * 2; i++) setTimeout(() => lb.click(), i * 140);
+    } catch { /* sem vibração */ }
+  }
   /* ---- Alerta de volta do intervalo ----
    * Quando o cronômetro do intervalo zera (ou o Doc dispara na mão), o celular mostra um "alerta de emergência" como os da
    * defesa civil: cartão por cima de tudo, o toque de duas notas e vibração. Sai com OK, quando o Doc silencia ou quando o
@@ -376,7 +392,7 @@
     const dc = S.state.doc || {}, docKey = S.state.block === 'doc' ? [dc.status, !!dc.play, dc.phones, dc.phones ? dc.rev : 0] : ''; // Visão 2027: espera, cena no telão, mensagem no celular
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
-    const content = JSON.stringify([docKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.ranking, S.me && S.me.result, tm ? tm.kind : '', S.lang]);
+    const content = JSON.stringify([docKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.toRank, S.me && S.me.ranking, S.me && S.me.result, c.locked, tm ? tm.kind : '', S.lang]);
     return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
@@ -448,9 +464,10 @@
     if (prev && p[0] === 'app' && quiet(p[1]) && n[0] === 'app' && n[1] && !quiet(n[1])) { beep('ok'); buzz([80, 40, 160]); flashSky(); }
     if (prev && n[0] === 'app' && n[1] === 'closing' && p[1] !== 'closing') { S.fbEdit = false; if (!moved) { beep('ok'); buzz([80, 40, 160]); } } // encerramento: o feedback é no celular
     if (prev && enteringPhase('matching')) { beep('ok'); buzz([80, 40, 80]); return warp(t('wTrip', n[3], roundEra(+n[3]).year), render); }
-    if (prev && enteringPhase('ranking')) { beep('ok'); return warp(t('wBack'), render); }
+    if (prev && enteringPhase('howto')) { beep('ok'); buzz([80, 40, 160]); return warp(t('wBack'), render); }
+    if (prev && enteringPhase('ranking')) { beep('ok'); haptic([120, 60, 120]); flashSky(); }
     if (prev && enteringPhase('results')) { beep('result'); buzz([120, 60, 120, 60, 240]); return warp(t('wCalc'), render); }
-    if (prev && enteringPhase('talk')) { beep('ok'); buzz(90); flashSky(); }
+    if (prev && enteringPhase('talk')) { beep('ok'); haptic([300, 120, 300, 120, 500]); flashSky(); } // começou a conversa: a placa do nome gigante fecha e as perguntas aparecem
     if (prev && enteringPhase('roundEnd')) { beep('end'); buzz([200, 80, 200]); }
     show();
   }
@@ -481,6 +498,7 @@
     if (writing) { const el = $('#' + writing); if (el && !el.disabled) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
     mountCar();
+    if (window.MatchDemo) MatchDemo.mount(app);
     if (S.bigName) bigDraw();
     wakeLock();
     if (S.jump !== false) window.scrollTo(0, 0);
@@ -638,7 +656,7 @@
         : vid ? tx('🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.')
         : f === 'fim' ? tx('⚡ Obrigado(a)! Destino: 2027.', '⚡ ¡Gracias! Destino: 2027.')
         : tx('👀 Olhe para o telão.', '👀 Mira la pantalla.');
-      const big = f === 'slide8' || f === 'fim' ? tx(c.frase2 || plain(c.name), 'Es sobre lo que podemos lograr con ella.') : f === 'nuvem' ? tx(c.nuvemTitulo || plain(c.name), '¿Qué será el éxito en 2027?') : tx('De Volta ao Presente', 'De Vuelta al Presente');
+      const big = f === 'slide8' || f === 'fim' ? tx('É sobre o que podemos conquistar com ela.', 'Es sobre lo que podemos lograr con ella.') : f === 'nuvem' ? tx('Como será o sucesso em 2027?', '¿Qué será el éxito en 2027?') : tx('De Volta ao Presente', 'De Vuelta al Presente');
       return `<div class="spacer"></div>${logo(true, 'dim')}
         <div class="standby cena-look">
           <div class="kicker">${esc(tx('Frente 3 · De Volta para o Sucesso', 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>
@@ -647,11 +665,12 @@
           <p class="muted">${esc(msg)}</p>
         </div><div class="spacer"></div>`;
     }
-    if (c.kind === 'capasucesso') { // abre o bloco Sucesso: o roteiro da viagem (em português ou espanhol, como a dinâmica)
+    if (c.kind === 'sucessocapa' || c.kind === 'capasucesso') { // abre o bloco Sucesso: a capa e o roteiro da viagem (no celular, em português ou espanhol, como a dinâmica)
+      const big = c.kind === 'sucessocapa' ? tx('De Volta para o Sucesso', 'De Vuelta al Éxito') : tx('O roteiro da viagem', 'La ruta del viaje');
       return `<div class="spacer"></div>${logo(true, 'dim')}
         <div class="standby cena-look">
-          <div class="kicker">${esc(tx(c.kicker, 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>
-          <div class="st-theme ${plain(c.titulo).length > 22 ? 'long' : ''}"><span>${esc(tx(plain(c.titulo), 'La ruta del viaje'))}</span></div>
+          <div class="kicker">${esc(tx('Frente 3 · De Volta para o Sucesso', 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>
+          <div class="st-theme ${big.length > 22 ? 'long' : ''}"><span>${esc(big)}</span></div>
           ${hostFaces(c)}${c.quem ? `<p class="st-speaker">${esc(tx('com', 'con'))} ${esc(c.quem)}</p>` : ''}
           <p class="muted">${esc(tx('👀 Olhe para o telão. Em instantes, a dinâmica acontece aqui no celular.', '👀 Mira la pantalla. En instantes, la dinámica ocurre aquí en el celular.'))}</p>
           <div class="phonechip" style="margin-top:12px">${esc(tx('📱 Deixe o celular por perto', '📱 Ten el celular a mano'))}</div>
@@ -770,7 +789,7 @@
       <button class="linkbtn" data-action="back">🌐 ${esc(LANGS[S.lang])} · ${esc(L('change language', 'trocar o idioma', 'cambiar el idioma'))}</button>`;
   }
   // o que o idioma escolhido muda (aparece na confirmação do nome)
-  const langNote = () => (fixedEn() ? `The app is in English. The three activities on your phone (Connection, Reflection and Success) and the two opening questions will be in ${LANGS[S.lang]}.` : '');
+  const langNote = () => (fixedEn() ? `The app is in English. The activities on your phone (Connection and Success) and the opening question will be in ${LANGS[S.lang]}.` : '');
   function vConfirm() {
     const p = S.pick, note = langNote();
     return `${logo(true)}
@@ -942,7 +961,7 @@
   /* ---- nome gigante: o celular fica na horizontal com o nome da dupla enorme, como uma placa de desembarque no aeroporto.
    * Abre em tela cheia e trava na horizontal onde o navegador deixa (Android); onde não deixa (iPhone), a própria tela gira
    * 90°. Dá para trocar para o seu próprio nome. Fecha sozinho quando a dupla deixa de valer (fim da conversa, outra fase). */
-  const bigOk = () => { const c = S.state && S.state.conn, g = S.me && S.me.group; return !!(S.screen === 'app' && S.state && S.state.block === 'connections' && !currentCena() && !currentPresentation() && g && !g.missing && (g.partners || []).length && c && (c.phase === 'matching' || c.phase === 'talk')); };
+  const bigOk = () => { const c = S.state && S.state.conn, g = S.me && S.me.group; return !!(S.screen === 'app' && S.state && S.state.block === 'connections' && !currentCena() && !currentPresentation() && g && !g.missing && (g.partners || []).length && c && c.phase === 'matching'); }; // começou a conversa: a placa fecha e ficam as perguntas
   function bigOpen() {
     S.bigName = 'partner';
     const d = document.documentElement;
@@ -1033,11 +1052,11 @@
   }
   function patchRanking() {
     document.querySelectorAll('.rank').forEach(card => {
-      const i = S.draft.indexOf(+card.dataset.round);
+      const i = S.draft.indexOf(+card.dataset.pid);
       card.classList.toggle('on', i >= 0);
       const pos = card.querySelector('.pos'); if (pos) pos.textContent = i >= 0 ? `${i + 1}º` : '—';
     });
-    const btn = $('[data-action=submit]'); if (btn && S.me) btn.disabled = S.draft.length !== (S.me.conversations || []).length;
+    const btn = $('[data-action=submit]'); if (btn && S.me) btn.disabled = S.draft.length !== (S.me.toRank || []).length;
   }
   /* ---- Conexões: a mini página "como funciona o match" (abre por um botão; some sozinha quando a fase muda) ---- */
   const howBtn = (cls = '') => `<button class="btn ghost ${cls}" data-action="howMatch">❓ ${esc(L('How does the match work?', 'Como funciona o match?', '¿Cómo funciona el match?'))}</button>`;
@@ -1054,10 +1073,10 @@
         L(`Find your partner (the giant name button helps) and talk using the questions on your phone: ${dur(st.roundSeconds)} per trip.`,
           `Ache a sua dupla (o botão do nome gigante ajuda) e conversem com as perguntas que aparecem no celular: ${dur(st.roundSeconds)} por viagem.`,
           `Encuentra a tu pareja (el botón del nombre gigante ayuda) y conversen con las preguntas que aparecen en el celular: ${dur(st.roundSeconds)} por viaje.`)],
-      ['🏆', L('The rating', 'A avaliação', 'La evaluación'),
-        L('At the end, put your 3 conversations in order: 1st place = 3 points, 2nd = 2 points, 3rd = 1 point. The other travellers don\'t see your order.',
-          'No fim, coloque as 3 conversas em ordem: 1º lugar = 3 pontos, 2º = 2 pontos, 3º = 1 ponto. Os outros viajantes não veem a sua ordem.',
-          'Al final, ordena las 3 conversaciones: 1.º lugar = 3 puntos, 2.º = 2 puntos, 3.º = 1 punto. Los demás viajeros no ven tu orden.')],
+      ['🏆', L('The vote', 'A votação', 'La votación'),
+        L('After the 3 trips, put the people you talked to in order (in a trio, each person counts on their own): 1st place = 3 points, 2nd = 2, 3rd = 1, 4th = 0. The other travellers don\'t see your order.',
+          'Depois das 3 viagens, coloque em ordem as pessoas com quem você conversou (no trio, cada pessoa conta separado): 1º lugar = 3 pontos, 2º = 2, 3º = 1, 4º = 0. Os outros viajantes não veem a sua ordem.',
+          'Después de los 3 viajes, ordena a las personas con las que conversaste (en el trío, cada persona cuenta por separado): 1.º lugar = 3 puntos, 2.º = 2, 3.º = 1, 4.º = 0. Los demás viajeros no ven tu orden.')],
       ['⚡', L('The match', 'O match', 'El match'),
         L('For each person you talked to, the app adds the points you gave them to the points they gave you. The highest total is your connection from the future. A tie? The one who ranked you higher wins.',
           'Para cada pessoa com quem você conversou, o app soma os pontos que você deu com os pontos que ela te deu. A maior soma é a sua conexão do futuro. Empate? Vale quem te colocou mais alto.',
@@ -1119,7 +1138,6 @@
             <div class="kicker" style="margin-top:10px">${esc(t('with'))} ${esc(ps)}</div>
             <div class="ptag" id="pauseTag" style="display:none">${esc(t('paused'))}</div>
           </div>
-          <button class="btn ghost bigname-mini" data-action="bigOpen">📣 ${esc(L('Still looking? Giant name', 'Ainda procurando? Nome gigante', '¿Aún buscando? Nombre gigante'))}</button>
           <div id="qbox">${questionCard(g)}</div>
           <div class="qnav">
             <button class="btn ghost prev" id="qprev" data-action="prev" ${g.position <= 0 ? 'disabled' : ''}>←</button>
@@ -1132,28 +1150,43 @@
           ${tm && tm.kind === 'break' ? `<div style="margin-top:14px">${countdown('break', last ? t('rankIn') : t('nextTripIn'))}</div>` : `<div class="sync" style="margin-top:12px"><i></i> ${esc(t('waiting'))}</div>`}
         </div>`;
     }
+    if (c.phase === 'howto') return vHowto();
     if (c.phase === 'ranking') return vRanking();
     if (c.phase === 'results') return vResults();
     return `${vHeader()}<div class="panel"><p class="muted">${esc(c.phase)}</p></div>`;
   }
+  // depois da última viagem: como funciona o match (a mesma animação do telão) e em quem a pessoa vai votar
+  function vHowto() {
+    const who = S.me.toRank || [];
+    return `${vHeader()}
+      <div class="panel center">
+        <div class="kicker">${esc(L('CONNECTIONS · THE MATCH', 'CONEXÕES · O MATCH', 'CONEXIONES · EL MATCH'))}</div>
+        <h2>${esc(t('howT'))} ⚡</h2>
+        ${window.MatchDemo ? MatchDemo.html({ lang: dyn(), small: true }) : ''}
+        <div class="sync" style="margin-top:12px"><i></i> ${esc(t('howWait'))}</div>
+      </div>
+      ${who.length ? `<div class="panel"><div class="kicker">${esc(t('howWho'))}</div>${who.map(p => `<div class="ritem">${av(p)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="th">${esc(t('tripN', p.round))} · ${esc(p.era.year)}</div></div></div>`).join('')}</div>` : ''}`;
+  }
+  // a votação: cada pessoa com quem conversou, uma vez (o trio conta as duas); toque na ordem, do 1º ao último
   function vRanking() {
-    const me = S.me, convs = me.conversations || [], tm = S.state.conn.timer;
+    const me = S.me, who = me.toRank || [], c = S.state.conn, tm = c.timer;
     const sent = me.ranking && !S.editing;
-    if (!convs.length) return `${vHeader()}<div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('noTrips'))}</h2><p>${esc(t('noTripsBody'))}</p></div>`;
-    if (sent) {
-      const order = convs.slice().sort((a, b) => me.ranking[a.round] - me.ranking[b.round]);
+    if (!who.length) return `${vHeader()}<div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('noTrips'))}</h2><p>${esc(t('noTripsBody'))}</p></div>`;
+    if (c.locked && !me.ranking) return `${vHeader()}<div class="panel glow msgbox"><div class="e">⏳</div><h2>${esc(t('locked'))}</h2><p>${esc(t('lockedLate'))}</p></div>`;
+    if (sent || c.locked) {
+      const order = who.filter(p => me.ranking[p.id]).sort((a, b) => me.ranking[a.id] - me.ranking[b.id]);
       return `${vHeader()}
-        <div class="panel glow msgbox"><div class="e">📡</div><h2>${esc(t('rankSent'))}</h2><p class="small" id="rankProgress">${esc(t('ranked', S.state.conn.rankingDone, S.state.conn.rankingTotal))}</p>
-          ${tm && tm.kind === 'ranking' ? `<div style="margin-top:14px">${countdown('ranking', t('resultIn'))}</div>` : ''}</div>
-        <div class="panel">${order.map(cv => `<div class="ritem">${av(cv.partners[0] || me.person)}<div class="grow"><div class="nm">${me.ranking[cv.round]}º · ${esc(cv.partners.map(p => p.name).join(' & '))}</div></div></div>`).join('')}</div>
-        <button class="btn ghost" data-action="edit">${esc(t('change'))}</button>${howBtn()}`;
+        <div class="panel glow msgbox"><div class="e">${c.locked ? '⏳' : '📡'}</div><h2>${esc(c.locked ? t('locked') : t('rankSent'))}</h2>${c.locked ? `<p>${esc(t('lockedBody'))}</p>` : `<p class="small" id="rankProgress">${esc(t('ranked', c.rankingDone, c.rankingTotal))}</p>`}
+          ${!c.locked && tm && tm.kind === 'ranking' ? `<div style="margin-top:14px">${countdown('ranking', t('rankCloses'))}</div>` : ''}</div>
+        <div class="panel">${order.map(p => `<div class="ritem">${av(p)}<div class="grow"><div class="nm">${me.ranking[p.id]}º · ${esc(p.name)}</div></div></div>`).join('')}</div>
+        ${c.locked ? '' : `<button class="btn ghost" data-action="edit">${esc(t('change'))}</button>`}${howBtn()}`;
     }
-    const pos = round => { const i = S.draft.indexOf(round); return i < 0 ? null : i + 1; };
-    const done = S.draft.length === convs.length;
+    const pos = id => { const i = S.draft.indexOf(id); return i < 0 ? null : i + 1; };
+    const done = S.draft.length === who.length;
     return `${vHeader()}${here()}
       <div><h2>${esc(t('rankTitle'))}</h2><p class="muted">${esc(t('rankHow'))}</p></div>
       ${tm && tm.kind === 'ranking' ? countdown('ranking', t('rankCloses')) : ''}
-      ${convs.map(cv => { const p = pos(cv.round), era = roundEra(cv.round); return `<button class="rank ${p ? 'on' : ''}" data-action="rank" data-round="${cv.round}"><div class="pos">${p ? p + 'º' : '—'}</div>${av(cv.partners[0] || me.person)}<div><div class="nm">${esc(cv.partners.map(x => x.name).join(' & '))}</div><div class="th">${esc(t('tripN', cv.round))} · ${esc(era.label)} ${esc(era.year)}</div></div></button>`; }).join('')}
+      ${who.map(p => { const n = pos(p.id); return `<button class="rank ${n ? 'on' : ''}" data-action="rank" data-pid="${p.id}"><div class="pos">${n ? n + 'º' : '—'}</div>${av(p)}<div><div class="nm">${esc(p.name)}</div><div class="th">${esc(t('tripN', p.round))} · ${esc(p.era.label)} ${esc(p.era.year)}</div></div></button>`; }).join('')}
       <div class="row"><button class="btn ghost" data-action="clear">${esc(t('redo'))}</button><button class="btn" data-action="submit" ${done ? '' : 'disabled'}>${esc(t('sendRank'))}</button></div>
       <p class="small center" id="rankProgress">${esc(t('ranked', S.state.conn.rankingDone, S.state.conn.rankingTotal))}</p>${howBtn()}`;
   }
@@ -1339,14 +1372,14 @@
           break;
         }
         case 'rank': {
-          const r = +el.dataset.round, i = S.draft.indexOf(r);
+          const r = +el.dataset.pid, i = S.draft.indexOf(r);
           if (i >= 0) S.draft.splice(i, 1); else S.draft.push(r);
           buzz(20); patchRanking(); break;
         }
         case 'clear': S.draft = []; patchRanking(); break;
-        case 'edit': S.editing = true; S.draft = S.me.conversations.slice().sort((a, b) => S.me.ranking[a.round] - S.me.ranking[b.round]).map(c => c.round); maybeRender(true); break;
+        case 'edit': S.editing = true; S.draft = (S.me.toRank || []).filter(p => S.me.ranking[p.id]).sort((a, b) => S.me.ranking[a.id] - S.me.ranking[b.id]).map(p => p.id); maybeRender(true); break;
         case 'submit': {
-          const ranks = {}; S.draft.forEach((round, i) => { ranks[round] = i + 1; });
+          const ranks = {}; S.draft.forEach((id, i) => { ranks[id] = i + 1; });
           el.disabled = true;
           S.socket.emit('ranking:submit', { ranks, token: S.token }, res => {
             if (!res || !res.ok) { toast((res && res.error) || t('noServer'), true); el.disabled = false; return; }

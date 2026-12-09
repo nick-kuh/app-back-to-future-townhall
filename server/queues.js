@@ -10,9 +10,9 @@ const { shuffle } = require('./matching');
 
 // As "eras" são o tema de cada viagem (1985 · 1955 · 2015): continuam valendo para as telas das Conexões.
 const ERAS = {
-  presente: { key: 'presente', label: 'PRESENTE', year: '1985', led: 'OUT 26 1985 01:21', icon: '⚡', tagline: 'Hill Valley, 1985 · quem você é hoje' },
+  presente: { key: 'presente', label: 'PRESENTE', year: '1985', led: 'OCT 26 1985 01:21', icon: '⚡', tagline: 'Hill Valley, 1985 · quem você é hoje' },
   passado: { key: 'passado', label: 'PASSADO', year: '1955', led: 'NOV 05 1955 06:00', icon: '🕰️', tagline: 'Hill Valley, 1955 · de onde você veio' },
-  futuro: { key: 'futuro', label: 'FUTURO', year: '2015', led: 'OUT 21 2015 16:29', icon: '🛹', tagline: 'Hill Valley, 2015 · para onde você vai' },
+  futuro: { key: 'futuro', label: 'FUTURO', year: '2015', led: 'OCT 21 2015 16:29', icon: '🛹', tagline: 'Hill Valley, 2015 · para onde você vai' },
 };
 const ROUND_ERA = ['presente', 'passado', 'futuro'];
 const eraOfRound = r => ERAS[ROUND_ERA[(r - 1) % ROUND_ERA.length]];

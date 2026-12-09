@@ -20,10 +20,21 @@
   // De Volta para o Sucesso: as quatro dinâmicas (mesmas cores do painel do Lucas)
   const DYN = { d1: { n: '01', c: 'var(--cyan)' }, d2: { n: '02', c: 'var(--yellow)' }, d3: { n: '03', c: 'var(--magenta)' }, d4: { n: '04', c: 'var(--orange)' } };
   const TARGET = 20; // respostas para energia máxima (igual ao painel)
-  const PHASES = { idle: 'AGUARDANDO INÍCIO', run: 'RECEBENDO RESPOSTAS', paused: 'RECEBIMENTO PAUSADO', done: 'RECEBIMENTO ENCERRADO' };
+  const PHASES = { idle: 'WAITING TO START', run: 'RECEIVING ANSWERS', paused: 'ANSWERS PAUSED', done: 'ANSWERS CLOSED' };
+  // o telão fala inglês: título, pergunta e roteiro de cada dinâmica do Sucesso (os celulares seguem em português ou espanhol)
+  const SUC_EN = {
+    d1: ['Antes de Partir', 'Before Departure', 'O que você considera um sucesso?', 'What do you consider a success?'],
+    d2: ['Look Back', 'Look Back', 'Olhando para 2026, o que fez você pensar: “isso foi um sucesso”?', 'Looking at 2026, what made you think: “that was a success”?'],
+    d3: ['Uso de IA', 'AI Use', 'O que você fez (projeto, agente ou aprendizado) em 2026 com a ajuda da IA?', 'What did you do (a project, an agent or something you learned) in 2026 with the help of AI?'],
+    d4: ['Look Ahead', 'Look Ahead', 'O que aconteceu para você dizer: “2027 foi um sucesso”?', 'What happened for you to say: “2027 was a success”?'],
+  };
+  const sucTitle = p => { const e = SUC_EN[p.activityId]; return e && e[0] === p.title ? e[1] : p.title; };   // vale enquanto o texto for o original
+  const sucQuestion = p => { const e = SUC_EN[p.activityId]; return e && e[2] === p.question ? e[3] : p.question; };
+  const GUIDE_EN = { DESAFIO: 'CHALLENGE', 'COMO USOU IA': 'HOW YOU USED AI', IMPACTO: 'IMPACT' };
   const serverNow = () => Date.now() + S.offset;
   const ledNow = (sec = false) => { const d = new Date(serverNow()); return `${MONTHS[d.getMonth()]} ${pad(d.getDate())} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}${sec ? ':' + pad(d.getSeconds()) : ''}`; };
-  const roundEra = r => (S.state && S.state.conn.eras[ERA_KEYS[(Math.max(1, r) - 1) % 3]]) || { label: '', year: '', led: '' };
+  const ERA_EN = { presente: 'PRESENT', passado: 'PAST', futuro: 'FUTURE' };
+  const roundEra = r => { const e = (S.state && S.state.conn.eras[ERA_KEYS[(Math.max(1, r) - 1) % 3]]) || { key: '', label: '', year: '', led: '' }; return { ...e, label: ERA_EN[e.key] || e.label }; };
   const flash = () => { const f = $('#skyFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
 
   /* ---------- rede ---------- */
@@ -78,8 +89,8 @@
   const flux = () => `<div class="flux"><i></i><i></i><i></i><b></b></div>`;
   // Quem conduz o bloco que está no ar (Preparar → Agenda e cenas → Quem conduz): placas com a foto de perfil e o nome
   const hostIni = n => String(n || '?').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-  const hosts = (cls = '', label = 'COM') => { const h = (S.state && S.state.hosts) || []; return h.length ? `<div class="hosts ${cls}">${label ? `<small>${label}</small>` : ''}${h.map(x => `<div class="host"><div class="av ${x.foto ? 'foto' : ''}">${esc(hostIni(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>` : ''; };
-  const huge = (kind, cls = '') => `<div class="cdwrap" id="cdwrap" data-kind="${kind}"><div class="huge ${cls}" id="cd">--:--</div><div class="ptag">❚❚ PAUSADO</div></div>`;
+  const hosts = (cls = '', label = 'WITH') => { const h = (S.state && S.state.hosts) || []; return h.length ? `<div class="hosts ${cls}">${label ? `<small>${label}</small>` : ''}${h.map(x => `<div class="host"><div class="av ${x.foto ? 'foto' : ''}">${esc(hostIni(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>` : ''; };
+  const huge = (kind, cls = '') => `<div class="cdwrap" id="cdwrap" data-kind="${kind}"><div class="huge ${cls}" id="cd">--:--</div><div class="ptag">❚❚ PAUSED</div></div>`;
   function gauge() {
     const cx = 125, cy = 112, R = 96;
     const ang = v => (-90 + (v / 88) * 180) * Math.PI / 180;
@@ -112,7 +123,7 @@
     const gain = e - S.energy; S.energy = e;
     const bar = $('#ebar'), gw = $('#gw');
     if (bar) bar.style.width = (e * 100).toFixed(1) + '%';
-    if (gw) gw.textContent = e >= 1 ? '⚡ 1.21 GIGAWATTS · PRONTO PARA A VIAGEM' : `${(e * 1.21).toFixed(2)} / 1.21 GIGAWATTS`;
+    if (gw) gw.textContent = e >= 1 ? '⚡ 1.21 GIGAWATTS · READY FOR THE TRIP' : `${(e * 1.21).toFixed(2)} / 1.21 GIGAWATTS`;
     if (!S.car) return;
     if (animate && gain > 0) {
       S.car.charge(e);
@@ -133,7 +144,7 @@
   setInterval(() => { if (S.car && !document.hidden && S.energy > 0 && Math.random() < S.energy * .7) S.car.spark(); }, 700);
 
   // Participação especial (Conexões): quem ajudou a organizar e merece o crédito, mesmo sem estar na sala
-  const guests = () => { const e = (S.state && S.state.especial) || {}, p = e.pessoas || []; return p.length ? `<div class="guest"><small>PARTICIPAÇÃO ESPECIAL</small><div class="hosts">${p.map(x => `<div class="host star"><div class="av ${x.foto ? 'foto' : ''}">${esc(hostIni(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>${e.nota ? `<p>${esc(e.nota)}</p>` : ''}</div>` : ''; };
+  const guests = () => { const e = (S.state && S.state.especial) || {}, p = e.pessoas || []; return p.length ? `<div class="guest"><small>SPECIAL THANKS</small><div class="hosts">${p.map(x => `<div class="host star"><div class="av ${x.foto ? 'foto' : ''}">${esc(hostIni(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>${e.nota ? `<p>${esc(e.nota)}</p>` : ''}</div>` : ''; };
 
   /* ---------- De Volta para o Sucesso ----------
    * As três primeiras perguntas mostram uma nuvem ao vivo. Na quarta, o carro carrega a cada resposta
@@ -142,22 +153,22 @@
     const d = DYN[p.activityId] || DYN.d1;
     const guide = p.live && p.live.guide, hasCar = p.activityId === 'd4';
     return `<section class="live-projection" style="--c:${d.c}">
-      <div class="lp-head"><div class="kicker">DE VOLTA PARA O SUCESSO · DINÂMICA ${d.n} · ${esc(String(p.title).toUpperCase())}</div>${hosts('sm')}</div>
-      <h1 class="pq">${esc(p.question)}</h1>
+      <div class="lp-head"><div class="kicker">BACK TO SUCCESS · ACTIVITY ${d.n} · ${esc(String(sucTitle(p)).toUpperCase())}</div>${hosts('sm')}</div>
+      <h1 class="pq">${esc(sucQuestion(p))}</h1>
       <div class="carbox wide" id="pStage" data-mode="${hasCar ? 'car' : 'cloud'}">
         ${hasCar ? `<div class="layer car-layer"><canvas class="car3d" data-car></canvas>
           <div class="energy"><div class="lbl"><span><svg class="fluxi" viewBox="0 0 24 24"><line x1="4" y1="4" x2="12" y2="12"/><line x1="20" y1="4" x2="12" y2="12"/><line x1="12" y1="12" x2="12" y2="21"/></svg>FLUX CAPACITOR</span><span id="gw">0.00 / 1.21 GIGAWATTS</span></div><div class="ebar" id="ebarW"><i id="ebar"></i></div></div>
         </div>` : '<div class="layer cloud-layer"><canvas id="pCloud"></canvas></div>'}
-        <div class="tcbox count"><b id="pCount">000</b><span>RESPOSTAS</span></div>
-        <div class="phase" id="pPhase">SINCRONIZANDO…</div>
-        <div class="tcbox timer" id="pTimerW" hidden><b id="pTimer">--:--</b><span>RECEBIMENTO</span></div>
-        ${hasCar ? '<div class="portal-msg">DESTINO: 2027 ⚡</div>' : ''}
+        <div class="tcbox count"><b id="pCount">000</b><span>ANSWERS</span></div>
+        <div class="phase" id="pPhase">SYNCING…</div>
+        <div class="tcbox timer" id="pTimerW" hidden><b id="pTimer">--:--</b><span>ANSWERS</span></div>
+        ${hasCar ? '<div class="portal-msg">DESTINATION: 2027 ⚡</div>' : ''}
         <div class="draw" id="pDraw" hidden>
-          <div class="dk" id="pDk">VIAJANTE SORTEADO</div>
+          <div class="dk" id="pDk">TRAVELER DRAWN</div>
           <div class="reel" id="pReel">???</div>
           <div class="ans" id="pAns" hidden></div>
-          ${guide ? `<div class="guide">${guide.map(g => `<span>${esc(g)}</span>`).join('<i>→</i>')}</div>` : ''}
-          <div class="tcbox big" id="pTalkW"><b id="pTalk">--:--</b><span>TEMPO DE FALA</span></div>
+          ${guide ? `<div class="guide">${guide.map(g => `<span>${esc(GUIDE_EN[g] || g)}</span>`).join('<i>→</i>')}</div>` : ''}
+          <div class="tcbox big" id="pTalkW"><b id="pTalk">--:--</b><span>TALK TIME</span></div>
         </div>
       </div>
     </section>`;
@@ -175,13 +186,13 @@
     const box = $('#pStage'), p = S.state && S.state.presentation; if (!box || !p) return;
     const l = p.live, ph = sucPhase(l), n = l ? l.responseCount : null, hasCar = p.activityId === 'd4';
     const texts = !hasCar && Array.isArray(S.responses) && S.respOf === p.roomId + p.activityId + l?.roundId ? S.responses : null;
-    if (!hasCar && !S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true, empty: 'AGUARDANDO AS PRIMEIRAS RESPOSTAS…' });
+    if (!hasCar && !S.cloud && window.NuvemDePalavras) S.cloud = new NuvemDePalavras($('#pCloud'), { scale: 1.25, wide: true, empty: 'WAITING FOR THE FIRST ANSWERS…' });
     // rodada nova (o Doc limpou as respostas): zera nuvem e energia
     if (l && S.roundId !== l.roundId) { if (S.roundId !== null) { S.seen = new Set(); S.liveCount = null; if (S.cloud) S.cloud.reset(); } S.roundId = l.roundId; }
     if (!texts && S.seen.size) { S.seen.clear(); S.cloud?.reset(); }
     if (texts && S.cloud) for (const r of texts) if (!S.seen.has(r.id)) { S.seen.add(r.id); S.cloud.add(r.answer); }
     $('#pCount').textContent = n === null ? '---' : String(n).padStart(3, '0');
-    const phEl = $('#pPhase'); phEl.textContent = ph ? PHASES[ph] || '' : 'SINCRONIZANDO…'; phEl.dataset.phase = ph || '';
+    const phEl = $('#pPhase'); phEl.textContent = ph ? PHASES[ph] || '' : 'SYNCING…'; phEl.dataset.phase = ph || '';
     if (n !== null) { const grew = S.liveCount !== null && n > S.liveCount; if (hasCar) setEnergy(n / TARGET, grew && ph !== 'done'); if (grew && window.Trilha) Trilha.sfx('blip'); S.liveCount = n; }
     // encerramento: o carro entra no portal e o telão confirma a chegada
     if (hasCar && ph === 'done' && S.endStage === null) {
@@ -200,7 +211,7 @@
     if (d && S.drawAt !== d.at) {
       S.drawAt = d.at; S.revealed = false; S.talkDone = null; clearInterval(S.reelT);
       const reel = $('#pReel'), ans = $('#pAns'); ov.hidden = false; ans.hidden = true;
-      $('#pDk').textContent = d.of > 1 && d.n <= d.of ? `VIAJANTE SORTEADO · RODADA ${d.n} DE ${d.of}` : 'VIAJANTE SORTEADO'; // cada dinâmica com sorteio tem duas rodadas
+      $('#pDk').textContent = d.of > 1 && d.n <= d.of ? `TRAVELER DRAWN · ROUND ${d.n} OF ${d.of}` : 'TRAVELER DRAWN'; // cada dinâmica com sorteio tem duas rodadas
       const reveal = () => { clearInterval(S.reelT); S.revealed = true; reel.classList.remove('spin'); reel.textContent = d.name; if (window.Trilha) Trilha.sfx('reveal'); patchProjection(); };
       const wait = 2400 - (serverNow() - d.at);
       if (wait > 150) {
@@ -244,12 +255,12 @@
   // o bloco que está no ar: identidade (para saber quando mudou) e nome (para os circuitos de tempo)
   function blockInfo(st) {
     const pr = st.presentation, i = st.step ? st.step.index : 0;
-    if (pr) { const d = DYN[pr.activityId] || DYN.d1; return { id: 'sucesso:' + pr.activityId, type: 'sucesso', name: `SUCESSO ${d.n} · ${pr.title}` }; }
-    if (st.block === 'doc') return { id: 'doc', type: 'doc', name: 'VISÃO 2027' };
+    if (pr) { const d = DYN[pr.activityId] || DYN.d1; return { id: 'sucesso:' + pr.activityId, type: 'sucesso', name: `SUCCESS ${d.n} · ${sucTitle(pr)}` }; }
+    if (st.block === 'doc') return { id: 'doc', type: 'doc', name: '2027 VISION' };
     if (st.block === 'cena' && st.cena && window.Cenas) return Cenas.info(st);
     switch (st.block) {
       case 'stage': return { id: 'stage:' + i, type: 'stage', name: (st.stage && st.stage.title) || 'ON STAGE' };
-      case 'connections': return { id: 'connections', type: 'connections', name: 'CONEXÕES' };
+      case 'connections': return { id: 'connections', type: 'connections', name: 'CONNECTIONS' };
       case 'message': return { id: 'message:' + st.message.title, type: 'message', name: st.message.title || 'NOTICE' };
       case 'standby': return { id: 'standby', type: 'standby', name: 'EYES ON THE SCREEN' };
       case 'closing': return { id: 'closing', type: 'closing', name: 'THE END' };
@@ -411,12 +422,14 @@
     if (b === 'closing') return ['closing', `<div class="fin" id="fin"><div class="a"><span class="bttf" id="finA">END OF THE JOURNEY</span></div><div class="b" id="finB"></div></div><div class="sub">${esc(st.event.closingText)}</div><div class="fbcall"><span>📱</span><b>ONE LAST THING: HOW WAS THE TOWNHALL?</b><i>Answer on your phone · <em id="fbCount">${(st.feedback || {}).count || 0}</em> answers so far</i></div>${credits()}`];
     // conexões
     const r = c.round, era = roundEra(r), t = c.timer;
-    if (c.phase === 'idle' || c.phase === 'ready') return ['prep', `<div class="kicker">BLOCO CONEXÕES</div><div class="title">ROTAS TEMPORAIS</div>${flux()}${hosts()}${guests()}`];
-    if (c.phase === 'matching') return ['matching', `<div class="kicker">VIAGEM ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="title">ENCONTRE SUA DUPLA</div>${t && t.kind === 'matching' ? huge('matching', 'amber') : ''}<div class="sub">Encontre quem tem a mesma placa no celular.</div>`];
-    if (c.phase === 'talk') return ['talk', `<div class="kicker">VIAGEM ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="rowx">${gauge()}${huge('talk')}</div>`];
+    if (c.phase === 'idle' || c.phase === 'ready') return ['prep', `<div class="kicker">CONNECTIONS</div><div class="title">TIME ROUTES</div>${flux()}${hosts()}${guests()}`];
+    if (c.phase === 'matching') return ['matching', `<div class="kicker">TRIP ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="title">FIND YOUR MATCH</div>${t && t.kind === 'matching' ? huge('matching', 'amber') : ''}<div class="sub">Find the people with the same name tag on their phone.</div>`];
+    if (c.phase === 'talk') return ['talk', `<div class="kicker">TRIP ${r}/3 · ${esc(era.label)} · ${esc(era.year)}</div><div class="rowx">${gauge()}${huge('talk')}</div>`];
     if (c.phase === 'roundEnd') return ['roundEnd', `<div class="title">88 MPH!</div>${carBox('warp')}${t && t.kind === 'break' ? huge('break', 'amber') : ''}`];
-    if (c.phase === 'ranking') return ['ranking', `<div class="kicker">AVALIAÇÃO</div><div class="title cy">AVALIE NO CELULAR</div><div class="count"><span id="rankDone">${c.rankingDone}</span><small> / ${c.rankingTotal} avaliaram</small></div><div class="bar"><i id="rankBar" style="width:${Math.round(100 * c.rankingDone / Math.max(1, c.rankingTotal))}%"></i></div>${t && t.kind === 'ranking' ? huge('ranking', 'green') : ''}`];
-    if (c.phase === 'results') return ['results', `<div class="kicker">CONEXÕES CALCULADAS</div><div class="title">OLHE O CELULAR</div><div class="sub"><b>${c.mutualCount}</b> conexões mútuas</div>${c.mutualPairs && c.mutualPairs.length ? `<div class="mutual">${c.mutualPairs.map(p => `<span>${esc(p[0].split(' ')[0])} ⚡ ${esc(p[1].split(' ')[0])}</span>`).join('')}</div>` : ''}`];
+    if (c.phase === 'howto') return ['howto', `<div class="kicker">CONNECTIONS · THE MATCH</div><div class="title cy">HOW THE MATCH WORKS</div>${window.MatchDemo ? MatchDemo.html({ lang: 'en', big: true }) : ''}`];
+    if (c.phase === 'ranking' && c.locked) return ['rankLocked', `<div class="kicker">THE MATCH</div><div class="title cy">VOTING CLOSED</div><div class="count"><span id="rankDone">${c.rankingDone}</span><small> / ${c.rankingTotal} voted</small></div><div class="sub">The match is coming up…</div>`];
+    if (c.phase === 'ranking') return ['ranking', `<div class="kicker">THE MATCH</div><div class="title cy">VOTE ON YOUR PHONE</div><div class="count"><span id="rankDone">${c.rankingDone}</span><small> / ${c.rankingTotal} voted</small></div><div class="bar"><i id="rankBar" style="width:${Math.round(100 * c.rankingDone / Math.max(1, c.rankingTotal))}%"></i></div>${t && t.kind === 'ranking' ? huge('ranking', 'green') : ''}`];
+    if (c.phase === 'results') return ['results', `<div class="kicker">THE MATCH</div><div class="title">CHECK YOUR PHONE</div><div class="sub"><b>${c.mutualCount}</b> mutual ${c.mutualCount === 1 ? 'connection' : 'connections'}</div>${c.mutualPairs && c.mutualPairs.length ? `<div class="mutual">${c.mutualPairs.map(p => `<span>${esc(p[0].split(' ')[0])} ⚡ ${esc(p[1].split(' ')[0])}</span>`).join('')}</div>` : ''}`];
     return ['logo', `${logo()}${flux()}`];
   }
   // Créditos: os blocos do deck (produtores, frentes, local, agradecimentos) e, em seguida, o elenco: todos os nomes do check-in
@@ -472,6 +485,7 @@
       $('#scene').dataset.key = key;
       mountCar(key);
       if (key === 'doc') DocCena.mount($('#scene'), S.state);
+      if (key === 'howto' && window.MatchDemo) MatchDemo.mount($('#scene'));
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
       if (key === 'closing' && S.people) startFinale();
       if (key === 'roundEnd' || key === 'results') flash();

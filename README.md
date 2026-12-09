@@ -3,8 +3,8 @@
 App em tempo real para o townhall **CDIO HC + BPC · Townhall 2026**: check-in dos participantes (cada pessoa só
 escolhe o próprio nome na lista), o **roteiro do evento em 4 atos** controlado pelo apresentador (as cenas do deck
 no telão, em português) e os blocos interativos. O bloco **Conexões** são três "viagens no tempo" em duplas de
-áreas e WLs diferentes, com perguntas sorteadas e sincronizadas nos dois celulares, timer de 2 minutos, avaliação
-por ranking e cálculo automático de quem cada pessoa deve procurar depois.
+áreas e WLs diferentes, com perguntas sorteadas e sincronizadas nos dois celulares, timer de 2 minutos, votação
+por pessoa (cada um ordena todo mundo com quem conversou) e cálculo de quem cada pessoa deve procurar depois.
 
 - **App do viajante** (celular): `http://SEU-SERVIDOR/`
 - **Painel do Doc** (apresentador/admin, tudo): `http://SEU-SERVIDOR/admin.html` · **senha mestra**, padrão `doc1985`
@@ -53,7 +53,7 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 - **As dinâmicas** (Conexões, Sucesso e a mensagem do Doc) seguem o mesmo idioma. Nas Conexões a dupla vê a
   **mesma** pergunta, cada um no seu idioma.
 - **O conteúdo do deck fica em inglês**, como foi escrito: a agenda, os títulos das cenas, os prêmios e os blocos da
-  Claudia e do Fermín (Estratégia 2026, Jornada 2026 e Visão 2027). **O telão** também: em inglês, com as dinâmicas em português.
+  Claudia e do Fermín (Estratégia 2026, Jornada 2026 e Visão 2027). **O telão** também: todo em inglês, inclusive as dinâmicas (os celulares seguem em português ou espanhol).
 - Os textos padrão que o Doc pode trocar em Ajustes (boas-vindas, encerramento, "olhos no telão", alerta do intervalo)
   aparecem traduzidos enquanto forem os originais; um texto escrito à mão aparece como foi escrito.
 - **Sempre em inglês (opcional):** em Preparar → Ajustes → "Idioma do app no celular" dá para fixar o app em inglês; aí a
@@ -141,10 +141,11 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
-| | 📊 UniVoice 2026 CDIO LATAM | capa com Claudia Meira e Fermín Grandas. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
+| | 📊 UniVoice 2026 CDIO LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
-| IV · Avançar para 2027 | 🚀 Sucesso · roteiro da viagem | o **slide 2** do deck: "O roteiro da viagem", com as 5 paradas (Definir, Look Back, Compartilhar, Look Ahead, Refletir) e quem conduz |
+| IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | "Back to Success": só o título e quem apresenta, com a transição do filme |
+| | 🗺️ Sucesso · roteiro da viagem | o **slide 2** do deck, em inglês: "The journey plan", com as 5 paradas (Define, Look Back, Share, Look Ahead, Reflect) e quem conduz (entra direto) |
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
 | | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento** → "Obrigado(a)! Destino: 2027" |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
@@ -256,8 +257,9 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   conhecem, o botão `📣 Nome gigante` deixa o celular **na horizontal, em tela cheia, com o nome da dupla enorme**
   ("PROCURANDO"), como uma placa de aeroporto: é só levantar o celular. No Android a tela trava na horizontal; no iPhone
   (que não deixa travar) a própria tela gira 90°, então basta deitar o celular. Dá para trocar para o próprio nome
-  ("EU SOU") e fechar com `✕ Fechar`; ele fecha sozinho quando a conversa acaba. Durante a conversa há um atalho
-  "Ainda procurando? Nome gigante".
+  ("EU SOU") e fechar com `✕ Fechar`. A placa só existe nos 40 segundos do encontro: quando os 2 minutos de conversa
+  começam, ela **fecha sozinha** e as perguntas aparecem, com uma **vibração** no celular (no Android; no iPhone, a partir do
+  iOS 18, um toque leve).
 - Banco de perguntas do **Speed Dating** (PDF da organização): 30 perguntas em três categorias,
   🟢 **Quebra-gelo**, 🟡 **Conexão** e 🔵 **Além do óbvio** (10 em cada).
 - As perguntas são **sorteadas**: cada dupla recebe a sua própria ordem, ninguém vê a mesma pergunta duas vezes e as
@@ -266,8 +268,14 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
     óbvio; se a dupla passar por todas, entram as das outras categorias.
   - **As três categorias misturadas**: em toda viagem, uma pergunta de cada categoria, em ordem sorteada.
 - No celular aparece **só a pergunta** (com o nome da categoria): não há "pergunta 2 de 10" nem quantas faltam.
-- **❓ Como funciona o match?** Um botão no celular (na preparação, na avaliação e no resultado) abre uma mini página
-  com o passo a passo: o sorteio, as conversas, a avaliação (1º = 3 pontos, 2º = 2, 3º = 1), como o match é calculado,
+- **❓ Como funciona o match** (página antes da votação). Depois da 3ª viagem, o Doc abre **❓ Como funciona o match**: o telão
+  (em inglês) e os celulares (em português ou espanhol) mostram uma animação da votação, e o celular já lista as pessoas
+  com quem cada um conversou. A votação só abre quando o Doc escolhe o tempo (1, 2, 3 ou 5 min, ou sem tempo).
+- **🗳 Votação por pessoa.** Não é por viagem: cada pessoa ordena **todo mundo com quem conversou**. No trio, as duas
+  pessoas entram separadas (ex.: Fulano, Ciclano, Ana e João). Quando o tempo acaba, ou o Doc clica em **⏹ Encerrar a
+  votação**, ninguém mais vota; o **🔮 Liberar o match** é sempre do Doc, na hora que ele quiser (dá para reabrir a votação).
+- **❓ Como funciona o match?** Um botão no celular (na preparação, na votação e no resultado) abre uma mini página
+  com o passo a passo: o sorteio, as conversas, a votação (1º = 3 pontos, 2º = 2, 3º = 1, do 4º em diante 0), como o match é calculado,
   a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
   fase muda (por exemplo, quando a viagem começa).
 
@@ -694,7 +702,7 @@ aceitam o controle de volume remoto.
 **Detalhes do bloco.** No topo do "Ao vivo" fica a barra de detalhes do passo no ar (ou do que estiver aberto): **● NO AR**,
 o nome, o que está acontecendo agora, o que vem **a seguir** e as **etapas do bloco** (✓ feitas, a atual acesa). Um clique
 numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos, inclusive as dinâmicas: nas **Conexões**,
-Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Avaliação → Resultado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
+Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Como funciona o match → Votação → Match liberado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
 Respostas no telão → Sorteio; no **encerramento do Sucesso**, slides 7 e 8 → primeiro vídeo → nuvem da pergunta 4 → segundo vídeo;
 no **How AI Helped Us**, os quatro slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
 da Estratégia 2026, abertura → tributo → cada prêmio → Hall da Fama no Reconhecimento, o cronômetro do intervalo, a capa
@@ -726,7 +734,7 @@ O painel tem duas áreas.
 **▶ Ao vivo** (é onde você fica durante o evento)
 
 - À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
-  How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → 88 MPH → Créditos.
+  How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → capa do Sucesso → roteiro da viagem → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → 88 MPH → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento
   e **um botão principal por vez** (iniciar viagens, iniciar/encerrar recebimento, sortear viajante…).
@@ -747,7 +755,7 @@ O que cada passo faz:
 | Nuvem de palavras | a nuvem (e a pergunta para quem ainda não respondeu) | a nuvem, já com tudo o que chegou | modera |
 | Cena do townhall | "olhe para o telão" (agenda, cronômetro, prêmios e 88 MPH aparecem no celular) | a cena do deck | os botões da cena (ver "Roteiro em 4 atos") |
 | Bloco de fala (opcional) | nome e tema do bloco, no estilo do logo do filme | modo calmo: título no estilo do logo (seta, rastros de fogo, placa com quem fala, circuitos de tempo) | nada (som desliga sozinho) |
-| Conexões | dupla, perguntas, avaliação e resultado | cronômetros e "88 MPH" | **Iniciar viagens**; o resto anda sozinho |
+| Conexões | dupla, perguntas, como funciona o match, votação e resultado | cronômetros, "88 MPH", a animação do match e a votação | **Iniciar viagens**; as viagens andam sozinhas; a votação e o match são liberados pelo Doc |
 | Sucesso 01–04 | pergunta e resposta, com o nome do check-in | carro carregando; nuvem só ao revelar; sorteio | **Iniciar / Encerrar recebimento**, **Revelar respostas**, **Sortear**, tempo de fala |
 | Aviso / intervalo | o aviso | o aviso | nada |
 | Encerramento | agradecimento, o **formulário de feedback** e a conexão de cada um | créditos com todos os nomes e o chamado para o feedback | acompanhar o feedback e baixar os dados |
@@ -784,7 +792,8 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
   sem relaxar nada.
 - **Perguntas**: sorteadas para cada dupla (ver "Conexões: tempos e perguntas"); ninguém recebe uma pergunta que
   já viu e as duplas começam por perguntas diferentes enquanto houver perguntas sobrando na categoria.
-- **Ranking → conexão**: 1º lugar vale 3 pontos, 2º vale 2, 3º vale 1. Para cada par que conversou, soma-se
+- **Votação → conexão**: cada pessoa ordena as pessoas com quem conversou (no trio, cada uma separada). 1º lugar vale
+  3 pontos, 2º vale 2, 3º vale 1, do 4º em diante 0. Para cada par que conversou, soma-se
   o que cada lado deu ao outro. A conexão sugerida é o par com maior soma (desempate: quem te colocou mais
   alto). Se os dois se escolheram, aparece "conexão mútua".
 

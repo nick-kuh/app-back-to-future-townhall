@@ -10,12 +10,13 @@
   const color = area => FIXED[area] || PALETTE[[...String(area || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
   const av = p => `<span class="av ${p.photo ? 'foto' : ''}" style="--c:${color(p.area)}">${esc(ini(p.name))}${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : ''}</span>`;
   const WLS = ['Estag', 'WL1', 'WL2', 'WL3'];
-  const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', ranking: 'avaliação aberta', results: 'resultados publicados' };
-  const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'avaliação' };
+  const phaseLabel = c => (c.phase === 'ranking' && c.locked ? 'votação encerrada' : phaseLabel(c));
+  const PHASE_LABEL = { idle: 'sem duplas', ready: 'duplas prontas', matching: 'duplas se encontrando', talk: 'conversa em andamento', roundEnd: '88 MPH (intervalo)', howto: 'como funciona o match', ranking: 'votação aberta', results: 'match liberado' };
+  const TIMER_LABEL = { matching: 'encontro', talk: 'conversa', break: 'intervalo', ranking: 'votação' };
   // roteiro do evento
   const STEP_ICONS = { checkin: '🚪', stage: '🎤', connections: '⚡', sucesso: '🚀', doc: '🧪', cena: '🎬', message: '📣', standby: '📺', closing: '🏁', hidden: '🔒' };
   const PHONE_STEPS = ['connections', 'sucesso']; // dinâmicas que acontecem no celular (o telão e o roteiro avisam)
-  const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && ['nuvem', 'capasucesso'].includes(x.cena));
+  const phoneStep = x => PHONE_STEPS.includes(x.type) || x.type === 'closing' || (x.type === 'cena' && ['nuvem', 'sucessocapa', 'capasucesso'].includes(x.cena));
   // passos com conteúdo do townhall (confidencial até liberar): blocos de fala e cenas, menos nuvem de palavras, intervalo e capa do Sucesso
   const confStep = x => !!x && (x.type === 'stage' || (x.type === 'cena' && !(((A.O && A.O.cenas && A.O.cenas.open) || [])).includes(x.cena)));
   // cenas do deck do townhall: nome, ícone e resumo vêm do servidor (server/cenas.js)
@@ -31,10 +32,10 @@
   const DRAW_ROUNDS = 2;           // e duas rodadas de sorteio (dois viajantes) em cada uma
   const stepTitle = x => (x.type === 'checkin' ? 'Chegada · Check-in' : x.type === 'stage' ? x.title : x.type === 'connections' ? 'Conexões' : x.type === 'sucesso' ? `Sucesso ${x.activity.slice(1).padStart(2, '0')} · ${SUC_NAME[x.activity]}` : x.type === 'message' ? x.title : x.type === 'standby' ? 'Olhos no telão' : x.type === 'doc' ? 'Vídeo do Doc · 2027' : x.type === 'cena' ? cenaMeta(x).name : x.type === 'hidden' ? 'um bloco do townhall' : 'Encerramento · créditos e feedback');
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
-  const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
+  const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
     return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
-      cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { music: '🎵 Música', ambient: '🎼 Trilha', spotify: '🎧 Spotify', off: '🔇 Sem áudio' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
@@ -139,7 +140,7 @@
     if (O.state.detour) return `fora do roteiro · ${O.state.detour === 'message' ? 'aviso: ' + (O.state.message.title || '') : 'olhos no telão'}`;
     if (step.type === 'hidden') return 'um bloco do townhall (fora das dinâmicas)';
     let extra = '';
-    if (step.type === 'connections') { const c = O.state.conn, t = c.timer; extra = ` · ${c.round ? `viagem ${c.round}/3 · ` : ''}${t ? `${TIMER_LABEL[t.kind] || t.kind} ${fmt(timerLeft(t))}${t.paused ? ' ⏸' : ''}` : PHASE_LABEL[c.phase] || c.phase}`; }
+    if (step.type === 'connections') { const c = O.state.conn, t = c.timer; extra = ` · ${c.round ? `viagem ${c.round}/3 · ` : ''}${t ? `${TIMER_LABEL[t.kind] || t.kind} ${fmt(timerLeft(t))}${t.paused ? ' ⏸' : ''}` : phaseLabel(c)}`; }
     if (step.type === 'sucesso') { const a = sucAct(step.activity), ph = sucEff(a); if (ph) extra = ` · ${ph === 'run' ? 'recebendo' + (a.endsAt ? ' ' + fmt(sucLeft(a)) : '') : ph === 'done' ? 'encerrado' : ph === 'paused' ? 'pausado' : 'não iniciado'} · ${a.responseCount} resp.`; }
     if (step.type === 'stage' && step.theme) extra = ` · ${step.theme}`;
     if (step.type === 'cena') extra = cenaSub(step, true) ? ` · ${cenaSub(step, true)}` : '';
@@ -205,7 +206,7 @@
     const O = A.O;
     if (x.type === 'checkin') return `${O.counts.checkedIn} de ${O.counts.total} a bordo`;
     if (x.type === 'stage') return x.theme || 'sem tema definido';
-    if (x.type === 'connections') { const c = O.state.conn, here = liveStep().step.id === x.id && !O.state.detour; return c.phase === 'idle' || c.phase === 'ready' ? '3 viagens em duplas' : c.phase === 'results' ? 'conexões enviadas' : `${here ? PHASE_LABEL[c.phase] : 'em pausa'}${c.round ? ` · viagem ${c.round}/3` : ''}`; }
+    if (x.type === 'connections') { const c = O.state.conn, here = liveStep().step.id === x.id && !O.state.detour; return c.phase === 'idle' || c.phase === 'ready' ? '3 viagens em duplas' : c.phase === 'results' ? 'conexões enviadas' : `${here ? phaseLabel(c) : 'em pausa'}${c.round ? ` · viagem ${c.round}/3` : ''}`; }
     if (x.type === 'sucesso') {
       // a dinâmica 01 não tem cronômetro: nasce aberta, então só conta como "recebendo" quando está na tela
       const a = sucAct(x.activity), ph = sucEff(a), here = liveStep().step.id === x.id && !O.state.detour, open = ph === 'run' && (a.endsAt || here);
@@ -237,7 +238,7 @@
     const sel = A.sel && A.sel !== step.id ? steps.find(x => x.id === A.sel) : null;
     if (A.sel && !sel && !detour) A.sel = null;
     // viagem interrompida no meio (o evento saiu do passo Conexões): fica marcada como em pausa, não como feita
-    const held = x => x.type === 'connections' && ['matching', 'talk', 'roundEnd', 'ranking'].includes(O.state.conn.phase);
+    const held = x => x.type === 'connections' && ['matching', 'talk', 'roundEnd', 'howto', 'ranking'].includes(O.state.conn.phase);
     const road = steps.map((x, n) => `<button class="rs ${n === i ? 'now' : held(x) ? 'held' : n < i ? 'done' : ''} ${sel && sel.id === x.id ? 'sel' : ''}" data-act="jumpStep" data-id="${x.id}" title="${n === i ? 'Este passo está no ar' : 'Abrir este passo aqui no painel (o telão só muda quando você clicar em Mostrar)'}">
         <span class="n">${n === i ? n + 1 : held(x) ? '⏸' : n < i ? '✓' : n + 1}</span><span class="ic">${stepIcon(x)}</span>
         <span class="tx"><b>${esc(stepTitle(x))}${phoneStep(x) ? ' <i class="fone" title="Este passo acontece no celular: o telão mostra o ícone do celular no canto">📱</i>' : ''}</b><small>${esc(stepSub(x))}</small></span>${n === i ? `<span class="air">${detour ? 'pausado' : 'no ar'}</span>` : ''}</button>`).join('');
@@ -266,10 +267,10 @@
   function subsOf(x) {
     const O = A.O, C = O.cenas;
     if (x.type === 'connections') {
-      const c = O.state.conn, ph = c.phase, pos = ['idle', 'ready'].includes(ph) ? 0 : ph === 'ranking' ? 4 : ph === 'results' ? 5 : c.round || 1, gen = !!c.generatedAt, played = c.played >= 1;
+      const c = O.state.conn, ph = c.phase, pos = ['idle', 'ready'].includes(ph) ? 0 : ph === 'howto' ? 4 : ph === 'ranking' ? 5 : ph === 'results' ? 6 : c.round || 1, gen = !!c.generatedAt, played = c.played >= 1;
       return [SUB('🧭 Preparação', pos === 0, pos > 0, null),
         ...[1, 2, 3].map(r => SUB(`👥 Viagem ${r}${pos === r ? ` · ${PHASE_LABEL[ph]}` : ''}`, pos === r, pos > r || (pos >= 4 && c.played >= r), r === 1 && pos === 0 ? { via: 'startJourney' } : { via: 'reveal', round: r }, r > 1 && !gen)),
-        SUB('📋 Avaliação', pos === 4, pos > 4, { via: 'openRanking' }, !played), SUB('🔮 Resultado', pos === 5, false, { via: 'computeResults' }, !played)];
+        SUB('❓ Como funciona o match', pos === 4, pos > 4, { via: 'openHowto' }, !played), SUB(`🗳 Votação${pos === 5 && c.locked ? ' · encerrada' : ''}`, pos === 5, pos > 5, { via: 'openRanking' }, !played), SUB('🔮 Match liberado', pos === 6, false, { via: 'computeResults' }, !played)];
     }
     if (x.type === 'sucesso') {
       const k = x.activity, a = sucAct(k), ph = sucEff(a), pres = O.state.presentation, room = O.sucesso && O.sucesso.roomId;
@@ -439,7 +440,8 @@
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
     ia26: 'Celulares: acompanham o slide e o caso · Telão: quatro paradas de How AI Helped Us, o AI Framework e os casos com vídeo',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
-    capasucesso: 'Celulares: "olhe para o telão" (em português) · Telão: o roteiro da viagem (slide 2 do PPT) e quem conduz',
+    sucessocapa: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Sucesso (só o título e quem apresenta)',
+    capasucesso: 'Celulares: "olhe para o telão" · Telão: o roteiro da viagem (slide 2 do PPT, em inglês) e quem conduz',
     sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
     reconhecimento: 'Celulares: o prêmio, o botão de carregar e o vencedor · Telão: a cerimônia', intervalo: 'Celulares e telão: o cronômetro do intervalo e, quando ele zera, o alerta de volta · a música entra',
@@ -732,10 +734,13 @@
       out.primary = st.resultados ? null : cenaBtn('Mostrar resultados →', k, 'resultados', { cls: 'big', data: { on: 1 } });
       out.secondary = st.resultados ? [cenaBtn('← Voltar para a capa', k, 'resultados', { cls: 'ghost', data: { on: '', kb: 'back' } })] : [];
       out.busy = st.resultados ? '' : 'Os resultados do UniVoice ainda não foram exibidos. Avançar para o próximo bloco?';
-    } else if (k === 'capasucesso') { // abre o bloco Sucesso: o slide 2 do PPT (o roteiro da viagem)
+    } else if (k === 'sucessocapa') { // capa do bloco Sucesso: só o título e quem apresenta
+      out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('sucesso') || 'quem conduz o Sucesso')}</div>
+        <p class="small">É a capa do bloco: o título e quem apresenta, com a transição do filme na entrada. O próximo passo é o <b>roteiro da viagem</b> (entra direto).${team() ? '' : ` Quem conduz: ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')}.`}</p>${note}`;
+    } else if (k === 'capasucesso') { // o slide 2 do PPT (o roteiro da viagem), logo depois da capa do bloco
       out.body = `<div class="theme">${esc(cfg.titulo.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(hostNames('sucesso') || 'quem conduz o Sucesso')}</div><p class="lead">${esc(cfg.sub)}</p>
         <p class="small">${(cfg.paradas || []).map((p, i) => `<b>${esc(p.quando)}</b> ${String(i + 1).padStart(2, '0')} · ${esc(p.tag)}: ${esc(p.txt)}`).join(' → ')}</p>
-        <p class="small" style="margin-top:6px">É o slide 2 do PPT do Sucesso, no visual do app: a linha do tempo se desenha e as 5 paradas acendem uma a uma, com a transição do filme na entrada. O próximo passo é a primeira dinâmica (que entra direto); depois da dinâmica 4 vem o <b>encerramento</b> (slides 7 e 8, os vídeos e a nuvem).${team() ? '' : ` Quem conduz: ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')}.`}</p>${note}`;
+        <p class="small" style="margin-top:6px">É o slide 2 do PPT do Sucesso, no visual do app: a linha do tempo se desenha e as 5 paradas acendem uma a uma (entra direto, depois da capa do bloco). O próximo passo é a primeira dinâmica (que entra direto); depois da dinâmica 4 vem o <b>encerramento</b> (slides 7 e 8, os vídeos e a nuvem).${team() ? '' : ` Quem conduz: ${cfgLink('anfitrioes', 'Preparar → Agenda e cenas → Quem conduz cada bloco')}.`}</p>${note}`;
     } else if (k === 'sucfim') { // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
       const f = st.fase || 'slide7', n = sucAct('d4').responseCount || 0, video = f === 'video1' || f === 'video2';
       const PH = { slide7: 'No telão: o slide 7 · De volta ao presente', slide8: 'No telão: o slide 8 · "O futuro não é somente sobre o que a IA pode fazer"', video1: '🎬 No telão: o vídeo de abertura, em tela cheia',
@@ -839,7 +844,7 @@
 
   function pConnections() {
     const O = A.O, s = O.state, c = s.conn, ph = c.phase, t = c.timer, S = O.settings;
-    const late = O.people.filter(p => p.late), inProgress = ['matching', 'talk', 'roundEnd', 'ranking'].includes(ph);
+    const late = O.people.filter(p => p.late), inProgress = ['matching', 'talk', 'roundEnd', 'howto', 'ranking'].includes(ph);
     const ranked = O.people.filter(p => p.ranked).length, rankTotal = O.people.filter(p => p.inRounds && p.active && p.checkedInAt).length;
     const notRanked = O.people.filter(p => p.active && p.checkedInAt && p.inRounds && !p.ranked);
     const regenFrom = ph === 'matching' ? c.round : c.round + 1, round = O.rounds[A.round - 1];
@@ -851,10 +856,25 @@
       body = `<p class="lead">${O.counts.checkedIn} pessoas a bordo. O app sorteia as duplas (área e WL diferentes) e conduz as 3 viagens${S.autoFlow ? ' sozinho' : ''}: ${fmt(S.findSeconds)} para a dupla se encontrar, ${fmt(S.roundSeconds)} de conversa e, no fim, a avaliação.</p>`;
       body += skipLine('connections') + connPlacesLine();
       primary = btn('▶ Iniciar viagens', 'startJourney', { cls: 'big', disabled: O.counts.checkedIn < 2 });
+    } else if (ph === 'howto') {
+      // a tela "como funciona o match" fica no ar até o Doc abrir a votação, com o tempo que escolher
+      const opt = n => btn(n ? `🗳 ${fmt(n)}` : '🗳 sem tempo', 'openRanking', { cls: 'ghost sm', data: { seconds: n } });
+      body = `<div class="phase">Como funciona o match · no telão e nos celulares</div>
+        <p class="lead">O telão mostra a animação da votação; os celulares, a explicação e "a votação já vai abrir". Quando quiser, abra a votação: cada pessoa coloca em ordem as pessoas com quem conversou (${rankTotal} pessoas vão votar).</p>
+        <div class="actions" style="align-items:center"><span class="small">Abrir a votação com:</span>${[60, 120, 180, 300].map(opt).join('')}${opt(0)}</div>`;
+      primary = btn(`🗳 Abrir a votação${S.rankingSeconds ? ` · ${fmt(S.rankingSeconds)}` : ''}`, 'openRanking', { cls: 'big', data: { seconds: S.rankingSeconds || 0 } });
     } else if (ph === 'ranking') {
-      body = `<div class="phase">Avaliação aberta nos celulares</div>${clock}<p>${ranked} de ${rankTotal} avaliaram</p><div class="bar"><i style="width:${Math.round(100 * ranked / Math.max(1, rankTotal))}%"></i></div>
-        ${notRanked.length ? det('notranked', `Quem falta avaliar (${notRanked.length})`, `<p class="small" style="margin-top:6px">${esc(notRanked.map(p => p.name).join(' · '))}</p>`) : '<p class="ok">✔ Todos avaliaram</p>'}`;
-      primary = btn('🔮 Calcular conexões agora', 'computeResults', { cls: 'big' }); secondary = timerBtns.slice(0, 2);
+      const who = det('notranked', `Quem falta votar (${notRanked.length})`, `<p class="small" style="margin-top:6px">${esc(notRanked.map(p => p.name).join(' · '))}</p>`);
+      const prog = `<p>${ranked} de ${rankTotal} votaram</p><div class="bar"><i style="width:${Math.round(100 * ranked / Math.max(1, rankTotal))}%"></i></div>${notRanked.length ? who : '<p class="ok">✔ Todos votaram</p>'}`;
+      if (c.locked) {
+        body = `<div class="phase">Votação encerrada · aguardando você liberar o match</div>${prog}`;
+        primary = btn('🔮 Liberar o match', 'computeResults', { cls: 'big' });
+        secondary = [btn('↺ Reabrir a votação · 1 min', 'openRanking', { cls: 'ghost', data: { seconds: 60 } })];
+      } else {
+        body = `<div class="phase">Votação aberta nos celulares</div>${clock}${t ? '' : '<p class="small">Sem tempo: fica aberta até você encerrar.</p>'}${prog}<p class="small">O match só chega aos celulares quando você liberar.</p>`;
+        primary = btn('⏹ Encerrar a votação', 'lockRanking', { cls: 'big' });
+        secondary = [...timerBtns.slice(0, 2), btn('🔮 Liberar o match agora', 'computeResults', { cls: 'ghost' })];
+      }
     } else if (ph === 'results') {
       const mutual = Math.floor(O.results.filter(r => r.mutual).length / 2);
       body = `<div class="phase">Conexões enviadas para os celulares</div><p class="lead">${O.results.length} pessoas receberam a conexão sugerida · ${mutual} ${mutual === 1 ? 'conexão mútua' : 'conexões mútuas'}.</p>`;
@@ -862,7 +882,7 @@
     } else {
       body = `<div class="phase">Viagem ${c.round} de 3 · ${PHASE_LABEL[ph]}</div>${clock}${S.autoFlow ? '<p class="small">Avança sozinho quando o tempo acaba.</p>' : ''}`;
       secondary = timerBtns;
-      if (!S.autoFlow) primary = ph === 'matching' ? btn('▶ Iniciar conversa', 'startTalk', { cls: 'big' }) : ph === 'talk' ? btn('⏹ Encerrar conversa', 'endTalk', { cls: 'big' }) : c.round < 3 ? btn(`👥 Revelar viagem ${c.round + 1}`, 'reveal', { cls: 'big', data: { round: c.round + 1 } }) : btn('📋 Abrir avaliação', 'openRanking', { cls: 'big' });
+      if (!S.autoFlow) primary = ph === 'matching' ? btn('▶ Iniciar conversa', 'startTalk', { cls: 'big' }) : ph === 'talk' ? btn('⏹ Encerrar conversa', 'endTalk', { cls: 'big' }) : c.round < 3 ? btn(`👥 Revelar viagem ${c.round + 1}`, 'reveal', { cls: 'big', data: { round: c.round + 1 } }) : btn('❓ Como funciona o match', 'openHowto', { cls: 'big' });
     }
     const repIn = c.repeatsIn || [''], repGroups = repIn.filter(Boolean), alone = O.people.filter(p => p.alone && p.active && p.checkedInAt);
     const warn = [c.repeats && repIn.includes('') ? '⚠ Com menos de 6 pessoas algumas duplas se repetem (modo ensaio).' : '',
@@ -876,7 +896,7 @@
         ${O.results.slice().sort((a, b) => (b.mutual - a.mutual) || (b.score - a.score)).map(r => `<tr><td>${av(r.person)}${esc(r.person.name)}</td><td>${r.match ? av(r.match) + esc(r.match.name) : '<span class="x">—</span>'}</td><td class="mono">${r.score}</td><td>${r.mutual ? '<span class="ok">⚡ sim</span>' : '<span class="x">não</span>'}</td></tr>`).join('')}</table></div>`) : '';
     const more = `<div class="actions">
         ${!(c.played >= 1) ? btn(c.generatedAt ? '⚡ Sortear as duplas de novo' : '⚡ Sortear as duplas agora (sem começar)', 'generate', { cls: 'ghost sm', disabled: O.counts.checkedIn < 2 }) : ''}
-        ${S.autoFlow && inProgress ? `${btn('▶ Iniciar conversa', 'startTalk', { cls: 'ghost sm', disabled: ph !== 'matching' })}${btn('⏹ Encerrar conversa', 'endTalk', { cls: 'ghost sm', disabled: ph !== 'talk' })}${btn('📋 Abrir avaliação', 'openRanking', { cls: 'ghost sm', disabled: !(c.played >= 1 && ph !== 'ranking') })}` : ''}
+        ${S.autoFlow && inProgress ? `${btn('▶ Iniciar conversa', 'startTalk', { cls: 'ghost sm', disabled: ph !== 'matching' })}${btn('⏹ Encerrar conversa', 'endTalk', { cls: 'ghost sm', disabled: ph !== 'talk' })}${btn('❓ Como funciona o match', 'openHowto', { cls: 'ghost sm', disabled: !(c.played >= 1 && !['howto', 'ranking'].includes(ph)) })}` : ''}
         ${btn('Zerar as Conexões', 'resetConnections', { cls: 'red sm' })}
       </div>${pairs}${results}<p class="small" style="margin-top:8px">Tempos e modo manual em <a href="#" data-go="config">Ajustes</a>.</p>`;
     return { body, primary, secondary, warn, more, busy: inProgress ? 'As viagens ainda não terminaram. Elas ficam em pausa até você voltar para este passo. Avançar mesmo assim?' : '',
@@ -1133,7 +1153,7 @@
     if (x.type === 'checkin') return team() ? null : { scope: 'checkin', now: `${O.counts.checkedIn} de ${O.counts.total} a bordo`, dirty: O.counts.checkedIn > 0 || !!O.state.conn.generatedAt, what: 'Desfaz o check-in de todo mundo: cada pessoa escolhe o nome de novo. As respostas da nuvem de palavras e o feedback saem junto, e as Conexões são reiniciadas, porque as duplas dependem de quem está a bordo.' };
     if (x.type === 'cena' && x.cena === 'nuvem' && C && !C.team) { const n = (O.words || []).length; return { scope: 'words', now: `${n} ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}`, dirty: n > 0 || !!(C.state.nuvem || {}).foco, what: 'Apaga as respostas da pergunta da nuvem (cada pessoa responde de novo).' }; }
     if (x.type === 'closing' && !team()) { const n = ((O.feedback || {}).stats || {}).count || 0; return { scope: 'feedback', now: `${n} ${n === 1 ? 'feedback' : 'feedbacks'}`, dirty: n > 0, what: 'Apaga as respostas do formulário de feedback (cada pessoa pode responder de novo).' }; }
-    if (x.type === 'connections') { const c = O.state.conn; return { scope: 'connections', now: c.phase === 'idle' ? 'sem duplas' : c.phase === 'ready' ? 'duplas sorteadas' : c.phase === 'results' ? 'conexões enviadas' : `${PHASE_LABEL[c.phase]}${c.round ? ` · viagem ${c.round}/3` : ''}`, dirty: c.phase !== 'idle', what: 'Apaga as duplas sorteadas, as perguntas já vistas, as avaliações e as conexões calculadas. Os check-ins ficam.' }; }
+    if (x.type === 'connections') { const c = O.state.conn; return { scope: 'connections', now: c.phase === 'idle' ? 'sem duplas' : c.phase === 'ready' ? 'duplas sorteadas' : c.phase === 'results' ? 'conexões enviadas' : `${phaseLabel(c)}${c.round ? ` · viagem ${c.round}/3` : ''}`, dirty: c.phase !== 'idle', what: 'Apaga as duplas sorteadas, as perguntas já vistas, as avaliações e as conexões calculadas. Os check-ins ficam.' }; }
     if (x.type === 'sucesso') { const a = sucAct(x.activity), n = a.responseCount || 0; return { scope: 'sucesso:' + x.activity, now: `${n} ${n === 1 ? 'resposta' : 'respostas'}`, dirty: n > 0 || ['paused', 'done'].includes(a.phase) || (a.phase === 'run' && !!a.endsAt), what: 'Apaga as respostas desta dinâmica e reinicia o sorteio. O recebimento volta ao começo.' }; }
     if (x.type === 'doc') { const d = O.state.doc || {}; return { scope: 'doc', now: d.message ? `mensagem pronta${d.play ? ' · cena no telão' : ''}` : 'sem mensagem', dirty: !!d.message || d.status === 'generating', what: 'Apaga a mensagem do Doc e tira a cena do telão. Dá para gerar de novo.' }; }
     if (x.type === 'cena' && C && CENA_RESET[x.cena]) { const st = C.state[x.cena] || {};
@@ -1273,7 +1293,8 @@
     ia26: ['🤖 How AI Helped Us', 'Configure os vídeos e a foto da apresentação ao vivo em AI in Action. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
       [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
     capajornada: ['📅 Jornada 2026 · capa do bloco', 'A capa que abre o bloco, antes da Estratégia 2026 e do almanaque. Quem conduz vem de "Quem conduz cada bloco" → Jornada 2026.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco'), T('sub', 'Frase embaixo do título')]],
-    capasucesso: ['🚀 Sucesso · roteiro da viagem', 'Abre o bloco Sucesso: o slide 2 do PPT, em português (como a dinâmica). Quem conduz vem de "Quem conduz cada bloco" → Sucesso.',
+    sucessocapa: ['🚀 Sucesso · capa do bloco', 'A capa que abre o bloco Sucesso, antes do roteiro da viagem: só o título e quem apresenta. Quem conduz vem de "Quem conduz cada bloco" → Sucesso.', [T('kicker', 'Linha de cima (opcional)'), T('titulo', 'Título')]],
+    capasucesso: ['🗺️ Sucesso · roteiro da viagem', 'O slide 2 do PPT, em inglês no telão, logo depois da capa do bloco. Quem conduz vem de "Quem conduz cada bloco" → Sucesso.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), AREA('sub', 'Frase embaixo do título'), LINES('paradas', 'Paradas, uma por linha: mostrador (HOJE, 2026…) | etapa | frase | ícone (definir, lookback, ia, lookahead ou refletir)', ['quando', 'tag', 'txt', 'ic'])]],
     sucfim: ['🏁 Sucesso · encerramento', 'Depois da dinâmica 4: os slides 7 e 8 do PPT, o vídeo de abertura, a nuvem com as respostas da dinâmica 4 (Look Ahead) e o vídeo de encerramento. Os vídeos já estão no app (/videos/…); para trocar, cole outro endereço direto de .mp4.',
       [T('tag', 'Slide 7 · etiqueta'), AREA('titulo', 'Slide 7 · título'), LINES('cards', 'Slide 7 · cartões, um por linha: mostrador | título | frase', ['k', 't', 'd']), T('destaque', 'Slide 7 · frase em laranja'), T('destaque2', 'Slide 7 · frase em negrito'), AREA('texto', 'Slide 7 · texto'),
@@ -1328,12 +1349,12 @@
         <label class="f">Vencedor: a posição na lista de indicados (1 = primeira linha)<input class="input" id="pf-${i}-vencedor" type="number" min="1" max="6" value="${p.vencedor}"><span class="small">Hoje: <b>${esc((p.indicados[p.vencedor - 1] || {}).nome || '?')}</b></span></label>
         ${f('citacao', 'Citação lida na revelação', 'area')}</div></div>`; }).join('');
     return `<div class="card"><h2>Agenda e cenas</h2>
-        <p class="small">O conteúdo do deck do townhall, <b>em inglês</b> (como no deck original; as dinâmicas Conexões e Sucesso continuam em português). Cada seção é uma cena do roteiro; o que você salvar aqui vai para o telão e os celulares. <span class="mono">*Asteriscos*</span> marcam as palavras em destaque. Nas listas, uma linha por item, com as colunas separadas por <span class="mono"> | </span>.</p>
+        <p class="small">O conteúdo do deck do townhall, <b>em inglês</b> (como no deck original; no celular, as dinâmicas Conexões e Sucesso seguem o idioma de cada pessoa). Cada seção é uma cena do roteiro; o que você salvar aqui vai para o telão e os celulares. <span class="mono">*Asteriscos*</span> marcam as palavras em destaque. Nas listas, uma linha por item, com as colunas separadas por <span class="mono"> | </span>.</p>
         <div class="subtabs" style="margin-top:10px;flex-wrap:wrap">${Object.keys(CENA_FORM).map(k => `<button class="${k === sec ? 'on' : ''}" data-act="cenaSec" data-sec="${k}">${esc(CENA_FORM[k][0])}</button>`).join('')}</div></div>
       <div class="card"><h2>${esc(title)}</h2>${hint ? `<p class="small" style="margin-bottom:10px">${esc(hint)}</p>` : ''}
         <div class="form">${extra && sec === 'agenda' ? extra : ''}${fields.map(f => cenaField(f, cfg)).join('')}
           ${sec === 'ia26' ? `<div class="actions"><b>Da Raiz ao Share</b>${raizPhotoButton(C)}${C.raizPhoto ? `<a href="${esc(C.raizPhoto)}" target="_blank" rel="noopener" class="small">Ver foto</a>` : ''}</div>` : ''}
-          ${['almanaque', 'visao', 'reconhecimento', 'capasucesso', 'sucfim', 'capajornada'].includes(sec) ? '<p class="small">Quem apresenta este bloco (nomes e fotos no telão): em <a href="#" data-go="cenas" data-sec="anfitrioes">Quem conduz cada bloco</a>.</p>' : ''}
+          ${['almanaque', 'visao', 'reconhecimento', 'sucessocapa', 'capasucesso', 'sucfim', 'capajornada'].includes(sec) ? '<p class="small">Quem apresenta este bloco (nomes e fotos no telão): em <a href="#" data-go="cenas" data-sec="anfitrioes">Quem conduz cada bloco</a>.</p>' : ''}
           <div class="actions"><button class="btn" data-act="cenaSave">Salvar</button><button class="btn ghost sm" data-act="cenaReset" style="margin-left:auto">Restaurar o conteúdo original desta seção</button></div></div></div>
       ${sec === 'reconhecimento' ? `${extra}<div class="card"><div class="actions"><button class="btn" data-act="cenaSave">Salvar os prêmios</button></div></div>` : ''}`;
   }
@@ -1650,8 +1671,10 @@
       case 'addTime': return run(() => act('addTime', { seconds: 30 }), '+30 segundos');
       case 'skip': return confirmRun('Pular a etapa atual agora?', () => act('skip'));
       case 'endTalk': return confirmRun('Encerrar a conversa agora?', () => act('endTalk'));
-      case 'openRanking': return confirmRun('Abrir a avaliação em todos os celulares?', () => act('openRanking'), 'Avaliação aberta');
-      case 'computeResults': return confirmRun('Calcular as conexões e notificar todos os celulares agora?', () => act('computeResults'), 'Conexões enviadas ⚡');
+      case 'openHowto': return confirmRun('Mostrar "como funciona o match" no telão e nos celulares?', () => act('openHowto'), 'Como funciona o match no ar');
+      case 'openRanking': { const secs = el.dataset.seconds === undefined ? undefined : +el.dataset.seconds; return confirmRun(`Abrir a votação em todos os celulares${secs ? ` por ${fmt(secs)}` : secs === 0 ? ' sem tempo (até você encerrar)' : ''}?`, () => act('openRanking', secs === undefined ? {} : { seconds: secs }), 'Votação aberta'); }
+      case 'lockRanking': return confirmRun('Encerrar a votação agora? Ninguém mais consegue votar; o match sai quando você liberar.', () => act('lockRanking'), 'Votação encerrada');
+      case 'computeResults': return confirmRun('Liberar o match: calcular as conexões e mostrar em todos os celulares agora?', () => act('computeResults'), 'Match liberado ⚡');
       case 'setBlock': return run(() => act('setBlock', { block: el.dataset.block }));
       case 'setScene': return run(() => act('setScene', { scene: el.dataset.scene }));
       case 'toggleMutual': return run(() => act('settings', { settings: { showMutualOnScreen: el.checked } }));

@@ -16,7 +16,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
-  const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const ACT = { d1: { n: '01', c: '#2ee6d6' }, d2: { n: '02', c: '#ffd21f' }, d3: { n: '03', c: '#ff2d95' }, d4: { n: '04', c: '#ff8a1f' } };
   // plano de cada dinâmica (variar o enquadramento deixa a cena com cara de filme)
   const ACT_SHOT = { d1: 'cu', d2: 'mcu-r', d3: 'ecu', d4: 'mcu' };
@@ -100,11 +100,11 @@
       <div class="dx-circ circuits">
         <div class="tc r"><label>DESTINATION TIME</label><div class="led" id="dxDest">JAN 01 2027 00:00</div></div>
         <div class="tc g"><label>PRESENT TIME</label><div class="led" id="dxNow">${ledDate(new Date())}</div></div>
-        <div class="tc a"><label>LAST TIME DEPARTED</label><div class="led">DEZ 31 2026 23:59</div></div>
+        <div class="tc a"><label>LAST TIME DEPARTED</label><div class="led">DEC 31 2026 23:59</div></div>
       </div>
       <div class="dx-wait">
         <div class="cx-kick">DE VOLTA PARA O SUCESSO · ENCERRAMENTO</div>
-        <div class="dx-big"><span class="bttf">VISÃO 2027</span></div>
+        <div class="dx-big"><span class="bttf">2027 VISION</span></div>
         <div class="dx-signal"><i></i><i></i><i></i> SINAL VINDO DO FUTURO…</div>
       </div>
       <div class="cx-title" id="cxTitle"></div>
@@ -113,7 +113,7 @@
       <div class="dx-final" id="dxFinal" hidden></div>
       <div class="cx-bars"><i></i><i></i></div>
       <div class="cx-sub" id="cxSub"></div>
-      <div class="dx-pause" id="dxPause" hidden>❚❚ PAUSADO PELO DOC</div>
+      <div class="dx-pause" id="dxPause" hidden>❚❚ PAUSED BY DOC</div>
       <button class="dx-voice" id="dxVoice" type="button" hidden>🔊 Clique aqui para liberar a voz do Doc</button>
       <video class="dx-video" id="dxVideo" playsinline hidden></video>
       <div class="cx-cut" id="cxCut"></div>
@@ -304,7 +304,7 @@
     if (id === 'chegada') return arrival();
     if (id === 'abertura') {
       shot('mcu'); pose('wave');
-      title(`<small>DE VOLTA PARA O SUCESSO APRESENTA</small><b>${esc(m.titulo)}</b>`, 5200);
+      title(`<small>BACK TO SUCCESS PRESENTS</small><b>${esc(m.titulo)}</b>`, 5200);
       const set = (C.st && C.st.settings) || {};
       return later(1400, () => say('abertura', set.docVideoUrl ? skipArrival(m.abertura) : m.abertura, () => later(1100, next)));
     }
@@ -314,7 +314,7 @@
     const b = (m.blocos || []).find(x => x.id === id); if (!b) return later(10, next);
     const a = ACT[id] || ACT.d1, ch = $('#cxChapter', el);
     ch.style.setProperty('--c', a.c);
-    ch.innerHTML = `<small>CAPÍTULO ${a.n}</small><b>${esc(b.titulo)}</b><i></i><span>${(b.palavras || []).slice(0, 5).map(esc).join('  ·  ')}</span>`;
+    ch.innerHTML = `<small>CHAPTER ${a.n}</small><b>${esc(b.titulo)}</b><i></i><span>${(b.palavras || []).slice(0, 5).map(esc).join('  ·  ')}</span>`;
     void ch.offsetWidth; ch.classList.add('on'); sfx('blip');
     feedCloud((b.palavras || []).map(w => [w, 5]));
     later(2800, () => { ch.classList.remove('on'); shot(ACT_SHOT[id] || 'cu'); later(500, () => say(id, b.fala, () => later(1000, next))); });
@@ -357,12 +357,12 @@
   function newspaper() {
     const el = C.el, m = C.m, paper = $('#dxPaper', el), heads = m.manchetes || [];
     shot('paper');
-    paper.innerHTML = `<div class="np-top"><span>EDIÇÃO ESPECIAL · VIAGEM NO TEMPO</span><span>PREÇO: 1,21 GIGAWATTS</span></div>
-      <h2 class="np-name">GAZETA DO FUTURO</h2>
-      <div class="np-date"><span>HILL VALLEY</span><span>SEXTA-FEIRA, 1º DE JANEIRO DE 2027</span><span>ANO 42 · Nº 2027</span></div>
+    paper.innerHTML = `<div class="np-top"><span>SPECIAL EDITION · TIME TRAVEL</span><span>PRICE: 1.21 GIGAWATTS</span></div>
+      <h2 class="np-name">THE FUTURE GAZETTE</h2>
+      <div class="np-date"><span>HILL VALLEY</span><span>FRIDAY, JANUARY 1, 2027</span><span>YEAR 42 · NO. 2027</span></div>
       <div class="np-main">${esc(heads[0] || '')}</div>
       <div class="np-cols"><div class="np-photo"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M10 92 L40 70 L120 62 L170 74 L190 92 Z" fill="#2b2b2b"/><circle cx="55" cy="96" r="13" fill="#111"/><circle cx="150" cy="96" r="13" fill="#111"/>
-          <path d="M60 64 L80 46 L130 46 L150 64" fill="#555"/><path d="M0 104 H200" stroke="#111" stroke-width="3"/><path d="M180 30 l-8 18 h8 l-6 16" stroke="#111" stroke-width="3" fill="none"/></svg><small>A MÁQUINA DO TEMPO CHEGA AO FUTURO · FOTO: ARQUIVO 2027</small></div>
+          <path d="M60 64 L80 46 L130 46 L150 64" fill="#555"/><path d="M0 104 H200" stroke="#111" stroke-width="3"/><path d="M180 30 l-8 18 h8 l-6 16" stroke="#111" stroke-width="3" fill="none"/></svg><small>THE TIME MACHINE ARRIVES IN THE FUTURE · PHOTO: 2027 ARCHIVE</small></div>
         <ul class="np-list">${heads.slice(1).map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>`;
     paper.classList.remove('in'); void paper.offsetWidth; paper.classList.add('in');
     sfx('roll', 1.6);
@@ -372,7 +372,7 @@
   function finale() {
     const el = C.el, m = C.m, fin = $('#dxFinal', el);
     feedCloud(m.palavras || [], 10);
-    fin.innerHTML = `<div class="fx-flare"></div><div class="fx-year"><span class="bttf">2027</span></div><div class="fx-sub">O FUTURO É O QUE VOCÊS FIZEREM DELE</div><div class="fx-end">CONTINUA…</div>`;
+    fin.innerHTML = `<div class="fx-flare"></div><div class="fx-year"><span class="bttf">2027</span></div><div class="fx-sub">YOUR FUTURE IS WHATEVER YOU MAKE IT</div><div class="fx-end">TO BE CONTINUED…</div>`;
     fin.classList.remove('in');
     const landing = () => { // corte para o "2027" em letras do logo, com raio e rastros de fogo
       flash(true); fire(); sfx('thunder'); later(300, () => sfx('reveal'));

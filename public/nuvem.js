@@ -190,7 +190,7 @@
       c.shadowBlur = 0;
     });
     c.globalAlpha = 1;
-    if (!this.words.length) { c.fillStyle = '#a9a3d9'; c.font = `700 ${18 * dp}px "Share Tech Mono",Consolas,monospace`; c.textAlign = 'center'; c.fillText(this.o.empty || 'AGUARDANDO TRANSMISSÕES DO CIBERESPAÇO...', W / 2, H * (doc ? .88 : .44)); }
+    if (!this.words.length) { c.fillStyle = '#a9a3d9'; c.font = `700 ${18 * dp}px "Share Tech Mono",Consolas,monospace`; c.textAlign = 'center'; c.fillText(this.o.empty || 'WAITING FOR TRANSMISSIONS FROM CYBERSPACE...', W / 2, H * (doc ? .88 : .44)); }
     if (!still && this.words.some(w => w.pulse > 0 || w.born < 1)) this.dirty = true;
   };
   window.NuvemDePalavras = Nuvem;

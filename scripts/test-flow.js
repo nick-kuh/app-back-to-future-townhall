@@ -129,16 +129,40 @@ for (let r = 2; r <= 3; r++) {
   for (const g of e.groupsOfRound(r)) for (const m of g.members) for (const q of g.queue) assert(!(before[m] || new Set()).has(q), `pessoa ${m} não repete pergunta na rodada ${r}`);
 }
 
-// avaliação
-assert.throws(() => e.submitRanking(1, { 1: 1, 2: 2, 3: 3 }), /não está aberta/);
+// votação por pessoa: cada um ordena todas as pessoas com quem conversou (no trio, cada uma conta separado)
+const ranksOf = (pid, order = x => x) => Object.fromEntries(order(e.partnersOf(pid)).map((p, i) => [p.id, i + 1]));
+const partners1 = e.partnersOf(1);
+assert(partners1.length >= 3, 'quem participou das 3 viagens tem ao menos 3 pessoas para votar');
+assert.strictEqual(new Set(partners1.map(p => p.id)).size, partners1.length, 'cada pessoa aparece uma vez só');
+assert(!partners1.some(p => p.id === 1), 'ninguém vota em si mesmo');
+const trioRound = [1, 2, 3].find(r => e.groupsOfRound(r).some(g => g.members.length === 3));
+if (trioRound) { const g = e.groupsOfRound(trioRound).find(x => x.members.length === 3), m = g.members[0];
+  assert(g.members.filter(id => id !== m).every(id => e.partnersOf(m).some(p => p.id === id)), 'no trio, as duas pessoas entram na votação'); }
+assert.throws(() => e.submitRanking(1, ranksOf(1)), /não está aberta/);
+e.openHowto();
+assert.strictEqual(e.state.conn.phase, 'howto', 'antes da votação: como funciona o match');
+assert.deepStrictEqual(e.meState(1).toRank.map(p => p.id), partners1.map(p => p.id), 'o celular já mostra quem entra na votação');
+assert.throws(() => e.submitRanking(1, ranksOf(1)), /não está aberta/);
 e.openRanking();
-assert.strictEqual(e.state.conn.timer, null, 'modo manual: avaliação sem timer');
-assert.throws(() => e.submitRanking(1, { 1: 1, 2: 1, 3: 3 }), /sem repetir/);
-e.submitRanking(1, { 1: 2, 2: 1, 3: 3 });
-assert.deepStrictEqual(e.meState(1).ranking, { 1: 2, 2: 1, 3: 3 });
+assert.strictEqual(e.state.conn.phase, 'ranking');
+assert.strictEqual(e.state.conn.timer, null, 'modo manual: votação sem timer');
+assert.throws(() => e.submitRanking(1, { ...ranksOf(1), [partners1[1].id]: 1 }), /sem repetir/);
+const partial = ranksOf(1); delete partial[partners1[0].id];
+assert.throws(() => e.submitRanking(1, partial), /sem repetir/, 'precisa ordenar todas as pessoas');
+const mine1 = ranksOf(1, a => a.slice().reverse());
+e.submitRanking(1, mine1);
+assert.deepStrictEqual(e.meState(1).ranking, Object.fromEntries(Object.entries(mine1).map(([k, v]) => [k, v])));
 e.testRandomRankings();
 assert.strictEqual(e.publicState().conn.rankingDone, 40);
-assert.strictEqual(e.state.conn.phase, 'ranking', 'modo manual: não calcula sozinho');
+assert.strictEqual(e.state.conn.phase, 'ranking', 'todos votaram, mas o match só sai quando o Doc liberar');
+e.lockRanking();
+assert.strictEqual(e.publicState().conn.locked, true, 'votação encerrada');
+assert.throws(() => e.submitRanking(1, mine1), /encerrada/);
+e.openRanking(60);
+assert.strictEqual(e.publicState().conn.locked, false, 'reabrir a votação');
+assert.strictEqual(e.state.conn.timer.kind, 'ranking'); assert.strictEqual(e.state.conn.timer.duration, 60);
+e.expireTimer();
+assert.strictEqual(e.state.conn.phase, 'ranking'); assert.strictEqual(e.publicState().conn.locked, true, 'o tempo acabou: a votação fecha, o match espera o Doc');
 
 // resultados
 e.computeResults();
@@ -224,9 +248,12 @@ e.skip(); assert.strictEqual(e.state.conn.phase, 'roundEnd');
 e.skip(); assert.strictEqual(e.state.conn.round, 3); assert.strictEqual(e.state.conn.phase, 'matching');
 e.skip(); e.skip(); // conversa 3 e intervalo
 assert.strictEqual(e.state.conn.phase, 'roundEnd');
-e.skip(); assert.strictEqual(e.state.conn.phase, 'ranking'); assert.strictEqual(e.state.conn.timer.kind, 'ranking');
+e.skip(); assert.strictEqual(e.state.conn.phase, 'howto', 'depois da 3ª viagem: como funciona o match');
+e.skip(); assert.strictEqual(e.state.conn.phase, 'ranking'); assert.strictEqual(e.state.conn.timer.kind, 'ranking'); assert.strictEqual(e.state.conn.timer.duration, 90);
 e.testRandomRankings();
-assert.strictEqual(e.state.conn.phase, 'results', 'todos avaliaram → resultados automáticos');
+assert.strictEqual(e.state.conn.phase, 'ranking', 'todos votaram: o match continua esperando o Doc');
+e.skip(); assert.strictEqual(e.publicState().conn.locked, true, 'passar: encerra a votação');
+e.skip(); assert.strictEqual(e.state.conn.phase, 'results', 'passar de novo: libera o match');
 assert.strictEqual(e.state.conn.timer, null);
 // avaliação fecha pelo tempo mesmo sem todos avaliarem
 e.resetConnections(); e.updateSettings({ findSeconds: 0, breakSeconds: 0 });
@@ -235,11 +262,14 @@ assert.strictEqual(e.state.conn.phase, 'matching'); assert.strictEqual(e.state.c
 e.skip(); assert.strictEqual(e.state.conn.phase, 'talk');
 e.skip(); assert.strictEqual(e.state.conn.phase, 'matching', 'breakSeconds 0 → próxima viagem na hora'); assert.strictEqual(e.state.conn.round, 2);
 e.skip(); e.skip(); e.skip(); e.skip();
-assert.strictEqual(e.state.conn.phase, 'ranking');
-e.submitRanking(1, { 1: 1, 2: 2, 3: 3 });
+assert.strictEqual(e.state.conn.phase, 'howto');
+e.skip(); assert.strictEqual(e.state.conn.phase, 'ranking');
+e.submitRanking(1, ranksOf(1));
 assert.strictEqual(e.state.conn.phase, 'ranking');
 e.expireTimer();
-assert.strictEqual(e.state.conn.phase, 'results', 'timer da avaliação → resultados');
+assert.strictEqual(e.publicState().conn.locked, true, 'timer da votação → votação encerrada');
+e.computeResults();
+assert.strictEqual(e.state.conn.phase, 'results', 'o Doc libera o match');
 
 // blocos, telão e settings
 e.setBlock('standby');

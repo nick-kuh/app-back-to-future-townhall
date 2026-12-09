@@ -47,7 +47,8 @@ function defaultSteps() {
     cena('ia26'),                       // How AI Helped Us
     cena('univoice'),
     cena('reconhecimento'), cena('intervalo'),
-    cena('capasucesso'),                // abre o bloco Sucesso: o roteiro da viagem (slide 2 do PPT)
+    cena('sucessocapa'),                // abre o bloco Sucesso: a capa (o título e quem apresenta)
+    cena('capasucesso'),                // o roteiro da viagem (slide 2 do PPT)
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
@@ -58,7 +59,7 @@ function defaultSteps() {
 // Passos que entram direto, sem a "viagem no tempo" de transição (pedido da organização): vídeo de abertura, boas-vindas, nuvem de palavras,
 // Estratégia 2026 e almanaque (a transição do bloco acontece antes, na capa da Jornada 2026), reconhecimento, intervalo, as dinâmicas do
 // Sucesso (a transição acontece na capa do bloco) e o Doc, 88 MPH e os créditos. Em Preparar → Roteiro dá para ligar e desligar em cada passo.
-const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
+const NO_TRANSITION_CENAS = ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'sucfim', 'mph']; // (o encerramento do Sucesso continua a dinâmica 4)
 function noTransition(x) { return ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && NO_TRANSITION_CENAS.includes(x.cena)); }
 // Valida o roteiro vindo do painel: tipos conhecidos, textos com limite, ids únicos; Conexões,
 // Visão 2027 e cada dinâmica do Sucesso só entram uma vez (o estado delas é um só).
@@ -83,7 +84,8 @@ function cleanSteps(list) {
   }
   return out;
 }
-const PHASES = ['idle', 'ready', 'matching', 'talk', 'roundEnd', 'ranking', 'results'];
+// howto: depois da última viagem, a tela "como funciona o match" (o Doc libera a votação quando quiser)
+const PHASES = ['idle', 'ready', 'matching', 'talk', 'roundEnd', 'howto', 'ranking', 'results'];
 
 // Vídeos do Doc feitos no Gemini (public/videos): falando e parado/sorrindo. O telão corta entre eles ao vivo.
 const DOC_TALK = ['/videos/doc-falando-4.mp4', '/videos/doc-falando-5.mp4', '/videos/doc-falando-6.mp4', '/videos/doc-falando-7.mp4', '/videos/doc-falando-1.mp4', '/videos/doc-falando-2.mp4', '/videos/doc-falando-3.mp4'].join(' ');
@@ -174,7 +176,7 @@ function termsOf(answer) {
   for (const w of parts) { const k = w.toLocaleLowerCase('pt-BR'); if (w.length < 3 || STOP.has(k) || seen.has(k)) continue; seen.add(k); out.push(w); }
   return out.slice(0, 8);
 }
-const defaultConn = () => ({ phase: 'idle', round: 0, played: 0, timer: null, generatedAt: null, worstLevel: null, levels: {}, resultsAt: null, repeats: false });
+const defaultConn = () => ({ phase: 'idle', round: 0, played: 0, timer: null, generatedAt: null, worstLevel: null, levels: {}, resultsAt: null, repeats: false, locked: false });
 const DEFAULT_SCREEN = { scene: 'auto', qrVisible: false };
 // Visão 2027: a mensagem do Doc (gerada no servidor) e a cena no telão (play: qual parte, pausada ou não)
 // lip: clipes do Doc com a boca sincronizada (server/lipsync.js), feitos para uma versão (rev) da mensagem
@@ -209,7 +211,7 @@ class Engine {
       if (out) {
         // quem já está em duplas sorteadas não pode sumir da lista: fica marcado como ausente
         if (this.allGroups().some(g => g.members.includes(out.id))) db.prepare('UPDATE people SET active = 0 WHERE id = ?').run(out.id);
-        else for (const sql of ['DELETE FROM people WHERE id = ?', 'DELETE FROM rankings WHERE person_id = ?', 'DELETE FROM results WHERE person_id = ?', 'DELETE FROM seen WHERE person_id = ?', 'DELETE FROM photos WHERE person_id = ?']) db.prepare(sql).run(out.id);
+        else for (const sql of ['DELETE FROM people WHERE id = ?', 'DELETE FROM person_ranks WHERE person_id = ?', 'DELETE FROM results WHERE person_id = ?', 'DELETE FROM seen WHERE person_id = ?', 'DELETE FROM photos WHERE person_id = ?']) db.prepare(sql).run(out.id);
       }
       let order = db.prepare('SELECT COALESCE(MAX(sort_order),0) AS m FROM people').get().m;
       for (const p of require('./seed/people').filter(x => ['Evelyn Aguiar', 'Renato Malvino'].includes(x.name))) {
@@ -486,7 +488,7 @@ class Engine {
   deletePerson(id) {
     if (this.allGroups().some(g => g.members.includes(Number(id)))) throw new Error('Essa pessoa está em duplas já geradas. Marque como ausente em vez de excluir, ou resete o bloco de conexões.');
     db.prepare('DELETE FROM people WHERE id = ?').run(Number(id));
-    db.prepare('DELETE FROM rankings WHERE person_id = ?').run(Number(id));
+    db.prepare('DELETE FROM person_ranks WHERE person_id = ?').run(Number(id));
     db.prepare('DELETE FROM results WHERE person_id = ?').run(Number(id));
     db.prepare('DELETE FROM seen WHERE person_id = ?').run(Number(id));
     db.prepare('DELETE FROM words WHERE person_id = ?').run(Number(id)); db.prepare('DELETE FROM feedback WHERE person_id = ?').run(Number(id));
@@ -509,7 +511,7 @@ class Engine {
     try {
       let inserted = 0, updated = 0;
       if (mode === 'replace') {
-        db.exec('DELETE FROM people; DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results; DELETE FROM words; DELETE FROM feedback;');
+        db.exec('DELETE FROM people; DELETE FROM groups; DELETE FROM seen; DELETE FROM person_ranks; DELETE FROM results; DELETE FROM words; DELETE FROM feedback;');
         this.state.conn = defaultConn();
       }
       const existing = this.listPeople();
@@ -705,7 +707,7 @@ class Engine {
     if (t.kind === 'matching' && c.phase === 'matching') return this.startTalk();
     if (t.kind === 'talk' && c.phase === 'talk') return this.endTalk();
     if (t.kind === 'break' && c.phase === 'roundEnd') return this.afterBreak();
-    if (t.kind === 'ranking' && c.phase === 'ranking') return this.computeResults();
+    if (t.kind === 'ranking' && c.phase === 'ranking') return this.lockRanking(); // o tempo acabou: a votação fecha; o match sai quando o Doc liberar
     this.commit();
   }
   auto() { return !!this.settings.autoFlow; }
@@ -765,7 +767,8 @@ class Engine {
     if (c.phase === 'matching') return this.startTalk();
     if (c.phase === 'talk') return this.endTalk();
     if (c.phase === 'roundEnd') return this.afterBreak();
-    if (c.phase === 'ranking') return this.computeResults();
+    if (c.phase === 'howto') return this.openRanking();
+    if (c.phase === 'ranking') return c.locked ? this.computeResults() : this.lockRanking();
     throw new Error('Nada para pular nesta fase.');
   }
   finishTalk() {
@@ -795,25 +798,44 @@ class Engine {
     if (c.phase !== 'roundEnd') return;
     this.stopTimer();
     if (c.round < TOTAL_ROUNDS) return this.reveal(c.round + 1);
-    return this.openRanking();
+    return this.openHowto();
   }
 
-  openRanking() {
+  // Depois da última viagem: a tela "como funciona o match" (telão e celulares), até o Doc liberar a votação.
+  openHowto() {
+    const c = this.state.conn;
+    if (c.phase === 'talk') this.finishTalk();
+    if (!(c.played >= 1)) throw new Error('Nenhuma viagem foi realizada ainda.');
+    this.stopTimer();
+    c.phase = 'howto'; c.locked = false;
+    this.state.block = 'connections';
+    this.commit({ title: 'Como funciona o match', body: 'Olhe para o telão: daqui a pouco você vota aqui no celular.', es: { title: 'Cómo funciona el match', body: 'Mira la pantalla: en un momento votas aquí en tu celular.' } });
+  }
+  // A votação: cada pessoa ordena as pessoas com quem conversou. seconds: quanto tempo fica aberta (0 = até o Doc fechar).
+  openRanking(seconds) {
     const c = this.state.conn;
     if (c.phase === 'talk') { this.finishTalk(); }
     if (!(c.played >= 1)) throw new Error('Nenhuma viagem foi realizada ainda.');
     this.stopTimer();
-    c.phase = 'ranking';
+    c.phase = 'ranking'; c.locked = false;
     this.state.block = 'connections';
-    if (this.auto() && Number(this.settings.rankingSeconds) > 0) this.startTimer('ranking', this.settings.rankingSeconds);
-    this.commit({ title: 'Hora de avaliar', body: 'Coloque suas conversas em ordem: 1º, 2º e 3º lugar.', es: { title: 'Hora de evaluar', body: 'Ordena tus conversaciones: 1.º, 2.º y 3.º lugar.' } });
+    const secs = seconds === undefined || seconds === null ? (this.auto() ? Number(this.settings.rankingSeconds) || 0 : 0) : Math.max(0, Math.min(1800, Number(seconds) || 0));
+    if (secs > 0) this.startTimer('ranking', secs);
+    this.commit({ title: 'Hora de votar', body: 'Coloque em ordem as pessoas com quem você conversou.', es: { title: 'Hora de votar', body: 'Ordena a las personas con las que conversaste.' } });
+  }
+  // fecha a votação (tempo esgotado ou o Doc): ninguém mais vota; o match sai quando o Doc liberar
+  lockRanking() {
+    const c = this.state.conn;
+    if (c.phase !== 'ranking') throw new Error('A votação não está aberta.');
+    this.stopTimer(); c.locked = true;
+    this.commit({ title: 'Votação encerrada', body: 'O match já vai chegar.', es: { title: 'Votación cerrada', body: 'El match ya viene.' } });
   }
   everyoneRanked() {
     const c = this.state.conn;
     if (!c.played) return false;
     const exists = new Set(this.participants().map(p => p.id));
     const ids = new Set(this.allGroups().filter(g => g.round <= c.played).flatMap(g => g.members).filter(id => exists.has(id)));
-    const ranked = new Set(db.prepare('SELECT DISTINCT person_id FROM rankings').all().map(r => r.person_id));
+    const ranked = new Set(db.prepare('SELECT DISTINCT person_id FROM person_ranks').all().map(r => r.person_id));
     return ids.size > 0 && [...ids].every(id => ranked.has(id));
   }
   roundsOfPerson(personId) {
@@ -822,27 +844,37 @@ class Engine {
     for (let r = 1; r <= (c.played || 0); r++) { const g = this.groupOfPerson(personId, r); if (g) out.push({ round: r, group: g }); }
     return out;
   }
+  // as pessoas com quem cada um conversou nas viagens já feitas (uma vez cada, na ordem em que conversaram; o trio conta as duas)
+  partnersOf(personId) {
+    const exists = new Set(this.listPeople().map(p => p.id)), seen = new Set(), out = [];
+    for (const { round, group } of this.roundsOfPerson(personId)) {
+      for (const id of group.members) if (id !== Number(personId) && exists.has(id) && !seen.has(id)) { seen.add(id); out.push({ id, round }); }
+    }
+    return out;
+  }
+  // a votação: { id da pessoa: posição } com todas as pessoas com quem conversou, posições 1..N sem repetir
   submitRanking(personId, ranks) {
     const c = this.state.conn;
-    if (c.phase !== 'ranking') throw new Error('A avaliação não está aberta.');
-    const rounds = this.roundsOfPerson(personId).map(x => x.round);
-    if (!rounds.length) throw new Error('Você não participou de nenhuma viagem.');
-    const given = rounds.map(r => Number((ranks || {})[r]));
+    if (c.phase !== 'ranking') throw new Error('A votação não está aberta.');
+    if (c.locked) throw new Error('A votação já foi encerrada.');
+    const partners = this.partnersOf(personId);
+    if (!partners.length) throw new Error('Você não participou de nenhuma viagem.');
+    const given = partners.map(p => Number((ranks || {})[p.id]));
     const sorted = given.slice().sort((a, b) => a - b);
-    if (sorted.some((v, i) => v !== i + 1)) throw new Error('Ordene todas as conversas (1º, 2º, 3º) sem repetir posições.');
+    if (sorted.some((v, i) => v !== i + 1)) throw new Error('Coloque todas as pessoas em ordem (1º, 2º, 3º…) sem repetir posições.');
     db.exec('BEGIN');
     try {
-      db.prepare('DELETE FROM rankings WHERE person_id = ?').run(Number(personId));
-      const ins = db.prepare('INSERT INTO rankings (person_id, round, rank, submitted_at) VALUES (?, ?, ?, ?)');
-      rounds.forEach((r, i) => ins.run(Number(personId), r, given[i], iso()));
+      db.prepare('DELETE FROM person_ranks WHERE person_id = ?').run(Number(personId));
+      const ins = db.prepare('INSERT INTO person_ranks (person_id, partner_id, rank, submitted_at) VALUES (?, ?, ?, ?)');
+      partners.forEach((p, i) => ins.run(Number(personId), p.id, given[i], iso()));
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
-    if (this.auto() && this.everyoneRanked()) return this.computeResults();
     this.commit();
   }
+  // pessoa -> { pessoa votada: posição }
   rankingsMap() {
     const map = {};
-    for (const r of db.prepare('SELECT * FROM rankings').all()) (map[r.person_id] = map[r.person_id] || {})[r.round] = r.rank;
+    for (const r of db.prepare('SELECT * FROM person_ranks').all()) (map[r.person_id] = map[r.person_id] || {})[r.partner_id] = r.rank;
     return map;
   }
   computeResults() {
@@ -948,7 +980,7 @@ class Engine {
     this.commit();
   }
   resetConnections() {
-    db.exec('DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results;');
+    db.exec('DELETE FROM groups; DELETE FROM seen; DELETE FROM person_ranks; DELETE FROM results;');
     this.clearTimer();
     this.state.conn = defaultConn();
     this.commit();
@@ -976,7 +1008,7 @@ class Engine {
   }
   // Reiniciar o check-in: todo mundo escolhe o nome de novo. As Conexões vão junto, porque as duplas dependem de quem está a bordo.
   resetCheckins() {
-    db.exec('DELETE FROM groups; DELETE FROM seen; DELETE FROM rankings; DELETE FROM results;');
+    db.exec('DELETE FROM groups; DELETE FROM seen; DELETE FROM person_ranks; DELETE FROM results;');
     this.clearTimer(); this.state.conn = defaultConn();
     db.exec("UPDATE people SET checked_in_at = NULL, token = NULL; DELETE FROM words; DELETE FROM feedback;");
     this.commit();
@@ -991,10 +1023,10 @@ class Engine {
     const c = this.state.conn;
     if (c.phase !== 'ranking') throw new Error('Abra a avaliação antes.');
     for (const p of this.participants()) {
-      const rounds = this.roundsOfPerson(p.id).map(x => x.round);
-      if (!rounds.length) continue;
-      const ranks = rounds.map((_, i) => i + 1).sort(() => Math.random() - 0.5);
-      const obj = {}; rounds.forEach((r, i) => { obj[r] = ranks[i]; });
+      const partners = this.partnersOf(p.id);
+      if (!partners.length) continue;
+      const ranks = partners.map((_, i) => i + 1).sort(() => Math.random() - 0.5);
+      const obj = {}; partners.forEach((x, i) => { obj[x.id] = ranks[i]; });
       try { this.submitRanking(p.id, obj); } catch { /* ignora */ }
     }
     this.commit();
@@ -1183,7 +1215,7 @@ class Engine {
         this.state.block = 'cena';
         if (this.settings.stageMutes) this.state.audio.mode = step.cena === 'intervalo' ? (this.settings.spotifyBreak ? 'spotify' : 'music') : 'off';
         notice = step.cena === 'nuvem' ? NOTICES.nuvem()
-          : step.cena === 'capasucesso' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o bloco Sucesso vai começar.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el bloque Éxito va a comenzar.' } }
+          : ['sucessocapa', 'capasucesso'].includes(step.cena) ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o bloco Sucesso vai começar.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el bloque Éxito va a comenzar.' } }
           : step.cena === 'sucfim' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o encerramento do Sucesso.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el cierre del bloque Éxito.' } }
           : lookNotice(CENA_META[step.cena].name, confidentialStep(step)); // secret: no modo confidencial, só quem tem a senha mestra recebe
         break;
@@ -1217,7 +1249,7 @@ class Engine {
     const checked = active.filter(p => p.checkedInAt);
     const exists = new Set(people.map(p => p.id));
     const rankingTotal = c.played ? new Set(this.allGroups().filter(g => g.round <= c.played).flatMap(g => g.members).filter(id => exists.has(id))).size : 0;
-    const rankingDone = db.prepare('SELECT COUNT(DISTINCT person_id) AS n FROM rankings').get().n;
+    const rankingDone = db.prepare('SELECT COUNT(DISTINCT person_id) AS n FROM person_ranks').get().n;
     return {
       event: { name: this.settings.eventName, agenda: this.settings.agenda, welcomeText: this.settings.welcomeText, closingText: this.settings.closingText, standbyText: this.settings.standbyText, stageText: this.settings.stageText },
       block: this.state.block,
@@ -1226,7 +1258,7 @@ class Engine {
       conn: {
         phase: c.phase, round: c.round, totalRounds: TOTAL_ROUNDS, played: c.played || 0,
         era: eraOfRound(Math.max(1, c.round || 1)), eras: ERAS, cats: CATEGORIES, timer: c.timer, worstLevel: c.worstLevel,
-        generatedAt: c.generatedAt, resultsAt: c.resultsAt, rankingDone, rankingTotal,
+        generatedAt: c.generatedAt, resultsAt: c.resultsAt, rankingDone, rankingTotal, locked: !!c.locked,
         mutualPairs: (c.phase === 'results' && this.settings.showMutualOnScreen) ? this.mutualPairs() : [],
         mutualCount: c.phase === 'results' ? this.mutualPairs().length : 0,
       },
@@ -1287,11 +1319,19 @@ class Engine {
     const conversations = groups.filter(g => g.round <= c.played).map(g => ({
       round: g.round, era: eraOfRound(g.round), partners: g.members.filter(id => id !== p.id).map(id => this.publicPerson(shared.people[id])).filter(Boolean),
     }));
-    const rk = db.prepare('SELECT round, rank FROM rankings WHERE person_id = ?').all(p.id);
-    const ranking = rk.length ? Object.fromEntries(rk.map(r => [r.round, r.rank])) : null;
+    const rk = db.prepare('SELECT partner_id, rank FROM person_ranks WHERE person_id = ?').all(p.id);
+    const ranking = rk.length ? Object.fromEntries(rk.map(r => [r.partner_id, r.rank])) : null;
+    // quem a pessoa vota: cada pessoa com quem conversou, uma vez (o trio conta as duas)
+    const toRank = [];
+    if (['howto', 'ranking', 'results'].includes(c.phase) && shared.groups) {
+      const seen = new Set([p.id]);
+      for (const g of shared.groups.filter(x => x.round <= c.played && x.members.includes(p.id)).sort((a, b) => a.round - b.round)) {
+        for (const id of g.members) if (!seen.has(id) && shared.people[id]) { seen.add(id); toRank.push({ ...this.publicPerson(shared.people[id]), round: g.round, era: eraOfRound(g.round) }); }
+      }
+    }
     const result = c.phase === 'results' ? this.resultOf(p.id) : null;
     const skip = { connections: this.skips('connections', p.id), sucesso: this.skips('sucesso', p.id) };
-    return { person: { ...this.publicPerson(p), checkedInAt: p.checkedInAt }, group, conversations, ranking, result, skip, online: this.isOnline(p.id), connGroup: this.connGroupOf(p.id), words: this.wordsOf(p.id), feedback: this.feedbackOf(p.id) };
+    return { person: { ...this.publicPerson(p), checkedInAt: p.checkedInAt }, group, conversations, toRank, ranking, result, skip, online: this.isOnline(p.id), connGroup: this.connGroupOf(p.id), words: this.wordsOf(p.id), feedback: this.feedbackOf(p.id) };
   }
   // Extração de dados das Conexões: duplas de cada viagem com as perguntas que tiveram, a avaliação
   // (ranking) de cada pessoa e a conexão sugerida (match) de cada uma.
@@ -1316,8 +1356,7 @@ class Engine {
       const conversations = [];
       for (let r = 1; r <= played; r++) {
         const g = groups.find(x => x.round === r && x.members.includes(p.id)); if (!g) continue;
-        const mine = (rankings[p.id] || {})[r] || null;
-        for (const id of g.members) if (id !== p.id) { const theirs = (rankings[id] || {})[r] || null; conversations.push({ round: r, year: eraOfRound(r).year, code: code(g), partner: who(id), gave: mine, got: theirs, points: (POINTS[mine] || 0) + (POINTS[theirs] || 0) }); }
+        for (const id of g.members) if (id !== p.id) { const mine = (rankings[p.id] || {})[id] || null, theirs = (rankings[id] || {})[p.id] || null; conversations.push({ round: r, year: eraOfRound(r).year, code: code(g), partner: who(id), gave: mine, got: theirs, points: (POINTS[mine] || 0) + (POINTS[theirs] || 0) }); }
       }
       const res = results[p.id];
       return { ...p, ranked: !!rankings[p.id], conversations, match: res && res.match_id ? who(res.match_id) : null, score: res ? res.score : null, mutual: !!(res && res.mutual), hasResult: !!res };

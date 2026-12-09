@@ -11,10 +11,10 @@
 // As dinâmicas (Conexões e Sucesso) continuam em português e não ficam neste arquivo.
 const { kvGet, kvSet } = require('./db');
 
-const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'capasucesso', 'sucfim', 'mph'];
+const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'sucessocapa', 'capasucesso', 'sucfim', 'mph'];
 // Cenas que não são conteúdo confidencial do townhall: a nuvem de palavras (precisa dos celulares), o intervalo e as telas do
-// bloco Sucesso (o roteiro da viagem e o encerramento; as respostas da nuvem do Look Ahead continuam só no telão do Doc)
-const OPEN_KINDS = ['nuvem', 'intervalo', 'capasucesso', 'sucfim'];
+// bloco Sucesso (a capa, o roteiro da viagem e o encerramento; as respostas da nuvem do Look Ahead continuam só no telão do Doc)
+const OPEN_KINDS = ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim'];
 // name: o nome que aparece no telão e nos celulares (inglês) · label e hint: como o passo aparece no Painel do Doc (português)
 // act: ato (0 a 3) · tr: a frase da transição do telão (do deck)
 const META = {
@@ -30,8 +30,9 @@ const META = {
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
-  capasucesso: { name: 'De Volta para o Sucesso', label: 'Sucesso · roteiro da viagem', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: o slide 2 do PPT (o roteiro da viagem em 5 paradas), com quem conduz', tr: 'Your future is whatever you make it' },
-  sucfim: { name: 'De Volta para o Sucesso', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
+  sucessocapa: { name: 'Back to Success', label: 'Sucesso · capa do bloco', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: só o título e quem apresenta (antes do roteiro da viagem)', tr: 'Your future is whatever you make it' },
+  capasucesso: { name: 'Back to Success', label: 'Sucesso · roteiro da viagem', icon: '🗺️', act: 3, hint: 'o slide 2 do PPT: o roteiro da viagem em 5 paradas, com quem conduz (depois da capa do bloco)', tr: 'Set the time machine' },
+  sucfim: { name: 'Back to Success', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
   mph: { name: '88 MPH', label: '88 MPH · Encerramento', icon: '🏎️', act: 3, hint: 'o velocímetro chega a 88 e todo mundo chega a 2027', tr: 'Hold on…' },
 };
 const UNIVOICE = {
@@ -129,7 +130,7 @@ const DEFAULT_CONFIG = () => ({
     itens: [
       { ato: 1, t: 'Arrival & opening video', d: 'Check-in in the app · Back to the Future / DeLorean hook', min: 10, ref: 'checkin' },
       { ato: 1, t: 'Welcome & journey', d: 'Monserrat, William & Luciano', min: 10, ref: 'boasvindas' },
-      { ato: 1, t: 'Connection', d: 'Speed-connection in pairs · Nicolas & Douglas', min: 20, ref: 'connections' },
+      { ato: 1, t: 'Connection', d: 'Speed-connection in pairs · Nicolas, Douglas & Mayara', min: 20, ref: 'connections' },
       { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 35, ref: 'almanaque' },
       { ato: 2, t: 'How AI Helped Us', d: AGENDA_AI_DETAIL, min: 15, ref: 'ia26' },
       { ...AGENDA_UNIVOICE },
@@ -316,40 +317,42 @@ const DEFAULT_CONFIG = () => ({
     alertaTitulo: 'Emergency alert', alertaTexto: 'The break is over. The DeLorean leaves for 2027 in a moment: return to your seat now.', alertaOrigem: 'Hill Valley Civil Defense · Time Travel Division' },
   // Visão 2027: a capa do bloco (o nome do bloco, a frase e quem conduz) e, em seguida, a estratégia em tela cheia
   visao: { kicker: 'Fast-forward to 2027', titulo: '2027 Vision', nota: 'Where we\'re going… the CDIO LATAM 2027 Strategy.', quem: 'Claudia Meira & Fermín Grandas' },
-  // Abre o bloco Sucesso (em português, como a dinâmica): o slide 2 do PPT "Townhall_Sucesso_BackToTheFuture", o roteiro da
-  // viagem em 5 paradas, com quem conduz (Quem conduz cada bloco → Sucesso). ic: o ícone de cada parada (em /img/sucesso)
-  capasucesso: { kicker: 'Frente 3 · De Volta para o Sucesso', titulo: 'O roteiro da *viagem*', sub: 'Ajuste a máquina do tempo: começamos e terminamos com a mesma pergunta — o que é sucesso?',
+  // A capa que abre o bloco Sucesso: só o título e quem apresenta (Quem conduz cada bloco → Sucesso)
+  sucessocapa: { kicker: '', titulo: 'Back to *Success*' },
+  // O slide 2 do PPT "Townhall_Sucesso_BackToTheFuture" (em inglês no telão): o roteiro da viagem em 5 paradas, com quem
+  // conduz. ic: o ícone de cada parada (em /img/sucesso)
+  capasucesso: { kicker: 'Front 3 · Back to Success', titulo: 'The *journey* plan', sub: 'Set the time machine: we start and end with the same question — what is success?',
     paradas: [
-      { quando: 'HOJE', tag: 'DEFINIR', txt: 'O que é sucesso para você?', ic: 'definir' },
-      { quando: '2026', tag: 'LOOK BACK', txt: 'Os sucessos de 2026', ic: 'lookback' },
-      { quando: '2026', tag: 'COMPARTILHAR', txt: 'Como a IA nos ajudou', ic: 'ia' },
-      { quando: '2027', tag: 'LOOK AHEAD', txt: 'O sucesso em 2027', ic: 'lookahead' },
-      { quando: 'FUTURO', tag: 'REFLETIR', txt: 'Pessoas + IA = futuro', ic: 'refletir' },
+      { quando: 'TODAY', tag: 'DEFINE', txt: 'What does success mean to you?', ic: 'definir' },
+      { quando: '2026', tag: 'LOOK BACK', txt: 'Our 2026 successes', ic: 'lookback' },
+      { quando: '2026', tag: 'SHARE', txt: 'How AI helped us', ic: 'ia' },
+      { quando: '2027', tag: 'LOOK AHEAD', txt: 'Success in 2027', ic: 'lookahead' },
+      { quando: 'FUTURE', tag: 'REFLECT', txt: 'People + AI = future', ic: 'refletir' },
     ] },
   // Encerramento do Sucesso (depois da dinâmica 4): os slides 7 e 8 do PPT, o vídeo de abertura, a nuvem com as respostas da
   // dinâmica 4 (Look Ahead) com avanço manual e o vídeo de encerramento. Os vídeos ficam em /videos (ou num link).
   sucfim: {
-    tag: '05 · De volta ao presente', titulo: 'Hoje começamos com uma pergunta: o que significa sucesso para você?',
-    cards: [{ k: '2026', t: 'Olhamos para trás', d: 'O que construímos' }, { k: 'IA', t: 'Compartilhamos', d: 'Como a IA já faz parte da jornada' }, { k: '2027', t: 'Imaginamos', d: 'Onde queremos chegar' }],
-    destaque: 'A IA, sozinha, não define o nosso futuro.', destaque2: 'Nós definimos.', texto: 'O verdadeiro impacto acontece quando combinamos tecnologia com conhecimento, criatividade e propósito.',
-    pergunta: 'Não apenas “O que a IA pode fazer por nós?”,', pergunta2: 'mas “O que podemos alcançar com a IA que antes não imaginávamos ser possível?”',
-    frase: 'O futuro não é somente sobre o que a IA pode fazer.', frase2: 'É sobre o que nós podemos alcançar com ela.', obrigado: 'Obrigado(a)! Destino: 2027',
+    tag: '05 · Back to the present', titulo: 'Today we started with one question: what does success mean to you?',
+    cards: [{ k: '2026', t: 'We looked back', d: 'What we built' }, { k: 'AI', t: 'We shared', d: 'How AI is already part of the journey' }, { k: '2027', t: 'We imagined', d: 'Where we want to go' }],
+    destaque: 'AI alone does not define our future.', destaque2: 'We do.', texto: 'Real impact happens when we combine technology with knowledge, creativity and purpose.',
+    pergunta: 'Not just “What can AI do for us?”,', pergunta2: 'but “What can we achieve with AI that we never imagined possible?”',
+    frase: 'The future is not only about what AI can do.', frase2: 'It is about what we can achieve with it.', obrigado: 'Thank you! Destination: 2027',
     videoAbertura: '/videos/sucesso-encerramento.mp4', videoFinal: '/videos/sucesso-abertura.mp4',
-    nuvemTitulo: 'O que será sucesso em 2027?', nuvemFaixa: 'Destino: 2027 ⚡ Look Ahead',
+    nuvemTitulo: 'What will success look like in 2027?', nuvemFaixa: 'Destination: 2027 ⚡ Look Ahead',
   },
   mph: { kicker: 'Closing', antes: '2026 gave us the momentum.', chegada: 'Welcome to 2027', depois: 'Where we\'re going, we build the road together.', quem: 'Young voices · accelerate together' },
   // Quem conduz cada bloco: aparece no telão com o nome e a foto de perfil (como nas boas-vindas).
   // connections e sucesso são os blocos interativos; os outros são cenas.
   anfitrioes: {
-    connections: ['Nicolas Kuhnast', 'Douglas Hamasaki'],
+    connections: ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'],
     almanaque: ['Claudia Meira', 'Fermín Grandas'],
     ia26: ['Felipe Resck'],
-    univoice: ['Claudia Meira', 'Fermín Grandas'],
+    univoice: ['Luciano Barbosa'],
     reconhecimento: ['Fermín Grandas'],
     visao: ['Claudia Meira', 'Fermín Grandas'],
     sucesso: ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda'],
     // participação especial nas Conexões: quem ajudou a organizar e merece o crédito, mesmo sem estar na sala
-    especial: ['Vinicius Santos'], especialNota: 'Ajudou em toda a organização.',
+    especial: ['Vinicius Santos'], especialNota: 'Helped organize the whole event.',
   },
   creditos: {
     // "TÍTULO: nome, nome" por linha; o elenco (todos os nomes do check-in) entra sozinho no fim
@@ -420,6 +423,7 @@ function cleanSection(key, cur, p) {
       break;
     }
     case 'capajornada': txt('kicker', 80); txt('titulo', 80); txt('sub', 160); break;
+    case 'sucessocapa': txt('kicker', 80); txt('titulo', 80); break;
     case 'capasucesso':
       txt('kicker', 80); txt('titulo', 80); txt('sub', 200);
       if (Array.isArray(p.paradas)) {
@@ -520,7 +524,7 @@ const defaultState = () => ({
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
-const CONFIG_VERSION = 13;
+const CONFIG_VERSION = 14;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -549,6 +553,18 @@ function createCenas() {
   if (savedV < 12 && saved.config?.ia26?.videos) {
     delete saved.config.ia26.videos.comm;
     delete saved.config.ia26.videos.radar;
+  }
+  // v14: o roteiro da viagem e o encerramento do Sucesso passam para o inglês no telão (os textos guardados em português saem;
+  // os vídeos ficam); o UniVoice passa a ser só do Luciano Barbosa e a Mayara Gomes entra nas Conexões
+  if (savedV < 14 && saved.config) {
+    delete saved.config.capasucesso;
+    if (saved.config.sucfim) saved.config.sucfim = Object.fromEntries(Object.entries(saved.config.sucfim).filter(([k]) => ['videoAbertura', 'videoFinal'].includes(k)));
+    const an = saved.config.anfitrioes, same = (a, b) => Array.isArray(a) && a.join('|') === b.join('|');
+    if (an && same(an.univoice, ['Claudia Meira', 'Fermín Grandas'])) an.univoice = ['Luciano Barbosa'];
+    if (an && same(an.connections, ['Nicolas Kuhnast', 'Douglas Hamasaki'])) an.connections = ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'];
+    if (an && an.especialNota === 'Ajudou em toda a organização.') an.especialNota = 'Helped organize the whole event.';
+    const ag = saved.config.agenda && saved.config.agenda.itens;
+    if (Array.isArray(ag)) for (const it of ag) if (it && it.ref === 'connections' && it.d === 'Speed-connection in pairs · Nicolas & Douglas') it.d = 'Speed-connection in pairs · Nicolas, Douglas & Mayara';
   }
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
@@ -618,7 +634,7 @@ function createCenas() {
     // posição de cada item no roteiro (pelo passo a que ele corresponde), para marcar o que já passou e o que está no ar
     const steps = (ctx && ctx.steps) || [], cur = ctx ? ctx.index : -1;
     // (o item "2026 Journey" começa na capa do bloco; o "Success", na capa do Sucesso)
-    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['capasucesso', 'sucesso'] };
+    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['sucessocapa', 'capasucesso', 'sucesso'] };
     const at = ref => steps.findIndex(s => (ALIAS[ref] || [ref]).includes(s.type === 'cena' ? s.cena : s.type));
     const itens = a.itens.map((x, i) => { const start = t; t += x.min; const pos = x.ref ? at(x.ref) : -1; return { ...x, i, hora: f(start), fim: f(t), pos }; });
     // o item "no ar" é o último cujo passo já chegou (os passos entre dois itens, como as dinâmicas do Sucesso, contam para o anterior)
@@ -640,6 +656,7 @@ function createCenas() {
       case 'boasvindas': return { ...base, ...config.boasvindas };
       case 'nuvem': return { ...base, ...config.nuvem, live: { ...state.nuvem } };
       case 'plano26': return { ...base, ...config.plano26, live: { ...state.plano26 } };
+      case 'sucessocapa': return { ...base, ...config.sucessocapa, quem: names(hosts('sucesso')) };
       case 'capasucesso': return { ...base, ...config.capasucesso, quem: names(hosts('sucesso')) };
       case 'sucfim': return { ...base, ...config.sucfim, quem: names(hosts('sucesso')), live: { ...state.sucfim } };
       case 'capajornada': return { ...base, ...config.capajornada, quem: names(hosts('almanaque')) };
@@ -664,7 +681,7 @@ function createCenas() {
     }
   }
   // quem conduz um bloco (nomes): o servidor junta a foto de perfil de cada um
-  const hosts = key => { const k = { capasucesso: 'sucesso', sucfim: 'sucesso', capajornada: 'almanaque' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
+  const hosts = key => { const k = { sucessocapa: 'sucesso', capasucesso: 'sucesso', sucfim: 'sucesso', capajornada: 'almanaque' }[key] || key; return HOST_KEYS.includes(k) ? (config.anfitrioes[k] || []).slice() : []; }; // as capas mostram quem conduz o bloco
   // a pergunta (e a dica) em cada idioma: os celulares precisam dela desde o check-in, antes de a cena entrar no ar
   const nuvemTexts = () => { const n = config.nuvem; return { q: { en: n.perguntas, pt: n.perguntasPt, es: n.perguntasEs }, tip: { en: n.dica, pt: n.dicaPt, es: n.dicaEs } }; };
   const especial = () => ({ nomes: (config.anfitrioes.especial || []).slice(), nota: config.anfitrioes.especialNota || '' }); // participação especial (Conexões)

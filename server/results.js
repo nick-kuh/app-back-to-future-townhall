@@ -1,4 +1,5 @@
-// Cálculo das conexões a partir do ranking (1º = 3 pts, 2º = 2 pts, 3º = 1 pt).
+// Cálculo das conexões a partir da votação: cada pessoa ordena as pessoas com quem conversou
+// (1º = 3 pts, 2º = 2 pts, 3º = 1 pt; do 4º em diante, quando houve trio, 0).
 // Para cada par que conversou: pontuação = pontos que A deu a B + pontos que B deu a A.
 // A conexão sugerida de cada pessoa é o par com maior pontuação mútua
 // (desempate: quem te colocou mais alto; depois quem você colocou mais alto).
@@ -6,22 +7,23 @@ const POINTS = { 1: 3, 2: 2, 3: 1 };
 
 /**
  * @param {Array<{round:number, members:number[]}>} groups
- * @param {Object<number, Object<number, number>>} rankings  person -> round -> rank
+ * @param {Object<number, Object<number, number>>} rankings  pessoa -> pessoa votada -> posição
  * @param {number[]} personIds
  */
 function computeResults({ groups, rankings, personIds }) {
-  const partners = {}; // person -> [{id, round}]
-  for (const g of groups) {
+  const partners = {}; // pessoa -> [{id, round}] (cada pessoa uma vez, na primeira viagem em que conversaram)
+  for (const g of groups.slice().sort((a, b) => a.round - b.round)) {
     for (const a of g.members) for (const b of g.members) {
       if (a === b) continue;
-      (partners[a] = partners[a] || []).push({ id: b, round: g.round });
+      const list = (partners[a] = partners[a] || []);
+      if (!list.some(x => x.id === b)) list.push({ id: b, round: g.round });
     }
   }
-  const pts = (from, round) => POINTS[(rankings[from] || {})[round]] || 0;
+  const pts = (from, to) => POINTS[(rankings[from] || {})[to]] || 0;
   const out = {};
   for (const p of personIds) {
     const list = (partners[p] || []).map(({ id, round }) => {
-      const mine = pts(p, round), theirs = pts(id, round);
+      const mine = pts(p, id), theirs = pts(id, p);
       return { id, round, mine, theirs, score: mine + theirs };
     });
     list.sort((a, b) => b.score - a.score || b.theirs - a.theirs || b.mine - a.mine || Math.random() - 0.5);

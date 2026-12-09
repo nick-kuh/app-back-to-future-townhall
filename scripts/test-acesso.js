@@ -19,7 +19,7 @@ const { kvGet, kvSet } = require('../server/db');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → nuvem de palavras → vídeo de abertura → boas-vindas → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'mph', 'closing'];
+  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'mph', 'closing'];
   assert.deepEqual(e.settings.steps.map(kind), defaultKinds);
   assert.equal(e.settings.steps[2].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[1].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
@@ -95,7 +95,7 @@ const { kvGet, kvSet } = require('../server/db');
   // nuvem de palavras, intervalo, capa do Sucesso e encerramento não são confidenciais: o aviso vai para todos
   e.applyStep(id('nuvem')); assert.equal(notes.at(-1).title, 'Word cloud'); assert.equal(notes.at(-1).pt.title, 'Nuvem de palavras'); assert.match(notes.at(-1).es.body, /pantalla/); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('intervalo')); assert.equal(notes.at(-1).title, 'Break'); assert.equal(notes.at(-1).secret, false);
-  e.applyStep(id('capasucesso')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.equal(notes.at(-1).es.title, 'De Vuelta al Éxito'); assert.equal(notes.at(-1).secret, undefined);
+  e.applyStep(id('sucessocapa')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.equal(notes.at(-1).es.title, 'De Vuelta al Éxito'); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('sucfim')); assert.equal(notes.at(-1).title, 'De Volta para o Sucesso'); assert.match(notes.at(-1).body, /encerramento/); assert.match(notes.at(-1).es.body, /cierre/); assert.equal(notes.at(-1).secret, undefined);
   e.applyStep(id('closing')); assert.equal(notes.at(-1).title, 'End of the journey'); assert.match(notes.at(-1).body, /📱/); assert.equal(notes.at(-1).pt.title, 'Fim da viagem'); assert.equal(notes.at(-1).secret, undefined);
 
@@ -156,7 +156,7 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview')).status, 401); assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'errada' })).status, 401);
     assert.match((await call('GET', '/dinamicas')).text, /id="loginForm"/, 'o painel das dinâmicas tem o seu endereço');
     const ovM = (await call('GET', '/api/admin/overview', undefined, M)).json, steps = ovM.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.activity || s.type) === k).id;
-    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 22);
+    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 23);
     assert.equal(ovM.state.screen.qrVisible, false);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, T); assert.equal(r.status, 403);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, M); assert.equal(r.status, 200);
@@ -170,8 +170,8 @@ function sock({ cookie } = {}) {
     let ovT = (await call('GET', '/api/admin/overview', undefined, T)).json;
     assert.equal(ovT.role, 'team'); assert.deepEqual(ovT.words, []); assert.equal(ovT.wordsCloud, null); assert.equal(ovT.feedback, null); assert.equal(ovT.hidden, false);
     // das cenas, só as do bloco Sucesso: o roteiro da viagem e o encerramento (slides 7 e 8, vídeos e nuvem)
-    assert.equal(ovT.cenas.team, true); assert.deepEqual(ovT.cenas.kinds, ['capasucesso', 'sucfim']); assert.deepEqual(Object.keys(ovT.cenas.config), ['capasucesso', 'sucfim', 'anfitrioes']); assert.deepEqual(Object.keys(ovT.cenas.config.anfitrioes), ['sucesso']); assert.deepEqual(Object.keys(ovT.cenas.state), ['sucfim']);
-    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim']);
+    assert.equal(ovT.cenas.team, true); assert.deepEqual(ovT.cenas.kinds, ['sucessocapa', 'capasucesso', 'sucfim']); assert.deepEqual(Object.keys(ovT.cenas.config), ['sucessocapa', 'capasucesso', 'sucfim', 'anfitrioes']); assert.deepEqual(Object.keys(ovT.cenas.config.anfitrioes), ['sucesso']); assert.deepEqual(Object.keys(ovT.cenas.state), ['sucfim']);
+    assert.deepEqual(ovT.settings.steps.map(x => x.cena || x.activity || x.type), ['checkin', 'connections', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim']);
     assert.ok(!('confidencial' in ovT.settings) && !('agenda' in ovT.settings) && !('welcomeText' in ovT.settings), 'só os ajustes das dinâmicas');
     assert.ok(!/Monserrat|Clock Tower|Flight plan|almanac|EXECUTIVE PRODUCERS|Desire at Scale|Emergency alert|flight plan/i.test(JSON.stringify({ ...ovT, people: null })), 'nada do conteúdo do townhall vai para o painel das dinâmicas');
     for (const [url, body] of [['/api/admin/step', { id: id('agenda') }], ['/api/admin/step', { id: id('closing') }], ['/api/admin/step', { id: id('nuvem') }], ['/api/admin/step', { id: id('plano26') }], ['/api/admin/step', { id: id('capajornada') }], ['/api/admin/step', { id: id('ia26') }], ['/api/admin/step', { id: id('intervalo') }],
@@ -193,9 +193,9 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/reflexao', { action: 'open', idx: 0 }, M); assert.equal(r.status, 404);
     r = await call('POST', '/api/admin/aura', { action: 'clear' }, M); assert.equal(r.status, 404);
     // a capa do bloco Sucesso faz parte do Sucesso: a senha das dinâmicas coloca no ar e ela chega a todos, mesmo no modo confidencial
-    r = await call('POST', '/api/admin/step', { id: id('capasucesso') }, T); assert.equal(r.status, 200);
-    let cv = (await call('GET', '/api/state')).json; assert.equal(cv.cena.kind, 'capasucesso'); assert.equal(cv.cena.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(cv.step.transition, true);
-    ovT = (await call('GET', '/api/admin/overview', undefined, T)).json; assert.equal(ovT.hidden, false); assert.equal(ovT.state.step, id('capasucesso'));
+    r = await call('POST', '/api/admin/step', { id: id('sucessocapa') }, T); assert.equal(r.status, 200);
+    let cv = (await call('GET', '/api/state')).json; assert.equal(cv.cena.kind, 'sucessocapa'); assert.equal(cv.cena.quem, 'Lucas Barbosa, Giovana Romão & Maria Eduarda'); assert.equal(cv.step.transition, true);
+    ovT = (await call('GET', '/api/admin/overview', undefined, T)).json; assert.equal(ovT.hidden, false); assert.equal(ovT.state.step, id('sucessocapa'));
     r = await call('POST', '/api/admin/step', { id: id('d1') }, T); assert.equal(r.status, 200); r = await call('POST', '/api/admin/reset', { scope: 'sucesso:d1' }, T); assert.equal(r.status, 200);
     // o encerramento do Sucesso também é da equipe: pôr no ar, andar pelas fases e reiniciar (o conteúdo continua só da senha mestra)
     r = await call('POST', '/api/admin/step', { id: id('sucfim') }, T); assert.equal(r.status, 200);

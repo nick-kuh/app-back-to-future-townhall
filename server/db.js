@@ -46,13 +46,15 @@ CREATE TABLE IF NOT EXISTS seen (
   round INTEGER,
   PRIMARY KEY (person_id, question_id)
 );
-CREATE TABLE IF NOT EXISTS rankings (
+-- votação das Conexões: cada pessoa ordena as pessoas com quem conversou (1º, 2º, 3º…)
+CREATE TABLE IF NOT EXISTS person_ranks (
   person_id INTEGER NOT NULL,
-  round INTEGER NOT NULL,
+  partner_id INTEGER NOT NULL,
   rank INTEGER NOT NULL,
   submitted_at TEXT,
-  PRIMARY KEY (person_id, round)
+  PRIMARY KEY (person_id, partner_id)
 );
+DROP TABLE IF EXISTS rankings;
 CREATE TABLE IF NOT EXISTS results (
   person_id INTEGER PRIMARY KEY,
   match_id INTEGER,
