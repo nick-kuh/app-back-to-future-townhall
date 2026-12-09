@@ -88,9 +88,10 @@ app.use(express.static(path.join(__dirname, '..', 'public'), { etag: true, maxAg
 // Fotos nas cenas: quem fala nas boas-vindas, os líderes da Estratégia 2026 e os indicados dos prêmios ganham a foto de perfil quando o nome escrito
 // na cena aponta para uma pessoa só da lista. "Giovana & Lucas" são duas pessoas (até duas fotos).
 function withPhotos(c) {
-  if (!c || !['boasvindas', 'reconhecimento', 'plano26'].includes(c.kind)) return c;
+  if (!c || !['boasvindas', 'reconhecimento', 'plano26', 'ia26'].includes(c.kind)) return c;
   const people = engine.listPeople(), of = nome => String(nome || '').split(/\s*(?:&|\/| e )\s*/i).map(n => engine.photoByName(n, people)).filter(Boolean).slice(0, 2);
   if (c.kind === 'boasvindas') return { ...c, pessoas: (c.pessoas || []).map(p => ({ ...p, fotos: of(p.nome) })) };
+  if (c.kind === 'ia26') return c.cadeia ? { ...c, cadeia: { ...c.cadeia, cards: c.cadeia.cards.map(x => ({ ...x, fotos: of(x.foto || x.quem) })) } } : c; // Value Creation: quem fez cada caso
   if (c.kind === 'plano26') return { ...c, lideres: (c.lideres || []).map(p => ({ ...p, fotos: of(p.nome) })) }; // os líderes da Estratégia 2026
   return { ...c, vozes: (c.vozes || []).map(({ foto, ...x }) => ({ ...x, fotos: foto ? [foto] : of(x.nome) })), premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
 }

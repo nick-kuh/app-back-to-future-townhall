@@ -2,7 +2,7 @@
 // no deck original) e com a cara do app. Cada cena é um passo do roteiro (tipo "cena") que o Doc coloca no telão:
 //   abertura (vídeo de abertura) · boasvindas · nuvem (duas perguntas no celular e as nuvens de palavras) · agenda (plano de voo)
 //   capajornada (capa da Jornada 2026) · plano26 (Estratégia 2026) · almanaque (Jornada 2026, de dezembro para janeiro) · ia26 (How AI Helped Us,
-//   quatro paradas com o AI Framework e os casos com vídeo)
+//   cinco paradas com o AI Framework e os casos com vídeo)
 //   reconhecimento (prêmios) · intervalo (cronômetro e o alerta de volta) · visao (capa e a Estratégia 2027 em tela cheia)
 //   capasucesso (o roteiro da viagem: o slide 2 do PPT do Sucesso, abre o bloco) · sucfim (encerramento do Sucesso, depois
 //   da dinâmica 4: slides 7 e 8, vídeo de abertura, nuvem do Look Ahead e vídeo de encerramento) · mph (88 MPH)
@@ -25,7 +25,7 @@ const META = {
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
-  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'quatro slides com a DeLorean na estrada, o AI Framework e os casos com vídeo', tr: 'Fasten your seatbelts' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
@@ -278,7 +278,7 @@ const DEFAULT_CONFIG = () => ({
       nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Consumer shows business indicators, not € benefits. Values pending owner validation.',
     },
   },
-  // How AI Helped Us: quatro slides com a DeLorean 3D. "nota" é o roteiro de quem apresenta (só no Painel do Doc).
+  // How AI Helped Us: cinco slides com a DeLorean 3D. "nota" é o roteiro de quem apresenta (só no Painel do Doc).
   // Origem de cada marco da jornada: w = público · g = Unilever global · l = CDIO LATAM.
   ia26: {
     marca: 'CDIO LATAM | TOWNHALL 2026',
@@ -292,6 +292,8 @@ const DEFAULT_CONFIG = () => ({
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
         nota: 'Tell the year as four chapters. Q1: funding was cut, so we invested in skills. Q2: guardrails and governance came before speed. Q3: Copilot for All and the MAKE agents proved scale (11 solutions vs 5 target). Q4: AI became a governed portfolio of 45 initiatives, 15 already Live or Scaled. Sources: Unilever.com, Microsoft UK Stories, PCHC AI 2026 emails, Copilot for All note, AI Governance updates, Viva Engage, MAKE Copilot Agents Journey, DevOps AI export 25 Nov 2026.' },
+      { tipo: 'cadeia', parada: 'Value creation', kicker: 'CONNECTED JOURNEY · FROM THE FACTORY FLOOR TO THE CONSUMER', titulo: 'AI Framework in action: *Value Creation* across the chain',
+        nota: 'Eight delivered cases, each with the person behind it. CDIO BPC cases come from the DevOps AI portfolio; cards tagged HC LATAM come from the Home Care LATAM AI Journey 2026 inventory: gains are measured or declared by each area and are not added up or converted into money.' },
       { tipo: 'habito', parada: 'Daily habit', kicker: 'AI ENABLEMENT · CONSUMER LATAM', titulo: 'From training to daily habit: *AI capability at scale*',
         nota: 'Training turned licences into habit: +130 trainings and 6,000+ people upskilled; 76% of licensed users active in the last 30 days, with prompts per user up strongly since January. Source: Consumer LATAM H2 Priorities (AI Journey slides, data as of Oct 2026, Copilot licence dashboard). Note: trainings total and vs-January growth are flagged as unverified in the source.' },
       { tipo: 'casos', parada: 'AI in action', kicker: 'AI IN ACTION · CASE + CAPABILITY', titulo: 'Closer to the work: *AI cases and AI capability*', sub: 'AI supporting portfolio governance, measurable geo-targeted media and practical capability building at scale.',
@@ -325,6 +327,21 @@ const DEFAULT_CONFIG = () => ({
       fluxo: [['REGISTER', 'Every use case enters one inventory with problem, solution, value and owner'], ['TRACK', 'Status, adoption and time-to-value followed in one governed portfolio'], ['EVOLVE', 'Enable → Experiment → Prove → Scale']],
       habilitadores: ['ENABLERS ACROSS THE LOOP', ['Governance & Risk', 'People & Culture', 'Security & Compliance', 'Technology & Architecture', 'Measurement & Value Realization']],
       voltar: '← Back to the journey',
+    },
+    // Value Creation: os 8 casos entregues (Live & Scaled), cada um com quem fez (nome na carta e a foto de perfil, achada pelo
+    // nome completo em "foto" ou, sem ele, pelo nome da carta)
+    cadeia: {
+      label: ['DELIVERED', 'Live & Scaled · recorded impact'],
+      cards: [
+        { area: 'R&D', tag: 'LIVE', t: 'AI Anvisa Monitor', o: 'ANVISA registrations monitored with Databricks + GenAI.', v: '+6 months', l: 'anticipation · ~120 h/mo freed', quem: 'Mari Dellamea', foto: 'Marianna Dellamea' },
+        { area: 'CSP', tag: 'LIVE', t: 'Agente Pricing Skin', o: 'Automated competitor ecommerce pricing.', v: '~€33.5k', l: 'saving in 3 months', quem: 'Pedro Teixeira' },
+        { area: 'MAKE', tag: 'SCALED', t: 'Security System Aguaí', o: 'Visual recognition flags safety risks.', v: '−30%', l: 'accident risk', quem: 'Amanda Papucci' },
+        { area: 'CSP', tag: 'SCALED', t: 'Rede Entregáveis Inovação', o: 'Automated innovation-deliverable governance.', v: '88 h/mo', l: 'manual work reduced', quem: 'Italo', foto: 'Italo V Santos' },
+        { area: 'MAKE · NE PLANTS', tag: 'LIVE', hc: 'HC LATAM', t: 'Maintenance technical agent', o: 'Technical support agent for plant maintenance.', v: '40 h → 10 min', l: 'per week', quem: 'Duda', foto: 'Maria Eduarda' },
+        { area: 'CMI', tag: 'LIVE', hc: 'HC LATAM', t: 'Nielsen market share report', o: 'Excel + VBA built with AI, co-created with CMI.', v: '1h30 → 30 s', l: '~78 h/year back · 180× faster', quem: 'Jesus', foto: 'Jesus Regajo' },
+        { area: 'ENGINEERING', tag: 'LIVE', hc: 'HC LATAM', t: 'RFP bid equalization', o: 'Agent compares bids and scorecards against criteria.', v: '3–5 d → ~5 h', l: 'per bidding process', quem: 'Jesus', foto: 'Jesus Regajo' },
+        { area: 'SALES NE', tag: 'LIVE', hc: 'HC LATAM', t: 'Settlement PDF reader', o: 'Reads settlements and builds Excel + executive summary.', v: '1h30 → 5–10 min', l: 'per settlement', quem: 'Jesus', foto: 'Jesus Regajo' },
+      ],
     },
     // Indicadores e vídeos dos quatro casos, na ordem de apresentação.
     casos: [
@@ -616,7 +633,8 @@ const defaultState = () => ({
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
 // v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos) · v18: Jornada 2026 com os itens do bloco v5
-const CONFIG_VERSION = 18;
+// v19: How AI Helped Us ganha de volta o slide Value Creation (3º), com quem fez cada caso
+const CONFIG_VERSION = 19;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -701,10 +719,11 @@ function createCenas() {
   if (!Array.isArray(ai.vistos)) ai.vistos = [];
   if (savedV < 13) {
     // A antiga cadeia de valor leva ao Daily Habit, e o antigo encerramento leva aos casos.
-    const oldSlideMap = [0, 1, 2, 3, 2, 3], oldCases = ['aura', 'raiz', 'comm', 'radar'];
+    const oldSlideMap = [0, 1, 2, 4, 3, 4], oldCases = ['aura', 'raiz', 'comm', 'radar'];
     ai.slide = oldSlideMap[int(ai.slide, 0, oldSlideMap.length - 1, 0)];
     ai.vistos = ai.vistos.filter(Number.isInteger).map(i => casos.findIndex(c => c.id === oldCases[i]));
   }
+  if (savedV < 19 && savedV >= 13 && Number.isInteger(ai.slide) && ai.slide >= 2) ai.slide += 1; // v19: Value Creation volta como 3º slide
   ai.slide = int(ai.slide, 0, slides.length - 1, 0);
   ai.fw = !!ai.fw && slides[ai.slide].tipo === 'jornada'; ai.fwVisto = !!ai.fwVisto;
   ai.caso = -1; ai.paused = false;

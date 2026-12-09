@@ -168,7 +168,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
-- **How AI Helped Us.** O botão principal percorre os quatro slides, o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel.
+- **How AI Helped Us.** O botão principal percorre os cinco slides (incluindo Value Creation, com a foto e o nome de quem fez cada projeto), o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel.
   - **Da Raiz ao Share.** Abra o caso para exibir a foto já incluída no app. Clique em **Encerrar apresentação** para voltar aos indicadores. O botão **Trocar foto** fica em **Preparar → Agenda e cenas → How AI Helped Us**.
 - **Nuvem de palavras:** ao entrar no ar, o telão já mostra tudo o que foi respondido desde o login e quem ainda não respondeu recebe a pergunta.
 - **Estratégia 2026:** o plano inteiro aparece de uma vez; os botões `1 · Desire at Scale` … `5 · Governance & Culture`
@@ -710,7 +710,7 @@ o nome, o que está acontecendo agora, o que vem **a seguir** e as **etapas do b
 numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos, inclusive as dinâmicas: nas **Conexões**,
 Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Como funciona o match → Votação → Match liberado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
 Respostas no telão → Sorteio; no **encerramento do Sucesso**, slides 7 e 8 → primeiro vídeo → nuvem da pergunta 4 → segundo vídeo;
-no **How AI Helped Us**, os quatro slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
+no **How AI Helped Us**, os cinco slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
 da Estratégia 2026, abertura → cada prêmio → Hall da Fama → cada stakeholder no Reconhecimento, o cronômetro do intervalo, a capa
 ou a estratégia em tela cheia na Visão 2027 e o 88 MPH. (A linha do tempo dos atos saiu: o roteiro, à esquerda, já mostra
 tudo.)

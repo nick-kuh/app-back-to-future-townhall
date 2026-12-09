@@ -403,9 +403,9 @@ window.Cenas = (() => {
   }
 
   /* ================= HOW AI HELPED US =================
-   * A DeLorean percorre quatro paradas. O AI Framework abre sobre a jornada, e cada vídeo de AI in Action
+   * A DeLorean percorre cinco paradas. O AI Framework abre sobre a jornada, e cada vídeo de AI in Action
    * toca em tela grande sobre os cartões com os indicadores. */
-  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--yellow)', '#b08cff'];
+  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--green)', 'var(--yellow)', '#b08cff'];
   const IA_O = { w: '#ffd34d', g: '#b48cff', l: '#4ce0a3' };                       // origem do marco: público · Unilever global · CDIO LATAM
   const IA_CC = { cyan: 'var(--cyan)', orange: 'var(--orange)', purple: '#b875ff', green: 'var(--green)', pro: '#a9bdd0', blue: '#3d8bff' };
   const iaCmd = (action, extra) => { if (hooks.emit) hooks.emit('cena:cmd', { kind: 'ia26', action, ...(extra || {}) }); };
@@ -434,6 +434,11 @@ window.Cenas = (() => {
           <div class="fw-flow">${f.fluxo.map(([t, d], k) => `${k ? '<i>→</i>' : ''}<div style="--d:${k + 6}"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div></div></div>
       <div class="fw-en"><b>${esc(f.habilitadores[0])}</b>${f.habilitadores[1].map((t, k) => `<span style="--d:${k}">${esc(t)}</span>`).join('')}</div></div>`;
   }
+  // Value Creation: os 8 casos entregues, cada um com a foto e o nome de quem fez
+  const iaCadeia = c => `<div class="ia-ch"><div class="lab"><span>${esc(c.cadeia.label[0])}</span><small>${esc(c.cadeia.label[1])}</small></div>
+    <div class="ia-chg">${c.cadeia.cards.map((x, k) => `<article class="${x.hc ? 'hc' : ''}" style="--d:${k}"><header><span>${esc(x.area)}</span><mark>${esc(x.tag)}</mark></header>${x.hc ? `<i class="hct">${esc(x.hc)}</i>` : ''}
+      <h2>${esc(x.t)}</h2><p>${esc(x.o)}</p><footer><strong>${esc(x.v)}</strong><small>${esc(x.l)}</small></footer>
+      ${x.quem ? `<div class="who">${faces({ nome: x.foto || x.quem, fotos: (x.fotos || []).slice(0, 1) })}<b>${esc(x.quem)}</b></div>` : ''}</article>`).join('')}</div></div>`;
   function iaCasos(c) {
     const T = c.casoTextos;
     return `<div class="ia-cases" id="iaCases">${c.casos.map((x, k) => `<article class="ia-case" data-i="${k}" data-id="${esc(x.id)}" style="--c:${IA_CC[x.cor]};--d:${k}">
@@ -462,7 +467,7 @@ window.Cenas = (() => {
   function iaSlideHtml(c, i) {
     const x = c.slides[i] || {};
     if (x.tipo === 'pergunta') return `<div class="ia-q"><h1 id="iaQ" data-t="${esc(x.titulo)}">${esc(x.titulo)}</h1>${hostsRow(c, 'center ia-hosts')}</div>`;
-    const body = { jornada: iaJornada, habito: iaHabito, casos: iaCasos }[x.tipo];
+    const body = { jornada: iaJornada, cadeia: iaCadeia, habito: iaHabito, casos: iaCasos }[x.tipo];
     return `${iaHead(c, x)}<div class="ia-body t-${x.tipo}">${body ? body(c) : ''}</div>`;
   }
   function vIa26(c) {

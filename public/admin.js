@@ -439,7 +439,7 @@
   const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: capa e resultados do UniVoice 2026 CDIO LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
     nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
-    ia26: 'Celulares: acompanham o slide e o caso · Telão: quatro paradas de How AI Helped Us, o AI Framework e os casos com vídeo',
+    ia26: 'Celulares: acompanham o slide e o caso · Telão: cinco paradas de How AI Helped Us, o AI Framework, o Value Creation e os casos com vídeo',
     plano26: 'Celulares: "olhe para o telão" · Telão: o plano estratégico LATAM GDT 2026, no visual do filme',
     sucessocapa: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Sucesso (só o título e quem apresenta)',
     capasucesso: 'Celulares: "olhe para o telão" · Telão: o roteiro da viagem (slide 2 do PPT, em inglês) e quem conduz',
