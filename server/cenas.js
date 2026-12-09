@@ -288,8 +288,8 @@ const DEFAULT_CONFIG = () => ({
     // o fim do bloco: o recado em vídeo de quem está do outro lado (as cartas viram e o vídeo toca em tela cheia, como os casos do How AI Helped Us)
     vozesTitulo: 'Voices from our *stakeholders*', vozesSub: 'What the business says about our 2026.',
     vozes: [
-      { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4' },
-      { nome: 'Bettania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4' },
+      { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
+      { nome: 'Bettania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
     ],
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -463,7 +463,9 @@ function cleanSection(key, cur, p) {
         const vozes = p.vozes.slice(0, 4).map(x => {
           const v = String((x && x.video) || '').trim(), u = url(v);
           if (v && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400);
-          return { nome: clip(x && x.nome, 60), cargo: clip(x && x.cargo, 60), area: clip(x && x.area, 60), video: u };
+          // a foto: o endereço dado; sem o campo, fica a que a pessoa já tinha (pelo nome)
+          const foto = x && x.foto !== undefined ? url(x.foto) : ((cur.vozes || []).find(y => y.nome === clip(x && x.nome, 60)) || {}).foto || '';
+          return { nome: clip(x && x.nome, 60), cargo: clip(x && x.cargo, 60), area: clip(x && x.area, 60), video: u, foto };
         }).filter(x => x.nome);
         out.vozes = vozes;
       }

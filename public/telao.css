@@ -328,7 +328,7 @@ body.dim .sky{filter:brightness(.56) saturate(.85);transition:filter 1.2s}
 @keyframes trland{from{transform:scale(2.4);opacity:0}to{transform:none;opacity:1}}
 .tr-mph{font:900 italic clamp(30px,5vw,84px) var(--display);color:var(--yellow);text-shadow:0 0 30px var(--orange);letter-spacing:.06em}
 .tr-top{display:flex;align-items:center;gap:1.4vw;font-size:clamp(20px,3vw,52px)}
-.tr-name{font-size:clamp(60px,12vw,210px);line-height:1.02;text-align:center;overflow-wrap:anywhere}
+.tr-name{font-size:clamp(60px,12vw,210px);line-height:1.02;text-align:center;white-space:nowrap}
 .tr-name .long{font-size:.56em}
 .tr-name .bttf{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:.04em .14em}
 .tr.long .tr-fire{bottom:14vh}.tr.long .tr-fire.f2{bottom:9vh}

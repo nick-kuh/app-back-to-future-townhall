@@ -41,7 +41,7 @@
     },
   };
   // quem "você" conheceu: três viagens, a terceira em trio. order = a ordem em que você toca
-  const YEARS = ['1985', '1955', '2015'];
+  const YEARS = ['1985', '1955', '2026'];
   const PEOPLE = [
     { n: 'Ana Lima', c: '#ff6b9d', trip: 1, order: 2 },
     { n: 'Bruno Costa', c: '#2ee6d6', trip: 2, order: 1 },

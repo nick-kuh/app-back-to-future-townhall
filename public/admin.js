@@ -721,7 +721,9 @@
       else if (x.tipo === 'casos' && nextCase >= 0) out.primary = cenaBtn(`▶ Caso ${nextCase + 1}: ${esc(casos[nextCase].nome)}`, k, 'caso', { cls: 'big', data: { n: nextCase } });
       else out.primary = last ? null : cenaBtn(`Próximo slide → ${esc(sl[i + 1].parada)}`, k, 'prox', { cls: 'big' });
       out.back = i > 0 || st.fw || st.caso >= 0 ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
-      out.secondary = [out.back, x.tipo === 'jornada' && !st.fw && st.fwVisto ? cenaBtn('◆ Abrir o AI Framework de novo', k, 'fw', { cls: 'ghost', data: { on: '1' } }) : '',
+      // na jornada, as duas saídas ficam à mão: abrir o AI Framework ou seguir direto para o próximo slide (Daily Habit)
+      const toNext = x.tipo === 'jornada' && !last && (st.fw || !st.fwVisto) ? cenaBtn(`${st.fw ? 'Fechar e ir' : 'Pular o framework e ir'} para ${esc(sl[i + 1].parada)} →`, k, 'prox', { cls: 'ghost' }) : '';
+      out.secondary = [out.back, toNext, x.tipo === 'jornada' && !st.fw && st.fwVisto ? cenaBtn('◆ Abrir o AI Framework de novo', k, 'fw', { cls: 'ghost', data: { on: '1' } }) : '',
         x.tipo === 'casos' && vis.length ? cenaBtn('↺ Reiniciar sequência de casos', k, 'limpar', { cls: 'ghost' }) : '', ...(last ? [] : [cenaBtn('⏭ Ir para AI in Action', k, 'slide', { cls: 'ghost', data: { n: sl.length - 1 } })])];
       out.busy = !last ? `Ainda faltam ${sl.length - 1 - i} slide(s) do How AI Helped Us. Avançar mesmo assim?` : nextCase >= 0 ? 'Ainda há casos abertos ou a apresentar. Avançar mesmo assim?' : '';
       out.more = note;
@@ -1295,7 +1297,7 @@
     reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui. No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas e a do vencedor vira. Só o Painel do Doc vê os nomes antes.',
       [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
         T('vozesTitulo', 'Recado dos stakeholders · título (o fim do bloco)'), T('vozesSub', 'Recado dos stakeholders · frase'),
-        LINES('vozes', 'Stakeholders, um por linha: nome | cargo | área | vídeo (https://… ou /videos/…; vazio = arrastar o arquivo para a carta no telão)', ['nome', 'cargo', 'area', 'video']),
+        LINES('vozes', 'Stakeholders, um por linha: nome | cargo | área | vídeo (https://… ou /videos/…; vazio = arrastar o arquivo para a carta no telão) | foto (https://… ou /img/…; vazio = iniciais)', ['nome', 'cargo', 'area', 'video', 'foto']),
         SEL('carga', 'Antes de virar a carta…', [['nenhum', '🃏 Nada: das cartas viradas direto para a revelação (padrão, sem aplausos)'], ['mic', '🎤 Os aplausos da sala (o microfone do Painel do Doc ouve)'], ['ambos', '🎤 + 📱 Os aplausos e os toques nos celulares'], ['toques', '📱 Só os toques no botão dos celulares']]),
         CHECK('exemplo', 'Os nomes ainda são de exemplo (mostra o aviso "NOMES DE EXEMPLO" no telão)')]],
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',

@@ -92,7 +92,7 @@ function withPhotos(c) {
   const people = engine.listPeople(), of = nome => String(nome || '').split(/\s*(?:&|\/| e )\s*/i).map(n => engine.photoByName(n, people)).filter(Boolean).slice(0, 2);
   if (c.kind === 'boasvindas') return { ...c, pessoas: (c.pessoas || []).map(p => ({ ...p, fotos: of(p.nome) })) };
   if (c.kind === 'plano26') return { ...c, lideres: (c.lideres || []).map(p => ({ ...p, fotos: of(p.nome) })) }; // os líderes da Estratégia 2026
-  return { ...c, vozes: (c.vozes || []).map(x => ({ ...x, fotos: of(x.nome) })), premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
+  return { ...c, vozes: (c.vozes || []).map(({ foto, ...x }) => ({ ...x, fotos: foto ? [foto] : of(x.nome) })), premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
 }
 // Modo confidencial: quem não entrou com a senha mestra não recebe as cenas do deck, os blocos de fala nem os créditos.
 // Enquanto um desses passos está no ar, os celulares e os outros telões veem a tela de "olhos no telão".

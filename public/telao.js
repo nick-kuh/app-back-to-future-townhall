@@ -267,6 +267,24 @@
       default: return { id: 'welcome', type: 'checkin', name: 'CHECK-IN' };
     }
   }
+  // o nome do bloco na chegada fica numa linha só ("CONNECTIONS" quebrava em duas): mede o texto com a fonte do logo e
+  // diminui a letra até caber na largura da tela
+  function setTrName(name) {
+    const el = $('#trName'); el.textContent = name; el.classList.toggle('long', name.length > 18);
+    const fit = () => {
+      if (el.textContent !== name) return;
+      el.style.fontSize = '';
+      try {
+        const cs = getComputedStyle(el), size = parseFloat(cs.fontSize), cv = setTrName.cv || (setTrName.cv = document.createElement('canvas')), ctx = cv.getContext('2d');
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const txt = cs.textTransform === 'uppercase' ? name.toUpperCase() : name, ls = parseFloat(cs.letterSpacing) || 0;
+        const w = ctx.measureText(txt).width + ls * txt.length + size * .45, max = window.innerWidth * .9; // + o respiro dos lados (padding e itálico)
+        if (w > max) el.style.fontSize = Math.floor(size * max / w) + 'px';
+      } catch { /* segue com o tamanho do CSS */ }
+    };
+    fit();
+    if (document.fonts) document.fonts.load(`italic 400 100px "BTTF Logo"`).then(fit, () => {}); // a fonte do logo ainda carregando: mede de novo
+  }
   function playTransition(from, to) {
     const el = $('#tr'), cfg = to.tr || TR[to.type] || TR.checkin, led = v => String(v).toUpperCase().slice(0, 26);
     const secs = Number(S.state.settings.transitionSeconds) || 1.5, quick = to.type === 'message' || to.type === 'standby';
@@ -274,7 +292,7 @@
     if (quick || secs < 3) { // salto relâmpago (padrão, ~1,5 s): rastro de luz, o nome do bloco em letras do logo, o fogo e o clarão
       const D = quick ? 1100 : Math.max(900, secs * 1000), later = (ms, fn) => S.trT.push(setTimeout(fn, ms));
       el.dataset.kind = 'jump'; el.classList.add('jump'); el.style.setProperty('--jd', D + 'ms');
-      $('#trName').textContent = to.name; $('#trName').classList.toggle('long', to.name.length > 18);
+      setTrName(to.name);
       $('#trJumpTo').textContent = to.type === 'closing' ? 'TO BE CONTINUED…' : 'DESTINATION';
       void el.offsetWidth; el.classList.add('on');
       if (window.Trilha) Trilha.sfx('warp', Math.max(.4, (D - 500) / 1000));
@@ -308,7 +326,7 @@
     const dest = led(to.name), num = $('#trNum'), unit = $('#trUnit'), step = $('#trStep'), bar = $('#trBar');
     const phase = (name, text) => { el.dataset.phase = name; step.textContent = text; };
     el.dataset.kind = 'trip'; $('#trDest').textContent = '';
-    $('#trName').textContent = to.name; $('#trName').classList.toggle('long', to.name.length > 18);
+    setTrName(to.name);
     $('#trArrive').textContent = to.type === 'closing' ? 'TO BE CONTINUED…' : '88 MPH!';
     void el.offsetWidth; el.classList.add('on', 'long'); phase('type', 'SETTING THE DESTINATION TIME…');
     bar.style.transition = 'none'; bar.style.width = '0'; void bar.offsetWidth; bar.style.transition = `width ${T.arrive}ms linear`; bar.style.width = '100%';
@@ -415,7 +433,7 @@
           <div class="sf-title ${(theme || title).length > 26 ? 'long' : ''}"><span class="bttf">${esc(theme || title)}</span></div>
           <div class="sf-fire"><i></i><i></i></div>
           ${g.speaker ? `<div class="sf-plate"><small>HILL VALLEY · ON STAGE</small><b>${esc(g.speaker)}</b></div>` : ''}
-          <div class="sf-circ"><span class="r"><small>DESTINATION TIME</small><b>OCT 21 2015 04:29</b></span><span class="g"><small>PRESENT TIME</small><b>OCT 26 1985 01:21</b></span><span class="a"><small>LAST TIME DEPARTED</small><b>NOV 05 1955 06:00</b></span></div>
+          <div class="sf-circ"><span class="r"><small>DESTINATION TIME</small><b>OCT 21 2026 04:29</b></span><span class="g"><small>PRESENT TIME</small><b>OCT 26 1985 01:21</b></span><span class="a"><small>LAST TIME DEPARTED</small><b>NOV 05 1955 06:00</b></span></div>
         </div>`];
     }
     if (b === 'message') { const m = st.message; return ['message', `<div class="msg"><div class="e">${esc(m.emoji || '📣')}</div></div><div class="title">${esc(m.title)}</div><div class="msg"><p>${linkify(m.body)}</p></div>`]; }
