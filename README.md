@@ -139,7 +139,7 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
-| | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v4): 12 meses, 64 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 51 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
+| | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v5): 12 meses, 93 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 73 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |

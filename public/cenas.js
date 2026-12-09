@@ -331,7 +331,7 @@ window.Cenas = (() => {
             <div class="pg-subs">${Object.keys(c.subs).map(sk => `<div class="pg-sub"><h5>${esc(c.subs[sk])}</h5><div class="pg-mt">${ind.filter(x => x.s === sk).map(x => `<div><b>${esc(x.v)}</b><small>${esc(x.l)}</small></div>`).join('')}</div></div>`).join('')}</div></div>`
         : `<div class="pg-col" style="--c:${d.cor};--i:${k}"><h4><span>${esc(d.name)}</span></h4>
             <div class="pg-ck"><span><b>${d.n}</b><small>DELIVERED</small></span><span><b>${esc(d.txt)}</b><small>BENEFITS</small></span></div>
-            ${c.itens.filter(x => x.d === d.d && x.k !== 'C').map(row).join('')}</div>`).join('')}</div>
+            ${((r) => `<div class="pg-list${r.length > 30 ? ' three' : r.length > 20 ? ' two' : ''}">${r.map(row).join('')}</div>`)(c.itens.filter(x => x.d === d.d && x.k !== 'C'))}</div>`).join('')}</div>
       <p class="pg-note">${formatPageNumbers(pg.nota)}</p>`;
   }
   function alMonth(c, i, animate) {
@@ -345,7 +345,7 @@ window.Cenas = (() => {
     $('#alQ').textContent = `Q${Math.floor(m / 3) + 1} · 2026`;
     const dl = it.filter(x => x.k === 'E').length, ms = it.filter(x => x.k === 'M').length;
     $('#alSt').innerHTML = `<span><b>${dl}</b>delivered</span><span><b>${ms}</b>${ms === 1 ? 'milestone in motion' : 'milestones in motion'}</span>`;
-    const box = $('#alCards'); box.className = `al-cards ${it.length > 4 ? 'cmp' : ''} ${it.length > 6 ? 'cmp3' : ''} ${animate ? 'anim' : ''}`;
+    const box = $('#alCards'); box.className = `al-cards ${it.length > 4 ? 'cmp' : ''} ${it.length > 6 ? 'cmp3' : ''} ${it.length > 12 ? 'cmp4' : ''} ${animate ? 'anim' : ''}`;
     box.innerHTML = blank ? '' : it.map((e, k) => `<div class="al-card k${e.k} ${off.has(e.k) || (e.d && off.has(e.d)) ? 'hid' : ''}" style="--i:${k};--c:${TIPO_C[e.k]};--b:${dCor(c, e.d)}"><small><span>${esc(c.tipos[e.k].toUpperCase())}${e.tbc ? '<span class="tbc">DATE TBC</span>' : ''}</span>${e.d ? `<em>${esc(dTag(c, e))}</em>` : ''}</small><p>${esc(e.t)}</p>${e.k === 'E' ? '<div class="stamp">DELIVERED<i>2026 ✓</i></div>' : ''}</div>`).join('');
     if (animate && !blank) { sfx('key', m); if (dl) { later(650, () => sfx('reveal')); later(900, () => { const r = $('.al-card.kE:not(.hid)'); if (r) { const b = r.getBoundingClientRect(); confetti(70, (b.right - 60) / innerWidth, (b.top + b.height / 2) / innerHeight); } }); } }
   }

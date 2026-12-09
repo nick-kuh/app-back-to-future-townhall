@@ -65,20 +65,26 @@ const SUBS = { INS: 'Insights', MED: 'Media & Influencer', DCOM: 'dCom & Social 
 const NAO_SOMA = { rv: 'Risk avoided', ex: 'Expected' }; // valores mostrados, mas fora dos totais
 const TIPOS = { E: 'Delivered', M: 'Milestone', R: 'Result', C: 'Context' };
 
-// Almanaque 2026 (bloco v4): [mês (0 a 11), tipo (E entregue · M marco · R resultado · C contexto), departamento, sub-categoria do
+// Almanaque 2026 (bloco v5): [mês (0 a 11), tipo (E entregue · M marco · R resultado · C contexto), departamento, sub-categoria do
 // Consumer, benefício em €, não soma (rv risco evitado · ex esperado), data a confirmar (1 = DATE TBC), texto].
-// Os totais contam só as entregas (E) com benefício que soma: 51 entregas · €51.0M.
+// Os totais contam só as entregas (E) com benefício que soma: 73 entregas · €51.0M.
 const ALMANAQUE = [
   [0, 'E', 'SC', '', 0, '', 0, 'Automated Stock Rebalance in Kinaxis live · HC Brazil planning'],
+  [0, 'E', 'SC', '', 0, '', 0, 'Etiquetadora automática - Pouso Alegre'],
   [1, 'E', 'SC', '', 37800, '', 0, 'Predictive Maintenance Igarassu · ML predicts failures · €37.8K (€31.5K in 2026)'],
+  [1, 'E', 'SC', '', 0, '', 0, 'Etiquetadora automática - Valinhos'],
   [2, 'E', 'CO', '', 0, '', 0, 'SIDOM UY & PY + CR AR · fiscal compliance River Plate'],
   [2, 'E', 'CO', '', 0, '', 0, 'OTM Reloaded AR · Wave 1 (Q1)'],
   [2, 'E', 'CO', '', 0, '', 0, 'OTM BR · Wave 1 POB Tender & Pick-up / Delivery Appointment (Q1)'],
   [2, 'E', 'CO', '', 0, '', 0, 'Minecraft HUB FG · tax automation (Q1)'],
   [2, 'E', 'CON', 'INS', 0, '', 1, 'HC Nielsen share automation · weekly report from 90 min to 30 s'],
+  [2, 'E', 'SC', '', 0, '', 0, 'Projeto Reimagine - Vinhedo BW - Agile'],
+  [2, 'E', 'SC', '', 0, '', 0, 'Projeto Reimagine - Vinhedo BW - Omega'],
+  [2, 'E', 'SC', '', 0, '', 0, 'Projeto Reimagine - Vinhedo BW - Spotify'],
   [3, 'E', 'CO', '', 11000000, '', 0, 'EOTTS Logistics Pack Go-Live (Q2) · €11M'],
   [3, 'E', 'CO', '', 30000000, '', 0, 'Minecraft Wave 2 · Raw Materials HUB (Q2) · €30M program value'],
   [3, 'E', 'SC', '', 1000000, '', 0, 'Chuck Norris · Suape line from repurposed assets · €1M savings'],
+  [3, 'E', 'SC', '', 0, '', 0, 'Assessment - Projeto RFID - CCL'],
   [3, 'E', 'CON', 'MED', 0, '', 1, 'Media data foundation · Azure → Google Cloud · 100% BR media investment, 12 sources'],
   [4, 'M', 'SC', '', 0, '', 0, 'Digital Master Plan BR: MIRAI denied, waves re-scoped'],
   [4, 'E', 'SC', '', 7300000, '', 0, 'ARES · new HC line A10 Vinhedo · €7.3M savings with McGuyver'],
@@ -95,7 +101,13 @@ const ALMANAQUE = [
   [5, 'E', 'CD', '', 0, '', 0, 'SKY 3.0 MX · AI demand generation POC with Walmart (Q2)'],
   [5, 'E', 'CON', 'MED', 0, '', 0, 'Generative AI content · 800+ PC assets in H1 · 14.7K BAIS assets'],
   [5, 'E', 'CON', 'MED', 0, '', 1, 'FIFA World Cup · AI finds 90K+ conversations · 76% of suggestions approved'],
+  [5, 'E', 'SC', '', 0, '', 0, 'Projeto Schumacker - BW Vinhedo'],
+  [5, 'E', 'SC', '', 0, '', 0, 'Projeto Vinicius - PC Vinhedo'],
+  [5, 'E', 'SC', '', 0, '', 0, 'Automação Planning Cotas'],
+  [5, 'E', 'SC', '', 0, '', 0, 'Assistente Make Sistemas Locais'],
+  [5, 'E', 'SC', '', 0, '', 0, 'Agente Diarização'],
   [6, 'E', 'SC', '', 0, '', 0, 'Yard Management BR & Pack Guru BR Go-Live'],
+  [6, 'E', 'SC', '', 0, '', 0, 'Projeto MES - Aguaí'],
   [6, 'E', 'CO', '', 202000, '', 0, 'AOF Argentina · €202K · 3,534 h unlocked · +26% non-touch orders'],
   [6, 'E', 'CON', 'DCOM', 0, '', 1, 'Kwery Brazil · TRESemmé pilot 67 → 885 units in 2 weeks · 100% content quality'],
   [6, 'E', 'CON', 'GEO', 0, '', 1, '15 brand websites optimized for AI search · BR, AR, MX'],
@@ -110,6 +122,7 @@ const ALMANAQUE = [
   [8, 'E', 'SC', '', 0, '', 0, 'Chanel – Comfort Boom Indaiatuba · Sep 30'],
   [8, 'E', 'SC', '', 10400000, 'ex', 0, 'Inbound WMS Indaiatuba · Appius foundation · €10.4M expected from Q4\'27'],
   [8, 'E', 'SC', '', 177000, '', 0, 'Inventory 2.0 PLN · AGV + computer vision · €177K'],
+  [8, 'E', 'SC', '', 0, '', 0, 'Maturação Web - Implementação ANVISA HC'],
   [8, 'E', 'CON', 'COP', 0, '', 0, 'Copilot Wave 2 Tortuguitas HC · 5 agents vs. goal 3 · 40+ trained'],
   [8, 'E', 'CON', 'GEO', 0, '', 1, 'R&D Hair Content Agent · ~900 articles · 1 agent for Dove & Seda'],
   [8, 'E', 'CON', 'BT', 0, '', 1, 'ANVISA AI monitoring · 6+ months early view of competitor launches · 120 h/month saved'],
@@ -118,6 +131,10 @@ const ALMANAQUE = [
   [9, 'M', 'CD', '', 0, '', 0, 'Hermes AI 2027 funding discussion'],
   [9, 'E', 'SC', '', 0, '', 0, 'Safety Suite Indaiatuba · AI for safety · delivered early (Oct 14)'],
   [9, 'E', 'SC', '', 378000, '', 0, 'Wrong Addition Tortuguitas · €378K · fewer raw-material errors'],
+  [9, 'E', 'SC', '', 0, '', 0, 'Assessment - Smart Warehouse, Valinhos'],
+  [9, 'E', 'SC', '', 0, '', 0, 'Alteração range Production Order'],
+  [9, 'E', 'SC', '', 0, '', 0, 'Agente IA Planit Metrics - Quality Vinhedo'],
+  [9, 'E', 'SC', '', 0, '', 0, 'Automação de Produtos Químicos Controlados'],
   [9, 'E', 'CO', '', 115000, '', 0, 'HAP R&R + Chatbot · automated customer support · €115K'],
   [9, 'E', 'CON', 'COP', 0, '', 0, 'Copilot Forward PC Supply Chain LATAM · BR, AR, MX · ES & PT'],
   [9, 'E', 'CON', 'DCOM', 0, '', 0, 'Kwery Mexico · TRESemmé Amazon 4.6× units · 3× sales'],
@@ -128,11 +145,23 @@ const ALMANAQUE = [
   [10, 'M', 'DATA', '', 301250, '', 0, 'Phoenix · Data Squad BR · €301K value unlock · 7,712 h saved · 91 screens · +16 p.p. FA-CD'],
   [10, 'M', 'CD', '', 0, '', 0, 'EDDGIE BR H2 · CRM in test'],
   [10, 'M', 'SC', '', 0, '', 0, 'DMP Mexico Go-Live (planned)'],
+  [10, 'E', 'SC', '', 0, '', 0, 'Assessment South Pole - Vinhedo'],
+  [10, 'E', 'SC', '', 0, '', 0, 'Criação de armazéns externos - Anvisa'],
+  [10, 'E', 'SC', '', 0, '', 0, 'TLS Cipher Suite'],
+  [10, 'E', 'SC', '', 0, '', 0, 'Risk Equalizer — App, Automação, IA'],
+  [10, 'E', 'SC', '', 0, '', 0, 'Dashboard Decisão de Uso Qualidade / Planning - BI'],
   [10, 'E', 'CD', '', 120000, '', 0, 'Mistral & Unitrack · OSA/STK prioritization · €120K · +0.2% OSA'],
   [10, 'E', 'CON', 'INS', 0, '', 1, 'Purple Radar · 63K consumer signals → 12 trends'],
   [10, 'E', 'CON', 'BT', 0, '', 0, 'Violet · 279 artwork projects in 2026 (to Nov 24)'],
   [11, 'M', 'CD', '', 0, '', 0, 'EDDGIE BR H2 · CRM deploy 01/12'],
   [11, 'M', 'SC', '', 0, '', 0, 'SPC Indaiatuba · Statistical Process Control (PGLS)'],
+  [11, 'M', 'SC', '', 0, '', 0, 'Maturação Web - Cyber Assessments'],
+  [11, 'M', 'SC', '', 0, '', 0, 'P&A - SAP WM - Valinhos'],
+  [11, 'M', 'SC', '', 0, '', 0, 'P&A -WM Back to Standard - Vinhedo'],
+  [11, 'M', 'SC', '', 0, '', 0, 'Specialties P&A Nova Planta (South Pole) - SAP e Legados'],
+  [11, 'M', 'SC', '', 0, '', 0, 'Infra Spotify Armazém'],
+  [11, 'M', 'SC', '', 0, '', 0, 'Infra South Pole'],
+  [11, 'M', 'SC', '', 0, '', 0, 'Checklist Fácil - Cyber Assessments'],
 ];
 // Indicadores do Consumer (coluna do Consumer no ano em uma página), por sub-categoria
 const INDICADORES = [
@@ -586,8 +615,8 @@ const defaultState = () => ({
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
-// v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos)
-const CONFIG_VERSION = 17;
+// v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos) · v18: Jornada 2026 com os itens do bloco v5
+const CONFIG_VERSION = 18;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -640,8 +669,8 @@ function createCenas() {
   if (savedV < 16 && Array.isArray(saved.config?.reconhecimento?.vozes)) for (const v of saved.config.reconhecimento.vozes) if (v && v.nome === 'Bettania Gattai') v.nome = 'Betania Gattai';
   // v17: a Jornada 2026 passa para o bloco v4 (departamentos, sub-categorias e indicadores do Consumer, "não soma" e DATE TBC):
   // os itens guardados no formato antigo (por BU) dão lugar aos novos; os filtros por BU deixam de existir
-  if (savedV < 17 && saved.config) delete saved.config.almanaque;
-  if (savedV < 17 && saved.state && saved.state.almanaque) saved.state.almanaque.off = [];
+  // v18: o bloco v5 (93 itens; Supply Chain com os projetos das fábricas): os itens guardados dão lugar aos novos
+  if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
@@ -682,6 +711,7 @@ function createCenas() {
   ai.vistos = ai.vistos.filter(i => Number.isInteger(i) && i >= 0 && i < casos.length);
   if (savedV < 11) state.ia26.vistos = state.ia26.vistos.filter(i => config.ia26.casos[i].id !== 'raiz');
   if (savedV < 12) state.ia26.vistos = state.ia26.vistos.filter(i => !['comm', 'radar'].includes(config.ia26.casos[i].id));
+  state.almanaque.off = (Array.isArray(state.almanaque.off) ? state.almanaque.off : []).filter(k => DEPTOS[k] || TIPOS[k]); // filtros de BU antigos saem
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
   if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
   { const r = state.reconhecimento, nv = config.reconhecimento.vozes.length;
