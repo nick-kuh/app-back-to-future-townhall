@@ -1,5 +1,5 @@
 /* Simulação da votação do match: um celular com a cara do app, em loop, mostrando o passo a passo como ele acontece de verdade.
- * Usada no telão (big: em inglês, com a lista de passos ao lado) e nos celulares (small: em português ou espanhol).
+ * Usada no telão (big: em inglês, com a lista de passos ao lado). O celular mostra só três passos curtos (vHowto em app.js).
  *   MatchDemo.html({ lang: 'en' | 'pt' | 'es', small, big })  → o HTML
  *   MatchDemo.mount(root)                                     → liga a animação (para sozinha quando o elemento sai da página)
  * O roteiro: a lista de quem você conversou (no trio, cada pessoa separada) → toques na ordem → enviar → as outras pessoas

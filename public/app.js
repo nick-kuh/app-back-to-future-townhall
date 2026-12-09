@@ -89,7 +89,7 @@
       talkIn: 'a conversa começa em', waiting: 'aguardando', find: names => `Encontre ${names} pela foto. Não se conhecem? Toque em <b style="color:var(--txt)">Nome gigante</b> e levante o celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO PELO DOC', next: 'Próxima →',
       mph: '88 MPH atingidos!', rankIn: 'o match em', nextTripIn: 'próxima viagem em', route: 'OUTATIME · ROTA', noQ: 'SEM PERGUNTAS', noQBody: 'O banco de perguntas está vazio. Conversem livremente!',
       noTrips: 'Sem viagens registradas', noTripsBody: 'Você não participou das rodadas, então não há em quem votar.', rankSent: 'Voto enviado!', ranked: (a, b) => `${a} de ${b} já votaram`, rankedT: (a, b) => `${a} de ${b} viajantes já votaram`,
-      resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Vote nas pessoas', rankHow: 'Toque na ordem: primeiro quem mais combinou com você. No trio, cada pessoa conta separado.', rankCloses: 'a votação fecha em', howT: 'Como funciona o match', howWait: 'Olhe para o telão. A votação já vai abrir aqui no celular.', howWho: 'Você vai votar em:', locked: 'Votação encerrada', lockedBody: 'O match já vai chegar. Fique de olho no celular.', lockedLate: 'A votação fechou antes do seu voto. O match já vai chegar.', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
+      resultIn: 'resultado em', change: 'Alterar ordem', rankTitle: 'Vote nas pessoas', rankHow: 'Toque na ordem: primeiro quem mais combinou com você. No trio, cada pessoa conta separado.', rankCloses: 'a votação fecha em', howT: 'Como funciona o match', howWait: 'Olhe para o telão. A votação já vai abrir aqui no celular.', howSteps: ['Coloque em ordem as pessoas com quem conversou.', 'Envie. Ninguém vê a sua ordem.', 'O match chega aqui no celular.'], howWho: 'Você vai votar em:', locked: 'Votação encerrada', lockedBody: 'O match já vai chegar. Fique de olho no celular.', lockedLate: 'A votação fechou antes do seu voto. O match já vai chegar.', tripN: n => `Viagem ${n}`, redo: 'Refazer', sendRank: 'Enviar ⚡',
       tRanked: 'Voto enviado! ⚡', noServer: 'Sem resposta do servidor', noConn: 'Sem conexão', talkHost: 'Fale com o apresentador.', yourConn: 'Sua conexão do futuro', mutual: '⚡ CONEXÃO MÚTUA', coffee: n => `Marque um café com ${n}. ☕`,
       wTrip: (n, y) => `VIAGEM ${n} · RUMO A ${y}`, wBack: 'VOLTANDO PARA O PRESENTE...', wCalc: 'CALCULANDO CONEXÕES...', wConn: 'RUMO ÀS CONEXÕES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 OLHE PARA O TELÃO',
       // Visão 2027 · o Doc (fecha o Sucesso)
@@ -109,7 +109,7 @@
       talkIn: 'la conversación empieza en', waiting: 'esperando', find: names => `Encuentra a ${names} por la foto. ¿No se conocen? Toca <b style="color:var(--txt)">Nombre gigante</b> y levanta el celular.`, paused: '❚❚ PAUSADO', pausedDoc: '❚❚ PAUSADO POR EL DOC', next: 'Siguiente →',
       mph: '¡88 MPH alcanzadas!', rankIn: 'el match en', nextTripIn: 'próximo viaje en', route: 'OUTATIME · RUTA', noQ: 'SIN PREGUNTAS', noQBody: 'El banco de preguntas está vacío. ¡Conversen libremente!',
       noTrips: 'Sin viajes registrados', noTripsBody: 'No participaste en las rondas, así que no hay a quién votar.', rankSent: '¡Voto enviado!', ranked: (a, b) => `${a} de ${b} ya votaron`, rankedT: (a, b) => `${a} de ${b} viajeros ya votaron`,
-      resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Vota por las personas', rankHow: 'Toca en orden: primero quien más conectó contigo. En el trío, cada persona cuenta por separado.', rankCloses: 'la votación cierra en', howT: 'Cómo funciona el match', howWait: 'Mira la pantalla. La votación se abre aquí en el celular en un momento.', howWho: 'Vas a votar por:', locked: 'Votación cerrada', lockedBody: 'El match ya viene. Atento al celular.', lockedLate: 'La votación cerró antes de tu voto. El match ya viene.', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
+      resultIn: 'resultado en', change: 'Cambiar el orden', rankTitle: 'Vota por las personas', rankHow: 'Toca en orden: primero quien más conectó contigo. En el trío, cada persona cuenta por separado.', rankCloses: 'la votación cierra en', howT: 'Cómo funciona el match', howWait: 'Mira la pantalla. La votación se abre aquí en el celular en un momento.', howSteps: ['Ordena a las personas con las que conversaste.', 'Envía. Nadie ve tu orden.', 'El match llega aquí al celular.'], howWho: 'Vas a votar por:', locked: 'Votación cerrada', lockedBody: 'El match ya viene. Atento al celular.', lockedLate: 'La votación cerró antes de tu voto. El match ya viene.', tripN: n => `Viaje ${n}`, redo: 'Rehacer', sendRank: 'Enviar ⚡',
       tRanked: '¡Voto enviado! ⚡', noServer: 'Sin respuesta del servidor', noConn: 'Sin conexión', talkHost: 'Habla con el presentador.', yourConn: 'Tu conexión del futuro', mutual: '⚡ CONEXIÓN MUTUA', coffee: n => `Agenda un café con ${n}. ☕`,
       wTrip: (n, y) => `VIAJE ${n} · RUMBO A ${y}`, wBack: 'VOLVIENDO AL PRESENTE...', wCalc: 'CALCULANDO CONEXIONES...', wConn: 'RUMBO A LAS CONEXIONES', wDest: x => `DESTINO: ${x}`, lookWarp: '👀 MIRA LA PANTALLA',
       docMsg: 'MENSAJE DEL DOC · DIRECTO DESDE 2027', gazette: 'GACETA DEL FUTURO · 1.º DE ENERO DE 2027', lookBig: 'MIRA LA PANTALLA', docComing: 'EL DOC ESTÁ LLEGANDO', docArrived: 'El Doc acaba de llegar de 2027 con un mensaje para ustedes.', docSignal: 'Una señal de 2027 está llegando a la pantalla.',
@@ -498,7 +498,6 @@
     if (writing) { const el = $('#' + writing); if (el && !el.disabled) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     [0, 1].forEach(i => { const wc = $('#wcloud' + i); if (wc) wc.dataset.sig = wordsSig(i); });
     mountCar();
-    if (window.MatchDemo) MatchDemo.mount(app);
     if (S.bigName) bigDraw();
     wakeLock();
     if (S.jump !== false) window.scrollTo(0, 0);
@@ -1155,15 +1154,15 @@
     if (c.phase === 'results') return vResults();
     return `${vHeader()}<div class="panel"><p class="muted">${esc(c.phase)}</p></div>`;
   }
-  // depois da última viagem: como funciona o match (a mesma animação do telão) e em quem a pessoa vai votar
+  // depois da última viagem: como funciona o match (simples: a simulação completa fica no telão) e em quem a pessoa vai votar
   function vHowto() {
     const who = S.me.toRank || [];
     return `${vHeader()}
       <div class="panel center">
         <div class="kicker">${esc(L('CONNECTIONS · THE MATCH', 'CONEXÕES · O MATCH', 'CONEXIONES · EL MATCH'))}</div>
         <h2>${esc(t('howT'))} ⚡</h2>
-        ${window.MatchDemo ? MatchDemo.html({ lang: dyn(), small: true }) : ''}
-        <div class="sync" style="margin-top:12px"><i></i> ${esc(t('howWait'))}</div>
+        <div class="howsteps">${t('howSteps').map((s, i) => `<div><b>${i + 1}</b><span>${esc(s)}</span></div>`).join('')}</div>
+        <div class="sync" style="margin-top:14px"><i></i> ${esc(t('howWait'))}</div>
       </div>
       ${who.length ? `<div class="panel"><div class="kicker">${esc(t('howWho'))}</div>${who.map(p => `<div class="ritem">${av(p)}<div class="grow"><div class="nm">${esc(p.name)}</div><div class="small">${esc(t('tripN', p.round))} · ${esc(p.era.year)}</div></div></div>`).join('')}</div>` : ''}`;
   }

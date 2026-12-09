@@ -504,3 +504,7 @@ body.bn-on{overflow:hidden}
 .howm .ex .n{text-align:right;font-weight:800}
 .howm .ex tr.win td{color:var(--yellow);font-weight:700}
 .howm .note{margin-top:8px;font-size:12.5px;line-height:1.45}
+/* "como funciona o match" no celular: três passos curtos (a simulação completa fica no telão) */
+.howsteps{display:flex;flex-direction:column;gap:10px;margin-top:14px;text-align:left}
+.howsteps div{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.35}
+.howsteps b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 13px var(--display);color:#0b0618;background:var(--cyan);box-shadow:0 0 12px rgba(46,230,214,.5)}
