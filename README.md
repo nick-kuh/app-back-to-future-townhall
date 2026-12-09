@@ -139,7 +139,7 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
-| | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
+| | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v4): 12 meses, 64 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 51 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |
@@ -192,7 +192,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 
 - **Jornada 2026.** Ao entrar no almanaque, a DeLorean vai de **dezembro** a **janeiro** automaticamente, um mês a cada
   3,2 s. Depois de janeiro, abre o ano em
-  uma página. Dá para clicar direto em um mês, ir mês a mês e esconder/mostrar BUs e tipos (Mais opções). A **capa do
+  uma página. Dá para clicar direto em um mês, ir mês a mês e esconder/mostrar departamentos e tipos (Mais opções). A **capa do
   bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
@@ -217,7 +217,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 - **88 MPH:** `🏎️ Acelerar até 2027`.
 
 **Preparar → Agenda e cenas** permite editar os itens da agenda, os textos, os itens do almanaque
-(`mês | tipo | BU | benefício | texto`), prêmios (indicados, vencedor, citação), créditos.
+(`mês | tipo | departamento | sub-categoria do Consumer | benefício | não soma (RV/EX) | DATE TBC | texto`) e os indicadores do Consumer (`sub-categoria | valor | rótulo`), prêmios (indicados, vencedor, citação), créditos.
 `*Asteriscos*` marcam palavras em destaque. Cada seção tem "Restaurar o conteúdo original".
 
 ### 🎤 Aplausos carregam o Flux Capacitor (guardado de lado)

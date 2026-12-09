@@ -58,63 +58,108 @@ const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
 const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'sucesso'];                                        // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const BUS = { HC: 'HC', BPC: 'BPC', X: 'CROSS BU' };
+// Jornada 2026 (v4): cada item é de um departamento; os do Consumer têm uma sub-categoria e o Consumer mostra indicadores
+// de negócio (não benefícios em €). Nome e cor de cada departamento, como no bloco v4.
+const DEPTOS = { CD: ['Customer Development', '#2FD3FF'], DATA: ['Data', '#B08CFF'], SC: ['Supply Chain', '#3BE39B'], CO: ['Customer Operations', '#FFC233'], CON: ['Consumer', '#FF4FA3'] };
+const SUBS = { INS: 'Insights', MED: 'Media & Influencer', DCOM: 'dCom & Social Commerce', COP: 'CoPilot & Agentic', GEO: 'LLM Search / GEO', BT: 'Beauty Tech' };
+const NAO_SOMA = { rv: 'Risk avoided', ex: 'Expected' }; // valores mostrados, mas fora dos totais
 const TIPOS = { E: 'Delivered', M: 'Milestone', R: 'Result', C: 'Context' };
 
-// Almanaque 2026: [mês (0 a 11), tipo (E entregue · M marco · R resultado · C contexto), BU, benefício somado em €, texto]
-// Os textos são os do deck (em inglês); a classificação e os valores somados são os mesmos (41 entregas · €51.3M).
+// Almanaque 2026 (bloco v4): [mês (0 a 11), tipo (E entregue · M marco · R resultado · C contexto), departamento, sub-categoria do
+// Consumer, benefício em €, não soma (rv risco evitado · ex esperado), data a confirmar (1 = DATE TBC), texto].
+// Os totais contam só as entregas (E) com benefício que soma: 51 entregas · €51.0M.
 const ALMANAQUE = [
-  [0, 'C', '', 0, 'Davos 2026: AI moves from pilots to scale'],
-  [0, 'E', 'HC', 0, 'Automated Stock Rebalance in Kinaxis live · HC Brazil planning'],
-  [1, 'E', 'HC', 37800, 'Predictive Maintenance Igarassu · ML predicts failures · €37.8K (€31.5K in 2026)'],
-  [2, 'E', 'X', 0, 'SIDOM UY & PY + CR AR · fiscal compliance River Plate'],
-  [2, 'E', 'X', 0, 'OTM Reloaded AR · Wave 1 (Q1)'],
-  [2, 'E', 'X', 0, 'OTM BR · Wave 1 POB Tender & Pick-up / Delivery Appointment (Q1)'],
-  [2, 'E', 'BPC', 0, 'Minecraft HUB FG · tax automation (Q1)'],
-  [3, 'E', 'BPC', 11000000, 'EOTTS Logistics Pack Go-Live (Q2) · €11M'],
-  [3, 'E', 'BPC', 30000000, 'Minecraft Wave 2 · Raw Materials HUB (Q2) · €30M program value'],
-  [3, 'E', 'HC', 1000000, 'Chuck Norris · Suape line from repurposed assets · €1M savings'],
-  [4, 'M', 'BPC', 0, 'Digital Master Plan BR: MIRAI denied, waves re-scoped'],
-  [4, 'E', 'HC', 7300000, 'ARES · new HC line A10 Vinhedo · €7.3M savings with McGuyver'],
-  [4, 'E', 'HC', 0, 'Copilot Wave 1 HC Northeast · 11 agents · maintenance 40h/week → 10 min'],
-  [5, 'E', 'HC', 660000, 'FEU 2.0 BR + MX · autonomous forecasting · €660K inventory reduction (€330K in 2026)'],
-  [5, 'E', 'X', 0, 'CAE Migration Argentina (L&F) · €104M risk avoided · Waves 3, 3.1 & 4 follow'],
-  [5, 'E', 'X', 0, 'OTM BR · Wave 2 POB Planning DCs (PAV / auto bulk-plan / shuttle) (Q2)'],
-  [5, 'E', 'X', 0, 'PlanGPT · training Q1 → go-live Q2'],
-  [5, 'E', 'X', 0, 'Discovery BR · single source for freight, WH & finance costs (Q2)'],
-  [5, 'E', 'X', 0, 'Frete Mínimo BR · ANTT compliance (Q2)'],
-  [5, 'E', 'X', 0, 'Data Foundation VTT · Global Data Lake (Q2)'],
-  [5, 'E', 'X', 0, 'PEGA BRE WM MX · Walmart order-unblock rules (Q2)'],
-  [5, 'E', 'BPC', 0, 'EDDGIE OSA Horizon 2 MX · AI lost-sales (Q2)'],
-  [5, 'E', 'BPC', 0, 'SKY 3.0 MX · AI demand generation POC with Walmart (Q2)'],
-  [6, 'E', 'BPC', 0, 'Yard Management BR & Pack Guru BR Go-Live'],
-  [6, 'E', 'BPC', 0, 'Portfolio 94% on track · €35M+ targeted savings'],
-  [6, 'E', 'X', 202000, 'AOF Argentina · €202K · 3,534 h unlocked · +26% non-touch orders'],
-  [7, 'E', 'BPC', 0, 'Sky 2.0 / CPFR 4.0 BR Go-Live'],
-  [7, 'E', 'BPC', 0, 'DC Cost Allocation LA · ARB approved'],
-  [8, 'E', 'BPC', 0, 'AURA live in Teams for leadership'],
-  [8, 'R', 'BPC', 0, 'Anvisa Agent live (to validate)'],
-  [8, 'E', 'HC', 0, 'McGuyver II · filling machine A09 Vinhedo · part of €7.3M'],
-  [8, 'E', 'HC', 0, 'Project Farewell L05 Vinhedo · Sep 7 · delivered OTIF'],
-  [8, 'E', 'HC', 0, 'Chanel – Comfort Boom Indaiatuba · Sep 30'],
-  [8, 'E', 'HC', 0, 'Inbound WMS Indaiatuba · Appius foundation · €10.4M expected from Q4\'27'],
-  [8, 'E', 'X', 177000, 'Inventory 2.0 PLN · AGV + computer vision · €177K'],
-  [8, 'E', 'HC', 0, 'Copilot Wave 2 Tortuguitas HC · 5 agents vs. goal 3 · 40+ trained'],
-  [9, 'E', 'HC', 0, 'FTS Jaboatão Go-Live (13/10)'],
-  [9, 'M', 'BPC', 0, 'Phoenix BR CAPEX in global validation'],
-  [9, 'M', 'BPC', 0, 'Hermes AI 2027 funding discussion'],
-  [9, 'E', 'HC', 0, 'Safety Suite Indaiatuba · AI for safety · delivered early (Oct 14)'],
-  [9, 'E', 'X', 378000, 'Wrong Addition Tortuguitas · €378K · fewer raw-material errors'],
-  [9, 'E', 'X', 115000, 'HAP R&R + Chatbot · automated customer support · €115K'],
-  [9, 'E', 'X', 0, 'Copilot Forward PC Supply Chain LATAM · BR, AR, MX · ES & PT'],
-  [10, 'R', 'BPC', 0, 'Copilot AI Adoption #1 BW'],
-  [10, 'E', 'HC', 0, 'Project Orion AR · Data Foundation assessment · 75 stakeholders · 49 sessions · 13 sources · 4-wave roadmap'],
-  [10, 'E', 'HC', 301250, 'Phoenix · Data Squad BR · €301K value unlock · 7,712 h saved · 91 screens · +16 p.p. FA-CD'],
-  [10, 'M', 'BPC', 0, 'EDDGIE BR H2 · CRM in test'],
-  [10, 'M', 'BPC', 0, 'DMP Mexico Go-Live (planned)'],
-  [10, 'E', 'X', 120000, 'Mistral & Unitrack · OSA/STK prioritization · €120K · +0.2% OSA'],
-  [11, 'M', 'BPC', 0, 'EDDGIE BR H2 · CRM deploy 01/12'],
-  [11, 'M', 'HC', 0, 'SPC Indaiatuba · Statistical Process Control (PGLS)'],
+  [0, 'E', 'SC', '', 0, '', 0, 'Automated Stock Rebalance in Kinaxis live · HC Brazil planning'],
+  [1, 'E', 'SC', '', 37800, '', 0, 'Predictive Maintenance Igarassu · ML predicts failures · €37.8K (€31.5K in 2026)'],
+  [2, 'E', 'CO', '', 0, '', 0, 'SIDOM UY & PY + CR AR · fiscal compliance River Plate'],
+  [2, 'E', 'CO', '', 0, '', 0, 'OTM Reloaded AR · Wave 1 (Q1)'],
+  [2, 'E', 'CO', '', 0, '', 0, 'OTM BR · Wave 1 POB Tender & Pick-up / Delivery Appointment (Q1)'],
+  [2, 'E', 'CO', '', 0, '', 0, 'Minecraft HUB FG · tax automation (Q1)'],
+  [2, 'E', 'CON', 'INS', 0, '', 1, 'HC Nielsen share automation · weekly report from 90 min to 30 s'],
+  [3, 'E', 'CO', '', 11000000, '', 0, 'EOTTS Logistics Pack Go-Live (Q2) · €11M'],
+  [3, 'E', 'CO', '', 30000000, '', 0, 'Minecraft Wave 2 · Raw Materials HUB (Q2) · €30M program value'],
+  [3, 'E', 'SC', '', 1000000, '', 0, 'Chuck Norris · Suape line from repurposed assets · €1M savings'],
+  [3, 'E', 'CON', 'MED', 0, '', 1, 'Media data foundation · Azure → Google Cloud · 100% BR media investment, 12 sources'],
+  [4, 'M', 'SC', '', 0, '', 0, 'Digital Master Plan BR: MIRAI denied, waves re-scoped'],
+  [4, 'E', 'SC', '', 7300000, '', 0, 'ARES · new HC line A10 Vinhedo · €7.3M savings with McGuyver'],
+  [4, 'E', 'CON', 'COP', 0, '', 0, 'Copilot Wave 1 HC Northeast · 11 agents · maintenance 40h/week → 10 min'],
+  [4, 'E', 'CON', 'COP', 0, '', 1, '300+ Marketing, CMI & Media people trained · Copilot & Databricks'],
+  [5, 'E', 'CO', '', 660000, '', 0, 'FEU 2.0 BR + MX · autonomous forecasting · €660K inventory reduction (€330K in 2026)'],
+  [5, 'E', 'CO', '', 104000000, 'rv', 0, 'CAE Migration Argentina (L&F) · €104M risk avoided · Waves 3, 3.1 & 4 follow'],
+  [5, 'E', 'CO', '', 0, '', 0, 'OTM BR · Wave 2 POB Planning DCs (PAV / auto bulk-plan / shuttle) (Q2)'],
+  [5, 'E', 'CO', '', 0, '', 0, 'PlanGPT · training Q1 → go-live Q2'],
+  [5, 'E', 'DATA', '', 0, '', 0, 'Discovery BR · single source for freight, WH & finance costs (Q2)'],
+  [5, 'E', 'CO', '', 0, '', 0, 'Frete Mínimo BR · ANTT compliance (Q2)'],
+  [5, 'E', 'DATA', '', 0, '', 0, 'Data Foundation VTT · Global Data Lake (Q2)'],
+  [5, 'E', 'CD', '', 0, '', 0, 'EDDGIE OSA Horizon 2 MX · AI lost-sales (Q2)'],
+  [5, 'E', 'CD', '', 0, '', 0, 'SKY 3.0 MX · AI demand generation POC with Walmart (Q2)'],
+  [5, 'E', 'CON', 'MED', 0, '', 0, 'Generative AI content · 800+ PC assets in H1 · 14.7K BAIS assets'],
+  [5, 'E', 'CON', 'MED', 0, '', 1, 'FIFA World Cup · AI finds 90K+ conversations · 76% of suggestions approved'],
+  [6, 'E', 'SC', '', 0, '', 0, 'Yard Management BR & Pack Guru BR Go-Live'],
+  [6, 'E', 'CO', '', 202000, '', 0, 'AOF Argentina · €202K · 3,534 h unlocked · +26% non-touch orders'],
+  [6, 'E', 'CON', 'DCOM', 0, '', 1, 'Kwery Brazil · TRESemmé pilot 67 → 885 units in 2 weeks · 100% content quality'],
+  [6, 'E', 'CON', 'GEO', 0, '', 1, '15 brand websites optimized for AI search · BR, AR, MX'],
+  [7, 'E', 'CO', '', 0, '', 0, 'Sky 2.0 / CPFR 4.0 BR Go-Live'],
+  [7, 'E', 'CO', '', 0, '', 0, 'DC Cost Allocation LA · ARB approved'],
+  [7, 'E', 'CON', 'DCOM', 0, '', 1, 'Amazon price monitoring · 2 days manual → 25 min automated'],
+  [7, 'E', 'CON', 'BT', 0, '', 1, 'Virtual Reality · NPS 97 conventions · 14M consumers via ELLE & TikTok Shop Live'],
+  [8, 'M', '', '', 0, '', 0, 'AURA live in Teams for leadership'],
+  [8, 'M', 'SC', '', 0, '', 0, 'Anvisa Agent live'],
+  [8, 'E', 'SC', '', 0, '', 0, 'McGuyver II · filling machine A09 Vinhedo · part of €7.3M'],
+  [8, 'E', 'SC', '', 0, '', 0, 'Project Farewell L05 Vinhedo · Sep 7 · delivered OTIF'],
+  [8, 'E', 'SC', '', 0, '', 0, 'Chanel – Comfort Boom Indaiatuba · Sep 30'],
+  [8, 'E', 'SC', '', 10400000, 'ex', 0, 'Inbound WMS Indaiatuba · Appius foundation · €10.4M expected from Q4\'27'],
+  [8, 'E', 'SC', '', 177000, '', 0, 'Inventory 2.0 PLN · AGV + computer vision · €177K'],
+  [8, 'E', 'CON', 'COP', 0, '', 0, 'Copilot Wave 2 Tortuguitas HC · 5 agents vs. goal 3 · 40+ trained'],
+  [8, 'E', 'CON', 'GEO', 0, '', 1, 'R&D Hair Content Agent · ~900 articles · 1 agent for Dove & Seda'],
+  [8, 'E', 'CON', 'BT', 0, '', 1, 'ANVISA AI monitoring · 6+ months early view of competitor launches · 120 h/month saved'],
+  [9, 'E', 'CO', '', 0, '', 0, 'FTS Jaboatão Go-Live (13/10)'],
+  [9, 'M', 'DATA', '', 0, '', 0, 'Phoenix BR CAPEX in global validation'],
+  [9, 'M', 'CD', '', 0, '', 0, 'Hermes AI 2027 funding discussion'],
+  [9, 'E', 'SC', '', 0, '', 0, 'Safety Suite Indaiatuba · AI for safety · delivered early (Oct 14)'],
+  [9, 'E', 'SC', '', 378000, '', 0, 'Wrong Addition Tortuguitas · €378K · fewer raw-material errors'],
+  [9, 'E', 'CO', '', 115000, '', 0, 'HAP R&R + Chatbot · automated customer support · €115K'],
+  [9, 'E', 'CON', 'COP', 0, '', 0, 'Copilot Forward PC Supply Chain LATAM · BR, AR, MX · ES & PT'],
+  [9, 'E', 'CON', 'DCOM', 0, '', 0, 'Kwery Mexico · TRESemmé Amazon 4.6× units · 3× sales'],
+  [9, 'E', 'CON', 'MED', 0, '', 0, 'Oktoberfest Blumenau · AI drafts replies · 67% approved first run'],
+  [9, 'R', 'CON', 'COP', 0, '', 0, 'LATAM Marketing 9% above global Copilot usage (48.6 vs 44.4 prompts/user/week)'],
+  [9, 'R', 'CON', '', 0, '', 0, 'Copilot AI Adoption #1 BW'],
+  [10, 'M', 'DATA', '', 0, '', 0, 'Project Orion AR · Data Foundation assessment · 75 stakeholders · 49 sessions · 13 sources · 4-wave roadmap'],
+  [10, 'M', 'DATA', '', 301250, '', 0, 'Phoenix · Data Squad BR · €301K value unlock · 7,712 h saved · 91 screens · +16 p.p. FA-CD'],
+  [10, 'M', 'CD', '', 0, '', 0, 'EDDGIE BR H2 · CRM in test'],
+  [10, 'M', 'SC', '', 0, '', 0, 'DMP Mexico Go-Live (planned)'],
+  [10, 'E', 'CD', '', 120000, '', 0, 'Mistral & Unitrack · OSA/STK prioritization · €120K · +0.2% OSA'],
+  [10, 'E', 'CON', 'INS', 0, '', 1, 'Purple Radar · 63K consumer signals → 12 trends'],
+  [10, 'E', 'CON', 'BT', 0, '', 0, 'Violet · 279 artwork projects in 2026 (to Nov 24)'],
+  [11, 'M', 'CD', '', 0, '', 0, 'EDDGIE BR H2 · CRM deploy 01/12'],
+  [11, 'M', 'SC', '', 0, '', 0, 'SPC Indaiatuba · Statistical Process Control (PGLS)'],
+];
+// Indicadores do Consumer (coluna do Consumer no ano em uma página), por sub-categoria
+const INDICADORES = [
+  { s: 'INS', v: '63K → 12', l: 'consumer signals turned into trends · Purple Radar' },
+  { s: 'INS', v: 'up to 85%', l: 'faster market share analysis · CMI agents' },
+  { s: 'INS', v: '90 min → 30 s', l: 'HC weekly market share report' },
+  { s: 'INS', v: '40+', l: 'Winnin projects delivered' },
+  { s: 'MED', v: '100%', l: 'BR media investment in one data foundation' },
+  { s: 'MED', v: '~4 days → same day', l: 'pre-production iterations · UCA' },
+  { s: 'MED', v: '76%', l: 'AI-suggested mentions approved · FIFA' },
+  { s: 'MED', v: '20% → 40%', l: 'original content' },
+  { s: 'DCOM', v: '67 → 885', l: 'units sold in 2 weeks · Kwery BR' },
+  { s: 'DCOM', v: '4.6×', l: 'units · TRESemmé Amazon MX' },
+  { s: 'DCOM', v: '2 days → 25 min', l: 'competitor price monitoring' },
+  { s: 'DCOM', v: '104 h/yr', l: 'Amazon sell-out automation' },
+  { s: 'COP', v: '300+', l: 'people trained · Copilot & Databricks' },
+  { s: 'COP', v: '+9%', l: 'above global Marketing Copilot usage' },
+  { s: 'COP', v: '19', l: 'agents built by R&D Home Care' },
+  { s: 'COP', v: '12', l: 'agents, tools & studies in use' },
+  { s: 'GEO', v: '15', l: 'brand websites optimized for AI search' },
+  { s: 'GEO', v: '80+', l: 'pages optimized · Clear BR pilot' },
+  { s: 'GEO', v: 'up to 30%', l: 'higher AI readiness on updated pages' },
+  { s: 'GEO', v: '~900', l: 'articles behind the R&D Hair agent' },
+  { s: 'BT', v: '14M', l: 'consumers reached · VR lives' },
+  { s: 'BT', v: 'NPS 97', l: 'national sales conventions · VR' },
+  { s: 'BT', v: '6+ months', l: 'early visibility · ANVISA AI' },
+  { s: 'BT', v: '120 h/mo', l: 'manual reading saved · ANVISA' },
 ];
 
 // Nos textos, *asteriscos* marcam as palavras em destaque (as que no deck aparecem "em chamas").
@@ -196,13 +241,12 @@ const DEFAULT_CONFIG = () => ({
   capajornada: { kicker: 'Front 2 · Reconnect 2026', titulo: '2026 Journey', sub: 'Our 2026 almanac: a year of delivery, month by month.' },
   almanaque: {
     kicker: 'Front 2 · Reconnect 2026', titulo: 'Our 2026 *almanac*', sub: 'A year of delivery, month by month.', quem: 'Claudia Meira & Fermín Grandas',
-    kpis: [{ v: '94%', l: 'Portfolio on track' }, { v: '€35M+', l: 'Targeted savings' }, { v: '#1', l: 'Copilot AI Adoption BW' }],
-    kpiEntregas: 'Delivered HC + BPC', kpiBeneficios: 'Benefits delivered 2026',
-    itens: ALMANAQUE.map(([m, k, bu, v, t]) => ({ m, k, bu, v, t })),
-    fonte: 'Source: AURA, Monthly Portfolio Update, Big Rocks Tracking (10 Deployed · 09 PGLS), CDIO LATAM 2026 H2 Results (Roadmap 2026 & Core Projects), HC Supply Chain BR & Argentina/River Plate Townhall decks.',
+    itens: ALMANAQUE.map(([m, k, d, s, v, nb, tbc, t]) => ({ m, k, d, s, v, nb, tbc: !!tbc, t })),
+    indicadores: INDICADORES.map(x => ({ ...x })),
+    fonte: 'Source: AURA, Monthly Portfolio Update, Big Rocks Tracking, CDIO LATAM 2026 H2 Results, HC Supply Chain townhall decks · Consumer: LATAM Marketing Powered by Tech 2026 Wrapped.',
     pagina: {
-      kicker: '2026 Journey · Delivered', titulo: 'One year, *one page*: everything CDIO HC + BPC delivered in 2026',
-      nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Values pending owner validation.',
+      kicker: '2026 Journey · Year view by department', titulo: 'One year, *one page*: what we delivered in 2026',
+      nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Consumer shows business indicators, not € benefits. Values pending owner validation.',
     },
   },
   // How AI Helped Us: quatro slides com a DeLorean 3D. "nota" é o roteiro de quem apresenta (só no Painel do Doc).
@@ -385,7 +429,7 @@ const int = (v, lo, hi, fb) => (Number.isFinite(Number(v)) ? clamp(Math.round(Nu
 const url = v => { const u = String(v ?? '').trim(); return /^(https?:\/\/|\/)[^\s"'<>]*$/i.test(u) ? u.slice(0, 500) : ''; };
 const fail = (message, status = 409) => { throw Object.assign(new Error(message), { status }); };
 const hhmm = v => { const m = String(v || '').trim().match(/^(\d{1,2})[:h](\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? `${String(+m[1]).padStart(2, '0')}:${m[2]}` : null; };
-const fmtE = v => (v >= 1e6 ? `€${(v / 1e6).toFixed(1)}M` : `€${Math.round(v / 1e3)}K`); // em inglês, como no deck: €51.3M
+const fmtE = v => (v >= 1e6 ? `€${(v / 1e6).toFixed(1)}M` : v > 0 ? `€${Math.round(v / 1e3)}K` : '€0'); // em inglês, como no deck: €51.3M
 
 // Confere uma seção vinda do painel: só campos conhecidos, com os tipos e tamanhos certos. O que não vier fica como está.
 function cleanSection(key, cur, p) {
@@ -445,13 +489,17 @@ function cleanSection(key, cur, p) {
       for (const k of ['videoAbertura', 'videoFinal']) if (p[k] !== undefined) { const u = url(p[k]); if (String(p[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// ou /videos/.', 400); out[k] = u; }
       break;
     case 'almanaque':
-      txt('kicker', 80); txt('titulo', 80); txt('sub', 160); txt('quem', 80); txt('kpiEntregas', 60); txt('kpiBeneficios', 60); txt('fonte', 400);
-      if (Array.isArray(p.kpis)) out.kpis = p.kpis.slice(0, 4).map(x => ({ v: clip(x && x.v, 12), l: clip(x && x.l, 60) })).filter(x => x.v);
+      txt('kicker', 80); txt('titulo', 80); txt('sub', 160); txt('quem', 80); txt('fonte', 400);
+      delete out.kpis; delete out.kpiEntregas; delete out.kpiBeneficios; // (a v4 troca os indicadores fixos pelos números de cada departamento)
       if (Array.isArray(p.itens)) {
-        const itens = p.itens.slice(0, 200).map(x => ({ m: int(x && x.m, 0, 11, 0), k: TIPOS[x && x.k] ? x.k : 'M', bu: BUS[x && x.bu] ? x.bu : '', v: int(x && x.v, 0, 1e10, 0), t: clip(x && x.t, 220) })).filter(x => x.t);
+        const itens = p.itens.slice(0, 200).map(x => {
+          const d = DEPTOS[x && x.d] ? x.d : '', s = d === 'CON' && SUBS[x && x.s] ? x.s : '';
+          return { m: int(x && x.m, 0, 11, 0), k: TIPOS[x && x.k] ? x.k : 'M', d, s, v: int(x && x.v, 0, 1e10, 0), nb: NAO_SOMA[x && x.nb] ? x.nb : '', tbc: !!(x && x.tbc), t: clip(x && x.t, 220) };
+        }).filter(x => x.t);
         if (!itens.length) fail('O almanaque precisa de pelo menos um item.', 400);
         out.itens = itens.sort((a, b) => a.m - b.m); // estável: dentro do mês vale a ordem digitada
       }
+      if (Array.isArray(p.indicadores)) out.indicadores = p.indicadores.slice(0, 60).map(x => ({ s: SUBS[x && x.s] ? x.s : '', v: clip(x && x.v, 24), l: clip(x && x.l, 100) })).filter(x => x.s && x.v);
       if (p.pagina && typeof p.pagina === 'object') out.pagina = { kicker: clip(p.pagina.kicker ?? cur.pagina.kicker, 80), titulo: clip(p.pagina.titulo ?? cur.pagina.titulo, 160), nota: clip(p.pagina.nota ?? cur.pagina.nota, 400) };
       break;
     case 'ia26': // o vídeo de cada caso (link ou arquivo em /videos)
@@ -538,7 +586,8 @@ const defaultState = () => ({
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
-const CONFIG_VERSION = 16;
+// v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos)
+const CONFIG_VERSION = 17;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -589,6 +638,10 @@ function createCenas() {
   }
   // v16: o nome certo é Betania (com um t só)
   if (savedV < 16 && Array.isArray(saved.config?.reconhecimento?.vozes)) for (const v of saved.config.reconhecimento.vozes) if (v && v.nome === 'Bettania Gattai') v.nome = 'Betania Gattai';
+  // v17: a Jornada 2026 passa para o bloco v4 (departamentos, sub-categorias e indicadores do Consumer, "não soma" e DATE TBC):
+  // os itens guardados no formato antigo (por BU) dão lugar aos novos; os filtros por BU deixam de existir
+  if (savedV < 17 && saved.config) delete saved.config.almanaque;
+  if (savedV < 17 && saved.state && saved.state.almanaque) saved.state.almanaque.off = [];
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
@@ -647,10 +700,10 @@ function createCenas() {
 
   /* ---------- números do almanaque ---------- */
   function almanaqueStats() {
-    const it = config.almanaque.itens, del = it.filter(x => x.k === 'E'), sum = r => r.reduce((a, x) => a + (x.v || 0), 0);
-    const bus = Object.keys(BUS).map(u => { const r = del.filter(x => (x.bu || 'BPC') === u); return { bu: u, name: BUS[u], n: r.length, total: sum(r), txt: fmtE(sum(r)) }; });
-    return { entregues: del.length, beneficios: sum(del), beneficiosTxt: fmtE(sum(del)), bus,
-      porBu: Object.fromEntries(Object.keys(BUS).map(u => [u, it.filter(x => x.bu === u).length])), porTipo: Object.fromEntries(Object.keys(TIPOS).map(k => [k, it.filter(x => x.k === k).length])) };
+    const it = config.almanaque.itens, del = it.filter(x => x.k === 'E'), ben = x => (x.nb ? 0 : x.v || 0), sum = r => r.reduce((a, x) => a + ben(x), 0);
+    const deptos = Object.keys(DEPTOS).map(d => { const r = del.filter(x => x.d === d); return { d, name: DEPTOS[d][0], cor: DEPTOS[d][1], n: r.length, itens: it.filter(x => x.d === d).length, total: sum(r), txt: fmtE(sum(r)) }; });
+    return { entregues: del.length, beneficios: sum(del), beneficiosTxt: fmtE(sum(del)), deptos,
+      porDepto: Object.fromEntries(Object.keys(DEPTOS).map(d => [d, it.filter(x => x.d === d).length])), porTipo: Object.fromEntries(Object.keys(TIPOS).map(k => [k, it.filter(x => x.k === k).length])) };
   }
 
   /* ---------- agenda: horários a partir do início e onde o evento está ---------- */
@@ -687,7 +740,7 @@ function createCenas() {
       case 'capasucesso': return { ...base, ...config.capasucesso, quem: names(hosts('sucesso')) };
       case 'sucfim': return { ...base, ...config.sucfim, quem: names(hosts('sucesso')), live: { ...state.sucfim } };
       case 'capajornada': return { ...base, ...config.capajornada, quem: names(hosts('almanaque')) };
-      case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, kpis: c.kpis, kpiEntregas: c.kpiEntregas, kpiBeneficios: c.kpiBeneficios, itens: c.itens, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, bus: BUS, tipos: TIPOS, live: { ...s } }; }
+      case 'almanaque': { const c = config.almanaque, s = state.almanaque; return { ...base, kicker: c.kicker, titulo: c.titulo, sub: c.sub, quem: names(hosts('almanaque')) || c.quem, itens: c.itens, indicadores: c.indicadores, fonte: c.fonte, pagina: c.pagina, stats: almanaqueStats(), meses: MONTHS, deptos: DEPTOS, subs: SUBS, naoSoma: NAO_SOMA, tipos: TIPOS, live: { ...s } }; }
       case 'ia26': { const c = config.ia26; return { ...base, ...c, quem: names(hosts('ia26')), slides: c.slides.map(({ nota, ...x }) => x), live: { ...state.ia26 } }; } // as notas de quem apresenta ficam só no painel
       case 'univoice': return { ...base, ...UNIVOICE, quem: names(hosts('univoice')), live: { ...state.univoice } };
       case 'reconhecimento': {
@@ -715,7 +768,7 @@ function createCenas() {
   const names = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}` : list[0] || '');
   const evento = () => ({ ...config.evento });
   const creditos = () => ({ ...config.creditos, titulo: config.evento.titulo, sub: config.evento.sub });
-  const adminState = () => ({ kinds: KINDS, open: OPEN_KINDS, meta: META, config, state, stats: almanaqueStats(), months: MONTHS, bus: BUS, tipos: TIPOS, drawMs: DRAW_MS });
+  const adminState = () => ({ kinds: KINDS, open: OPEN_KINDS, meta: META, config, state, stats: almanaqueStats(), months: MONTHS, deptos: DEPTOS, subs: SUBS, naoSoma: NAO_SOMA, tipos: TIPOS, drawMs: DRAW_MS });
 
   /* ---------- almanaque ---------- */
   function stopPlay() { clearInterval(playT); playT = null; clearTimeout(pageT); pageT = null; state.almanaque.tocando = false; }
@@ -740,8 +793,8 @@ function createCenas() {
       case 'ant': stopPlay(); s.mes = s.mes < 0 ? 11 : Math.min(11, s.mes + 1); s.pagina = false; break;   // volta um passo: um mês para a frente
       case 'tocar': if (s.tocando) stopPlay(); else startPlay(); break;
       case 'pagina': stopPlay(); s.pagina = !!a.on; break;
-      case 'filtro': { // esconde/mostra uma BU (HC, BPC, X) ou um tipo (E, M, R, C) nos cartões do mês
-        const k = String(a.key || ''); if (!BUS[k] && !TIPOS[k]) fail('Filtro inválido.', 400);
+      case 'filtro': { // esconde/mostra um departamento (CD, DATA, SC, CO, CON) ou um tipo (E, M, R, C) nos cartões do mês
+        const k = String(a.key || ''); if (!DEPTOS[k] && !TIPOS[k]) fail('Filtro inválido.', 400);
         s.off = s.off.includes(k) ? s.off.filter(x => x !== k) : [...s.off, k]; break;
       }
       case 'reiniciar': stopPlay(); Object.assign(s, defaultState().almanaque); break;

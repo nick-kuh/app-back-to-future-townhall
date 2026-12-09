@@ -18,7 +18,6 @@ window.Cenas = (() => {
   const pad = n => String(n).padStart(2, '0');
   const fmt = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
   const ACT_C = ['var(--cyan)', 'var(--orange)', 'var(--yellow)', 'var(--green)'];
-  const BU_C = { HC: 'var(--green)', BPC: 'var(--cyan)', X: '#b08cff' };
   const TIPO_C = { E: 'var(--green)', M: 'var(--cyan)', R: 'var(--yellow)', C: '#b08cff' };
   const ICO = { i: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', c: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c1-3.5 3.5-5 6-5s5 1.5 6 5M10 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/>',
     b: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>', f: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
@@ -288,9 +287,9 @@ window.Cenas = (() => {
 
   /* ================= JORNADA 2026 · ALMANAQUE ================= */
   function vAlmanaque(c) {
-    const s = c.stats, kp = [...c.kpis.map(k => [k.v, k.l]), [String(s.entregues), c.kpiEntregas], [s.beneficiosTxt, c.kpiBeneficios]], KC = ['var(--green)', 'var(--yellow)', 'var(--cyan)', 'var(--orange)', 'var(--yellow)'];
+    const s = c.stats, nSubs = Object.keys(c.subs || {}).length;
     return `<div class="cn-top al-top"><div>${head(c)}<h1 class="cn-h1">${fire(c.titulo)}</h1><p class="cn-sub">${esc(c.sub)}</p></div>
-        <div class="al-kpis">${kp.map(([v, l], i) => `<div class="al-kpi" style="--c:${KC[i % 5]}"><b data-kpi="${esc(v)}">${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div></div>
+        <div class="al-kpis">${s.deptos.map(d => `<div class="al-kpi" style="--c:${d.cor}"><small>${esc(d.name)}</small><b data-kpi="${d.n}">${d.n}</b><em>${d.d === 'CON' ? `${nSubs} fronts · KPIs` : `delivered · ${esc(d.txt)}`}</em></div>`).join('')}</div></div>
       <div class="al-rib"><div class="line"></div><div class="fill" id="alFill"></div>
         ${['Q1', 'Q2', 'Q3', 'Q4'].map((q, i) => `<span class="q" style="left:${(i * 3 + 1) / 11 * 100}%">${q}</span>`).join('')}
         ${c.meses.map((m, i) => `<div class="mo ${c.itens.some(x => x.m === i && x.k === 'E') ? 'dl' : ''}" data-i="${i}" style="left:${i / 11 * 100}%"><i></i><span>${m}</span></div>`).join('')}
@@ -319,13 +318,20 @@ window.Cenas = (() => {
     }
     return html + esc(value.slice(end));
   }
-  function alPage(c) { // o ano em uma página: tudo o que foi entregue, por BU
-    const s = c.stats, pg = c.pagina, del = c.itens.filter(x => x.k === 'E');
+  const dCor = (c, d) => (c.deptos[d] ? c.deptos[d][1] : '#5E6886');
+  const dTag = (c, e) => (e.d === 'CON' && e.s && c.subs[e.s] ? `Consumer · ${c.subs[e.s]}` : c.deptos[e.d] ? c.deptos[e.d][0] : '');
+  function alPage(c) { // o ano em uma página, por departamento (bloco v4): as entregas e os marcos de cada um; o Consumer mostra indicadores
+    const s = c.stats, pg = c.pagina, ind = c.indicadores || [];
+    const row = x => `<div class="pg-row${x.k !== 'E' ? ' nd' : ''}"><span>${c.meses[x.m]}</span><div>${formatPageNumbers(x.t)}</div></div>`;
     return `<div class="pg-head"><div>${head(c, pg.kicker, formatPageNumbers)}<h2 class="cn-h2">${fire(pg.titulo, formatPageNumbers)}</h2></div>
         <div class="pg-kpis"><div style="--c:var(--yellow)"><b>${s.entregues}</b><small>DELIVERED</small></div><div style="--c:var(--yellow)"><b>${esc(s.beneficiosTxt)}</b><small>BENEFITS</small></div>
-          ${s.bus.map(b => `<div style="--c:${BU_C[b.bu]}"><b>${b.n}</b><small>${esc(b.name)} · ${formatPageNumbers(b.txt)}</small></div>`).join('')}</div></div>
-      <div class="pg-cols">${s.bus.map((b, k) => `<div class="pg-col" style="--c:${BU_C[b.bu]};--i:${k}"><h4><span>${esc(b.name)}</span><strong>${b.n} · ${esc(b.txt)}</strong></h4>
-        ${del.filter(x => (x.bu || 'BPC') === b.bu).map(x => `<div class="pg-row"><span>${c.meses[x.m]}</span><div>${formatPageNumbers(x.t)}</div></div>`).join('')}</div>`).join('')}</div>
+          ${s.deptos.map(d => `<div style="--c:${d.cor}"><b>${d.n}</b><small>${esc(d.name.toUpperCase())}</small></div>`).join('')}</div></div>
+      <div class="pg-cols">${s.deptos.map((d, k) => d.d === 'CON'
+        ? `<div class="pg-col pg-con" style="--c:${d.cor};--i:${k}"><h4><span>${esc(d.name)} · key indicators</span></h4>
+            <div class="pg-subs">${Object.keys(c.subs).map(sk => `<div class="pg-sub"><h5>${esc(c.subs[sk])}</h5><div class="pg-mt">${ind.filter(x => x.s === sk).map(x => `<div><b>${esc(x.v)}</b><small>${esc(x.l)}</small></div>`).join('')}</div></div>`).join('')}</div></div>`
+        : `<div class="pg-col" style="--c:${d.cor};--i:${k}"><h4><span>${esc(d.name)}</span></h4>
+            <div class="pg-ck"><span><b>${d.n}</b><small>DELIVERED</small></span><span><b>${esc(d.txt)}</b><small>BENEFITS</small></span></div>
+            ${c.itens.filter(x => x.d === d.d && x.k !== 'C').map(row).join('')}</div>`).join('')}</div>
       <p class="pg-note">${formatPageNumbers(pg.nota)}</p>`;
   }
   function alMonth(c, i, animate) {
@@ -340,12 +346,12 @@ window.Cenas = (() => {
     const dl = it.filter(x => x.k === 'E').length, ms = it.filter(x => x.k === 'M').length;
     $('#alSt').innerHTML = `<span><b>${dl}</b>delivered</span><span><b>${ms}</b>${ms === 1 ? 'milestone in motion' : 'milestones in motion'}</span>`;
     const box = $('#alCards'); box.className = `al-cards ${it.length > 4 ? 'cmp' : ''} ${it.length > 6 ? 'cmp3' : ''} ${animate ? 'anim' : ''}`;
-    box.innerHTML = blank ? '' : it.map((e, k) => `<div class="al-card k${e.k} ${off.has(e.k) || (e.bu && off.has(e.bu)) ? 'hid' : ''}" style="--i:${k};--c:${TIPO_C[e.k]}"><small>${esc(c.tipos[e.k].toUpperCase())}${e.bu ? `<em style="--b:${BU_C[e.bu]}">${esc(c.bus[e.bu])}</em>` : ''}</small><p>${esc(e.t)}</p>${e.k === 'E' ? '<div class="stamp">DELIVERED<i>2026 ✓</i></div>' : ''}</div>`).join('');
+    box.innerHTML = blank ? '' : it.map((e, k) => `<div class="al-card k${e.k} ${off.has(e.k) || (e.d && off.has(e.d)) ? 'hid' : ''}" style="--i:${k};--c:${TIPO_C[e.k]};--b:${dCor(c, e.d)}"><small><span>${esc(c.tipos[e.k].toUpperCase())}${e.tbc ? '<span class="tbc">DATE TBC</span>' : ''}</span>${e.d ? `<em>${esc(dTag(c, e))}</em>` : ''}</small><p>${esc(e.t)}</p>${e.k === 'E' ? '<div class="stamp">DELIVERED<i>2026 ✓</i></div>' : ''}</div>`).join('');
     if (animate && !blank) { sfx('key', m); if (dl) { later(650, () => sfx('reveal')); later(900, () => { const r = $('.al-card.kE:not(.hid)'); if (r) { const b = r.getBoundingClientRect(); confetti(70, (b.right - 60) / innerWidth, (b.top + b.height / 2) / innerHeight); } }); } }
   }
   function alLegend(c) {
     const s = c.stats, off = new Set(c.live.off || []), b = (k, label, n, col) => `<span class="lg ${off.has(k) ? 'off' : ''}" style="--c:${col}"><i></i>${esc(label)} <b>${n}</b></span>`;
-    $('#alLeg').innerHTML = Object.keys(c.bus).map(u => b(u, c.bus[u], s.porBu[u], BU_C[u])).join('') + '<span class="sep"></span>' + ['E', 'M', 'C'].map(k => b(k, c.tipos[k], s.porTipo[k], TIPO_C[k])).join('');
+    $('#alLeg').innerHTML = s.deptos.map(d => b(d.d, d.name, s.porDepto[d.d], d.cor)).join('');
   }
   function kpiCount(step = 250) { // os números sobem contando, como no deck (step: o atraso entre um número e o próximo)
     $$('[data-kpi]').forEach((el, i) => {

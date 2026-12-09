@@ -45,12 +45,15 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.deepEqual(c.publicState('agenda', { steps, index: 13 }).itens.map(x => x.estado).slice(7), ['feito', 'feito', 'agora', ''], 'depois do Sucesso, a Visão 2027');
   assert.ok(c.publicState('agenda').itens.every(x => x.estado === ''), 'sem roteiro, nada marcado');
 
-  // almanaque: os mesmos números do deck (41 entregas · €51,3M · HC 15 · BPC 10 · CROSS BU 16)
+  // almanaque: os números do bloco v4 (51 entregas · €51.0M; o risco evitado e o esperado não somam), por departamento
   const al = c.publicState('almanaque');
-  assert.equal(al.itens.length, 51); assert.equal(al.stats.entregues, 41); assert.equal(al.stats.beneficios, 51291050); assert.equal(al.stats.beneficiosTxt, '€51.3M'); assert.match(al.itens[0].t, /^Davos 2026: AI moves/, 'os textos são os do deck, em inglês');
-  assert.deepEqual(al.stats.bus.map(b => [b.bu, b.n, b.txt]), [['HC', 15, '€9.3M'], ['BPC', 10, '€41.0M'], ['X', 16, '€992K']]);
-  assert.deepEqual(al.stats.porTipo, { E: 41, M: 7, R: 2, C: 1 }); assert.deepEqual(al.stats.porBu, { HC: 16, BPC: 18, X: 16 });
-  assert.equal(al.itens.filter(x => x.m === 5).length, 10, 'junho tem 10 itens'); assert.equal(al.meses[5], 'JUN');
+  assert.equal(al.itens.length, 64); assert.equal(al.stats.entregues, 51); assert.equal(al.stats.beneficios, 50989800); assert.equal(al.stats.beneficiosTxt, '€51.0M'); assert.match(al.itens[0].t, /^Automated Stock Rebalance/, 'os textos são os do bloco, em inglês');
+  assert.deepEqual(al.stats.deptos.map(d => [d.d, d.n, d.txt]), [['CD', 3, '€120K'], ['DATA', 2, '€0'], ['SC', 12, '€8.9M'], ['CO', 16, '€42.0M'], ['CON', 18, '€0']]);
+  assert.deepEqual(al.stats.porTipo, { E: 51, M: 11, R: 2, C: 0 }); assert.deepEqual(al.stats.porDepto, { CD: 6, DATA: 5, SC: 16, CO: 16, CON: 20 });
+  assert.equal(al.itens.filter(x => x.m === 5).length, 11, 'junho tem 11 itens'); assert.equal(al.meses[5], 'JUN');
+  const cae = al.itens.find(x => /^CAE Migration/.test(x.t)); assert.deepEqual([cae.v, cae.nb], [104000000, 'rv'], 'o risco evitado fica guardado, mas não soma');
+  assert.ok(al.itens.filter(x => x.tbc).length >= 10, 'os itens do Consumer com data a confirmar'); assert.equal(al.itens.find(x => /^Purple Radar/.test(x.t)).s, 'INS');
+  assert.equal(al.indicadores.length, 24); assert.deepEqual(Object.keys(al.subs), ['INS', 'MED', 'DCOM', 'COP', 'GEO', 'BT']); assert.equal(al.deptos.CON[0], 'Consumer');
   assert.equal(al.live.mes, 11, 'o almanaque abre em dezembro (a capa do bloco é um passo próprio do roteiro)');
   c.command('almanaque', { action: 'mes', mes: 5 }); assert.equal(c.publicState('almanaque').live.mes, 5);
   // a viagem é de trás para a frente (a DeLorean vai de ré): "próximo" volta um mês, "anterior" avança um
@@ -59,8 +62,8 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.command('almanaque', { action: 'mes', mes: 0 }); c.command('almanaque', { action: 'prox' }); assert.equal(c.publicState('almanaque').live.mes, 0, 'não passa de janeiro');
   c.command('almanaque', { action: 'mes', mes: 11 }); c.command('almanaque', { action: 'ant' }); assert.equal(c.publicState('almanaque').live.mes, 11, 'nem de dezembro');
   c.command('almanaque', { action: 'mes', mes: -1 }); c.command('almanaque', { action: 'prox' }); assert.equal(c.publicState('almanaque').live.mes, 11, 'da capa, o primeiro passo é dezembro');
-  c.command('almanaque', { action: 'filtro', key: 'HC' }); c.command('almanaque', { action: 'filtro', key: 'M' }); assert.deepEqual(c.publicState('almanaque').live.off, ['HC', 'M']);
-  c.command('almanaque', { action: 'filtro', key: 'HC' }); assert.deepEqual(c.publicState('almanaque').live.off, ['M']);
+  c.command('almanaque', { action: 'filtro', key: 'SC' }); c.command('almanaque', { action: 'filtro', key: 'M' }); assert.deepEqual(c.publicState('almanaque').live.off, ['SC', 'M']);
+  c.command('almanaque', { action: 'filtro', key: 'SC' }); assert.deepEqual(c.publicState('almanaque').live.off, ['M']);
   assert.throws(() => c.command('almanaque', { action: 'filtro', key: 'ZZ' }), /inválido/);
   c.command('almanaque', { action: 'pagina', on: true }); assert.equal(c.publicState('almanaque').live.pagina, true);
   c.command('almanaque', { action: 'tocar' }); let l = c.publicState('almanaque').live; assert.equal(l.tocando, true); assert.equal(l.mes, 11); assert.equal(l.pagina, false, 'a viagem pelo ano começa em dezembro');
@@ -182,11 +185,13 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.setConfig({ reconhecimento: { premios } });
   let cfg = c.adminState().config.reconhecimento; assert.equal(cfg.premios[0].vencedor, 3, 'vencedor limitado ao tamanho da lista'); assert.equal(cfg.exemplo, false, 'indicados editados deixam de ser "de exemplo"');
   c.setConfig({ reconhecimento: { vozes: [{ nome: 'Ana', cargo: 'Dir', area: 'X', video: 'https://exemplo.com/v.mp4' }] } }); assert.equal(c.adminState().config.reconhecimento.vozes[0].video, 'https://exemplo.com/v.mp4');
-  c.setConfig({ almanaque: { itens: [{ m: 2, k: 'E', bu: 'HC', v: 1500000, t: 'Entrega A' }, { m: 0, k: 'M', bu: '', v: 0, t: 'Marco B' }, { m: 2, k: 'ZZ', bu: 'QQ', v: -5, t: 'Item C' }] } });
-  const a2 = c.publicState('almanaque'); assert.deepEqual(a2.itens.map(x => [x.m, x.k, x.bu, x.v]), [[0, 'M', '', 0], [2, 'E', 'HC', 1500000], [2, 'M', '', 0]]); assert.equal(a2.stats.entregues, 1); assert.equal(a2.stats.beneficiosTxt, '€1.5M');
+  c.setConfig({ almanaque: { itens: [{ m: 2, k: 'E', d: 'SC', s: 'INS', v: 1500000, t: 'Entrega A' }, { m: 0, k: 'M', d: '', v: 0, t: 'Marco B' }, { m: 2, k: 'ZZ', d: 'QQ', v: -5, t: 'Item C' }, { m: 3, k: 'E', d: 'CON', s: 'GEO', v: 9e6, nb: 'ex', tbc: true, t: 'Item D' }],
+    indicadores: [{ s: 'INS', v: '10×', l: 'faster' }, { s: 'ZZ', v: '1', l: 'x' }] } });
+  const a2 = c.publicState('almanaque'); assert.deepEqual(a2.itens.map(x => [x.m, x.k, x.d, x.s, x.v, x.nb, x.tbc]), [[0, 'M', '', '', 0, '', false], [2, 'E', 'SC', '', 1500000, '', false], [2, 'M', '', '', 0, '', false], [3, 'E', 'CON', 'GEO', 9e6, 'ex', true]]);
+  assert.equal(a2.stats.entregues, 2); assert.equal(a2.stats.beneficiosTxt, '€1.5M', 'o esperado não soma'); assert.deepEqual(a2.indicadores, [{ s: 'INS', v: '10×', l: 'faster' }]);
   const again = createCenas(); assert.equal(again.adminState().config.agenda.inicio, '15:30', 'o conteúdo fica guardado no banco');
-  c.resetConfig('agenda'); assert.equal(c.adminState().config.agenda.inicio, '14:00'); assert.equal(c.adminState().config.almanaque.itens.length, 3, 'restaurar uma seção não mexe nas outras');
-  c.resetConfig(); assert.equal(c.adminState().config.almanaque.itens.length, 51); assert.equal(c.adminState().config.reconhecimento.exemplo, true);
+  c.resetConfig('agenda'); assert.equal(c.adminState().config.agenda.inicio, '14:00'); assert.equal(c.adminState().config.almanaque.itens.length, 4, 'restaurar uma seção não mexe nas outras');
+  c.resetConfig(); assert.equal(c.adminState().config.almanaque.itens.length, 64); assert.equal(c.adminState().config.reconhecimento.exemplo, true);
   c.resetState({ silent: true });
   // vídeo de abertura: entra tocando (se o conteúdo pedir), pausa, recomeça do começo e termina; sair da cena para o vídeo
   let ab = c.publicState('abertura'); assert.equal(ab.name, 'Opening video'); assert.equal(ab.video, ''); assert.deepEqual(ab.live, { play: false, at: 0, fim: false });
@@ -265,7 +270,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 16, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 17, 'depois de atualizado, não volta a mexer');
+  // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
+  { const o = kvGet('cenas'); o.v = 16; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
+    const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 64); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
   assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
   // Uma agenda já salva ganha UniVoice sem alterar as demais linhas. A edição preserva a associação com o roteiro.
   const current = kvGet('cenas');

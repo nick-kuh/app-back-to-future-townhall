@@ -770,12 +770,12 @@
       out.body = `<div class="phase">${st.pagina ? 'No telão: o ano em uma página' : m >= 0 ? `No telão: ${C.months[m]} · ${dl} ${dl === 1 ? 'entregue' : 'entregues'} de ${its.length} ${its.length === 1 ? 'item' : 'itens'}${st.tocando ? ' · voltando no tempo' : ''}` : 'No telão: o almanaque, pronto para começar'}</div>
         <p class="small">Os meses passam automaticamente de <b>dezembro</b> a <b>janeiro</b> no telão. ${C.stats.entregues} entregas · ${esc(C.stats.beneficiosTxt)} em benefícios · com ${esc(hostNames(k) || cfg.quem)}</p>
         <div class="subtabs" style="margin:10px 0">${C.months.map((n, i) => `<button class="${m === i && !st.pagina ? 'on' : ''}" data-act="cena" data-kind="almanaque" data-a="mes" data-mes="${i}" title="${cfg.itens.filter(x => x.m === i).length} itens">${n}</button>`).join('')}</div>
-        ${m >= 0 && !st.pagina ? det('almItens', `O que aparece em ${C.months[m]} (${its.length})`, `<ul class="small" style="margin:6px 0 0 18px">${its.map(x => `<li><b>${esc(C.tipos[x.k])}${x.bu ? ' · ' + esc(C.bus[x.bu]) : ''}</b> · ${esc(x.t)}</li>`).join('')}</ul>`) : ''}`;
+        ${m >= 0 && !st.pagina ? det('almItens', `O que aparece em ${C.months[m]} (${its.length})`, `<ul class="small" style="margin:6px 0 0 18px">${its.map(x => `<li><b>${esc(C.tipos[x.k])}${x.d ? ' · ' + esc(C.deptos[x.d][0]) + (x.s ? ' · ' + esc(C.subs[x.s]) : '') : ''}${x.tbc ? ' · DATE TBC' : ''}</b> · ${esc(x.t)}</li>`).join('')}</ul>`) : ''}`;
       out.secondary = st.pagina ? [cenaBtn('← Voltar ao almanaque', k, 'pagina', { cls: 'ghost', data: { kb: 'back' } })] : [
         ...(m > 0 ? [cenaBtn(st.tocando ? '⏸ Pausar os meses' : '▶ Retomar os meses', k, 'tocar', { cls: 'ghost' })] : []),
         cenaBtn('◀ Mês anterior (de ré)', k, 'prox', { cls: 'ghost', disabled: m === 0 }), cenaBtn('Mês seguinte ▶', k, 'ant', { cls: 'ghost', disabled: m < 0 || m >= 11, data: { kb: 'back' } }), cenaBtn('★ O ano em uma página', k, 'pagina', { cls: 'ghost', data: { on: 1 } })];
       out.busy = st.tocando ? 'A viagem pelo ano ainda está passando no telão. Avançar mesmo assim?' : '';
-      out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.bus).map(u => [u, C.bus[u]]), ['E', 'Entregue'], ['M', 'Marco'], ['C', 'Contexto']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
+      out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.deptos).map(d => [d, C.deptos[d][0]]), ['E', 'Entregue'], ['M', 'Marco'], ['R', 'Resultado']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
         ${note}`;
     } else if (k === 'reconhecimento') {
       const P = cfg.premios, done = new Set(st.feitos), p = st.premio !== null ? P[st.premio] : null, w = p ? p.indicados[p.vencedor - 1] : null, next = P.findIndex((x, i) => !done.has(i));
@@ -1264,7 +1264,10 @@
    * Listas são digitadas uma por linha, com as colunas separadas por " | ". *Asteriscos* marcam palavras em destaque. */
   const SEL = (k, l, opts) => ({ k, l, t: 'sel', opts }), T = (k, l) => ({ k, l, t: 'text' }), AREA = (k, l) => ({ k, l, t: 'area' }), NUM = (k, l) => ({ k, l, t: 'num' }), LIST = (k, l) => ({ k, l, t: 'list' }), LINES = (k, l, cols, map) => ({ k, l, t: 'lines', cols, map }), CHECK = (k, l) => ({ k, l, t: 'check' });
   const MONTH_MAP = { out: v => A.O.cenas.months[v] || 'JAN', in: v => { const i = A.O.cenas.months.indexOf(String(v).trim().toUpperCase().slice(0, 3)); return i < 0 ? Math.max(0, Math.min(11, (parseInt(v, 10) || 1) - 1)) : i; } };
-  const BU_MAP = { out: v => v || '-', in: v => { const u = String(v).trim().toUpperCase(); return u === 'HC' || u === 'BPC' ? u : u.startsWith('X') || u.startsWith('CROSS') ? 'X' : ''; } };
+  const KEY_MAP = obj => ({ out: v => v || '-', in: v => { const u = String(v).trim().toUpperCase(); return Object.keys(obj()).includes(u) ? u : ''; } });
+  const DEPTO_MAP = KEY_MAP(() => A.O.cenas.deptos), SUB_MAP = KEY_MAP(() => A.O.cenas.subs);
+  const NB_MAP = { out: v => (v ? v.toUpperCase() : '-'), in: v => { const u = String(v).trim().toLowerCase(); return u.startsWith('rv') || u.startsWith('ri') ? 'rv' : u.startsWith('ex') ? 'ex' : ''; } };
+  const TBC_MAP = { out: v => (v ? 'TBC' : '-'), in: v => /^(tbc|s|sim|y|yes|1|x)/i.test(String(v).trim()) };
   const TIPO_MAP = { out: v => v, in: v => { const u = String(v).trim().toUpperCase()[0]; return 'EMRC'.includes(u) ? u : 'M'; } };
   const BLOCO_MAP = { out: v => (Array.isArray(v) ? v.join(' | ') : v), in: v => String(v).split('|').map(x => x.trim()).filter(Boolean) };
   const CENA_FORM = {
@@ -1289,10 +1292,10 @@
         T('p2.t', 'Motor 02 · título'), T('p2.s', 'Motor 02 · frase'), LINES('p2.itens', 'Motor 02 · itens: título | detalhe', ['t', 'd']),
         T('p3.t', 'Motor 03 · título'), T('p3.s', 'Motor 03 · frase'), LINES('p3.itens', 'Motor 03 · itens: título | detalhe', ['t', 'd']),
         T('base.t', 'Estrada (faixa de baixo) · título'), T('base.s', 'Estrada · frase (opcional)'), LINES('base.itens', 'Estrada · itens (até 4): título | detalhe', ['t', 'd'])]],
-    almanaque: ['📅 Jornada 2026 · almanaque', 'Os números "entregues" e "benefícios" são calculados a partir dos itens: contam os do tipo E (entregue) e somam o valor em euros.',
+    almanaque: ['📅 Jornada 2026 · almanaque', 'Os números de cada departamento são calculados a partir dos itens: contam os do tipo E (entregue) e somam o benefício em euros, menos os marcados como "não soma" (RV risco evitado · EX esperado). O Consumer mostra indicadores de negócio, não benefícios em €.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), T('sub', 'Subtítulo'),
-        LINES('kpis', 'Indicadores fixos, um por linha: valor | rótulo', ['v', 'l']), T('kpiEntregas', 'Rótulo do total de entregas'), T('kpiBeneficios', 'Rótulo do total de benefícios'),
-        LINES('itens', 'Itens do ano, um por linha: mês | tipo (E entregue · M marco · R resultado · C contexto) | BU (HC, BPC, X ou -) | benefício somado em € (0 se não soma) | texto', ['m', 'k', 'bu', 'v', 't'], { m: MONTH_MAP, k: TIPO_MAP, bu: BU_MAP }),
+        LINES('itens', 'Itens do ano, um por linha: mês | tipo (E entregue · M marco · R resultado · C contexto) | departamento (CD, DATA, SC, CO, CON ou -) | sub-categoria do Consumer (INS, MED, DCOM, COP, GEO, BT ou -) | benefício em € (0 se não tem) | não soma (RV, EX ou -) | data a confirmar (TBC ou -) | texto', ['m', 'k', 'd', 's', 'v', 'nb', 'tbc', 't'], { m: MONTH_MAP, k: TIPO_MAP, d: DEPTO_MAP, s: SUB_MAP, nb: NB_MAP, tbc: TBC_MAP }),
+        LINES('indicadores', 'Indicadores do Consumer (o ano em uma página), um por linha: sub-categoria (INS, MED, DCOM, COP, GEO, BT) | valor | rótulo', ['s', 'v', 'l'], { s: SUB_MAP }),
         AREA('fonte', 'Fonte (rodapé)'), T('pagina.kicker', 'Uma página · linha de cima'), T('pagina.titulo', 'Uma página · título'), AREA('pagina.nota', 'Uma página · nota dos benefícios')]],
     reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui. No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas e a do vencedor vira. Só o Painel do Doc vê os nomes antes.',
       [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
