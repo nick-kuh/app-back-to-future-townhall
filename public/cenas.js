@@ -436,7 +436,7 @@ window.Cenas = (() => {
   }
   // Value Creation: os 8 casos entregues, cada um com a foto e o nome de quem fez
   const iaCadeia = c => `<div class="ia-ch"><div class="lab"><span>${esc(c.cadeia.label[0])}</span><small>${esc(c.cadeia.label[1])}</small></div>
-    <div class="ia-chg">${c.cadeia.cards.map((x, k) => `<article class="${x.hc ? 'hc' : ''}" style="--d:${k}"><header><span>${esc(x.area)}</span><mark>${esc(x.tag)}</mark></header>${x.hc ? `<i class="hct">${esc(x.hc)}</i>` : ''}
+    <div class="ia-chg">${c.cadeia.cards.map((x, k) => `<article class="${x.hc ? 'hcl' : ''}" style="--d:${k}"><header><span>${esc(x.area)}</span><mark>${esc(x.tag)}</mark></header>${x.hc ? `<i class="hct">${esc(x.hc)}</i>` : ''}
       <h2>${esc(x.t)}</h2><p>${esc(x.o)}</p><footer><strong>${esc(x.v)}</strong><small>${esc(x.l)}</small></footer>
       ${x.quem ? `<div class="who">${faces({ nome: x.foto || x.quem, fotos: (x.fotos || []).slice(0, 1) })}<b>${esc(x.quem)}</b></div>` : ''}</article>`).join('')}</div></div>`;
   function iaCasos(c) {

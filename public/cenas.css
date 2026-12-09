@@ -640,7 +640,7 @@ body.iv-alerting .osd,body.iv-alerting .crt,body.iv-alerting .phonetag,body.iv-a
 .ia-ch .lab small{font:600 clamp(11px,.95vw,17px) Inter;color:var(--muted)}
 .ia-chg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:1.2vh .9vw}
 .ia-chg article{position:relative;display:flex;flex-direction:column;gap:.5vh;padding:1.3vh 1vw;border-radius:14px;border:1px solid rgba(57,255,106,.35);border-top:4px solid var(--green);background:linear-gradient(180deg,rgba(57,255,106,.08),rgba(11,6,24,.92) 45%);animation:ia-in .5s both;animation-delay:calc(.2s + var(--d)*.09s);min-height:0;overflow:hidden}
-.ia-chg article.hc{border-color:rgba(255,176,0,.4);border-top-color:var(--amber);background:linear-gradient(180deg,rgba(255,176,0,.09),rgba(11,6,24,.92) 45%)}
+.ia-chg article.hcl{border-color:rgba(255,176,0,.4);border-top-color:var(--amber);background:linear-gradient(180deg,rgba(255,176,0,.09),rgba(11,6,24,.92) 45%)}
 .ia-chg header{display:flex;align-items:center;justify-content:space-between;gap:.5vw}
 .ia-chg header span{font:700 clamp(9px,.75vw,13px) var(--led);letter-spacing:2px;color:var(--muted);text-transform:uppercase}
 .ia-chg mark{padding:.3vh .55vw;border-radius:99px;background:rgba(57,255,106,.16);color:var(--green);font:900 clamp(8px,.68vw,12px) Inter;letter-spacing:1px}
