@@ -53,7 +53,7 @@ const UNIVOICE = {
   ],
   tools: 'Employee feedback on two Tools & Technology questions showed significant improvements, reflecting the positive impact of AI integration and technology enablement.',
 };
-const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 0, ref: 'univoice' };
+const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 10, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
 const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'sucesso'];                                        // itens da agenda que usam o celular
@@ -200,19 +200,19 @@ const DEFAULT_CONFIG = () => ({
   abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '', auto: true },
   agenda: {
     kicker: 'Run of show · The Garage', titulo: 'Today\'s *flight plan*', inicio: '14:00',
-    // ato (1 a 4) · título · detalhe · minutos (configurações antigas) · passo do roteiro
+    // ato (1 a 4) · título · detalhe · minutos · passo do roteiro
     itens: [
-      { ato: 1, t: 'Arrival & opening video', d: 'Check-in in the app · Back to the Future / DeLorean hook', min: 10, ref: 'checkin' },
-      { ato: 1, t: 'Welcome & journey', d: 'Monserrat, William & Luciano', min: 10, ref: 'boasvindas' },
+      { ato: 1, t: 'Arrival & opening video', d: 'Check-in in the app · Back to the Future / DeLorean hook', min: 5, ref: 'checkin' },
+      { ato: 1, t: 'Welcome & journey', d: 'Monserrat, William & Luciano', min: 5, ref: 'boasvindas' },
       { ato: 1, t: 'Connection', d: 'Speed-connection in pairs · Nicolas, Douglas & Mayara', min: 20, ref: 'connections' },
-      { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 35, ref: 'almanaque' },
-      { ato: 2, t: 'How AI Helped Us', d: AGENDA_AI_DETAIL, min: 15, ref: 'ia26' },
+      { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 20, ref: 'almanaque' },
+      { ato: 2, t: 'How AI Helped Us', d: AGENDA_AI_DETAIL, min: 20, ref: 'ia26' },
       { ...AGENDA_UNIVOICE },
-      { ato: 3, t: 'Recognition 2026', d: 'Clock Tower Awards · Hall of Fame · stakeholder voices', min: 25, ref: 'reconhecimento' },
-      { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 15, ref: 'intervalo' },
-      { ato: 4, t: 'Success', d: '2027 Manifesto in the app · Look Ahead word cloud', min: 15, ref: 'sucesso' },
-      { ato: 4, t: '2027 transition & vision', d: 'Back to the Future · Claudia & Fermín', min: 30, ref: 'visao' },
-      { ato: 4, t: '88 MPH · Closing', d: 'Young voices · accelerate together', min: 5, ref: 'mph' },
+      { ato: 3, t: 'Recognition 2026', d: 'Clock Tower Awards · Hall of Fame · stakeholder voices', min: 10, ref: 'reconhecimento' },
+      { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 10, ref: 'intervalo' },
+      { ato: 4, t: 'Success', d: '2027 Manifesto in the app · Look Ahead word cloud', min: 20, ref: 'sucesso' },
+      { ato: 4, t: '2027 transition & vision', d: 'Back to the Future · Claudia & Fermín', min: 20, ref: 'visao' },
+      { ato: 4, t: '88 MPH · Closing', d: 'Young voices · accelerate together', min: 10, ref: 'mph' },
     ],
   },
   boasvindas: {
@@ -634,8 +634,9 @@ const defaultState = () => ({
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
 // v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos) · v18: Jornada 2026 com os itens do bloco v5
 // v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
-// v20: Value Creation passa para depois do Daily Habit (4º slide)
-const CONFIG_VERSION = 20;
+// v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
+const CONFIG_VERSION = 21;
+const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10 }; // v21: minutos de cada bloco da agenda
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -691,6 +692,7 @@ function createCenas() {
   // v18: o bloco v5 (93 itens; Supply Chain com os projetos das fábricas): os itens guardados dão lugar aos novos
   if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
+  if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
     if (v >= 0 && su === v + 1) { [it[v], it[su]] = [it[su], it[v]]; if (it[v].d === '2027 Manifesto · collective commitment in the app') it[v].d = '2027 Manifesto in the app · the Doc’s video · AURA'; }

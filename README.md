@@ -125,7 +125,7 @@ dinâmica acontece aqui, no seu celular". No plano de voo e no roteiro do painel
 
 ## 🎬 Roteiro em 4 atos e as cenas do deck
 
-O roteiro padrão segue a agenda do deck `CDIO_HC_BPC_Townhall_2026_BTTF_v18` (14:00 às 17:00).
+O roteiro padrão segue a agenda do deck `CDIO_HC_BPC_Townhall_2026_BTTF_v18` (14:00 às 16:30, 150 minutos).
 Todo o conteúdo do deck está no app, **em inglês (os textos originais do deck)** e com o visual do app; **Conexões
 e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Sucesso**: um passo só no roteiro e um item só na agenda.
 

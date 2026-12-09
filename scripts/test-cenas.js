@@ -28,17 +28,17 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(c.publicState('nao-existe'), null);
   assert.equal(c.evento().titulo, 'CDIO HC + BPC'); assert.equal(c.evento().destino, 'DEC 11 2027'); assert.equal(c.evento().sub, '2026 Townhall');
 
-  // plano de voo: 14:00 às 17:00, 180 minutos em 4 atos (40 · 50 · 40 · 50), como na agenda do deck
+  // plano de voo: 14:00 às 16:30, 150 minutos em 4 atos (30 · 50 · 20 · 50)
   const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'univoice' }, { type: 'cena', cena: 'reconhecimento' },
     { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
   assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'UniVoice', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
   assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false, false], 'Conexão e Sucesso são no celular (o How AI Helped Us é no telão)');
   assert.equal(ag.itens[4].d, 'From our 2026 AI portfolio to the AI-powered CDIO'); assert.match(ag.itens[8].d, /2027 Manifesto.*Look Ahead word cloud/);
-  assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '17:00'); assert.equal(ag.total, 180);
-  assert.deepEqual(ag.atos.map(a => [a.n, a.nome, a.de, a.ate, a.min]), [['ACT I', 'Reconnect', '14:00', '14:40', 40], ['ACT II', 'Rewind 2026', '14:40', '15:30', 50], ['ACT III', 'Recognize', '15:30', '16:10', 40], ['ACT IV', 'Fast-forward 2027', '16:10', '17:00', 50]]);
-  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:10', '14:20', '14:40', '15:15', '15:30', '15:30', '15:55', '16:10', '16:25', '16:55']);
-  assert.deepEqual(ag.itens.map(x => x.min), [10, 10, 20, 35, 15, 0, 25, 15, 15, 30, 5]);
+  assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '16:30'); assert.equal(ag.total, 150);
+  assert.deepEqual(ag.atos.map(a => [a.n, a.nome, a.de, a.ate, a.min]), [['ACT I', 'Reconnect', '14:00', '14:30', 30], ['ACT II', 'Rewind 2026', '14:30', '15:20', 50], ['ACT III', 'Recognize', '15:20', '15:40', 20], ['ACT IV', 'Fast-forward 2027', '15:40', '16:30', 50]]);
+  assert.deepEqual(ag.itens.map(x => x.hora), ['14:00', '14:05', '14:10', '14:30', '14:50', '15:10', '15:20', '15:30', '15:40', '16:00', '16:20']);
+  assert.deepEqual(ag.itens.map(x => x.min), [5, 5, 20, 20, 20, 10, 10, 10, 20, 20, 10]);
   assert.deepEqual(ag.itens.map(x => x.estado), ['feito', 'feito', 'feito', 'feito', 'agora', '', '', '', '', '', ''], 'o item How AI Helped Us acompanha o bloco');
   assert.equal(c.publicState('agenda', { steps, index: 7 }).itens[5].estado, 'agora', 'UniVoice tem seu próprio passo na agenda');
   for (const i of [10, 11, 12]) assert.deepEqual(c.publicState('agenda', { steps, index: i }).itens.map(x => x.estado).slice(7), ['feito', 'agora', '', ''], 'as dinâmicas do Sucesso e o Doc contam para o item Sucesso');
@@ -270,7 +270,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 20, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 21, 'depois de atualizado, não volta a mexer');
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
