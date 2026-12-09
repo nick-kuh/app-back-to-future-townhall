@@ -142,7 +142,7 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque**: 12 meses, 51 itens, 41 entregas, €51,3M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
-| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → tributo (vídeo) → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama |
+| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | "Back to Success": só o título e quem apresenta, com a transição do filme |
 | | 🗺️ Sucesso · roteiro da viagem | o **slide 2** do deck, em inglês: "The journey plan", com as 5 paradas (Define, Look Back, Share, Look Ahead, Reflect) e quem conduz (entra direto) |
@@ -196,15 +196,20 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   bloco** (o nome, quem conduz e a DeLorean 3D na estrada) é um passo próprio do roteiro, antes da Estratégia 2026; por
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
-- **Reconhecimento 2026:** `▶ Tributo` → `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
+- **Reconhecimento 2026:** `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
   `🃏 Virar a carta do vencedor`. Os indicados aparecem como **cartas viradas, sem nome** (no telão e nos celulares,
   "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai e **a carta
   vira** mostrando a foto, o nome e o projeto; as outras continuam viradas. Depois entra o cartaz grande com a citação.
   Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
   vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
-  - Vídeo-tributo: cole o endereço em Agenda e cenas → Reconhecimento, ou arraste o arquivo para a tela do telão (ele
-    fica guardado no navegador do telão, como o vídeo de abertura).
+  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): duas cartas no telão, uma para cada stakeholder,
+    com o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform e Bettania Gattai · Manager · Consumer SAC).
+    Funciona como os casos do How AI Helped Us: `▶ Abrir vídeo` (ou clicar na carta no telão) toca o vídeo em tela
+    cheia; quando ele acaba, a carta fecha e fica marcada como vista. Dá para pausar, terminar ou fechar pelo painel.
+    Os vídeos ficam em `public/videos/stakeholder-*.mp4`; os nomes, cargos, áreas e links ficam em Agenda e cenas →
+    Reconhecimento. Um arquivo arrastado para a carta no telão fica guardado nele e tem preferência sobre o link.
+  - O tributo saiu do bloco.
 - **Intervalo:** `▶ Iniciar intervalo`, pausar, ±1 min. O cronômetro segue contando se outro passo for mostrado.
 - **Visão 2027 · Estratégia:** a página é clicada **direto na tela do telão** (filtros, pilares). Por padrão ela abre
   no mapa da estratégia, como no deck; há uma opção para começar pela abertura em vídeo da própria página.
@@ -577,8 +582,8 @@ organiza o evento.
 
 Há dois jeitos de um vídeo chegar ao telão:
 
-1. **Arquivo carregado no próprio telão (recomendado para vídeos pesados).** Vale para o vídeo de abertura, o tributo
-   do Reconhecimento e os casos do How AI Helped Us: arraste o arquivo para a tela do telão (ou clique e escolha). Ele fica
+1. **Arquivo carregado no próprio telão (recomendado para vídeos pesados).** Vale para o vídeo de abertura, o recado dos
+   stakeholders do Reconhecimento e os casos do How AI Helped Us: arraste o arquivo para a tela do telão (ou clique e escolha). Ele fica
    guardado no navegador daquele computador, toca sem depender da internet do evento e **não pesa no repositório nem no
    servidor**. Carregue com antecedência, no mesmo computador e navegador do dia, e confira no painel o "✔ vídeo carregado".
 2. **Endereço (`/videos/...` ou `https://...`).** O arquivo fica em `public/videos/` (vai junto no deploy) ou em outro
@@ -705,7 +710,7 @@ numa etapa coloca o passo no telão já naquele ponto. Vale para todos os blocos
 Preparação → Viagem 1 → Viagem 2 → Viagem 3 → Como funciona o match → Votação → Match liberado; no **Sucesso**, Pergunta → Recebendo → Encerrar →
 Respostas no telão → Sorteio; no **encerramento do Sucesso**, slides 7 e 8 → primeiro vídeo → nuvem da pergunta 4 → segundo vídeo;
 no **How AI Helped Us**, os quatro slides, o AI Framework e cada caso; e ainda cada mês da Jornada 2026, cada parte
-da Estratégia 2026, abertura → tributo → cada prêmio → Hall da Fama no Reconhecimento, o cronômetro do intervalo, a capa
+da Estratégia 2026, abertura → cada prêmio → Hall da Fama → cada stakeholder no Reconhecimento, o cronômetro do intervalo, a capa
 ou a estratégia em tela cheia na Visão 2027 e o 88 MPH. (A linha do tempo dos atos saiu: o roteiro, à esquerda, já mostra
 tudo.)
 

@@ -92,7 +92,7 @@ function withPhotos(c) {
   const people = engine.listPeople(), of = nome => String(nome || '').split(/\s*(?:&|\/| e )\s*/i).map(n => engine.photoByName(n, people)).filter(Boolean).slice(0, 2);
   if (c.kind === 'boasvindas') return { ...c, pessoas: (c.pessoas || []).map(p => ({ ...p, fotos: of(p.nome) })) };
   if (c.kind === 'plano26') return { ...c, lideres: (c.lideres || []).map(p => ({ ...p, fotos: of(p.nome) })) }; // os líderes da Estratégia 2026
-  return { ...c, premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
+  return { ...c, vozes: (c.vozes || []).map(x => ({ ...x, fotos: of(x.nome) })), premios: c.premios.map(p => ({ ...p, indicados: p.indicados.map(x => (x.nome ? { ...x, fotos: of(x.nome) } : x)) })) };
 }
 // Modo confidencial: quem não entrou com a senha mestra não recebe as cenas do deck, os blocos de fala nem os créditos.
 // Enquanto um desses passos está no ar, os celulares e os outros telões veem a tela de "olhos no telão".
@@ -594,7 +594,7 @@ sucesso.onChange(sucessoChanged);
 
 // Estado dos telões abertos (a página /telao.html avisa se está logada e se o navegador já liberou o som),
 // para o Painel do Doc mostrar antes do evento se falta algum clique.
-const TELAO_VIDEOS = ['abertura', 'tributo', 'ia-aura', 'ia-raiz', 'ia-comm', 'ia-radar', 'suc-abertura'];
+const TELAO_VIDEOS = ['abertura', 'voz-0', 'voz-1', 'voz-2', 'voz-3', 'ia-aura', 'ia-raiz', 'ia-comm', 'ia-radar', 'suc-abertura'];
 function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
@@ -742,14 +742,20 @@ io.on('connection', socket => {
         const { live, casos } = cenas.publicState('ia26');
         if (live.caso >= 0 && live.caso === Number(payload.caso) && !live.paused && casos[live.caso]?.id !== 'raiz') cenas.command('ia26', { action: 'visto', n: live.caso });
       }
+      // Reconhecimento: o recado de um stakeholder acabou → a carta fecha e fica marcada como vista
+      if (master() && payload?.kind === 'reconhecimento' && cenaOnAir() === 'reconhecimento') {
+        const { live } = cenas.publicState('reconhecimento');
+        if (live.fase === 'vozes' && live.voz >= 0 && live.voz === Number(payload.voz) && !live.vozPaused) cenas.command('reconhecimento', { action: 'vozVisto', n: live.voz });
+      }
     } catch (e) { /* segue */ }
   });
   // How AI Helped Us: o telão do Doc também pode abrir o AI Framework, selecionar um caso ou trocar de parada.
   socket.on('cena:cmd', payload => {
     try {
       if (!master() || !payload || payload.kind !== cenaOnAir()) return;
-      if (payload.kind === 'reconhecimento' && payload.action === 'video' && typeof payload.on === 'boolean') {
-        cenas.command('reconhecimento', { action: 'video', on: payload.on });
+      // Reconhecimento: no telão, clicar na carta de um stakeholder abre o vídeo dele (e clicar no vídeo pausa / continua)
+      if (payload.kind === 'reconhecimento' && ['voz', 'vozVideo', 'vozVisto', 'vozFechar'].includes(payload.action)) {
+        cenas.command('reconhecimento', { action: payload.action, n: payload.n, on: payload.on });
         return;
       }
       const ok = ['slide', 'prox', 'ant', 'fw', 'caso', 'visto', 'fechar', 'rever', 'limpar'];

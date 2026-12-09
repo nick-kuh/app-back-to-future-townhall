@@ -545,7 +545,7 @@
   // som do telão (música, trilha de fundo ou silêncio, escolhido no Painel do Doc)
   function applyAudio() {
     if (!window.Trilha || !S.state || !S.state.audio) return;
-    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante o vídeo-tributo)
+    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante os vídeos das cenas)
     Trilha.apply({ mode: a.out === 'painel' || a.mode === 'spotify' ? 'off' : a.mode, beeps: a.out !== 'painel' && a.beeps !== false, volume: a.volume * duck, musicUrl: a.musicUrl, ambientUrl: a.ambientUrl });
   }
   // a cena do Doc avisa quando começa/para de falar e em que parte está: abaixa a música e conta para o Painel do Doc

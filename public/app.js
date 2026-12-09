@@ -722,7 +722,7 @@
           <div class="panel"><div class="rf-list">${c.premios.map(p => { const w = p.feito && win(p); return `<div class="rf-item ${w ? 'ok' : ''}" style="--c:var(--yellow)"><b>${w ? '🏆' : '✉️'}</b><span>${esc(p.n)}<small>${w ? `${esc(w.nome)} · ${esc(w.projeto)}` : esc(p.k)}</small></span></div>`; }).join('')}</div></div>
           <div class="panel center"><p class="muted">${look()}</p></div>`;
       }
-      return cenaLook(c, c.name, l.fase === 'tributo' ? c.fala : c.quem, l.fase === 'tributo' ? L('🎬 Tribute · look at the big screen.', '🎬 Tributo · olhe para o telão.', '🎬 Tributo · mira la pantalla.') : '');
+      return cenaLook(c, c.name, c.quem, l.fase === 'vozes' ? L('🎙️ Stakeholder voices · look at the big screen.', '🎙️ Recado dos stakeholders · olhe para o telão.', '🎙️ Mensaje de los stakeholders · mira la pantalla.') : '');
     }
     if (c.kind === 'boasvindas') {
       const faces = { ...c, hosts: (c.pessoas || []).map(p => ({ nome: p.nome, foto: (p.fotos || [])[0] })) };

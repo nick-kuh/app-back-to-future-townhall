@@ -301,9 +301,10 @@
       return out;
     }
     if (k === 'reconhecimento') {
-      const P = cfg.premios || [], F = ['intro', 'tributo', 'premios', 'cerimonia', 'hall'], fi = F.indexOf(st.fase), feitos = st.feitos || [];
-      return [S('Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro', fi > 0), S('Tributo', 'fase', { fase: 'tributo' }, st.fase === 'tributo', fi > 1), S('Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios', fi > 2),
-        ...P.map((pr, i) => S(`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i, feitos.includes(i))), S('★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall')];
+      const P = cfg.premios || [], F = ['intro', 'premios', 'cerimonia', 'hall', 'vozes'], fi = F.indexOf(st.fase), feitos = st.feitos || [];
+      return [S('Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro', fi > 0), S('Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios', fi > 1),
+        ...P.map((pr, i) => S(`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i, feitos.includes(i))), S('★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall', fi > 3),
+        ...((cfg.vozes || []).length ? [S('🎙️ Stakeholders', 'fase', { fase: 'vozes' }, st.fase === 'vozes', (st.vozVistas || []).length >= cfg.vozes.length)] : [])];
     }
     if (k === 'intervalo') return [S(`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta, st.phase === 'done' || !!st.alerta), S('🚨 Alerta de volta', 'alerta', {}, !!st.alerta)];
     if (k === 'visao') return [S('Capa do bloco', 'abrir', { on: '' }, !st.aberta, !!st.aberta), S('🔭 Estratégia em tela cheia', 'abrir', { on: 1 }, !!st.aberta)];
@@ -453,7 +454,7 @@
   // encerramento do Sucesso: as fases na ordem e os segundos que faltam na nuvem
   const SF_FASES = [['slide7', 'Slide 7'], ['slide8', 'Slide 8'], ['video1', '🎬 Vídeo de abertura'], ['nuvem', '☁️ Nuvem (Look Ahead)'], ['video2', '🎬 Vídeo de encerramento'], ['fim', '🏁 Obrigado(a)!']];
   const P26_PART = c => ['topo', 'p1', 'p2', 'p3', 'base'].map(k => (c[k] || {}).t || k);
-  const REC_FASE = { intro: 'abertura', tributo: 'tributo', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama' };
+  const REC_FASE = { intro: 'abertura', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama', vozes: 'recado dos stakeholders' };
   const REC_PASSO = { categoria: 'a categoria', indicados: 'os indicados (cartas viradas, sem nome)', carga: 'carregando o Flux Capacitor', sorteio: 'o holofote passa pelas cartas (a carta vai virar)', vencedor: 'carta virada: vencedor revelado' };
   // resumo de uma linha (roteiro e "no ar")
   function cenaSub(x, live) {
@@ -779,19 +780,28 @@
       const list = `<div class="tblwrap"><table class="tbl">${P.map((x, i) => `<tr><td>${done.has(i) ? '🏆' : '✉️'} <b>${esc(x.n)}</b><div class="small">${esc(x.k)}</div></td><td class="small">${done.has(i) ? `revelado: <b>${esc(x.indicados[x.vencedor - 1].nome)}</b>` : `lacrado · vencedor definido: ${esc(x.indicados[x.vencedor - 1].nome)}`}</td><td class="r">${cenaBtn(done.has(i) ? 'Refazer a cerimônia' : 'Abrir a cerimônia', k, 'abrir', { cls: 'ghost xs', data: { premio: i } })}</td></tr>`).join('')}</table></div>`;
       const back = cenaBtn('← Todos os prêmios', k, 'fase', { cls: 'ghost', data: { fase: 'premios', kb: 'back' } });
       const mode = cfg.carga || 'nenhum', byMic = mode === 'mic' || mode === 'ambos', how = mode === 'mic' ? 'os aplausos da sala (microfone deste painel) carregam' : mode === 'ambos' ? 'os aplausos (microfone deste painel) e os toques nos celulares carregam' : 'cada toque nos celulares soma energia';
-      if (st.fase === 'intro') { out.body = `<div class="phase">No telão: a abertura</div><p class="lead">${esc(cfg.abertura.join(' ').replace(/\*/g, ''))}</p><p class="small">${esc(cfg.aberturaSub)}${hostNames(k) ? ` · com ${esc(hostNames(k))}` : ''}</p>`; out.primary = cenaBtn('▶ Tributo', k, 'fase', { cls: 'big', data: { fase: 'tributo' } }); out.secondary = [cenaBtn('Pular para os prêmios ⚡', k, 'fase', { cls: 'ghost', data: { fase: 'premios' } })]; }
-      else if (st.fase === 'tributo') {
-        const hasVideo = !!cfg.video || !!O.telao?.videos?.tributo;
-        out.body = `<div class="phase">No telão: o tributo</div><p class="lead">${esc(cfg.tributo.replace(/\*/g, ''))}</p><p class="small">Fala: ${esc(cfg.fala)}</p>
-          <p class="small" style="margin-top:6px">${hasVideo ? `Vídeo-tributo disponível · ${st.video ? 'tocando no telão' : 'pausado'}.` : `Sem vídeo configurado: arraste o arquivo do vídeo para a tela do telão, ou cole o endereço dele em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}. Sem vídeo, este espaço fica para a fala da liderança.`}</p>`;
-        out.primary = cenaBtn('Abrir os Prêmios Torre do Relógio ⚡', k, 'fase', { cls: 'big', data: { fase: 'premios' } });
-        out.secondary = [hasVideo ? cenaBtn(st.video ? '⏸ Pausar o vídeo' : '▶ Tocar o vídeo', k, 'video', { cls: 'ghost', data: { on: st.video ? '' : 1 } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro', kb: 'back' } })];
+      if (st.fase === 'intro') { out.body = `<div class="phase">No telão: a abertura</div><p class="lead">${esc(cfg.abertura.join(' ').replace(/\*/g, ''))}</p><p class="small">${esc(cfg.aberturaSub)}${hostNames(k) ? ` · com ${esc(hostNames(k))}` : ''}</p>`; out.primary = cenaBtn('Abrir os Prêmios Torre do Relógio ⚡', k, 'fase', { cls: 'big', data: { fase: 'premios' } }); }
+      else if (st.fase === 'vozes') {
+        const V = cfg.vozes || [], vis = st.vozVistas || [], cur = V[st.voz], nextV = V.findIndex((x, j) => !vis.includes(j));
+        const vidOf = (x, j) => (O.telao?.videos?.['voz-' + j] ? 'arquivo no telão' : x.video ? x.video.replace(/^.*\//, '') : '');
+        out.body = `<div class="phase">No telão: o recado dos stakeholders · ${vis.length} de ${V.length} vistos${cur ? ` · ▶ ${esc(cur.nome)}` : ''}</div>
+          <div class="ia-adm">${V.map((x, j) => {
+            const v = vidOf(x, j), seen = vis.includes(j), on = st.voz === j;
+            const controls = on ? cenaBtn(st.vozPaused ? '▶ Continuar' : '⏸ Pausar', k, 'vozVideo', { cls: 'xs', data: { on: st.vozPaused ? '1' : '' } }) + cenaBtn('✓ Terminar (visto)', k, 'vozVisto', { cls: 'xs' }) + cenaBtn('✕ Fechar', k, 'vozFechar', { cls: 'xs ghost' })
+              : cenaBtn(seen ? '↺ De novo' : '▶ Abrir vídeo', k, 'voz', { cls: 'xs' + (seen ? ' ghost' : ''), data: { n: j } });
+            return `<div class="ia-admc ${on ? 'on' : ''} ${seen ? 'seen' : ''}"><b>${j + 1} · ${esc(x.nome)}</b><small>${esc([x.cargo, x.area].filter(Boolean).join(' · '))} · ${on ? '▶ tocando no telão' : seen ? '✓ visto' : 'a ver'} · ${v ? `🎬 ${esc(v)}` : '<span class="warn">sem vídeo</span>'}</small>
+              <div class="actions">${controls}</div></div>`; }).join('')}</div>
+          <p class="small">Quando o vídeo acaba, a carta fecha sozinha e fica marcada como vista. Também dá para clicar na carta no próprio telão. Os nomes e os vídeos ficam em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}; um arquivo arrastado para a carta no telão fica guardado nele e tem preferência.</p>`;
+        out.primary = cur ? cenaBtn(`✓ Terminar ${esc(cur.nome)} (visto)`, k, 'vozVisto', { cls: 'big' }) : nextV >= 0 ? cenaBtn(`▶ Recado de ${esc(V[nextV].nome)}`, k, 'voz', { cls: 'big', data: { n: nextV } }) : '';
+        out.secondary = [cenaBtn('← Hall da Fama', k, 'fase', { cls: 'ghost', data: { fase: 'hall', kb: 'back' } })];
       } else if (st.fase === 'premios') {
         out.body = `<div class="phase">No telão: os ${P.length} envelopes · ${done.size} de ${P.length} revelados</div>${list}`;
         out.primary = next >= 0 ? cenaBtn(`Abrir a cerimônia: ${esc(P[next].n)} →`, k, 'abrir', { cls: 'big', data: { premio: next } }) : cenaBtn('Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: 'hall' } });
-        out.secondary = [next >= 0 && done.size ? cenaBtn('Hall da Fama ★', k, 'fase', { cls: 'ghost', data: { fase: 'hall' } }) : '', cenaBtn('← Tributo', k, 'fase', { cls: 'ghost', data: { fase: 'tributo', kb: 'back' } })];
+        out.secondary = [next >= 0 && done.size ? cenaBtn('Hall da Fama ★', k, 'fase', { cls: 'ghost', data: { fase: 'hall' } }) : '', cenaBtn('← Abertura', k, 'fase', { cls: 'ghost', data: { fase: 'intro', kb: 'back' } })];
       } else if (st.fase === 'hall') {
+        const V = cfg.vozes || [];
         out.body = `<div class="phase">No telão: o Hall da Fama 2026</div>${list}`; out.secondary = [back];
+        if (V.length) out.primary = cenaBtn('🎙️ Recado dos stakeholders →', k, 'fase', { cls: 'big', data: { fase: 'vozes' } });
       } else if (p) {
         const pct = Math.round((st.carga || 0) * 100);
         out.body = `<div class="phase">Cerimônia · ${esc(p.n)} (${esc(p.k)}) · no telão: ${REC_PASSO[st.passo]}</div>
@@ -1283,8 +1293,9 @@
         LINES('itens', 'Itens do ano, um por linha: mês | tipo (E entregue · M marco · R resultado · C contexto) | BU (HC, BPC, X ou -) | benefício somado em € (0 se não soma) | texto', ['m', 'k', 'bu', 'v', 't'], { m: MONTH_MAP, k: TIPO_MAP, bu: BU_MAP }),
         AREA('fonte', 'Fonte (rodapé)'), T('pagina.kicker', 'Uma página · linha de cima'), T('pagina.titulo', 'Uma página · título'), AREA('pagina.nota', 'Uma página · nota dos benefícios')]],
     reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui. No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas e a do vencedor vira. Só o Painel do Doc vê os nomes antes.',
-      [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('tributo', 'Tributo · título'), T('fala', 'Tributo · quem fala'),
-        T('video', 'Vídeo-tributo (endereço https://… ou caminho do site; vazio = arrastar o arquivo para o telão, onde ele fica guardado)'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
+      [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
+        T('vozesTitulo', 'Recado dos stakeholders · título (o fim do bloco)'), T('vozesSub', 'Recado dos stakeholders · frase'),
+        LINES('vozes', 'Stakeholders, um por linha: nome | cargo | área | vídeo (https://… ou /videos/…; vazio = arrastar o arquivo para a carta no telão)', ['nome', 'cargo', 'area', 'video']),
         SEL('carga', 'Antes de virar a carta…', [['nenhum', '🃏 Nada: das cartas viradas direto para a revelação (padrão, sem aplausos)'], ['mic', '🎤 Os aplausos da sala (o microfone do Painel do Doc ouve)'], ['ambos', '🎤 + 📱 Os aplausos e os toques nos celulares'], ['toques', '📱 Só os toques no botão dos celulares']]),
         CHECK('exemplo', 'Os nomes ainda são de exemplo (mostra o aviso "NOMES DE EXEMPLO" no telão)')]],
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',

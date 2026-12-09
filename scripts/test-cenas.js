@@ -121,6 +121,19 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   // os aplausos enchem o capacitor: com 100% o raio cai sozinho
   c.setConfig({ reconhecimento: { carga: 'mic' } }); c.command('reconhecimento', { action: 'abrir', premio: 0 }); c.command('reconhecimento', { action: 'indicados' }); c.command('reconhecimento', { action: 'carregar' });
   for (let i = 0; i < 5; i++) c.mic(.2, 1); rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.carga, 1); assert.equal(rc.live.nivel, 0);
+  // o fim do bloco: o recado em vídeo dos stakeholders (cartas como os casos do How AI Helped Us)
+  assert.throws(() => c.command('reconhecimento', { action: 'fase', fase: 'tributo' }), /Fase inválida/, 'o tributo saiu');
+  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Bettania Gattai', 'Manager', 'Consumer SAC']]);
+  assert.equal(rc.tributo, undefined); assert.equal(rc.video, undefined);
+  assert.throws(() => c.command('reconhecimento', { action: 'vozVideo', on: false }), /Abra a carta/);
+  c.command('reconhecimento', { action: 'voz', n: 1 }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'vozes'); assert.equal(rc.live.voz, 1); assert.equal(rc.live.vozPaused, false);
+  c.command('reconhecimento', { action: 'vozVideo', on: false }); assert.equal(c.publicState('reconhecimento').live.vozPaused, true);
+  c.command('reconhecimento', { action: 'vozVisto' }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.voz, -1); assert.deepEqual(rc.live.vozVistas, [1]);
+  c.command('reconhecimento', { action: 'voz', n: 0 }); c.command('reconhecimento', { action: 'vozFechar' }); assert.deepEqual(c.publicState('reconhecimento').live.vozVistas, [1], 'fechar não marca como visto');
+  c.command('reconhecimento', { action: 'voz', n: 1 }); assert.deepEqual(c.publicState('reconhecimento').live.vozVistas, [], 'abrir de novo tira de "visto"');
+  c.command('reconhecimento', { action: 'fase', fase: 'hall' }); assert.equal(c.publicState('reconhecimento').live.voz, -1, 'trocar de fase fecha o vídeo');
+  c.command('reconhecimento', { action: 'voz', n: 1 }); c.setConfig({ reconhecimento: { vozes: [{ nome: 'Só um', cargo: 'X', area: 'Y', video: '' }] } }); assert.equal(c.publicState('reconhecimento').live.voz, -1, 'a lista encolheu: o vídeo fecha');
+  assert.throws(() => c.setConfig({ reconhecimento: { vozes: [{ nome: 'Z', video: 'javascript:alert(1)' }] } }), /https/);
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
@@ -166,9 +179,9 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   const premios = JSON.parse(JSON.stringify(c.adminState().config.reconhecimento.premios));
   assert.throws(() => c.setConfig({ reconhecimento: { premios: [{ ...premios[0], indicados: [{ nome: 'Só um' }] }] } }), /pelo menos 2 indicados/);
   premios[0].indicados = [{ nome: 'Ana', projeto: 'P1' }, { nome: 'Bia', projeto: 'P2' }, { nome: 'Caio', projeto: 'P3' }]; premios[0].vencedor = 9;
-  c.setConfig({ reconhecimento: { premios, video: 'javascript:alert(1)' } });
-  let cfg = c.adminState().config.reconhecimento; assert.equal(cfg.premios[0].vencedor, 3, 'vencedor limitado ao tamanho da lista'); assert.equal(cfg.exemplo, false, 'indicados editados deixam de ser "de exemplo"'); assert.equal(cfg.video, '', 'só endereços http(s) ou do próprio site');
-  c.setConfig({ reconhecimento: { video: 'https://exemplo.com/tributo.mp4' } }); assert.equal(c.adminState().config.reconhecimento.video, 'https://exemplo.com/tributo.mp4');
+  c.setConfig({ reconhecimento: { premios } });
+  let cfg = c.adminState().config.reconhecimento; assert.equal(cfg.premios[0].vencedor, 3, 'vencedor limitado ao tamanho da lista'); assert.equal(cfg.exemplo, false, 'indicados editados deixam de ser "de exemplo"');
+  c.setConfig({ reconhecimento: { vozes: [{ nome: 'Ana', cargo: 'Dir', area: 'X', video: 'https://exemplo.com/v.mp4' }] } }); assert.equal(c.adminState().config.reconhecimento.vozes[0].video, 'https://exemplo.com/v.mp4');
   c.setConfig({ almanaque: { itens: [{ m: 2, k: 'E', bu: 'HC', v: 1500000, t: 'Entrega A' }, { m: 0, k: 'M', bu: '', v: 0, t: 'Marco B' }, { m: 2, k: 'ZZ', bu: 'QQ', v: -5, t: 'Item C' }] } });
   const a2 = c.publicState('almanaque'); assert.deepEqual(a2.itens.map(x => [x.m, x.k, x.bu, x.v]), [[0, 'M', '', 0], [2, 'E', 'HC', 1500000], [2, 'M', '', 0]]); assert.equal(a2.stats.entregues, 1); assert.equal(a2.stats.beneficiosTxt, '€1.5M');
   const again = createCenas(); assert.equal(again.adminState().config.agenda.inicio, '15:30', 'o conteúdo fica guardado no banco');
@@ -252,7 +265,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 14, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 15, 'depois de atualizado, não volta a mexer');
   assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
   // Uma agenda já salva ganha UniVoice sem alterar as demais linhas. A edição preserva a associação com o roteiro.
   const current = kvGet('cenas');

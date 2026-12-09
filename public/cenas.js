@@ -6,7 +6,7 @@
  * O telão segue o estado do servidor: quem comanda é o Painel do Doc (server/cenas.js guarda conteúdo e estado).
  *   Cenas.html(state) → HTML da cena · Cenas.mount(el, state, hooks) · Cenas.update(state) · Cenas.unmount()
  *   Cenas.tick() (a cada 0,5 s) · Cenas.pulse(p) (carga do Flux Capacitor) · Cenas.calm(state) · Cenas.info(state)
- *   Cenas.videos() → quais vídeos (abertura, tributo, casos do How AI Helped Us) já estão carregados neste telão
+ *   Cenas.videos() → quais vídeos (abertura, recado dos stakeholders, casos do How AI Helped Us) já estão carregados neste telão
  */
 window.Cenas = (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -31,7 +31,7 @@ window.Cenas = (() => {
   const faces = x => { const f = (x && x.fotos) || []; return f.length ? `<div class="avs">${f.map(u => `<div class="av foto">${f.length === 1 ? esc(ini(x.nome)) : ''}<img src="${esc(u)}" alt=""></div>`).join('')}</div>` : `<div class="av">${esc(ini(x && x.nome))}</div>`; };
   document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList.contains('av')) { t.parentNode.classList.remove('foto'); t.remove(); } }, true);
 
-  /* Vídeos (abertura e tributo): o arquivo arrastado para a tela fica guardado NESTE navegador (IndexedDB). Recarregar a
+  /* Vídeos (abertura, stakeholders, casos): o arquivo arrastado para a tela fica guardado NESTE navegador (IndexedDB). Recarregar a
    * página, fechar o telão ou trocar de cena não perde o vídeo: ele só sai se outro for arrastado ou em "remover". */
   const Vid = (() => {
     const mem = {}, has = {};
@@ -601,9 +601,7 @@ window.Cenas = (() => {
   function vReconhecimento(c) {
     const l = c.live, n = c.premios.length, done = c.premios.filter(p => p.feito).length;
     if (l.fase === 'intro') return `<div class="rc-intro">${FLUX}${head(c)}<div class="rc-lines">${(c.abertura || []).map((t, i) => `<span style="--i:${i}">${fire(t)}</span>`).join('')}</div><p class="rc-sub" style="--i:${(c.abertura || []).length}">${esc(c.aberturaSub)}</p>${hostsRow(c, 'center')}</div>`;
-    if (l.fase === 'tributo') return `<div class="rc-trib">${head(c, `${c.kicker} · Tribute`)}<h2 class="cn-h2">${fire(c.tributo)}</h2>
-        <div class="rc-vid" id="rcVid"><div class="hint" id="rcHint">${FLUX}<b>DRAG &amp; DROP THE TRIBUTE VIDEO HERE</b><small>or use this space for the leadership speech</small></div><video id="rcVideo" hidden playsinline controls></video></div>
-        ${c.fala ? `<p class="rc-foot">Speaker: ${esc(c.fala)}</p>` : ''}</div>`;
+    if (l.fase === 'vozes') return vRcVozes(c);
     if (l.fase === 'premios') return `<div class="rc-board"><div class="cn-top"><div>${head(c, 'Live ceremony')}<h1 class="cn-h1">${fire(c.premiosTitulo)}</h1></div><div class="tcbox" style="--c:var(--yellow)"><b>${done} / ${n}</b><span>AWARDS REVEALED</span></div></div>
         <div class="rc-env n${n}">${c.premios.map((p, i) => { const w = p.feito && winnerOf(p); return w ? `<div class="env done" style="--i:${i}"><div class="k">${esc(p.n.toUpperCase())}</div>${faces(w)}<b>${esc(w.nome)}</b><small>${esc(w.projeto)}</small><span class="tag">REVEALED</span></div>`
           : `<div class="env" style="--i:${i}"><div class="seal"><svg viewBox="0 0 24 24">${ICO[p.ic] || ICO.i}</svg></div><div class="k">${esc(p.k)}</div><b>${esc(p.n)}</b><small>SEALED</small></div>`; }).join('')}</div>
@@ -626,6 +624,87 @@ window.Cenas = (() => {
         <svg class="rc-bolt" id="rcBolt"></svg>
         <div class="rc-win" id="rcWin"><div class="wk" id="rcWk"></div><div class="wav" id="rcWav"></div><div class="wn"><span class="bttf" id="rcWn"></span></div><div class="wp" id="rcWp"></div><div class="wc" id="rcWc"></div></div>
       </div>`;
+  }
+  // o fim do bloco: o recado em vídeo dos stakeholders. Cada um é uma carta; abrir a carta toca o vídeo em tela cheia
+  // (como os casos do How AI Helped Us) e, quando ele acaba, a carta fica marcada como vista
+  const vozKey = i => 'voz-' + i;
+  function vRcVozes(c) {
+    const v = c.vozes || [];
+    return `<div class="rc-vz">${head(c, `${c.kicker} · Stakeholder voices`)}<h1 class="cn-h1">${fire(c.vozesTitulo)}</h1>${c.vozesSub ? `<p class="cn-sub">${esc(c.vozesSub)}</p>` : ''}
+      <div class="rc-vzc n${v.length}" id="rcVz">${v.map((x, i) => `<article class="vz" data-i="${i}" style="--i:${i}">
+        <div class="vz-in"><div class="vz-q">“</div>${faces(x)}<b class="vz-n">${esc(x.nome)}</b>
+          <div class="vz-r"><span>${esc(x.cargo)}</span>${x.area ? `<i></i><em>${esc(x.area)}</em>` : ''}</div>
+          <button type="button" class="vz-play" data-rv="voz" data-n="${i}">▶ PLAY MESSAGE</button><div class="vz-ok">✓ WATCHED</div>
+          <div class="vz-drop"><b>No video yet</b><small>Drop the video file on this card</small></div></div></article>`).join('')}</div>
+      <div class="ia-theater rc-th" id="rcTh"><div class="tv"><video playsinline preload="auto"></video><div class="cap"><b></b><span>STAKEHOLDER VOICE</span></div><button type="button" class="skip" data-rv="vozVisto">Skip →</button></div></div></div>`;
+  }
+  function rcVozStop(th) {
+    L.rvPlaying = null;
+    releaseVideo(th?.querySelector('video'));
+    if (L.rvUrl) { URL.revokeObjectURL(L.rvUrl); L.rvUrl = null; }
+  }
+  function rcVozPlayback(video, live) {
+    if (live.vozPaused) { video.pause(); return; }
+    if (!video.paused || video.ended) return;
+    video.play().catch(err => {
+      const cur = cena()?.live;
+      if (err.name !== 'NotAllowedError' || !video.isConnected || cur?.voz !== live.voz || cur.vozPaused) return;
+      video.muted = true; video.play().catch(() => {});
+    });
+  }
+  function rcVozPlay(c) {
+    const th = $('#rcTh'); if (!th) return;
+    const i = c.live.voz, x = (c.vozes || [])[i], tv = th.querySelector('video');
+    if (!x) { th.classList.remove('on'); rcVozStop(th); return; }
+    if (L.rvPlaying?.i === i) { if (th.classList.contains('on')) rcVozPlayback(tv, c.live); return; }
+    rcVozStop(th); th.classList.remove('on');
+    const playing = { i }; L.rvPlaying = playing;
+    th.querySelector('.cap b').textContent = x.nome;
+    Promise.resolve(Vid.get(vozKey(i))).then(f => f || x.video).then(source => {
+      if (L.rvPlaying !== playing || !th.isConnected) return;
+      if (!source) { L.rvPlaying = null; return; }
+      const u = typeof source === 'string' ? source : (L.rvUrl = URL.createObjectURL(source));
+      if (tv.getAttribute('src') !== u) tv.src = u;
+      th.classList.add('on');
+      rcVozPlayback(tv, cena()?.live || c.live);
+    });
+  }
+  function rcVozes(c) {
+    const l = c.live, box = $('#rcVz'); if (!box) return;
+    const seen = new Set(l.vozVistas || []);
+    $$('#rcVz .vz').forEach((el, k) => { el.classList.toggle('selected', l.voz === k); el.classList.toggle('seen', seen.has(k)); });
+    box.classList.toggle('playing', l.voz >= 0);
+    rcVozPlay(c);
+  }
+  function rcWireVozes(c) {
+    const cmd = (action, extra) => hooks.emit && hooks.emit('cena:cmd', { kind: 'reconhecimento', action, ...extra });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-rv]'), card = e.target.closest('.vz'), cc = cena();
+      if (!cc || cc.kind !== 'reconhecimento' || cc.live.fase !== 'vozes') return;
+      if (b && root.contains(b)) {
+        e.preventDefault(); e.stopPropagation();
+        return cmd(b.dataset.rv, { n: +b.dataset.n });
+      }
+      if (card && cc.live.voz !== +card.dataset.i) cmd('voz', { n: +card.dataset.i });
+    });
+    $$('#rcVz .vz').forEach(card => {
+      const i = +card.dataset.i, x = c.vozes[i];
+      const set = f => { if (!isVideo(f)) return; card.classList.add('has'); Vid.set(vozKey(i), f).then(() => hooks.report && hooks.report()); const cc = cena(); if (cc?.live.voz === i) { L.rvPlaying = null; rcVozPlay(cc); } };
+      card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
+      card.addEventListener('dragleave', () => card.classList.remove('drop'));
+      card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drop'); set(e.dataTransfer.files[0]); });
+      if (x.video) card.classList.add('has');
+      else Vid.available(vozKey(i)).then(has => { if (has && card.isConnected) card.classList.add('has'); });
+    });
+    const tv = $('#rcTh video'); if (!tv) return;
+    tv.addEventListener('loadedmetadata', () => { if (tv.videoWidth && tv.videoHeight) tv.parentNode.style.aspectRatio = `${tv.videoWidth} / ${tv.videoHeight}`; }); // o vídeo em pé (celular) não fica com faixas pretas enormes
+    tv.addEventListener('play', () => { L.rcDuck = true; hooks.duck && hooks.duck(true); });
+    ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => { L.rcDuck = false; hooks.duck && hooks.duck(false); }));
+    tv.addEventListener('click', () => { const cc = cena(); if (cc?.live.voz >= 0) cmd('vozVideo', { on: tv.paused }); });
+    tv.addEventListener('ended', () => {
+      const cc = cena();
+      if (cc?.kind === 'reconhecimento' && tv.isConnected && L.rvPlaying && L.rvPlaying.i === cc.live.voz && !cc.live.vozPaused) hooks.emit && hooks.emit('cena:fim', { kind: 'reconhecimento', voz: cc.live.voz });
+    });
   }
   const PASSOS = ['categoria', 'indicados', 'carga', 'sorteio', 'vencedor'];
   // os indicados entram como cartas viradas (anônimas): ninguém vê os nomes antes da revelação
@@ -703,34 +782,16 @@ window.Cenas = (() => {
   }
   function mReconhecimento(c, first) {
     const l = c.live, p = L.rc || {};
-    if (l.fase === 'tributo') { // vídeo-tributo: endereço configurado no painel ou arquivo arrastado para a tela
-      const v = $('#rcVideo'), hint = $('#rcHint'), box = $('#rcVid');
-      const apply = () => {
-        if (v.hidden) return;
-        if (cena()?.live.video) v.play().catch(() => {});
-        else v.pause();
-      };
-      if (first) {
-        const load = f => { if (!isVideo(f)) return; if (L.vurl) URL.revokeObjectURL(L.vurl); L.vurl = URL.createObjectURL(f); v.src = L.vurl; v.hidden = false; hint.hidden = true; apply(); };
-        ['dragenter', 'dragover'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.add('drag'); }));
-        ['dragleave', 'drop'].forEach(t => box.addEventListener(t, () => box.classList.remove('drag')));
-        box.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!isVideo(f)) return; load(f); v.play().catch(() => {}); Vid.set('tributo', f).then(() => hooks.report && hooks.report()); });
-        v.addEventListener('play', () => { L.rcDuck = true; if (hooks.duck) hooks.duck(true); });
-        ['pause', 'ended'].forEach(t => v.addEventListener(t, () => { L.rcDuck = false; if (hooks.duck) hooks.duck(false); }));
-        for (const event of ['play', 'pause', 'ended']) v.addEventListener(event, () => {
-          const live = cena()?.live, on = !v.paused && !v.ended;
-          if (v.isConnected && live?.fase === 'tributo' && on !== live.video && hooks.emit) hooks.emit('cena:cmd', { kind: 'reconhecimento', action: 'video', on });
-        });
-        if (c.video) { v.src = c.video; v.hidden = false; hint.hidden = true; }
-        else Vid.get('tributo').then(f => { if (f && v.isConnected && !v.getAttribute('src')) load(f); });
-      }
-      if (first || p.video !== l.video) apply();
+    if (l.fase === 'vozes') { // o recado dos stakeholders: as cartas entram uma a uma; a carta aberta toca o vídeo
+      if (first) { rcWireVozes(c); later(300, () => sfx('reveal')); rcVozes(c); }
+      else if (p.voz !== l.voz || p.vozVistas !== (l.vozVistas || []).join()) { rcVozes(c); if (l.voz >= 0 && p.voz !== l.voz) sfx('blip'); }
+      else if (p.vozPaused !== l.vozPaused) rcVozPlay(c);
     }
     if (l.fase === 'hall' && first) { sfx('reveal'); c.premios.forEach((x, i) => later(500 + i * 350, () => confetti(90, .12 + i * (.76 / Math.max(1, c.premios.length - 1)), .62))); }
     if (l.fase === 'intro' && first) later(700, () => sfx('hum', 3));
     if (l.fase === 'cerimonia' && (first || p.passo !== l.passo || p.at !== l.at)) rcPasso(c);
     else if (l.fase === 'cerimonia' && l.passo === 'carga') rcCharge(l.carga, l.nivel);
-    L.rc = { passo: l.passo, at: l.at, video: l.video };
+    L.rc = { passo: l.passo, at: l.at, voz: l.voz, vozVistas: (l.vozVistas || []).join(), vozPaused: l.vozPaused };
   }
 
   /* ================= INTERVALO ================= */
@@ -1007,6 +1068,7 @@ window.Cenas = (() => {
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
     root?.querySelectorAll('video[src]').forEach(releaseVideo);
     if (L.iaUrl) URL.revokeObjectURL(L.iaUrl);                 // os vídeos dos casos (How AI Helped Us)
+    if (L.rvUrl) URL.revokeObjectURL(L.rvUrl);                 // o recado dos stakeholders (Reconhecimento)
     if (L.iaPlaying && hooks.duck) hooks.duck(false);
     if (L.rcDuck && hooks.duck) hooks.duck(false);
     if (L.sfDuck && hooks.duck) hooks.duck(false);                                              // (o vídeo do encerramento do Sucesso)

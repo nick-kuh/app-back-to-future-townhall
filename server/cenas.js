@@ -27,7 +27,7 @@ const META = {
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
   ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'quatro slides com a DeLorean na estrada, o AI Framework e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
-  reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'tributo, Prêmios Torre do Relógio e Hall da Fama', tr: 'The lightning is coming' },
+  reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
   sucessocapa: { name: 'Back to Success', label: 'Sucesso · capa do bloco', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: só o título e quem apresenta (antes do roteiro da viagem)', tr: 'Your future is whatever you make it' },
@@ -134,7 +134,7 @@ const DEFAULT_CONFIG = () => ({
       { ato: 2, t: '2026 Journey', d: 'Outcomes, impact & leadership takeaways · Claudia & Fermín', min: 35, ref: 'almanaque' },
       { ato: 2, t: 'How AI Helped Us', d: AGENDA_AI_DETAIL, min: 15, ref: 'ia26' },
       { ...AGENDA_UNIVOICE },
-      { ato: 3, t: 'Recognition 2026', d: 'Stakeholder tributes · 2 BPC + 2 HC', min: 25, ref: 'reconhecimento' },
+      { ato: 3, t: 'Recognition 2026', d: 'Clock Tower Awards · Hall of Fame · stakeholder voices', min: 25, ref: 'reconhecimento' },
       { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 15, ref: 'intervalo' },
       { ato: 4, t: 'Success', d: '2027 Manifesto in the app · Look Ahead word cloud', min: 15, ref: 'sucesso' },
       { ato: 4, t: '2027 transition & vision', d: 'Back to the Future · Claudia & Fermín', min: 30, ref: 'visao' },
@@ -283,9 +283,14 @@ const DEFAULT_CONFIG = () => ({
   },
   reconhecimento: {
     kicker: 'Recognition 2026',
-    abertura: ['Technology moves us.', '*People take us there.*'], aberturaSub: 'Before the lightning strikes, let\'s hear why this matters most.',
-    tributo: 'Our people are the *flux capacitor*', fala: 'Claudia Meira / Luciano Barbosa (to confirm) · 3–5 min', video: '',
+    abertura: ['Technology moves us.', '*People take us there.*'], aberturaSub: 'The lightning is coming: let\'s celebrate the people who made 2026.',
     premiosTitulo: 'The 2026 *Clock Tower Awards*', hallTitulo: 'Hall of Fame 2026', hallSub: 'The people who made the 2026 timeline possible.',
+    // o fim do bloco: o recado em vídeo de quem está do outro lado (as cartas viram e o vídeo toca em tela cheia, como os casos do How AI Helped Us)
+    vozesTitulo: 'Voices from our *stakeholders*', vozesSub: 'What the business says about our 2026.',
+    vozes: [
+      { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4' },
+      { nome: 'Bettania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4' },
+    ],
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
     // 'nenhum' (padrão) = sem a etapa dos aplausos: do "conhecer os indicados" o Doc vai direto para "virar a carta".
@@ -453,8 +458,15 @@ function cleanSection(key, cur, p) {
       if (p.videos && typeof p.videos === 'object') { out.videos = { ...cur.videos }; for (const k of Object.keys(cur.videos)) if (p.videos[k] !== undefined) { const u = url(p.videos[k]); if (String(p.videos[k] || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400); out.videos[k] = u; } }
       break;
     case 'reconhecimento':
-      txt('kicker', 80); txt('aberturaSub', 200); txt('tributo', 120); txt('fala', 160); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160);
-      if (p.video !== undefined) out.video = url(p.video);
+      txt('kicker', 80); txt('aberturaSub', 200); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160); txt('vozesTitulo', 100); txt('vozesSub', 200);
+      if (Array.isArray(p.vozes)) {
+        const vozes = p.vozes.slice(0, 4).map(x => {
+          const v = String((x && x.video) || '').trim(), u = url(v);
+          if (v && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400);
+          return { nome: clip(x && x.nome, 60), cargo: clip(x && x.cargo, 60), area: clip(x && x.area, 60), video: u };
+        }).filter(x => x.nome);
+        out.vozes = vozes;
+      }
       if (p.exemplo !== undefined) out.exemplo = !!p.exemplo;
       if (p.carga !== undefined) out.carga = ['nenhum', 'mic', 'toques', 'ambos'].includes(p.carga) ? p.carga : cur.carga;
       if (Array.isArray(p.abertura)) out.abertura = p.abertura.slice(0, 3).map(x => clip(x, 120)).filter(Boolean);
@@ -505,7 +517,7 @@ const defaultState = () => ({
   univoice: { resultados: false },
   plano26: { foco: 0 },                                                                         // Estratégia 2026: 0 = tudo · 1 a 5 = uma parte em destaque
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
-  reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], video: false },
+  reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], voz: -1, vozVistas: [], vozPaused: false }, // voz: a carta do stakeholder aberta (vídeo no telão)
   intervalo: { phase: 'idle', endsAt: null, remaining: null, alerta: null },                 // alerta: quando o "alerta de emergência" de volta do intervalo foi disparado
   visao: { intro: false, aberta: false, video: null },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
   sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2 → fim), desde quando e se o vídeo está pausado
@@ -524,7 +536,7 @@ const defaultState = () => ({
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
-const CONFIG_VERSION = 14;
+const CONFIG_VERSION = 15;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -538,7 +550,7 @@ function createCenas() {
     if (old.intervalo && old.intervalo.min) keep.intervalo = { min: old.intervalo.min };
     if (r) {
       const d = DEFAULT_CONFIG().reconhecimento, real = r.exemplo === false && Array.isArray(r.premios);
-      keep.reconhecimento = { video: r.video || '', carga: r.carga, ...(real ? { exemplo: false, premios: d.premios.map((p, i) => (r.premios[i] ? { ...p, indicados: r.premios[i].indicados, vencedor: r.premios[i].vencedor, citacao: r.premios[i].citacao || p.citacao } : p)) } : {}) };
+      keep.reconhecimento = { carga: r.carga, ...(real ? { exemplo: false, premios: d.premios.map((p, i) => (r.premios[i] ? { ...p, indicados: r.premios[i].indicados, vencedor: r.premios[i].vencedor, citacao: r.premios[i].citacao || p.citacao } : p)) } : {}) };
     }
     saved.config = keep;
   }
@@ -565,6 +577,13 @@ function createCenas() {
     if (an && an.especialNota === 'Ajudou em toda a organização.') an.especialNota = 'Helped organize the whole event.';
     const ag = saved.config.agenda && saved.config.agenda.itens;
     if (Array.isArray(ag)) for (const it of ag) if (it && it.ref === 'connections' && it.d === 'Speed-connection in pairs · Nicolas & Douglas') it.d = 'Speed-connection in pairs · Nicolas, Douglas & Mayara';
+  }
+  // v15: o tributo do Reconhecimento sai (o bloco termina com o recado em vídeo dos stakeholders)
+  if (savedV < 15 && saved.config) {
+    const r = saved.config.reconhecimento;
+    if (r && r.aberturaSub === 'Before the lightning strikes, let\'s hear why this matters most.') delete r.aberturaSub;
+    const ag = saved.config.agenda && saved.config.agenda.itens;
+    if (Array.isArray(ag)) for (const it of ag) if (it && it.ref === 'reconhecimento' && it.d === 'Stakeholder tributes · 2 BPC + 2 HC') it.d = 'Clock Tower Awards · Hall of Fame · stakeholder voices';
   }
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
@@ -608,6 +627,10 @@ function createCenas() {
   if (savedV < 12) state.ia26.vistos = state.ia26.vistos.filter(i => !['comm', 'radar'].includes(config.ia26.casos[i].id));
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
   if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
+  { const r = state.reconhecimento, nv = config.reconhecimento.vozes.length;
+    if (r.fase === 'tributo') r.fase = 'intro';
+    delete r.video; r.voz = -1; r.vozPaused = false;
+    r.vozVistas = (Array.isArray(r.vozVistas) ? r.vozVistas : []).filter(i => Number.isInteger(i) && i >= 0 && i < nv); }
   const listeners = [], pulses = [];
   let playT = null, drawT = null, breakT = null, pulseT = null, pageT = null;
   delete state.sucfim.ate;
@@ -669,10 +692,10 @@ function createCenas() {
         // revelação dele começa (o telão precisa saber em que carta o holofote para e o que aparece quando ela vira)
         const aberto = i => feitos.has(i) || (s.fase === 'cerimonia' && s.premio === i && ['sorteio', 'vencedor'].includes(s.passo));
         const cartas = (p, i) => p.indicados.map((x, j) => (aberto(i) && j === p.vencedor - 1 ? x : {}));
-        return { ...base, kicker: c.kicker, abertura: c.abertura, aberturaSub: c.aberturaSub, tributo: c.tributo, fala: c.fala.replace(/\s*\((a confirmar|to confirm)\)/i, ''), video: c.video, premiosTitulo: c.premiosTitulo, hallTitulo: c.hallTitulo, hallSub: c.hallSub, exemplo: !!c.exemplo,
+        return { ...base, kicker: c.kicker, abertura: c.abertura, aberturaSub: c.aberturaSub, vozesTitulo: c.vozesTitulo, vozesSub: c.vozesSub, vozes: c.vozes, premiosTitulo: c.premiosTitulo, hallTitulo: c.hallTitulo, hallSub: c.hallSub, exemplo: !!c.exemplo,
           premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: cartas(p, i), feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
           carga: c.carga || 'nenhum', quem: names(hosts('reconhecimento')),
-          live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, video: !!s.video, sorteioMs: DRAW_MS } };
+          live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, voz: s.voz, vozVistas: s.vozVistas, vozPaused: !!s.vozPaused, sorteioMs: DRAW_MS } };
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
       case 'visao': return { ...base, ...config.visao, quem: names(hosts('visao')) || config.visao.quem, src: '/estrategia-2027.html', live: { ...state.visao } };
@@ -723,7 +746,7 @@ function createCenas() {
     emit();
   }
 
-  /* ---------- reconhecimento: abertura → tributo → prêmios → cerimônia de cada prêmio → Hall da Fama ---------- */
+  /* ---------- reconhecimento: abertura → prêmios → cerimônia de cada prêmio → Hall da Fama → recado dos stakeholders ---------- */
   function winner() {
     const s = state.reconhecimento; clearTimeout(drawT); drawT = null;
     if (s.fase !== 'cerimonia' || s.premio === null) return;
@@ -742,12 +765,22 @@ function createCenas() {
     const s = state.reconhecimento, c = config.reconhecimento, inCeremony = passo => { if (s.fase !== 'cerimonia' || s.premio === null) fail('Abra a cerimônia de um prêmio antes.'); if (passo && !passo.includes(s.passo)) fail('Esse passo da cerimônia já passou.'); };
     switch (a.action) {
       case 'fase': {
-        if (!['intro', 'tributo', 'premios', 'hall'].includes(a.fase)) fail('Fase inválida.', 400);
+        if (!['intro', 'premios', 'hall', 'vozes'].includes(a.fase)) fail('Fase inválida.', 400);
         clearTimeout(drawT); drawT = null;
-        s.fase = a.fase; s.premio = null; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.video = a.fase === 'tributo' && !!c.video;
+        s.fase = a.fase; s.premio = null; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.voz = -1; s.vozPaused = false;
         break;
       }
-      case 'video': if (s.fase !== 'tributo') fail('O vídeo toca na fase do tributo.'); s.video = !!a.on; break;
+      // o recado dos stakeholders: abrir a carta toca o vídeo; ele acabar (ou "terminar") marca como visto e fecha
+      case 'voz': {
+        const i = int(a.n, 0, c.vozes.length - 1, -1); if (i < 0) fail('Stakeholder inválido.', 400);
+        clearTimeout(drawT); drawT = null;
+        s.fase = 'vozes'; s.premio = null; s.voz = i; s.vozPaused = false; s.vozVistas = s.vozVistas.filter(x => x !== i);
+        break;
+      }
+      case 'vozVideo': if (s.fase !== 'vozes' || s.voz < 0) fail('Abra a carta de um stakeholder antes.'); s.vozPaused = !a.on; break;
+      case 'vozVisto': { const i = a.n === undefined ? s.voz : int(a.n, 0, c.vozes.length - 1, -1); if (i < 0) break; if (!s.vozVistas.includes(i)) s.vozVistas.push(i); if (s.voz === i) { s.voz = -1; s.vozPaused = false; } break; }
+      case 'vozFechar': s.voz = -1; s.vozPaused = false; break;
+      case 'vozLimpar': s.voz = -1; s.vozPaused = false; s.vozVistas = []; break;
       case 'abrir': {
         const i = int(a.premio, 0, c.premios.length - 1, -1); if (i < 0) fail('Prêmio inválido.', 400);
         clearTimeout(drawT); drawT = null;
@@ -911,7 +944,7 @@ function createCenas() {
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela
     if (kind === 'almanaque') { state.almanaque.mes = 11; startPlay(); }
-    if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), video: false }); }
+    if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), voz: -1, vozPaused: false }); }
     if (kind === 'mph') state.mph.at = null;
     if (kind === 'sucfim') sucGo('slide7'); // começa pelo slide 7
     save();
@@ -937,6 +970,7 @@ function createCenas() {
     // prêmios mudaram de quantidade: a cerimônia volta para um estado válido
     const s = state.reconhecimento, n = config.reconhecimento.premios.length;
     s.feitos = s.feitos.filter(i => i < n); if (s.premio !== null && s.premio >= n) { s.premio = null; s.fase = 'premios'; }
+    const nv = config.reconhecimento.vozes.length; s.vozVistas = s.vozVistas.filter(i => i < nv); if (s.voz >= nv) { s.voz = -1; s.vozPaused = false; }
     emit();
   }
   function resetConfig(key) {
