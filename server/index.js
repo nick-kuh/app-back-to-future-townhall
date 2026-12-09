@@ -48,9 +48,11 @@ const reflexaoOnAir = () => engine.state.block === 'reflexao' && !engine.state.p
 // a cena no ar é a do passo atual do roteiro, quando não há dinâmica do Sucesso nem tela avulsa por cima
 const cenas = createCenas();
 const cenaOnAir = () => (engine.state.block === 'cena' && !engine.state.presentation ? engine.currentStep().cena || null : null);
+const DEFAULT_RAIZ_PHOTO = path.join(__dirname, '..', 'ale soares.jpeg');
+const defaultRaizPhotoVersion = fs.statSync(DEFAULT_RAIZ_PHOTO).mtimeMs;
 const RAIZ_PHOTO = path.join(DATA_DIR, 'da-raiz-ao-share.image');
-let raizPhotoVersion = fs.statSync(RAIZ_PHOTO, { throwIfNoEntry: false })?.mtimeMs;
-const raizPhotoUrl = () => raizPhotoVersion ? `/api/cena/raiz-photo?v=${raizPhotoVersion}` : null;
+let raizPhotoUploadVersion = fs.statSync(RAIZ_PHOTO, { throwIfNoEntry: false })?.mtimeMs;
+const raizPhotoUrl = () => `/api/cena/raiz-photo?v=${raizPhotoUploadVersion ?? defaultRaizPhotoVersion}`;
 
 app.disable('x-powered-by');
 app.use(require('compression')()); // gzip: páginas e scripts chegam mais rápido no Wi-Fi do evento
@@ -210,8 +212,7 @@ app.get('/api/me', wrap(req => {
 app.get('/api/state', wrap(req => publicState(isMaster(req))));
 app.get('/api/cena/raiz-photo', wrapAsync(async (req, res) => {
   if (!isMaster(req) && (confidential() || cenaOnAir() !== 'ia26')) return void res.status(404).end();
-  if (!raizPhotoVersion) return void res.status(404).end();
-  const image = await fs.promises.readFile(RAIZ_PHOTO), mime = imageMime(image);
+  const image = await fs.promises.readFile(raizPhotoUploadVersion === undefined ? DEFAULT_RAIZ_PHOTO : RAIZ_PHOTO), mime = imageMime(image);
   if (!mime) return void res.status(404).end();
   res.set({ 'Content-Type': mime, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }).send(image);
 }));
@@ -453,7 +454,7 @@ app.post('/api/admin/cena/raiz-photo', masterOnly, express.raw({ type: ['image/j
   try {
     await fs.promises.writeFile(temporary, image, { mode: 0o600 });
     fs.renameSync(temporary, RAIZ_PHOTO);
-    raizPhotoVersion = fs.statSync(RAIZ_PHOTO).mtimeMs;
+    raizPhotoUploadVersion = fs.statSync(RAIZ_PHOTO).mtimeMs;
   } finally {
     await fs.promises.rm(temporary, { force: true });
   }

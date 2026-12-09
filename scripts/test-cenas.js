@@ -438,6 +438,10 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Sm0AAAAASUVORK5CYII=', 'base64');
     const uploadPhoto = (body, headers) => fetch(B + '/api/admin/cena/raiz-photo', { method: 'POST', headers: { 'Content-Type': 'image/png', ...headers }, body });
     const master = { 'x-admin-key': 'teste' };
+    const defaultPhoto = await fetch(B + (await state()).cena.raizPhoto);
+    assert.equal(defaultPhoto.status, 200);
+    assert.equal(defaultPhoto.headers.get('content-type'), 'image/jpeg');
+    assert.deepEqual(Buffer.from(await defaultPhoto.arrayBuffer()), fs.readFileSync(path.join(__dirname, '..', 'ale soares.jpeg')));
     assert.equal((await uploadPhoto(png)).status, 401);
     assert.equal((await uploadPhoto('arquivo inválido', master)).status, 415);
     const uploaded = await uploadPhoto(png, master);
