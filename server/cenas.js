@@ -289,7 +289,7 @@ const DEFAULT_CONFIG = () => ({
     vozesTitulo: 'Voices from our *stakeholders*', vozesSub: 'What the business says about our 2026.',
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
-      { nome: 'Bettania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
+      { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
     ],
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -538,7 +538,7 @@ const defaultState = () => ({
 // v11: Da Raiz ao Share substitui a carta de Hermes AI e AURA recebe o vídeo do Rafael.
 // v12: Community AI e Radar OMO recebem os vídeos da Thaiz e do Jesus.
 // v13: Daily Habit precede AI in Action, e os casos passam para a nova ordem.
-const CONFIG_VERSION = 15;
+const CONFIG_VERSION = 16;
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -587,6 +587,8 @@ function createCenas() {
     const ag = saved.config.agenda && saved.config.agenda.itens;
     if (Array.isArray(ag)) for (const it of ag) if (it && it.ref === 'reconhecimento' && it.d === 'Stakeholder tributes · 2 BPC + 2 HC') it.d = 'Clock Tower Awards · Hall of Fame · stakeholder voices';
   }
+  // v16: o nome certo é Betania (com um t só)
+  if (savedV < 16 && Array.isArray(saved.config?.reconhecimento?.vozes)) for (const v of saved.config.reconhecimento.vozes) if (v && v.nome === 'Bettania Gattai') v.nome = 'Betania Gattai';
   let config = cleanConfig(saved.config);
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');

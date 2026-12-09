@@ -204,7 +204,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
   - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): duas cartas no telão, uma para cada stakeholder,
-    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform e Bettania Gattai · Manager · Consumer SAC;
+    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform e Betania Gattai · Manager · Consumer SAC;
     as fotos ficam em `public/img/stakeholders/`).
     Funciona como os casos do How AI Helped Us: `▶ Abrir vídeo` (ou clicar na carta no telão) toca o vídeo em tela
     cheia; quando ele acaba, a carta fecha e fica marcada como vista. Dá para pausar, terminar ou fechar pelo painel.
