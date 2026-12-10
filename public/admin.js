@@ -72,8 +72,9 @@
     A.socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true });
     A.socket.on('connect', () => A.socket.emit('admin:hello', { key: A.key }, onHello));
     A.socket.on('disconnect', () => { A.connected = false; renderStatus(); });
-    A.socket.on('admin:overview', o => { A.O = o; A.offset = o.now - Date.now(); render(); });
+    A.socket.on('admin:overview', o => { A.O = o; A.offset = o.now - Date.now(); render(); spPaint(); });
     A.socket.on('remote:key', p => { if (!p || !['next', 'prev'].includes(p.k)) return; if (!KB.remote) { KB.remote = true; toast('🎮 Passador de slides reconhecido no telão: ▶ próximo · ◀ voltar · B apaga o telão'); } kbRun(p.k, p.from); });
+    A.socket.on('spotify:want', () => spLend());                                                  // o telão pediu a chave do Spotify
     A.socket.on('cena:pulse', p => { // carga do Flux Capacitor subindo com os toques dos celulares
       if (!A.O || !A.O.cenas || !A.O.cenas.state.reconhecimento || !p || p.kind !== 'reconhecimento') return; A.O.cenas.state.reconhecimento.carga = p.carga;
       const n = $('#recPct'), b = $('#recBar'); if (n) n.textContent = Math.round(p.carga * 100) + '%'; if (b) b.style.width = Math.round(p.carga * 100) + '%';
@@ -86,7 +87,7 @@
       const next = new URLSearchParams(location.search).get('next');
       if (next && next.startsWith('/') && !next.startsWith('//')) location.assign(next);
     }).catch(() => { A.cookie = false; }); }
-    A.connected = true; A.O = res.overview; A.offset = res.overview.now - Date.now(); brand(); render(true); kbActive(true);
+    A.connected = true; A.O = res.overview; A.offset = res.overview.now - Date.now(); brand(); render(true); kbActive(true); spLend();
   }
   // Dois níveis de acesso: a senha mestra abre o Painel do Doc completo; a senha das dinâmicas abre o "segundo app",
   // só com Conexões e Sucesso (o servidor não envia o resto e recusa os comandos).
@@ -613,9 +614,22 @@
       <div class="t"><b>${esc(p && p.name ? p.name : 'Nada tocando agora')}</b><span>${esc(p && p.name ? p.artists : 'Escolha uma música no seu Spotify, ou toque uma playlist aqui embaixo.')}</span><small>${p && p.device ? `🔊 tocando em: ${esc(p.device.name)}` : 'Nenhum aparelho com o Spotify ativo'}</small></div>
       <div class="ctl"><button class="btn ghost" data-act="spPrev" title="Música anterior">⏮</button><button class="btn" data-act="spToggle">${p && p.playing ? '⏸ Pausar' : '▶ Tocar'}</button><button class="btn ghost" data-act="spNext" title="Próxima música">⏭</button></div></div>`);
     const cur = p && p.device ? p.device.id : '', list = s.devices.some(d => d.id === cur) || !cur ? s.devices : [{ id: cur, name: p.device.name }, ...s.devices];
-    set(dev, `<div class="spdev"><label class="small">Onde toca <select class="input" data-act="spDevice">${list.length ? '' : '<option value="">(abra o Spotify em um aparelho)</option>'}${list.map(d => `<option value="${esc(d.id)}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}${d.id === s.local ? ' (este navegador)' : ''}</option>`).join('')}</select></label>
+    set(dev, `<div class="spdev"><label class="small">Onde toca <select class="input" data-act="spDevice">${list.length ? '' : '<option value="">(abra o Spotify em um aparelho)</option>'}${list.map(d => `<option value="${esc(d.id)}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}${d.id === s.local ? ' (este navegador)' : spTelao() && d.id === spTelao().id ? ' (telão)' : ''}</option>`).join('')}</select></label>
       <button class="btn ghost xs" data-act="spDevs" title="Procurar de novo os aparelhos com o Spotify aberto">↻ Atualizar</button><button class="btn ghost xs" data-act="spLocal" title="Faz este navegador virar um aparelho do Spotify: o som sai deste computador">🔊 Tocar neste computador</button>
+      ${spTelao() && spTelao().id ? `<button class="btn xs" data-act="spTelao" title="A música passa a sair do computador do telão">📺 Tocar no telão</button>` : ''}
+      ${spTelaoNote(p)}
       ${p && p.device && p.device.canVolume && p.device.volume !== null ? `<label class="small">Volume do Spotify <input type="range" min="0" max="100" step="5" value="${p.device.volume}" data-act="spVol"></label>` : ''}</div>`);
+  }
+  function spTelaoNote(p) { // como está o telão como aparelho do Spotify
+    const tl = (A.O && A.O.telao) || {}, t = tl.spotify;
+    const on = t && t.id && p && p.device && p.device.id === t.id;
+    const msg = on ? '📺 A música está saindo do telão. Ela abaixa sozinha nos vídeos e quando o Doc fala.'
+      : !tl.count ? '📺 Para tocar no telão, abra o telão no computador dele (logado com a senha mestra).'
+      : !tl.master ? '📺 O telão está aberto sem a senha mestra: entre no Painel do Doc naquele navegador para ele virar aparelho do Spotify.'
+      : t && t.err ? `📺 ${t.err}`
+      : t && t.id ? '📺 O telão está pronto: aperte "Tocar no telão".'
+      : '📺 Ligando o Spotify no telão…';
+    return `<p class="small sp-telao" style="flex-basis:100%;margin:4px 0 0">${esc(msg)}</p>`;
   }
   function spDialog() {
     if (!SP) return toast('O Spotify não carregou nesta página. Recarregue o painel.', true);
@@ -649,6 +663,20 @@
     if (srv) { if (srv !== local) { try { localStorage.setItem('bttf.spotify.cid', srv); } catch { /* segue */ } } }
     else if (local && !A.spRestored) { A.spRestored = true; act('settings', { settings: { spotifyClientId: local } }).catch(() => { A.spRestored = false; }); }
     SP.configure(srv || local);
+  }
+  // Spotify no telão: este painel empresta ao telão (logado com a senha mestra) uma chave temporária, para a música sair do
+  // computador do telão. O servidor só repassa a chave (fica na memória); o telão pede outra antes de vencer.
+  function spLend() {
+    if (!SP || !A.socket || !A.connected || team() || !SP.state.connected) return;
+    SP.lend().then(t => { A.spLent = true; A.socket.emit('spotify:token', t); }).catch(() => {});
+  }
+  const spTelao = () => (A.O && A.O.telao && A.O.telao.spotify) || null;
+  if (SP) {
+    SP.onToken(() => {
+      if (SP.state.connected) return spLend();
+      if (A.spLent && A.socket) { A.spLent = false; A.socket.emit('spotify:token', { access: null }); } // desconectou: o telão deixa de ser aparelho
+    });
+    setInterval(() => { if (A.O && A.O.telao && A.O.telao.master) spLend(); }, 5 * 60000);
   }
   if (SP) {
     SP.onChange(() => { renderAudio(); spPaint(); const c = $('#spCfgState'); if (c) c.innerHTML = spCfgState(); });
@@ -1563,7 +1591,7 @@
           <p class="small">Quem vai conectar é a mesma pessoa que criou o app? Então está pronto. Se for outra pessoa, o dono do app precisa incluí-la em <b>User Management</b> na mesma página (até 5 pessoas).${/^https:|^http:\/\/127\.0\.0\.1/.test(location.origin) ? '' : ' <b style="color:var(--amber)">Atenção: o Spotify só aceita endereços https (ou http://127.0.0.1). Abra o painel pelo endereço https para conectar.</b>'}</p>
           <label class="f">Client ID do app do Spotify<input class="input mono" id="cfgSpotifyId" value="${esc(s.spotifyClientId || '')}" placeholder="32 letras e números" autocomplete="off" spellcheck="false"></label>
           <div class="actions" style="align-items:center"><button class="btn" data-act="saveSettings">Salvar</button><span id="spCfgState" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">${spCfgState()}</span></div>
-          <p class="small">A conexão fica guardada só neste navegador (o servidor do townhall não vê a sua conta). No dia, use o mesmo computador e navegador em que conectou. A música sai do aparelho em que o seu Spotify estiver tocando (celular ligado na caixa de som, computador…) ou deste computador, com "Tocar neste computador".</p>
+          <p class="small">A conexão fica guardada só neste navegador. No dia, use o mesmo computador e navegador em que conectou. A música sai do aparelho em que o seu Spotify estiver tocando (celular ligado na caixa de som, computador…), deste computador ("Tocar neste computador") ou do <b>telão</b> ("📺 Tocar no telão"): para isso, este painel empresta ao telão logado com a senha mestra uma chave temporária do Spotify (vale 1 hora e se renova; o servidor só repassa, sem gravar). O telão precisa estar no Chrome ou no Edge.</p>
         </div></div>
         ${accessCard()}
       </div>`;
@@ -1732,6 +1760,7 @@
       case 'spVol': return run(() => SP.volume(+el.value));
       case 'spDevs': return run(async () => { await SP.devices(); await SP.refresh(); }, 'Aparelhos atualizados');
       case 'spDevice': if (!el.value) return; return run(() => SP.transfer(el.value, true), 'Tocando no aparelho escolhido');
+      case 'spTelao': return run(async () => { const t = spTelao(); if (!t || !t.id) throw new Error('O telão ainda não virou um aparelho do Spotify.'); await SP.transfer(t.id, true); await SP.devices().catch(() => {}); }, '📺 A música agora sai do telão');
       case 'spLocal': return run(async () => { await SP.startLocal(); await SP.devices().catch(() => {}); }, '🔊 Este computador agora é um aparelho do Spotify');
       case 'spPlay': return run(async () => { A.spQuiet = Date.now(); await SP.play({ uri: el.dataset.uri }); if ((O.state.audio || {}).mode !== 'spotify') await act('setAudio', { mode: 'spotify' }); }, '▶ Tocando no Spotify');
       case 'copy': return run(async () => { await navigator.clipboard.writeText(el.dataset.text); }, 'Endereço copiado');

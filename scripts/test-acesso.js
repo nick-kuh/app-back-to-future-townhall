@@ -328,6 +328,24 @@ function sock({ cookie } = {}) {
     { const sf = (await master.emit('hello', {})).state.cena; assert.equal(sf.kind, 'sucfim'); assert.equal(sf.live.fase, 'video2');
       master.send('cena:fim', { kind: 'sucfim', fase: 'video2', at: sf.live.at }); await wait(400);
       assert.equal((await master.emit('hello', {})).state.cena.kind, 'visao', 'o fim do vídeo de encerramento leva para a Visão 2027'); }
+    // Spotify no telão: o painel (senha mestra) empresta a chave; o servidor só repassa ao telão logado com a senha mestra
+    { const tel = sock({ cookie: cookieM }), telT = sock({ cookie: cookieT }); socks.push(tel, telT); await Promise.all([tel.opened, telT.opened]);
+      for (const x of [tel, telT]) x.send('telao:status', { locked: false, auth: true, sp: { id: 'aparelho-telao-1', err: '' } });
+      const KEY = 'BQD' + 'x'.repeat(60); master.clear(); tel.clear(); telT.clear(); anon.clear();
+      tel.send('spotify:need'); await wait(200);
+      assert.ok(master.last('spotify:want'), 'o telão pede a chave e o painel é avisado'); assert.equal(tel.last('spotify:token'), undefined, 'sem chave ainda, nada vai para o telão');
+      anon.send('spotify:token', { access: KEY, ttl: 3600e3 }); team.send('spotify:token', { access: KEY, ttl: 3600e3 }); await wait(200);
+      assert.equal(tel.last('spotify:token'), undefined, 'só o painel com a senha mestra empresta a chave');
+      master.send('spotify:token', { access: KEY, ttl: 3600e3 }); await wait(200);
+      assert.equal(tel.last('spotify:token').data.access, KEY, 'a chave chega ao telão logado com a senha mestra'); assert.ok(tel.last('spotify:token').data.ttl > 3500e3);
+      for (const x of [telT, anon, team]) assert.ok(!x.events.some(e => e.ev === 'spotify:token' && e.data && e.data.access), 'a chave não vai para quem não é o telão mestre');
+      const ov = (await call('GET', '/api/admin/overview', undefined, M)).json;
+      assert.deepEqual(ov.telao.spotify, { id: 'aparelho-telao-1', err: '', ready: true }); assert.equal(ov.telao.spotifyKey, true);
+      assert.ok(!JSON.stringify(ov).includes(KEY), 'a chave não aparece no painel'); assert.ok(!fs.readdirSync(DATA_DIR).some(f => { try { return fs.readFileSync(path.join(DATA_DIR, f), 'utf8').includes(KEY); } catch { return false; } }), 'a chave não é gravada');
+      telT.clear(); telT.send('spotify:need'); await wait(200); assert.equal(telT.last('spotify:token'), undefined, 'o telão sem a senha mestra não recebe a chave');
+      tel.clear(); await wait(3100); tel.send('spotify:need'); await wait(200); assert.equal(tel.last('spotify:token').data.access, KEY, 'o telão que reabre recebe a chave guardada na memória');
+      master.send('spotify:token', { access: null }); await wait(200); assert.equal(tel.last('spotify:token').data, null, 'desconectou o Spotify no painel: o telão deixa de ser aparelho');
+      assert.equal((await call('GET', '/api/admin/overview', undefined, M)).json.telao.spotifyKey, false); }
     assert.equal((await anon.emit('admin:hello', { key: 'errada' })).ok, false);
 
     /* ----- sem a senha das dinâmicas definida (ou igual à mestra), só a mestra entra ----- */
@@ -335,7 +353,7 @@ function sock({ cookie } = {}) {
     assert.deepEqual((await call('POST', '/api/admin/login', { password: 'mestra' }, { base: B2 })).json, { ok: true, role: 'master' });
     assert.deepEqual((await call('POST', '/api/admin/login', { password: 'dinamicas' }, { base: B2 })).json, { ok: false, role: null });
     assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'mestra', base: B2 })).json.team, false);
-    console.log('OK · servidor: senha mestra e senha das dinâmicas, modo confidencial (HTTP e WebSocket), nuvem de palavras, feedback, alerta do intervalo e vídeo de abertura');
+    console.log('OK · servidor: senha mestra e senha das dinâmicas, modo confidencial (HTTP e WebSocket), nuvem de palavras, feedback, alerta do intervalo e vídeo de abertura; chave do Spotify só para o telão mestre');
   } catch (e) {
     console.error('FALHOU:', e); process.exitCode = 1;
   } finally {

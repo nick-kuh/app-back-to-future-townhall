@@ -37,10 +37,13 @@
   const roundEra = r => { const e = (S.state && S.state.conn.eras[ERA_KEYS[(Math.max(1, r) - 1) % 3]]) || { key: '', label: '', year: '', led: '' }; return { ...e, label: ERA_EN[e.key] || e.label }; };
   const flash = () => { const f = $('#skyFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
 
+  // Spotify neste telão (ver "Spotify: este telão vira um aparelho" mais abaixo)
+  const SPT = { tok: null, exp: 0, waiters: [], player: null, loading: false, id: null, err: '', vol: null, ducked: null, retry: null };
   /* ---------- rede ---------- */
   function connect() {
     S.socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true });
-    S.socket.on('connect', () => S.socket.emit('hello', {}, res => { if (res && res.state) { S.sockMaster = !!res.master; S.state = res.state; S.offset = res.now - Date.now(); render(); } checkAuth(); }));
+    S.socket.on('connect', () => S.socket.emit('hello', {}, res => { if (res && res.state) { S.sockMaster = !!res.master; S.state = res.state; S.offset = res.now - Date.now(); render(); } checkAuth(); report(); spNeed(); }));
+    S.socket.on('spotify:token', spToken);                                                    // Spotify: a chave temporária que o Painel do Doc empresta
     S.socket.on('state', st => { S.state = st; S.offset = st.now - Date.now(); render(); });
     S.socket.on('sucesso:pulse', () => pollScreen());
     S.socket.on('cena:pulse', p => { if (window.Cenas) Cenas.pulse(p); }); // Reconhecimento: a carga do Flux Capacitor subindo com os toques dos celulares
@@ -50,7 +53,7 @@
     S.socket.on('telao:blank', p => { setBlank(p ? p.on : null); kbHud(S.blank ? '⬛ Telão apagado · B para acender' : '▶ Telão aceso'); }); // "B" no painel
   }
   // Avisa o Painel do Doc como este telão está: logado (pode mostrar respostas) e com o som liberado.
-  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, blank: !!S.blank, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null }); }
+  function report() { if (S.socket && S.socket.connected) S.socket.emit('telao:status', { locked: !!(window.Trilha && Trilha.locked), auth: S.auth, blank: !!S.blank, videos: window.Cenas ? Cenas.videos() : null, doc: window.DocCena ? DocCena.progress() : null, sp: SPT.tok || SPT.id || SPT.err ? { id: SPT.id, err: SPT.err } : null }); }
   // O telão sabe se este navegador está logado no Painel do Doc e com qual senha. No modo confidencial, as cenas do townhall
   // só chegam ao telão logado com a senha mestra: se o login foi feito depois de o telão abrir, a conexão é refeita para valer.
   async function checkAuth() {
@@ -577,13 +580,66 @@
     if (!window.Trilha || !S.state || !S.state.audio) return;
     const a = S.state.audio, here = a.out !== 'painel';
     Trilha.apply({ sfx: here ? (a.sfx === undefined ? 100 : a.sfx) : 0, beeps: here && a.beeps !== false });
+    spVolume();
+  }
+
+  /* ---------- Spotify: este telão vira um aparelho do Spotify ("Townhall · Telão") ----------
+   * A conta do Spotify fica no Painel do Doc. O painel empresta ao telão (logado com a senha mestra) uma chave de acesso
+   * temporária, que passa pelo servidor só na memória e se renova sozinha. Com ela, o Web Playback SDK do Spotify transforma
+   * esta página num aparelho: no painel, "📺 Tocar no telão" (ou "Onde toca") manda a música para cá.
+   * Enquanto passa um vídeo de cena ou o Doc fala, a música abaixa sozinha e depois volta. Exige Premium e Chrome/Edge. */
+  function spNeed() { if (S.socket && S.socket.connected && S.sockMaster) S.socket.emit('spotify:need'); }
+  function spToken(t) {
+    const ok = t && typeof t.access === 'string' && t.access;
+    if (!ok) { // o painel desconectou o Spotify: este telão deixa de ser um aparelho
+      SPT.tok = null; SPT.exp = 0;
+      if (SPT.player) { try { SPT.player.disconnect(); } catch { /* segue */ } SPT.player = null; }
+      SPT.id = null; SPT.err = ''; SPT.loading = false; report(); return;
+    }
+    SPT.tok = t.access; SPT.exp = Date.now() + (Number(t.ttl) || 0);
+    SPT.waiters.splice(0).forEach(cb => { try { cb(SPT.tok); } catch { /* segue */ } });
+    clearTimeout(SPT.retry); SPT.retry = setTimeout(spNeed, Math.max(60000, SPT.exp - Date.now() - 5 * 60000)); // pede outra antes de vencer
+    spBoot();
+  }
+  function spFail(msg) { SPT.err = msg; report(); }
+  function spBoot() {
+    if (SPT.player || SPT.loading || !SPT.tok) return;
+    SPT.loading = true;
+    const boot = () => {
+      try {
+        const p = SPT.player = new window.Spotify.Player({ name: 'Townhall · Telão', volume: .6,
+          getOAuthToken: cb => { if (SPT.tok && SPT.exp - Date.now() > 90000) cb(SPT.tok); else { SPT.waiters.push(cb); spNeed(); } } });
+        p.addListener('ready', ({ device_id }) => { SPT.id = device_id; SPT.err = ''; SPT.loading = false; SPT.vol = null; SPT.ducked = null; spVolume(); report(); });
+        p.addListener('not_ready', () => { SPT.id = null; report(); });
+        p.addListener('initialization_error', () => { SPT.loading = false; spFail('Este navegador não toca o Spotify. Abra o telão no Chrome ou no Edge.'); });
+        p.addListener('authentication_error', () => { spFail('O Spotify recusou a chave. Abra o Spotify no Painel do Doc para renovar.'); SPT.exp = 0; spNeed(); });
+        p.addListener('account_error', () => spFail('O Spotify só toca no telão com conta Premium.'));
+        p.addListener('playback_error', e => spFail((e && e.message) || 'O Spotify não conseguiu tocar esta música no telão.'));
+        p.addListener('autoplay_failed', () => spFail('Clique uma vez na tela do telão para liberar o som do Spotify.'));
+        p.connect().then(ok => { if (!ok) { SPT.loading = false; spFail('O player do Spotify não conectou no telão.'); } });
+      } catch (e) { SPT.loading = false; spFail('O player do Spotify falhou no telão.'); }
+    };
+    if (window.Spotify && window.Spotify.Player) return boot();
+    window.onSpotifyWebPlaybackSDKReady = boot;
+    if (document.querySelector('script[data-spotify]')) return;
+    const sc = document.createElement('script'); sc.src = 'https://sdk.scdn.co/spotify-player.js'; sc.async = true; sc.dataset.spotify = '1';
+    sc.onerror = () => { SPT.loading = false; sc.remove(); spFail('Não deu para carregar o player do Spotify no telão (sem internet ou rede bloqueada).'); };
+    document.head.appendChild(sc);
+  }
+  // volume da música no telão: o 🎧 do painel; abaixa para 20% durante os vídeos das cenas e enquanto o Doc fala
+  function spVolume() {
+    const p = SPT.player; if (!p || !SPT.id || !S.state) return;
+    const a = S.state.audio || {}, v = Number.isFinite(a.volume) ? a.volume : 60, duck = !!(S.duck || (window.DocCena && DocCena.speaking));
+    if (v === SPT.vol && duck === SPT.ducked) return;
+    SPT.vol = v; SPT.ducked = duck;
+    p.setVolume(Math.max(0, Math.min(1, (v / 100) * (duck ? .2 : 1)))).catch(() => {});
   }
   // a cena do Doc avisa quando começa/para de falar e em que parte está: abaixa a música e conta para o Painel do Doc
   if (window.DocCena) { let rt = null; DocCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }
   if (window.Trilha) {
     const chip = $('#soundChip');
     Trilha.onChange(locked => { chip.hidden = !locked; report(); });
-    const unlock = () => Trilha.unlock();
+    const unlock = () => { Trilha.unlock(); if (SPT.player && SPT.player.activateElement) { try { Promise.resolve(SPT.player.activateElement()).catch(() => {}); } catch { /* segue */ } } if (SPT.err && /Clique/.test(SPT.err)) { SPT.err = ''; report(); } };
     document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
   }
   // Nenhum quadro do cenário 3D precisa ser pintado atrás do filme ou da estratégia em tela cheia.

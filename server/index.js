@@ -596,6 +596,17 @@ sucesso.onChange(sucessoChanged);
 // Estado dos telões abertos (a página /telao.html avisa se está logada e se o navegador já liberou o som),
 // para o Painel do Doc mostrar antes do evento se falta algum clique.
 const TELAO_VIDEOS = ['abertura', 'voz-0', 'voz-1', 'voz-2', 'voz-3', 'ia-aura', 'ia-raiz', 'ia-comm', 'ia-radar', 'suc-abertura'];
+// Spotify no telão: o Painel do Doc (conectado ao Spotify) empresta ao telão uma chave de acesso temporária (vale 1 hora e se renova),
+// para a página do telão virar um aparelho do Spotify ("Townhall · Telão") e a música sair do computador do telão.
+// A chave fica só na memória do servidor (nunca é gravada) e só vai para o telão logado com a senha mestra. A conta continua no painel.
+let spTok = null; // { access, exp }
+const spTelaos = () => [...io.of('/').sockets.values()].filter(s => s.data.telao && s.rooms.has('master') && !s.rooms.has('admin'));
+const spSend = s => s.emit('spotify:token', spTok && spTok.exp - Date.now() > 30000 ? { access: spTok.access, ttl: spTok.exp - Date.now() } : null);
+function spPlayer(p) {
+  if (!p || typeof p !== 'object') return null;
+  const id = typeof p.id === 'string' && /^[\w-]{8,80}$/.test(p.id) ? p.id : null;
+  return { id, err: String(p.err || '').slice(0, 160), ready: !!id };
+}
 function telaoStatus() {
   const list = [];
   for (const [, s] of io.of('/').sockets) if (s.data.telao) list.push(s.data.telao);
@@ -603,7 +614,9 @@ function telaoStatus() {
   const clicker = Math.max(0, ...list.map(t => t.clickerAt || 0)) || null;                       // a última tecla do passador de slides no telão
   const videos = Object.fromEntries(TELAO_VIDEOS.map(k => [k, list.some(t => t.videos?.[k])]));
   videos['suc-abertura'] = list.length > 0 && list.every(t => t.videos?.['suc-abertura']);
-  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos, doc, blank: list.some(t => t.blank), clicker };
+  const sp = list.filter(t => t.master && t.sp).sort((a, b) => (b.sp.id ? 1 : 0) - (a.sp.id ? 1 : 0) || b.at - a.at)[0];  // o telão mais recente que já virou aparelho do Spotify
+  return { count: list.length, sound: list.some(t => !t.locked), auth: list.some(t => t.auth), master: list.some(t => t.master), videos, doc, blank: list.some(t => t.blank), clicker,
+    spotify: sp ? sp.sp : null, spotifyKey: !!(spTok && spTok.exp > Date.now()) };
 }
 const adminOverview = () => ({ ...engine.adminOverview(), role: 'master', team: !!TEAM_PASSWORD, telao: telaoStatus(), sucesso: sucesso.ready() ? sucesso.overview(engine.state.sucessoRoom) : null, cenas: { ...cenas.adminState(), raizPhoto: raizPhotoUrl() },
   doc: { ai: doc.hasAI(), model: doc.MODEL, parts: doc.parts(engine.state.doc.message),
@@ -784,7 +797,23 @@ io.on('connection', socket => {
   socket.on('telao:status', payload => {
     const d = payload && payload.doc && typeof payload.doc === 'object' ? { seq: Number(payload.doc.seq) || 0, part: Number(payload.doc.part) || 0, speaking: !!payload.doc.speaking, done: !!payload.doc.done, voice: String(payload.doc.voice || '').slice(0, 80), at: Date.now() } : null;
     const v = payload && payload.videos && typeof payload.videos === 'object' ? Object.fromEntries(TELAO_VIDEOS.map(k => [k, !!payload.videos[k]])) : null;
-    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, blank: !!(payload && payload.blank), clickerAt: socket.data.telao ? socket.data.telao.clickerAt : 0 }; pushAdmin();
+    socket.data.telao = { locked: !!(payload && payload.locked), auth: !!(payload && payload.auth), master: master(), videos: v, doc: d, blank: !!(payload && payload.blank), clickerAt: socket.data.telao ? socket.data.telao.clickerAt : 0,
+      sp: spPlayer(payload && payload.sp), at: socket.data.telao ? socket.data.telao.at : Date.now() }; pushAdmin();
+  });
+  // Spotify no telão (ver spTok): o painel manda a chave; o telão pede quando abre e quando a chave está para vencer
+  socket.on('spotify:token', payload => {
+    if (!socket.rooms.has('admin')) return;
+    const access = payload && typeof payload.access === 'string' && /^[\w.~+/=-]{20,2048}$/.test(payload.access) ? payload.access : null;
+    const ttl = Math.min(Number(payload && payload.ttl) || 0, 3600e3);
+    const had = !!spTok; spTok = access && ttl > 30000 ? { access, exp: Date.now() + ttl } : null;
+    if (spTok || had) for (const s of spTelaos()) spSend(s);
+    pushAdmin();
+  });
+  socket.on('spotify:need', () => {
+    if (!master() || socket.rooms.has('admin') || Date.now() - (socket.data.spNeed || 0) < 3000) return;
+    socket.data.spNeed = Date.now();
+    if (spTok && spTok.exp - Date.now() > 120000) spSend(socket);
+    io.to('admin').emit('spotify:want');   // o painel conectado ao Spotify responde com uma chave nova
   });
   socket.on('disconnect', () => { if (socket.data.telao) pushAdmin(); });
   socket.on('time', (payload, ack) => safeAck(ack, { now: Date.now() }));

@@ -694,10 +694,19 @@ No evento:
   liga o Spotify sozinho.
 - **Onde o som sai:** do aparelho em que o Spotify está tocando (celular ligado na caixa, computador…) ou do próprio
   computador do painel, com **🔊 Tocar neste computador** (o navegador vira um aparelho do Spotify).
+- **📺 Tocar no telão** (o telão em outro computador): o telão aberto no Chrome ou no Edge e logado com a senha mestra
+  vira sozinho o aparelho **"Townhall · Telão"**, sem precisar abrir o Spotify nele. Na janela do Spotify do painel,
+  aperte **📺 Tocar no telão** (ou escolha esse aparelho em "Onde toca"): a música passa a sair da caixa do telão. Ali a
+  música abaixa sozinha (para 20%) enquanto passa um vídeo de cena ou o Doc fala, e volta depois. O volume é o 🎧 do painel.
+  Lembre de clicar uma vez na tela do telão para o navegador liberar o som.
 
 Como funciona por dentro (`public/spotify.js`): login oficial do Spotify com PKCE, direto no navegador; as chaves ficam
 só no navegador de quem conectou (o servidor do townhall guarda apenas o Client ID, que não é segredo) e se renovam
 sozinhas; os comandos usam a Web API do Spotify. Por isso, no dia, use o mesmo computador e navegador em que conectou.
+Para o telão tocar, o painel empresta a ele uma chave de acesso temporária (vale 1 hora; o telão pede outra antes de
+vencer): ela passa pelo servidor só na memória, nunca é gravada, e só vai para o telão logado com a senha mestra. A conta
+(e a chave que renova as outras) continua só no navegador do painel; ao desconectar o Spotify no painel, o telão deixa de
+ser aparelho. Por isso o painel conectado ao Spotify precisa estar aberto durante o evento.
 O servidor gratuito do Render esquece os ajustes quando reinicia; por isso o navegador de quem configurou guarda uma
 cópia do Client ID e devolve ao servidor sozinho (também dá para fixar com a variável de ambiente `SPOTIFY_CLIENT_ID`).
 Limites que são do Spotify, não do app: só contas Premium controlam a reprodução, e alguns aparelhos (celulares) não

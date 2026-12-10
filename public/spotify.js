@@ -3,11 +3,14 @@
  * o painel mostra o que está tocando, dá play/pausa/próxima, troca de aparelho, abre playlists e busca músicas.
  * No botão "🎧 Spotify" da barra de som, a trilha do app se cala e o Spotify toca; ao sair dele, o Spotify pausa.
  *
- * Como funciona (tudo no navegador de quem está no painel; o servidor do townhall nunca vê a conta nem as chaves):
+ * Como funciona (a conta fica no navegador de quem está no painel; o servidor do townhall não guarda nada dela):
  *   - login oficial do Spotify ("Authorization Code com PKCE"): a pessoa autoriza na página do Spotify e volta para o painel;
  *   - as chaves de acesso ficam guardadas só neste navegador (localStorage) e se renovam sozinhas;
  *   - os comandos usam a Web API do Spotify (api.spotify.com) e valem para o aparelho em que o Spotify está tocando
  *     (celular, computador, caixa de som) ou para este navegador ("Tocar neste computador", com o Web Playback SDK).
+ *   - para a música sair do computador do telão, o painel empresta ao telão uma chave de acesso temporária (1 hora,
+ *     renovada sozinha): ela passa pelo servidor só na memória e só chega ao telão logado com a senha mestra, que vira
+ *     o aparelho "Townhall · Telão" (Spoti.lend / Spoti.onToken; o player do telão está em public/telao.js).
  *
  * Exigências do Spotify: um "app" criado em developer.spotify.com (de onde sai o Client ID), o endereço deste painel
  * cadastrado como Redirect URI e conta Premium. O passo a passo está em Preparar → Ajustes → Spotify.
@@ -15,7 +18,7 @@
  *   Spoti.configure(clientId) · Spoti.login() · Spoti.logout() · Spoti.handleRedirect()
  *   Spoti.state → { configured, connected, player, devices, local, error } · Spoti.onChange(fn) · Spoti.refresh()
  *   Spoti.play({ uri }) · pause() · toggle() · next() · prev() · volume(0..100) · transfer(deviceId) · startLocal()
- *   Spoti.playlists() · Spoti.search(texto)
+ *   Spoti.playlists() · Spoti.search(texto) · Spoti.lend() → { access, ttl } · Spoti.onToken(fn)
  */
 window.Spoti = (() => {
   const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
@@ -24,7 +27,7 @@ window.Spoti = (() => {
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* navegador sem armazenamento: vale só nesta aba */ } };
 
-  let clientId = '', tok = read(LS), listeners = [], pollT = null, refreshing = null, sdkPlayer = null, sdkLoading = null;
+  let clientId = '', tok = read(LS), listeners = [], tokenListeners = [], pollT = null, refreshing = null, sdkPlayer = null, sdkLoading = null;
   const state = { configured: false, connected: !!(tok && tok.refresh), player: null, devices: [], local: null, error: '' };
   const emit = () => listeners.forEach(fn => { try { fn(state); } catch (e) { console.error(e); } });
   const fail = (msg, extra = {}) => Object.assign(new Error(msg), extra);
@@ -48,7 +51,8 @@ window.Spoti = (() => {
     if (!r.ok) throw fail(j.error_description || j.error || `O Spotify recusou o acesso (${r.status}).`, { status: r.status, reason: j.error });
     return j;
   }
-  const keep = (j, id) => { tok = { access: j.access_token, refresh: j.refresh_token || (tok && tok.refresh) || '', exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, clientId: id }; write(LS, tok); state.connected = !!tok.refresh; };
+  const keep = (j, id) => { tok = { access: j.access_token, refresh: j.refresh_token || (tok && tok.refresh) || '', exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, clientId: id }; write(LS, tok); state.connected = !!tok.refresh; tokenNews(); };
+  const tokenNews = () => tokenListeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
   // A volta do Spotify para o painel: /admin.html?code=…&state=… (ou ?error=…). Troca o código pelas chaves e limpa o endereço.
   async function handleRedirect() {
     const q = new URLSearchParams(location.search), code = q.get('code'), err = q.get('error'), st = q.get('state'), p = read(LS_PKCE);
@@ -66,11 +70,11 @@ window.Spoti = (() => {
   function logout() {
     tok = null; write(LS, null); clearTimeout(pollT);
     if (sdkPlayer) { try { sdkPlayer.disconnect(); } catch { /* segue */ } sdkPlayer = null; }
-    Object.assign(state, { connected: false, player: null, devices: [], local: null, error: '' }); emit();
+    Object.assign(state, { connected: false, player: null, devices: [], local: null, error: '' }); emit(); tokenNews();
   }
-  async function accessToken() {
+  async function accessToken(minLife = 60000) {
     if (!tok || !tok.refresh) throw fail('O Spotify não está conectado.', { reason: 'offline' });
-    if (tok.access && tok.exp - Date.now() > 60000) return tok.access;
+    if (tok.access && tok.exp - Date.now() > minLife) return tok.access;
     if (!refreshing) refreshing = tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh, client_id: tok.clientId || clientId })
       .then(j => { keep(j, tok.clientId || clientId); })
       .catch(e => { if (e.status === 400 || e.status === 401) { logout(); state.error = 'A conexão com o Spotify expirou. Conecte de novo.'; emit(); } throw e; })
@@ -199,6 +203,8 @@ window.Spoti = (() => {
     if (tok && tok.clientId && clientId && tok.clientId !== clientId) logout(); // trocaram o app do Spotify: a conexão antiga não vale mais
     emit(); if (state.connected) { refresh(); poll(); }
   }
-  return { configure, login, logout, handleRedirect, refresh, devices, play, pause, toggle, next, prev, volume, transfer, startLocal, playlists, search,
+  // chave de acesso temporária para o telão tocar a música (ver public/telao.js): renova se faltar pouco para vencer
+  async function lend(minLife = 10 * 60000) { const access = await accessToken(minLife); return { access, ttl: Math.max(0, tok.exp - Date.now()) }; }
+  return { configure, login, logout, handleRedirect, lend, onToken: fn => tokenListeners.push(fn), refresh, devices, play, pause, toggle, next, prev, volume, transfer, startLocal, playlists, search,
     onChange: fn => listeners.push(fn), redirectUri, get state() { return state; } };
 })();
