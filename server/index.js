@@ -676,11 +676,6 @@ function clickerFallback(k, socket) {
       if (live.slide < slides.length - 1) { cmd('prox'); return ack(`▶ ${slides[live.slide + 1].parada}`); }
     }
   }
-  if (kind === 'encerramento') { // a capa → a frase de impacto (e de volta)
-    const on = cenas.publicState(kind).live.frase;
-    if (k === 'next' && !on) { cenas.command(kind, { action: 'frase', on: true }); return ack('▶ Frase de impacto'); }
-    if (k === 'prev' && on) { cenas.command(kind, { action: 'frase', on: false }); return ack('◀ Capa do encerramento'); }
-  }
   if (kind === 'univoice') {
     const showResults = k === 'next';
     if (showResults !== cenas.publicState(kind).live.resultados) {

@@ -123,9 +123,9 @@ window.Cenas = (() => {
   const hostsRow = (c, cls = '', label = 'WITH') => { const h = (c && c.hosts) || []; return h.length ? `<div class="hosts ${cls}">${label ? `<small>${label}</small>` : ''}${h.map(x => `<div class="host"><div class="av ${x.foto ? 'foto' : ''}">${esc(ini(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>` : ''; };
   const who = c => `<div class="cn-chips">${c.quem ? chip(`With <b>${esc(c.quem)}</b>`, c.ato ? ACT_C[c.ato.k] : '') : ''}</div>`; // (sem os minutos do bloco)
   // Capa de bloco: o ato, o nome do bloco em letras do logo, a frase e quem conduz (placas com a foto), com a DeLorean na estrada
-  const cover = (c, { title, sub = '', label = 'WITH', note = '' }) => `<div class="cv"><div class="cv-txt">${head(c)}<i class="cv-arrow"></i>
+  const cover = (c, { title, sub = '', subHtml = '', label = 'WITH', note = '' }) => `<div class="cv"><div class="cv-txt">${head(c)}<i class="cv-arrow"></i>
       <h1 class="cv-title ${plain(title).length > 22 ? 'long' : ''}"><span class="bttf">${esc(plain(title))}</span></h1>
-      ${sub ? `<p class="cv-sub">${esc(sub)}</p>` : ''}${hostsRow(c, 'stack cv-hosts', label)}${note ? `<div class="cv-note">${note}</div>` : ''}</div>
+      ${sub ? `<p class="cv-sub">${esc(sub)}</p>` : ''}${subHtml}${hostsRow(c, 'stack cv-hosts', label)}${note ? `<div class="cv-note">${note}</div>` : ''}</div>
     <div class="carbox cv-car"><canvas class="car3d" data-car></canvas></div></div>`;
   function coverLive(first) { // a DeLorean da capa fica carregada e soltando faíscas
     if (!first) return;
@@ -884,37 +884,12 @@ window.Cenas = (() => {
   }
 
   /* ================= ENCERRAMENTO =================
-   * Depois da Visão 2027: a capa com quem fecha o townhall (Claudia, Fermín e Resck). Quando o Doc pede, a DeLorean arranca,
-   * cai o raio e a frase de impacto ocupa a tela: as palavras entram uma a uma e o trecho entre *asteriscos* vem no estilo do logo. */
+   * Depois da Visão 2027: só a capa do capítulo que fecha o townhall, com quem conduz (Claudia, Fermín e Resck) e a frase final
+   * embaixo do título (o trecho entre *asteriscos* vem no estilo do logo do filme). */
   function vEncerramento(c) {
-    const [a = '', hi = '', b = ''] = String(c.frase || '').split('*').map(x => x.trim());
-    const words = a.split(/\s+/).filter(Boolean);
-    return `<div class="en-cover">${cover(c, { title: c.titulo, sub: c.sub })}</div>
-      <div class="en-frase" id="enFrase" aria-hidden="true" style="--n:${words.length}">
-        <div class="en-l1 ${hi ? '' : 'solo'}">${words.map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</div>
-        ${hi ? `<div class="en-l2"><span class="bttf">${esc(hi)}</span></div>` : ''}
-        ${b ? `<div class="en-l3"><span class="fire">${esc(b)}</span></div>` : ''}
-        <i class="en-arrow"></i>
-        ${hostsRow(c, 'center en-hosts', '')}
-      </div>`;
-  }
-  function mEncerramento(c, first) {
-    coverLive(first);
-    const fr = $('#enFrase'), on = !!c.live.frase; if (!fr) return;
-    if (first) L.enOn = null;
-    if (on === L.enOn) return;
-    const fresh = !first || now() - (c.live.at || 0) < 3000, was = L.enOn; // "fresh": o Doc acabou de pedir (com animação e som)
-    L.enOn = on; fr.setAttribute('aria-hidden', String(!on));
-    root.classList.toggle('en-now', on && !fresh); root.classList.toggle('en-on', on);
-    const h = hooks.car ? hooks.car() : null;
-    if (on && fresh) {
-      const n = +fr.style.getPropertyValue('--n') || 0, slam = 1300 + n * 140 + 250;
-      if (h && h.doWarp) h.doWarp();                                                          // a DeLorean arranca…
-      for (let i = 0; i < n; i++) later(1300 + i * 140, () => sfx('key'));                    // …as palavras entram uma a uma…
-      later(slam, () => { flash(); sfx('thunder'); later(140, () => sfx('fanfare')); });      // …e o raio cai no destaque
-      later(slam + 300, () => confetti(180, .5, .5));
-    }
-    if (!on && was) { if (hooks.remount) hooks.remount(); later(300, () => { const k = hooks.car ? hooks.car() : null; if (k && k.setEnergy) k.setEnergy(.6); }); } // de volta à capa: o carro volta
+    const [a = '', hi = '', b = ''] = String(c.frase || '').split('*');
+    const frase = `${esc(a)}${hi ? `<span class="bttf">${esc(hi.trim())}</span>` : ''}${esc(b)}`;
+    return cover(c, { title: c.titulo, subHtml: c.frase ? `<p class="cv-sub en-frase">${frase}</p>` : '' });
   }
 
   /* ================= CAPA DO BLOCO JORNADA 2026 =================
@@ -1119,7 +1094,7 @@ window.Cenas = (() => {
       </section>`;
   }
   const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, encerramento: vEncerramento, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, encerramento: mEncerramento, capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, encerramento: (c, first) => coverLive(first), capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;

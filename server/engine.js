@@ -52,7 +52,7 @@ function defaultSteps() {
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
-    cena('encerramento'),               // quem fecha o townhall e a frase de impacto
+    cena('encerramento'),               // a capa do capítulo que fecha o townhall (Claudia, Fermín e Resck)
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
 }
@@ -308,7 +308,7 @@ class Engine {
       }
       this.settings.aberturaAntesV1 = true;
     }
-    // A página de encerramento (Claudia, Fermín e Resck + a frase de impacto) entra depois da Visão 2027, antes dos créditos. Vale uma vez.
+    // A capa do encerramento (Claudia, Fermín e Resck) entra depois da Visão 2027, antes dos créditos. Vale uma vez.
     if (!this.settings.encerramentoV1) {
       const st = this.settings.steps;
       if (Array.isArray(st) && st.length && !st.some(x => x && x.type === 'cena' && x.cena === 'encerramento')) {
