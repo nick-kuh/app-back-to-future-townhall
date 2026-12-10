@@ -191,6 +191,8 @@ const INDICADORES = [
   { s: 'BT', v: '120 h/mo', l: 'manual reading saved · ANVISA' },
 ];
 
+// o terceiro stakeholder (v23 o acrescenta também ao conteúdo já salvo)
+const RENATO = { nome: 'Renato Shayeb', cargo: 'Director', area: 'Logistics', video: '/videos/stakeholder-renato.mp4', foto: '/img/stakeholders/renato.jpg' };
 // Nos textos, *asteriscos* marcam as palavras em destaque (as que no deck aparecem "em chamas").
 const DEFAULT_CONFIG = () => ({
   evento: { titulo: 'CDIO HC + BPC', sub: '2026 Townhall', sobre: 'YEAR-END TOWNHALL', data: 'DEC 11 2026', local: 'The Garage', destino: 'DEC 11 2027', presente: 'DEC 11 2026', partida: 'JAN 01 2026' },
@@ -380,6 +382,7 @@ const DEFAULT_CONFIG = () => ({
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
       { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
+      RENATO,
     ],
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -636,7 +639,8 @@ const defaultState = () => ({
 // v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
 // v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
 // v22: a página 88 MPH saiu (o item da agenda vira "Closing", ligado aos créditos) · UniVoice 2026 CDIO++ LATAM
-const CONFIG_VERSION = 22;
+// v23: Renato Shayeb, o terceiro stakeholder
+const CONFIG_VERSION = 23;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
@@ -694,6 +698,7 @@ function createCenas() {
   if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
   if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
+  if (savedV < 23) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 4 && !V.some(v => v && /Renato/i.test(v.nome || ''))) V.push({ ...RENATO }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }
     if (it.ref === 'univoice' && it.d === '2026 CDIO LATAM · Employee survey results') it.d = '2026 CDIO++ LATAM · Employee survey results';

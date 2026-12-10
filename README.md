@@ -203,8 +203,9 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
   vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
-  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): duas cartas no telão, uma para cada stakeholder,
-    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform e Betania Gattai · Manager · Consumer SAC;
+  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): três cartas no telão, uma para cada stakeholder,
+    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform, Betania Gattai · Manager · Consumer SAC
+    e Renato Shayeb · Director · Logistics;
     as fotos ficam em `public/img/stakeholders/`).
     Funciona como os casos do How AI Helped Us: `▶ Abrir vídeo` (ou clicar na carta no telão) toca o vídeo em tela
     cheia; quando ele acaba, a carta fecha e fica marcada como vista. Dá para pausar, terminar ou fechar pelo painel.

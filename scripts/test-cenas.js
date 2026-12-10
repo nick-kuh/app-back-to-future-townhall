@@ -126,7 +126,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   for (let i = 0; i < 5; i++) c.mic(.2, 1); rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.carga, 1); assert.equal(rc.live.nivel, 0);
   // o fim do bloco: o recado em vídeo dos stakeholders (cartas como os casos do How AI Helped Us)
   assert.throws(() => c.command('reconhecimento', { action: 'fase', fase: 'tributo' }), /Fase inválida/, 'o tributo saiu');
-  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC']]);
+  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics']]);
   assert.equal(rc.tributo, undefined); assert.equal(rc.video, undefined);
   assert.throws(() => c.command('reconhecimento', { action: 'vozVideo', on: false }), /Abra a carta/);
   c.command('reconhecimento', { action: 'voz', n: 1 }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'vozes'); assert.equal(rc.live.voz, 1); assert.equal(rc.live.vozPaused, false);
@@ -272,7 +272,13 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 22, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 23, 'depois de atualizado, não volta a mexer');
+  // v23: o conteúdo salvo com dois stakeholders ganha o terceiro (Renato); quem já está, e o que foi editado, fica
+  { const o = kvGet('cenas'); o.v = 22; o.config.reconhecimento.vozes = [{ nome: 'Gustavo Niemxeski', cargo: 'Diretor', area: 'Tax', video: '/videos/stakeholder-gustavo.mp4', foto: '' }, { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '' }]; kvSet('cenas', o);
+    const V = createCenas().adminState().config.reconhecimento.vozes;
+    assert.deepEqual(V.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Diretor', 'Tax'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics']]);
+    assert.equal(V[2].video, '/videos/stakeholder-renato.mp4'); assert.equal(V[2].foto, '/img/stakeholders/renato.jpg');
+    const o2 = kvGet('cenas'); o2.v = 22; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.reconhecimento.vozes.length, 3, 'não entra duas vezes'); }
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
