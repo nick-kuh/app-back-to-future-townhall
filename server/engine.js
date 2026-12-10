@@ -2,7 +2,8 @@
 // duplas, filas de perguntas, ranking e resultados), pessoas e perguntas.
 const crypto = require('crypto');
 const { db, kvGet, kvSet, seedIfEmpty, resetQuestions, dbEpoch } = require('./db');
-const { generateRounds, checkGroups, pairKey, LEVELS } = require('./matching');
+const { generateRounds, planRounds, checkGroups, pairKey, LEVELS, affinity } = require('./matching');
+const { loadRespostas } = require('./respostas');
 const { buildQueues, ERAS, eraOfRound, CATEGORIES, catKey, catOfRound, QUESTION_MODES } = require('./queues');
 const { computeResults, POINTS } = require('./results');
 const { KINDS: CENA_KINDS, META: CENA_META, OPEN_KINDS } = require('./cenas');
@@ -14,6 +15,15 @@ const TOTAL_ROUNDS = 3;
 // Os nomes são os da lista de pessoas.
 const CONN_ARGENTINA = ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete'];
 const CONN_ONLINE = [];
+// Conexões v2 (pedido da organização, vale uma vez): o grupo da Argentina vira o grupo de 10 (5 da Argentina × 5 do Brasil)
+// com as duplas das 3 viagens já definidas. Quem participar online entra nesse grupo (e é encaixado sem quebrar as duplas
+// definidas). O Nicolas Kuhnast organiza: fica fora das duplas.
+const CONN_ARG_PLAN = [
+  [['Fermin Grandas', 'Alexandre Soares'], ['Estela Tiscornia', 'Bruno Theodoro'], ['Liliana Marchueta', 'Carolina Pasqualin'], ['Horacio Mendez', 'Fabio Mariani'], ['Maximiliano Lalla', 'Francisco Navarrete']],
+  [['Fermin Grandas', 'Bruno Theodoro'], ['Estela Tiscornia', 'Fabio Mariani'], ['Liliana Marchueta', 'Alexandre Soares'], ['Horacio Mendez', 'Francisco Navarrete'], ['Maximiliano Lalla', 'Carolina Pasqualin']],
+  [['Fermin Grandas', 'Fabio Mariani'], ['Estela Tiscornia', 'Alexandre Soares'], ['Liliana Marchueta', 'Francisco Navarrete'], ['Horacio Mendez', 'Carolina Pasqualin'], ['Maximiliano Lalla', 'Bruno Theodoro']],
+];
+const CONN_FORA = ['Nicolas Kuhnast'];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
 const AUDIO_MODES = ['off', 'spotify']; // a música vem só do Spotify de quem está no Painel do Doc (a música e a trilha geradas pelo app saíram)
 
@@ -118,7 +128,8 @@ const DEFAULT_SETTINGS = {
   skip: { connections: [], sucesso: [] },
   // Conexões: quem participa online (fora das duplas, que são presenciais) e os grupos à parte, que só formam duplas entre si
   online: [],
-  connGroups: [],         // [{ name: 'Argentina', ids: [ids das pessoas] }]
+  connGroups: [],         // [{ name: 'Argentina', ids: [ids das pessoas], plan?: [viagem 1, 2, 3: [[id, id], …]], online?: true }]
+  connPlan: null,         // plano fixado para o grupo geral (Prévia das duplas → Fixar): { at, rounds: [viagem 1, 2, 3: [[id, id], …]] }
   musicUrl: '',           // opcional: arquivo de áudio próprio para "Música" (senão, toca a trilha gerada no navegador)
   ambientUrl: '',         // opcional: arquivo de áudio próprio para "Trilha sonora"
   // Visão 2027 (o Doc no telão): voz do navegador do telão lendo a fala, e um vídeo de abertura opcional
@@ -236,6 +247,8 @@ class Engine {
       if (r && r.locked) { if (!quiet) console.warn(`[fotos] o pacote de fotos da instalação não foi aberto: ${r.reason}. O app segue com as iniciais.`); }
       else if (r && !quiet) console.log(`[fotos] ${r.matched} fotos de perfil carregadas do pacote da instalação.`);
     }
+    // respostas do questionário das Conexões que acompanham a instalação (pacote criptografado): entram para quem ainda não tem
+    this.respostas = loadRespostas(this.listPeople(), process.env.DB_PATH === ':memory:' && !process.env.RESPOSTAS_TEST);
     const saved = kvGet('state', {});
     if (saved.message && saved.message.title === 'Intervalo' && saved.message.body === 'Voltamos em 15 minutos.') delete saved.message; // aviso padrão antigo
     this.state = {
@@ -270,6 +283,20 @@ class Engine {
       if (on.length) this.settings.online = this.cleanIds([...this.settings.online, ...on]);
       this.settings.connLocaisV1 = true;
     }
+    if (!this.settings.connLocaisV2) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const people = this.listPeople(), idOf = n => { const p = people.find(x => key(x.name) === key(n)); return p ? p.id : null; };
+      const plan = CONN_ARG_PLAN.map(r => r.map(pair => pair.map(idOf)).filter(pair => pair.every(Boolean)));
+      const ids = [...new Set(plan.flat(2))];
+      if (ids.length >= 2) {
+        const others = this.settings.connGroups.filter(g => g.name !== 'Argentina').map(g => ({ ...g, online: false }));
+        this.settings.connGroups = this.cleanConnGroups([{ name: 'Argentina', ids, plan, online: true }, ...others]);
+      }
+      const fora = CONN_FORA.map(idOf).filter(Boolean);
+      if (fora.length) this.settings.skip = this.cleanSkip({ ...this.settings.skip, connections: [...this.settings.skip.connections, ...fora] });
+      this.settings.connLocaisV2 = true;
+    }
+    this.settings.connPlan = this.cleanConnPlan(this.settings.connPlan);
     if (!QUESTION_MODES.includes(this.settings.questionMode)) this.settings.questionMode = 'rodada';
     // Ajustes das Conexões pedidos pela organização (valem uma vez; o que for mudado depois no painel fica):
     // 2 minutos de conversa por viagem e 40 segundos para a dupla se encontrar.
@@ -333,17 +360,28 @@ class Engine {
     return this.rowToPerson(db.prepare('SELECT * FROM people WHERE token = ?').get(token));
   }
   // quem entra nas duplas das Conexões: fez check-in, não está na lista de quem fica de fora desse bloco e não participa online
-  participants() { const out = new Set([...this.settings.skip.connections, ...this.settings.online]); return this.listPeople().filter(p => p.active && p.checkedInAt && !out.has(p.id)); }
+  // Online: se um grupo à parte recebe quem está online (o da Argentina), a pessoa faz as duplas nesse grupo; senão, fica fora.
+  participants({ all = false } = {}) {
+    const out = new Set([...this.settings.skip.connections, ...(this.onlineGroup() ? [] : this.settings.online)]);
+    return this.listPeople().filter(p => p.active && (all || p.checkedInAt) && !out.has(p.id));
+  }
   isOnline(personId) { return this.settings.online.includes(Number(personId)); }
-  // o grupo à parte da pessoa (ex.: Argentina) ou null
-  connGroupOf(personId) { const g = this.settings.connGroups.find(x => x.ids.includes(Number(personId))); return g ? g.name : null; }
+  onlineGroup() { return this.settings.connGroups.find(g => g.online) || null; }
+  onlineOut(personId) { return this.isOnline(personId) && !this.onlineGroup(); } // online e fora das duplas
+  // o grupo à parte da pessoa (ex.: Argentina) ou null; quem está online vai para o grupo que recebe quem está online
+  connGroupOf(personId) {
+    const og = this.onlineGroup();
+    if (og && this.isOnline(personId)) return og.name;
+    const g = this.settings.connGroups.find(x => x.ids.includes(Number(personId))); return g ? g.name : null;
+  }
   // As Conexões em "piscinas": cada grupo à parte forma duplas só entre si; quem não está em nenhum, entre todos (name '').
+  // plan: as duplas já definidas do grupo (ou o plano fixado do grupo geral).
   connPools(people) {
-    const taken = new Set(), pools = this.settings.connGroups.map(g => {
-      const ids = new Set(g.ids), ps = people.filter(p => ids.has(p.id) && !taken.has(p.id));
-      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps };
+    const og = this.onlineGroup(), taken = new Set(), pools = this.settings.connGroups.map(g => {
+      const ids = new Set(g.ids), ps = people.filter(p => (ids.has(p.id) && !(og && og !== g && this.isOnline(p.id)) || (g === og && this.isOnline(p.id))) && !taken.has(p.id));
+      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps, plan: g.plan || null };
     });
-    return [{ name: '', people: people.filter(p => !taken.has(p.id)) }, ...pools];
+    return [{ name: '', people: people.filter(p => !taken.has(p.id)), plan: this.settings.connPlan ? this.settings.connPlan.rounds : null }, ...pools];
   }
   cleanIds(list) { return [...new Set((Array.isArray(list) ? list : []).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500); }
   cleanSkip(v) {
@@ -353,10 +391,27 @@ class Engine {
   // grupos à parte das Conexões: nome + pessoas (cada pessoa em um grupo só; grupo sem ninguém sai da lista)
   cleanConnGroups(v) {
     const seen = new Set();
-    return (Array.isArray(v) ? v : []).slice(0, 10).map(g => ({
-      name: clip(g && g.name, 40) || 'Grupo à parte',
-      ids: this.cleanIds(g && g.ids).filter(id => !seen.has(id) && seen.add(id)),
-    })).filter(g => g.ids.length);
+    let online = false;
+    return (Array.isArray(v) ? v : []).slice(0, 10).map(g => {
+      const ids = this.cleanIds(g && g.ids).filter(id => !seen.has(id) && seen.add(id)), out = { name: clip(g && g.name, 40) || 'Grupo à parte', ids };
+      const plan = this.cleanPlanRounds(g && g.plan, new Set(ids));
+      if (plan) out.plan = plan;
+      if (g && g.online && !online && ids.length) { out.online = true; online = true; } // só um grupo recebe quem está online
+      return out;
+    }).filter(g => g.ids.length);
+  }
+  // duplas definidas de um grupo: até 3 viagens, cada uma com grupos de 2 ou 3 pessoas (só ids do grupo, cada pessoa uma vez por viagem)
+  cleanPlanRounds(v, allowed) {
+    if (!Array.isArray(v)) return null;
+    const rounds = v.slice(0, TOTAL_ROUNDS).map(r => {
+      const seen = new Set();
+      return (Array.isArray(r) ? r : []).map(g => this.cleanIds(g).filter(id => (!allowed || allowed.has(id)) && !seen.has(id) && seen.add(id)).slice(0, 3)).filter(g => g.length >= 2);
+    });
+    return rounds.some(r => r.length) ? rounds : null;
+  }
+  cleanConnPlan(v) {
+    const rounds = v && this.cleanPlanRounds(v.rounds);
+    return rounds ? { at: typeof v.at === 'string' ? v.at.slice(0, 40) : iso(), rounds } : null;
   }
   skips(block, personId) { return (this.settings.skip[block] || []).includes(Number(personId)); }
   // full=true só para o painel do admin: os viajantes não veem área, WL nem time uns dos outros.
@@ -631,23 +686,18 @@ class Engine {
   groupsOfRound(round) { return db.prepare('SELECT * FROM groups WHERE round = ? ORDER BY idx').all(Number(round)).map(r => this.rowToGroup(r)); }
   groupOfPerson(personId, round) { return this.groupsOfRound(round).find(g => g.members.includes(Number(personId))) || null; }
 
-  generate({ fromRound = 1 } = {}) {
-    const c = this.state.conn;
-    fromRound = Number(fromRound) || 1;
-    if (fromRound < 1 || fromRound > TOTAL_ROUNDS) throw new Error('Não há rodadas restantes para recalcular.');
-    if (fromRound <= (c.played || 0)) throw new Error(`A viagem ${fromRound} já aconteceu e não pode ser refeita. Para incluir alguém, recalcule só as rodadas restantes; para recomeçar do zero, resete o bloco de conexões.`);
-    const people = this.participants();
-    if (people.length < 2) throw new Error('É preciso ter pelo menos 2 viajantes com check-in.');
+  // Monta as rodadas fromRound..3 (sem gravar): cada piscina com as suas regras (duplas definidas → planRounds; senão, o sorteio).
+  buildRounds(people, fromRound, kept = []) {
     // cada grupo à parte (ex.: Argentina) é sorteado só entre si; quem fica sozinho no seu grupo não tem dupla
     const pools = this.connPools(people).filter(p => p.people.length >= 2);
     if (!pools.length) throw new Error('É preciso ter pelo menos 2 viajantes com check-in no mesmo grupo.');
-    const kept = this.allGroups().filter(g => g.round < fromRound);
     const used = new Set(), trios = new Set();
     for (const g of kept) {
       for (let i = 0; i < g.members.length; i++) for (let j = i + 1; j < g.members.length; j++) used.add(pairKey(g.members[i], g.members[j]));
       if (g.members.length === 3) g.members.forEach(id => trios.add(id));
     }
-    const parts = pools.map(p => ({ name: p.name, res: generateRounds({ people: p.people, totalRounds: TOTAL_ROUNDS, fromRound, usedPairs: used, trioHistory: trios }) }));
+    const opts = p => ({ people: p.people, totalRounds: TOTAL_ROUNDS, fromRound, usedPairs: used, trioHistory: trios });
+    const parts = pools.map(p => ({ name: p.name, planned: !!p.plan, res: p.plan ? planRounds({ ...opts(p), plan: p.plan }) : generateRounds(opts(p)) }));
     const fail = parts.find(p => !p.res);
     if (fail) throw new Error(`Não foi possível montar as duplas${fail.name ? ` do grupo ${fail.name}` : ''} com essas pessoas. Confira se há pelo menos 2 viajantes a bordo e tente de novo.`);
     const LV = LEVELS.map(L => L.id), worse = (a, b) => (LV.indexOf(b) > LV.indexOf(a) ? b : a);
@@ -657,6 +707,17 @@ class Engine {
       res.rounds.push({ round: r, level: rs.map(x => x.level).reduce(worse, 'strict'), groups: rs.flatMap(x => x.groups) });
     }
     res.worstLevel = res.rounds.map(r => r.level).reduce(worse, 'strict'); res.worstLabel = LEVELS[LV.indexOf(res.worstLevel)].label;
+    return { parts, res };
+  }
+
+  generate({ fromRound = 1 } = {}) {
+    const c = this.state.conn;
+    fromRound = Number(fromRound) || 1;
+    if (fromRound < 1 || fromRound > TOTAL_ROUNDS) throw new Error('Não há rodadas restantes para recalcular.');
+    if (fromRound <= (c.played || 0)) throw new Error(`A viagem ${fromRound} já aconteceu e não pode ser refeita. Para incluir alguém, recalcule só as rodadas restantes; para recomeçar do zero, resete o bloco de conexões.`);
+    const people = this.participants();
+    if (people.length < 2) throw new Error('É preciso ter pelo menos 2 viajantes com check-in.');
+    const { parts, res } = this.buildRounds(people, fromRound, this.allGroups().filter(g => g.round < fromRound));
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM groups WHERE round >= ?').run(fromRound);
@@ -675,6 +736,58 @@ class Engine {
     if (c.phase === 'matching' && c.round >= fromRound) this.assignQueues(c.round);
     this.commit();
     return { fromRound, rounds: res.rounds.length, worstLevel: res.worstLevel, worstLabel: res.worstLabel, repeats: !!res.repeats, ms: res.ms };
+  }
+
+  // Prévia das duplas (não grava nada): as 3 viagens com todo mundo da lista que participa das Conexões (com ou sem check-in),
+  // do jeito que o sorteio faria agora. Cada grupo vem com a afinidade pelas respostas do questionário.
+  previewRounds() {
+    const people = this.participants({ all: true }), byId = Object.fromEntries(this.listPeople().map(p => [p.id, p]));
+    if (people.length < 2) throw new Error('É preciso ter pelo menos 2 pessoas na lista.');
+    const { res } = this.buildRounds(people, 1, []);
+    const planned = this.plannedKeys();
+    return {
+      at: iso(), people: people.length, answered: people.filter(p => p.form && Object.keys(p.form).length).length,
+      fora: this.settings.skip.connections.map(id => byId[id] && byId[id].name).filter(Boolean),
+      online: this.settings.online.map(id => byId[id] && byId[id].name).filter(Boolean),
+      worstLabel: res.worstLabel, plan: !!this.settings.connPlan,
+      rounds: res.rounds.map(r => ({ round: r.round, level: r.level, groups: r.groups.map(g => ({
+        ids: g, pool: this.poolName(g), fixed: this.isPlanned(planned, r.round, g), aff: this.groupAffinity(g, byId),
+        members: g.map(id => this.publicPerson(byId[id], false, true)),
+        flags: checkGroups([g], byId).detail[0],
+      })) })),
+    };
+  }
+  // Fixar a prévia como plano do grupo geral (os grupos à parte já têm as suas duplas). null = volta ao sorteio livre.
+  setConnPlan(rounds) {
+    const c = this.state.conn;
+    if (c.played >= 1) throw new Error('As viagens já começaram: o plano não pode mais mudar.');
+    if (rounds) {
+      const pooled = new Set(this.settings.connGroups.flatMap(g => g.ids));
+      rounds = rounds.map(r => (r || []).filter(g => Array.isArray(g) && !g.some(id => pooled.has(Number(id)))));
+    }
+    this.settings.connPlan = rounds ? this.cleanConnPlan({ at: iso(), rounds }) : null;
+    this.commit();
+    return { ok: true, plan: !!this.settings.connPlan };
+  }
+  // pares das duplas definidas (grupos à parte + plano do grupo geral), por viagem
+  plannedKeys() {
+    const out = new Map();
+    const add = rounds => (rounds || []).forEach((r, i) => { const set = out.get(i + 1) || new Set(); for (const g of r) for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) set.add(pairKey(g[a], g[b])); out.set(i + 1, set); });
+    for (const g of this.settings.connGroups) add(g.plan);
+    if (this.settings.connPlan) add(this.settings.connPlan.rounds);
+    return out;
+  }
+  isPlanned(planned, round, members) {
+    const set = planned.get(round); if (!set) return false;
+    for (let a = 0; a < members.length; a++) for (let b = a + 1; b < members.length; b++) if (set.has(pairKey(members[a], members[b]))) return true;
+    return false;
+  }
+  poolName(ids) { const n = ids.map(id => this.connGroupOf(id)); return n.length && n[0] && n.every(x => x === n[0]) ? n[0] : null; }
+  // afinidade média do grupo pelas respostas (0 a 100) ou null se alguém não respondeu
+  groupAffinity(ids, byId) {
+    let sum = 0, n = 0;
+    for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) { const v = affinity(byId[ids[a]], byId[ids[b]]); if (v === null) return null; sum += v; n++; }
+    return n ? Math.round(100 * sum / n) : null;
   }
 
   assignQueues(round) {
@@ -889,7 +1002,8 @@ class Engine {
     const exists = new Set(this.listPeople().map(p => p.id));
     const groups = this.allGroups().filter(g => g.round <= c.played).map(g => ({ ...g, members: g.members.filter(id => exists.has(id)) })).filter(g => g.members.length >= 2);
     const ids = new Set(); groups.forEach(g => g.members.forEach(id => ids.add(id)));
-    const res = computeResults({ groups, rankings: this.rankingsMap(), personIds: [...ids] });
+    const byId = Object.fromEntries(this.listPeople().map(p => [p.id, p]));
+    const res = computeResults({ groups, rankings: this.rankingsMap(), personIds: [...ids], affinity: (a, b) => affinity(byId[a], byId[b]) });
     db.exec('BEGIN');
     try {
       db.exec('DELETE FROM results');
@@ -905,7 +1019,7 @@ class Engine {
   resultOf(personId) {
     const r = db.prepare('SELECT * FROM results WHERE person_id = ?').get(Number(personId));
     if (!r) return null;
-    const detail = parse(r.detail, []).map(d => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
+    const detail = parse(r.detail, []).map(({ aff, ...d }) => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
     return { match: this.publicPerson(this.personById(r.match_id), true), mutual: !!r.mutual, score: r.score, detail };
   }
 
@@ -962,6 +1076,7 @@ class Engine {
     if (partial.skip !== undefined) s.skip = this.cleanSkip({ ...s.skip, ...(partial.skip && typeof partial.skip === 'object' ? partial.skip : {}) });
     if (partial.online !== undefined) s.online = this.cleanIds(partial.online);                 // Conexões: quem participa online
     if (partial.connGroups !== undefined) s.connGroups = this.cleanConnGroups(partial.connGroups); // Conexões: grupos à parte (ex.: Argentina)
+    if (partial.connPlan !== undefined) s.connPlan = this.cleanConnPlan(partial.connPlan);          // Conexões: plano fixado do grupo geral
     // áudio próprio: só endereços http(s) ou caminhos do próprio site
     // vídeos do Doc parado/falando: um ou mais endereços (separados por espaço, vírgula ou linha)
     for (const k of ['docIdleVideoUrl', 'docTalkVideoUrl']) if (partial[k] !== undefined) s[k] = String(partial[k]).split(/[\s,]+/).filter(u => /^(https?:\/\/|\/)[^\s"'<>]*$/i.test(u)).slice(0, 12).join(' ').slice(0, 3000);
@@ -1379,7 +1494,7 @@ class Engine {
     const inRounds = new Set(this.allGroups().flatMap(g => g.members));
     // quem ficou sozinho no seu grupo à parte (ou no geral) não tem com quem fazer dupla: não conta como "entrou depois do sorteio"
     const alone = new Set(this.connPools(this.participants()).filter(p => p.people.length === 1).map(p => p.people[0].id));
-    const poolOf = ids => { const n = ids.map(id => this.connGroupOf(id)); return n.length && n[0] && n.every(x => x === n[0]) ? n[0] : null; };
+    const poolOf = ids => this.poolName(ids), planned = this.plannedKeys();
     const rounds = [];
     for (let r = 1; r <= TOTAL_ROUNDS; r++) {
       const groups = this.groupsOfRound(r);
@@ -1388,6 +1503,7 @@ class Engine {
         round: r, era: eraOfRound(r), cat: catOfRound(r), level: (c.levels || {})[r] || null, check: { ok: chk.ok, total: chk.total },
         groups: groups.map((g, i) => ({
           id: g.id, code: String(g.idx + 1).padStart(2, '0'), position: g.position, queueLen: g.queue.length, pool: poolOf(g.members),
+          fixed: this.isPlanned(planned, r, g.members), aff: this.groupAffinity(g.members, byId),
           currentQuestion: g.queue.length ? (db.prepare('SELECT text FROM questions WHERE id = ?').get(g.queue[Math.min(g.position, g.queue.length - 1)]) || {}).text : null,
           flags: chk.detail[i], members: g.members.map(id => this.publicPerson(byId[id], false, true) || { id, name: '(removido)', area: '', wl: '' }),
         })),
@@ -1398,7 +1514,7 @@ class Engine {
     })).filter(r => r.person);
     return {
       state: this.state, settings: this.settings, now: now(),
-      people: people.map(p => ({ id: p.id, name: p.name, photo: p.photo, email: p.email, wl: p.wl, team: p.team, manager: p.manager, area: p.area, active: p.active, checkedInAt: p.checkedInAt, hasForm: !!(p.form && Object.keys(p.form).length), form: p.form, inRounds: inRounds.has(p.id), ranked: !!rankings[p.id], online: this.isOnline(p.id), connGroup: this.connGroupOf(p.id), alone: alone.has(p.id), late: !!(generatedAt && p.active && p.checkedInAt && !inRounds.has(p.id) && !this.skips('connections', p.id) && !this.isOnline(p.id) && !alone.has(p.id)) })),
+      people: people.map(p => ({ id: p.id, name: p.name, photo: p.photo, email: p.email, wl: p.wl, team: p.team, manager: p.manager, area: p.area, active: p.active, checkedInAt: p.checkedInAt, hasForm: !!(p.form && Object.keys(p.form).length), form: p.form, inRounds: inRounds.has(p.id), ranked: !!rankings[p.id], online: this.isOnline(p.id), connGroup: this.connGroupOf(p.id), alone: alone.has(p.id), late: !!(generatedAt && p.active && p.checkedInAt && !inRounds.has(p.id) && !this.skips('connections', p.id) && !this.onlineOut(p.id) && !alone.has(p.id)) })),
       rounds, rankings, results, questions: this.listQuestions(), eras: ERAS, cats: CATEGORIES, points: POINTS, fotosSeed: this.fotos.seedStatus(), words: this.wordsList(), wordsCloud: this.wordsCloud(), feedback: { stats: this.feedbackStats(), list: this.feedbackList() },
       counts: this.publicState().counts,
     };

@@ -1,15 +1,21 @@
 // Algoritmo de pareamento.
-// Regras: área diferente + WL diferente; nunca repetir a mesma dupla entre as rodadas.
+// Regras: área diferente + WL diferente + nunca com o próprio gestor; nunca repetir a mesma dupla entre as rodadas.
 // Número ímpar de pessoas → forma-se um trio (compatível entre os três).
 // Se não houver solução, relaxa as regras por rodada, nesta ordem:
 //   1) libera WL (mantém área ≠)  2) libera área (mantém WL ≠)  3) sem restrição.
+// Dentro das regras, o app escolhe as duplas com mais afinidade pelas respostas do questionário (affinity): primeiro
+// as regras, depois os interesses em comum. Quem não respondeu entra com uma afinidade neutra.
+// Grupos com duplas definidas pela organização (ex.: o grupo de 10 da Argentina) usam planRounds: as duplas fixas
+// ficam como estão e quem sobrar (a dupla faltou, ou a pessoa entrou no grupo por estar online) é encaixado sem repetir ninguém.
 
 const WL_ORDER = { Estag: 0, WL1: 1, WL2: 2, WL3: 3 };
 
+// Ninguém faz dupla com o próprio gestor (a ideia é conhecer quem você ainda não conhece): vale em todos os níveis com regra.
+const notBoss = (a, b) => !(a.manager && a.manager === b.name) && !(b.manager && b.manager === a.name);
 const LEVELS = [
-  { id: 'strict', label: 'área ≠ e WL ≠', needs: ['area', 'wl'], ok: (a, b) => a.area !== b.area && a.wl !== b.wl },
-  { id: 'wl', label: 'área ≠ (WL liberado)', needs: ['area'], ok: (a, b) => a.area !== b.area },
-  { id: 'area', label: 'WL ≠ (área liberada)', needs: ['wl'], ok: (a, b) => a.wl !== b.wl },
+  { id: 'strict', label: 'área ≠ e WL ≠', needs: ['area', 'wl'], ok: (a, b) => a.area !== b.area && a.wl !== b.wl && notBoss(a, b) },
+  { id: 'wl', label: 'área ≠ (WL liberado)', needs: ['area'], ok: (a, b) => a.area !== b.area && notBoss(a, b) },
+  { id: 'area', label: 'WL ≠ (área liberada)', needs: ['wl'], ok: (a, b) => a.wl !== b.wl && notBoss(a, b) },
   { id: 'all', label: 'sem restrição', needs: [], ok: () => true },
 ];
 
@@ -37,6 +43,41 @@ function shuffle(arr) {
   return a;
 }
 
+/* ---------- afinidade pelas respostas do questionário ---------- */
+// Cada pessoa pode ter as respostas do forms (p.form: { pergunta: resposta }). Respostas de múltipla escolha vêm
+// separadas por ";" ("Comida…;Esportes…;"). Por pergunta respondida pelos dois: opções em comum ÷ opções dos dois
+// (Jaccard). Respostas flexíveis ("Gosto de variar", "Depende…", "Não tenho preferência") combinam pela metade com
+// qualquer outra. A afinidade é a média das perguntas (0 a 1); sem respostas de um dos dois, null.
+const FLEX = /depende|variar|n[aã]o tenho (uma )?prefer|tanto faz|indiferente|me da igual|me da lo mismo|no tengo (una )?prefer/i;
+const NEUTRAL = 0.38; // afinidade de quem não respondeu: a mediana entre todos os pares do questionário de 2026
+const optsCache = new WeakMap();
+function formOpts(p) {
+  if (!p || !p.form || typeof p.form !== 'object') return null;
+  if (optsCache.has(p.form)) return optsCache.get(p.form);
+  const out = new Map();
+  for (const [q, v] of Object.entries(p.form)) {
+    const set = new Set(String(v || '').split(';').map(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()).filter(Boolean));
+    if (set.size) out.set(q, set);
+  }
+  const res = out.size ? out : null;
+  optsCache.set(p.form, res);
+  return res;
+}
+function affinity(a, b) {
+  const A = formOpts(a), B = formOpts(b);
+  if (!A || !B) return null;
+  let sum = 0, n = 0;
+  for (const [q, sa] of A) {
+    const sb = B.get(q); if (!sb) continue;
+    const flex = [...sa].some(x => FLEX.test(x)) || [...sb].some(x => FLEX.test(x));
+    let inter = 0; for (const x of sa) if (sb.has(x)) inter++;
+    const j = inter / (sa.size + sb.size - inter);
+    sum += flex ? Math.max(j, 0.5) : j; n++;
+  }
+  return n ? sum / n : null;
+}
+const aff = (a, b) => { const v = affinity(a, b); return v === null ? NEUTRAL : v; };
+
 // Preferência "suave" (só ordena candidatos, não é regra):
 // distância de WL maior (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3) e times diferentes.
 function preference(a, b) {
@@ -61,7 +102,7 @@ function perfectMatching(ids, byId, can, budget) {
     if (!pickOpts || opts.length < pickOpts.length) { pick = x; pickOpts = opts; }
   }
   const ordered = pickOpts
-    .map(y => ({ y, s: Math.random() + preference(byId[pick], byId[y]) }))
+    .map(y => ({ y, s: Math.random() + preference(byId[pick], byId[y]) + aff(byId[pick], byId[y]) }))
     .sort((p, q) => q.s - p.s)
     .map(o => o.y);
   for (const y of ordered) {
@@ -137,6 +178,98 @@ function smallRounds({ people, totalRounds, fromRound, usedPairs }) {
   return { rounds, repeats };
 }
 
+/* ---------- melhorar a afinidade sem quebrar as regras ---------- */
+// Troca pessoas entre duplas da mesma viagem (A–B e C–D viram A–C e B–D, ou A–D e B–C) enquanto a soma das afinidades
+// sobe. Cada troca respeita o nível da viagem (área/WL) e nunca cria uma dupla que já existe em outra viagem.
+// O trio (se houver) fica como está, para ninguém ir para um trio duas vezes.
+const pairValue = (a, b) => aff(a, b) + 0.2 * preference(a, b);
+function improveAffinity(rounds, byId, usedPairs, deadline) {
+  const used = new Map();
+  const bump = (k, d) => used.set(k, (used.get(k) || 0) + d);
+  for (const k of usedPairs) bump(k, 1);
+  for (const r of rounds) for (const g of r.groups) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) bump(pairKey(g[i], g[j]), 1);
+  const val = (x, y) => pairValue(byId[x], byId[y]);
+  let changed = true, sweeps = 0;
+  while (changed && sweeps++ < 30 && Date.now() < deadline) {
+    changed = false;
+    for (const r of rounds) {
+      const L = LEVELS.find(x => x.id === r.level) || LEVELS[LEVELS.length - 1];
+      const ok = (x, y) => L.ok(byId[x], byId[y]) && !used.get(pairKey(x, y));
+      const gs = r.groups;
+      for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) {
+        const g1 = gs[i], g2 = gs[j];
+        if (g1.length !== 2 || g2.length !== 2) continue;
+        const [a, b] = g1, [c, d] = g2, now = val(a, b) + val(c, d);
+        for (const [p1, p2] of [[[a, c], [b, d]], [[a, d], [b, c]]]) {
+          if (val(p1[0], p1[1]) + val(p2[0], p2[1]) <= now + 1e-9) continue;
+          if (!ok(p1[0], p1[1]) || !ok(p2[0], p2[1])) continue;
+          bump(pairKey(a, b), -1); bump(pairKey(c, d), -1); bump(pairKey(p1[0], p1[1]), 1); bump(pairKey(p2[0], p2[1]), 1);
+          gs[i] = p1.slice(); gs[j] = p2.slice(); changed = true;
+          break;
+        }
+      }
+    }
+  }
+  return rounds;
+}
+const roundsAffinity = (rounds, byId) => rounds.reduce((s, r) => s + r.groups.reduce((t, g) => {
+  let v = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) v += aff(byId[g[i]], byId[g[j]]);
+  return t + v;
+}, 0), 0);
+
+/* ---------- grupos com duplas definidas (plano) ---------- */
+// plan[r - 1] = os grupos da viagem r (ids). Ficam os grupos do plano com pelo menos 2 pessoas presentes e sem dupla repetida.
+// Quem sobrar (a dupla faltou, não estava no plano ou entrou no grupo por estar online) é encaixado em cada viagem:
+// com outra pessoa que sobrou (melhor) ou como terceira pessoa de uma dupla, sempre com gente nova; área/WL diferentes
+// e a afinidade pesam na escolha. Só se não houver outro jeito, alguém repete.
+function placeFloaters(floaters, groups, used, trios, byId) {
+  const okPair = (x, y) => LEVELS[0].ok(byId[x], byId[y]);
+  const pen = (f, members) => members.reduce((c, m) => c + (used.has(pairKey(f, m)) ? 50 : 0) + (okPair(f, m) ? 0 : 3) - 0.3 * aff(byId[f], byId[m]), 0);
+  let best = null, budget = 20000;
+  const out = groups.map(g => g.slice()), extra = [];
+  const walk = (left, cost) => {
+    if (best && cost >= best.cost) return;
+    if (!left.length) { best = { cost, groups: out.map(g => g.slice()), extra: extra.map(g => g.slice()) }; return; }
+    if (--budget < 0 && best) return;
+    const [f, ...rest] = left, opts = [];
+    for (const g of rest) opts.push({ c: pen(f, [g]), apply: () => { extra.push([f, g]); return () => extra.pop(); }, rest: rest.filter(x => x !== g) });
+    const hosts = [...out, ...extra];
+    for (const h of hosts) {
+      const size = h.length; if (size > 3) continue;
+      const c = (size === 2 ? 1 : 20) + (trios.has(f) ? 0.5 : 0) + pen(f, h);
+      opts.push({ c, apply: () => { h.push(f); return () => h.pop(); }, rest });
+    }
+    opts.sort((x, y) => x.c - y.c);
+    for (const o of opts) { const undo = o.apply(); walk(o.rest, cost + o.c); undo(); if (budget < 0 && best) return; }
+  };
+  walk(floaters.slice(), 0);
+  return best ? [...best.groups, ...best.extra] : [...groups, floaters]; // (sem opção: todos juntos, nunca deveria acontecer)
+}
+function planRounds({ people, plan, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set() }) {
+  if (people.length < 2) return null;
+  const t0 = Date.now(), byId = Object.fromEntries(people.map(p => [p.id, p]));
+  const used = new Set(usedPairs), trios = new Set(trioHistory), rounds = [];
+  let repeats = false;
+  const pairsOf = g => g.flatMap((x, i) => g.slice(i + 1).map(y => pairKey(x, y)));
+  for (let r = fromRound; r <= totalRounds; r++) {
+    const present = new Set(people.map(p => p.id)), groups = [];
+    for (const g of (Array.isArray(plan) && plan[r - 1]) || []) {
+      const m = (g || []).map(Number).filter(id => present.has(id));
+      if (m.length < 2 || pairsOf(m).some(k => used.has(k))) continue;
+      m.forEach(id => present.delete(id)); groups.push(m);
+    }
+    const floaters = shuffle([...present]).sort((a, b) => (trios.has(a) ? 1 : 0) - (trios.has(b) ? 1 : 0));
+    let all = floaters.length ? placeFloaters(floaters, groups, used, trios, byId) : groups;
+    if (floaters.length === 1 && !groups.length) all = []; // sozinho: sem dupla (o grupo precisa de 2 pessoas)
+    for (const g of all) {
+      for (const k of pairsOf(g)) { if (used.has(k)) repeats = true; used.add(k); }
+      if (g.length >= 3) g.forEach(id => trios.add(id));
+    }
+    rounds.push({ round: r, level: 'strict', groups: all });
+  }
+  return { rounds, worstLevel: 'strict', worstLabel: LEVELS[0].label, repeats, ms: Date.now() - t0, planned: true };
+}
+
 /**
  * Gera as rodadas `fromRound..totalRounds`.
  * - Níveis sem solução possível são pulados (ver feasible).
@@ -145,7 +278,7 @@ function smallRounds({ people, totalRounds, fromRound, usedPairs }) {
  * - Com menos de 6 pessoas (ensaios, ou um grupo à parte como o da Argentina): busca exata, a que menos repete dupla (smallRounds).
  * @returns {{rounds:{round:number, level:string, groups:number[][]}[], worstLevel:string, worstLabel:string, repeats:boolean}|null}
  */
-function generateRounds({ people, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set(), attempts = 20, timeLimitMs = 2000 }) {
+function generateRounds({ people, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set(), attempts = 20, timeLimitMs = 2000, optimize = true, optimizeTries = 12 }) {
   if (people.length < 2) return null;
   const allowRepeats = people.length < 6;
   if (allowRepeats) { // poucas pessoas: a busca exata (ver smallRounds)
@@ -158,7 +291,9 @@ function generateRounds({ people, totalRounds = 3, fromRound = 1, usedPairs = ne
   const bestPossible = (totalRounds - fromRound + 1) * firstLevel;
   const start = Date.now();
   const softDeadline = start + timeLimitMs, hardDeadline = start + timeLimitMs * 2.5;
-  let best = null;
+  const byId = Object.fromEntries(people.map(p => [p.id, p]));
+  const useForms = optimize && people.filter(p => formOpts(p)).length >= 2, optimizeDeadline = start + Math.min(timeLimitMs, 1500);
+  let best = null, optimized = 0;
   for (let attempt = 0; attempt < attempts; attempt++) {
     if (best && Date.now() > softDeadline) break;
     if (Date.now() > hardDeadline) break;
@@ -182,12 +317,15 @@ function generateRounds({ people, totalRounds = 3, fromRound = 1, usedPairs = ne
     }
     if (failed) continue;
     const score = rounds.reduce((acc, r) => acc + LEVELS.findIndex(L => L.id === r.level), 0);
-    if (!best || score < best.score) best = { rounds, score };
-    if (score <= bestPossible) break;
+    // com respostas do questionário: dentro das regras, fica a solução com mais afinidade (várias tentativas, cada uma melhorada)
+    let affSum = 0;
+    if (useForms) { improveAffinity(rounds, byId, usedPairs, hardDeadline); affSum = roundsAffinity(rounds, byId); }
+    if (!best || score < best.score || (score === best.score && affSum > best.affSum)) best = { rounds, score, affSum };
+    if (score <= bestPossible && (!useForms || ++optimized >= optimizeTries || Date.now() > optimizeDeadline)) break;
   }
   if (!best) return null;
   const worst = best.rounds.reduce((w, r) => Math.max(w, LEVELS.findIndex(L => L.id === r.level)), 0);
-  return { rounds: best.rounds, worstLevel: LEVELS[worst].id, worstLabel: LEVELS[worst].label, repeats: allowRepeats, ms: Date.now() - start };
+  return { rounds: best.rounds, worstLevel: LEVELS[worst].id, worstLabel: LEVELS[worst].label, repeats: allowRepeats, ms: Date.now() - start, affinity: useForms ? best.affSum : null };
 }
 
 // Relatório de conformidade de um conjunto de grupos (para o painel do admin).
@@ -208,4 +346,4 @@ function checkGroups(groups, byId) {
   return { ok, total, detail };
 }
 
-module.exports = { generateRounds, checkGroups, pairKey, LEVELS, shuffle, WL_ORDER, feasible, partitions };
+module.exports = { generateRounds, planRounds, checkGroups, pairKey, LEVELS, shuffle, WL_ORDER, feasible, partitions, affinity, NEUTRAL };

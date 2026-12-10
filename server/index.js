@@ -154,9 +154,9 @@ const adminOnly = (req, res, next) => { req.role = roleOf(req); return req.role 
 const TEAM_STEPS = ['checkin', 'connections', 'sucesso', 'doc']; // o check-in é a porta de entrada; o Doc fecha o Sucesso
 const TEAM_CENAS = ['sucessocapa', 'capasucesso', 'sucfim'];                                // o roteiro da viagem e o encerramento fazem parte do Sucesso
 const teamStep = x => !!x && (TEAM_STEPS.includes(x.type) || (x.type === 'cena' && TEAM_CENAS.includes(x.cena)));
-const TEAM_ACTIONS = new Set(['generate', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openHowto', 'openRanking', 'lockRanking', 'computeResults', 'resetConnections',
+const TEAM_ACTIONS = new Set(['generate', 'previewRounds', 'connPlan', 'reveal', 'startTalk', 'pause', 'resume', 'addTime', 'endTalk', 'skip', 'startJourney', 'openHowto', 'openRanking', 'lockRanking', 'computeResults', 'resetConnections',
   'testCheckinAll', 'testRandomRankings', 'setAudio', 'settings']);
-const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'online', 'connGroups', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
+const TEAM_SETTINGS = ['roundSeconds', 'findSeconds', 'questionMode', 'breakSeconds', 'rankingSeconds', 'autoFlow', 'showMutualOnScreen', 'showFormHints', 'skip', 'online', 'connGroups', 'connPlan', 'docVoice', 'docVoiceName', 'docRate', 'docVideoUrl', 'docVideoFull'];
 const TEAM_SETTINGS_VIEW = [...TEAM_SETTINGS, 'eventName', 'musicUrl', 'ambientUrl', 'transitions', 'transitionSeconds'];
 const TEAM_RESET = scope => ['connections', 'sucesso', 'doc', 'cena:sucfim'].includes(scope) || /^sucesso:d[1-4]$/.test(scope);
 const onlyMaster = () => Object.assign(new Error('Isto é conteúdo do townhall: só a senha mestra do Painel do Doc alcança.'), { status: 403 });
@@ -271,6 +271,8 @@ app.post('/api/admin/action', wrap(req => {
     case 'setMessage': engine.setMessage(a.message || {}, !!a.show); break;
     case 'settings': engine.updateSettings(a.settings || {}); break;
     case 'generate': return { ok: true, ...engine.generate({ fromRound: a.fromRound || 1 }) };
+    case 'previewRounds': return { ok: true, ...engine.previewRounds() };          // prévia das duplas (não grava nada)
+    case 'connPlan': return engine.setConnPlan(Array.isArray(a.rounds) ? a.rounds : null); // fixa (ou descarta) o plano do grupo geral
     case 'reveal': engine.reveal(a.round); break;
     case 'startTalk': engine.startTalk(); break;
     case 'pause': engine.pause(); break;

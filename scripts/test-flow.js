@@ -6,12 +6,18 @@ const { Engine } = require('../server/engine');
 const e = new Engine();
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
 const people = e.listPeople();
-// Conexões: a organização pediu o grupo da Argentina (com o Francisco Navarrete; só fazem duplas entre si). Ninguém online.
+// Conexões: a organização pediu o grupo de 10 da Argentina (5 da Argentina × 5 do Brasil) com as duplas das 3 viagens já
+// definidas; quem estiver online entra nesse grupo; o Nicolas Kuhnast fica fora das duplas. Ninguém online no começo.
 const nameOf = id => e.personById(id).name;
 assert.deepStrictEqual(e.settings.online, [], 'a lista de quem participa online começa vazia');
-assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.ids.map(nameOf)]), [['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo da Argentina');
-const CONN_LOCAIS = { online: e.settings.online.slice(), connGroups: e.settings.connGroups.map(g => ({ ...g, ids: g.ids.slice() })) };
-e.updateSettings({ online: [], connGroups: [] }); // o fluxo geral abaixo: todo mundo junto
+assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Argentina', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Bruno Theodoro', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo de 10 da Argentina, que recebe quem está online');
+assert.deepStrictEqual(e.settings.connGroups[0].plan.map(r => r.map(g => g.map(id => nameOf(id).split(' ')[0]).join(' x '))), [
+  ['Fermin x Alexandre', 'Estela x Bruno', 'Liliana x Carolina', 'Horacio x Fabio', 'Maximiliano x Francisco'],
+  ['Fermin x Bruno', 'Estela x Fabio', 'Liliana x Alexandre', 'Horacio x Francisco', 'Maximiliano x Carolina'],
+  ['Fermin x Fabio', 'Estela x Alexandre', 'Liliana x Francisco', 'Horacio x Carolina', 'Maximiliano x Bruno']], 'as 3 rodadas definidas pela organização');
+assert.deepStrictEqual(e.settings.skip.connections.map(nameOf), ['Nicolas Kuhnast'], 'o Nicolas fica fora das duplas');
+const CONN_LOCAIS = { online: e.settings.online.slice(), connGroups: e.settings.connGroups.map(g => ({ ...g, ids: g.ids.slice() })), skip: { connections: e.settings.skip.connections.slice() } };
+e.updateSettings({ online: [], connGroups: [], skip: { connections: [] } }); // o fluxo geral abaixo: todo mundo junto
 assert.strictEqual(people.length, 48, '48 pessoas na lista inicial');
 assert(!people.some(p => p.name === 'Jonathan Toledo'), 'Jonathan Toledo saiu da lista');
 assert.deepStrictEqual(people.filter(p => ['Evelyn Aguiar', 'Renato Malvino'].includes(p.name)).map(p => [p.name, p.wl, p.area, p.team, p.manager]),
@@ -309,34 +315,76 @@ assert.strictEqual(hinted.area, undefined, 'dicas sem área');
 e.updateSettings({ showFormHints: false });
 assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem ser desligadas');
 
-// Conexões com o grupo da Argentina e quem participa online
+// Conexões com o grupo da Argentina (duplas definidas), quem participa online (entra no grupo) e quem fica de fora
 {
   e.resetConnections();
-  const ar = new Set(CONN_LOCAIS.connGroups[0].ids), fran = 2; // alguém de fora da Argentina participando online
+  const idOf = n => e.listPeople().find(p => p.name === n).id;
+  const ar = new Set(CONN_LOCAIS.connGroups[0].ids), plan = CONN_LOCAIS.connGroups[0].plan, nick = idOf('Nicolas Kuhnast');
+  const fran = idOf('Thaiz Cabral'); // alguém de fora da Argentina que precisou participar online
   e.updateSettings({ ...CONN_LOCAIS, online: [fran] });
   for (const p of e.listPeople()) if (!p.checkedInAt) e.checkin(p.id);
   const gen2 = e.generate();
   assert.strictEqual(gen2.rounds, 3);
-  assert.deepStrictEqual(e.state.conn.repeatsIn, [], 'com 6 pessoas na Argentina, ninguém repete dupla');
+  assert.deepStrictEqual(e.state.conn.repeatsIn, [], 'ninguém repete dupla');
   const meets = {};
   for (let r = 1; r <= 3; r++) {
     const groups = e.groupsOfRound(r), ids = groups.flatMap(g => g.members);
-    assert(!ids.includes(fran), `viagem ${r}: quem está online fica fora das duplas`);
+    assert(!ids.includes(nick), `viagem ${r}: o Nicolas fica fora das duplas`);
+    assert(ids.includes(fran), `viagem ${r}: quem está online faz dupla`);
     assert.strictEqual(new Set(ids).size, e.listPeople().filter(p => p.checkedInAt).length - 1, `viagem ${r}: todos os outros têm dupla`);
+    for (const pair of plan[r - 1]) assert(groups.some(g => pair.every(id => g.members.includes(id))), `viagem ${r}: a dupla definida ${pair.map(nameOf).join(' x ')} continua`);
+    const host = groups.find(g => g.members.includes(fran));
+    assert(host.members.every(id => id === fran || ar.has(id)), `viagem ${r}: quem está online conversa com o grupo da Argentina`);
     for (const g of groups) {
-      assert(g.members.every(id => ar.has(id)) || g.members.every(id => !ar.has(id)), `viagem ${r}: ninguém da Argentina faz dupla com quem está fora dela`);
+      const inAr = id => ar.has(id) || id === fran;
+      assert(g.members.every(inAr) || g.members.every(id => !inAr(id)), `viagem ${r}: ninguém do grupo da Argentina faz dupla com quem está fora dele`);
       for (const a of g.members) for (const b of g.members) if (a !== b) (meets[a] = meets[a] || new Set()).add(b);
     }
   }
-  for (const id of ar) assert.strictEqual(meets[id].size, 3, `${nameOf(id)} conversa com 3 pessoas diferentes da Argentina`);
-  assert(meets[e.listPeople().find(p => p.name === 'Francisco Navarrete').id], 'o Francisco participa (no grupo da Argentina)');
+  for (const id of ar) assert(meets[id].size >= 3, `${nameOf(id)} conversa com 3 pessoas diferentes`);
+  assert.strictEqual(meets[fran].size, 6, 'quem está online conversa com 6 pessoas diferentes do grupo (2 por viagem, no trio)');
   const mf = e.meState(fran);
-  assert.strictEqual(mf.online, true, 'o celular sabe que a pessoa está online');
+  assert.deepStrictEqual([mf.online, mf.connGroup], [true, 'Argentina'], 'o celular sabe que a pessoa está online, no grupo da Argentina');
   assert.strictEqual(e.meState([...ar][0]).connGroup, 'Argentina', 'o celular sabe o grupo à parte');
   assert.strictEqual(e.meState(1).connGroup, null);
+  assert(e.meState(nick).skip.connections, 'o celular do Nicolas sabe que ele está fora das duplas');
   const ov = e.adminOverview(), pf = ov.people.find(p => p.id === fran);
-  assert.deepStrictEqual([pf.online, pf.late, pf.inRounds], [true, false, false], 'online não aparece como "entrou depois do sorteio"');
-  assert(ov.rounds[0].groups.some(g => g.pool === 'Argentina') && ov.rounds[0].groups.some(g => g.pool === null), 'o painel marca as duplas da Argentina');
+  assert.deepStrictEqual([pf.online, pf.late, pf.inRounds], [true, false, true], 'online entra nas duplas');
+  assert.strictEqual(ov.rounds[0].groups.filter(g => g.pool === 'Argentina').length, 5, 'o painel marca as duplas da Argentina');
+  assert.strictEqual(ov.rounds[0].groups.filter(g => g.fixed).length, 5, 'e as duplas definidas');
+  assert(ov.rounds[0].groups.some(g => g.pool === null && !g.fixed));
+  // sem grupo que recebe online: quem está online fica fora (como antes)
+  e.resetConnections();
+  e.updateSettings({ connGroups: CONN_LOCAIS.connGroups.map(g => ({ ...g, online: false })) });
+  e.generate();
+  for (let r = 1; r <= 3; r++) assert(!e.groupsOfRound(r).some(g => g.members.includes(fran)), 'sem grupo online: fica fora');
+  assert.deepStrictEqual(e.adminOverview().people.find(p => p.id === fran).late, false);
+  // prévia (com ou sem check-in, não grava) e plano fixado do grupo geral
+  e.resetConnections();
+  e.updateSettings({ ...CONN_LOCAIS, online: [] });
+  const pv = e.previewRounds();
+  assert.strictEqual(pv.people, e.listPeople().filter(p => p.active).length - 1, 'prévia: a lista toda menos o Nicolas');
+  assert.deepStrictEqual(pv.fora, ['Nicolas Kuhnast']);
+  assert.strictEqual(e.allGroups().length, 0, 'a prévia não grava nada');
+  const geral = pv.rounds.map(r => r.groups.filter(g => !g.pool).map(g => g.ids));
+  e.setConnPlan(pv.rounds.map(r => r.groups.map(g => g.ids)));
+  assert.deepStrictEqual(e.settings.connPlan.rounds, geral, 'o plano guarda só o grupo geral');
+  e.generate();
+  for (let r = 1; r <= 3; r++) {
+    const groups = e.groupsOfRound(r).map(g => g.members.slice().sort((a, b) => a - b).join(','));
+    for (const g of geral[r - 1]) assert(groups.includes(g.slice().sort((a, b) => a - b).join(',')), `viagem ${r}: o sorteio usa o plano fixado`);
+  }
+  assert(e.adminOverview().rounds[1].groups.every(g => g.fixed), 'tudo planejado');
+  // alguém do plano faltou: quem ficou sem a dupla é encaixado, sem repetir
+  e.resetConnections();
+  const falta = geral[0][0][0];
+  e.updatePerson(falta, { active: false });
+  e.generate();
+  assert.deepStrictEqual(e.state.conn.repeatsIn, [], 'faltou alguém do plano: ninguém repete');
+  for (let r = 1; r <= 3; r++) assert(!e.groupsOfRound(r).some(g => g.members.includes(falta)) && e.groupsOfRound(r).every(g => g.members.length >= 2));
+  e.updatePerson(falta, { active: true });
+  e.setConnPlan(null);
+  assert.strictEqual(e.settings.connPlan, null);
   // só uma pessoa do grupo a bordo: fica sem dupla (não vai para o grupo geral) e não conta como atrasada
   e.resetConnections();
   const [solo, ...resto] = [...ar];
@@ -345,12 +393,35 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   for (let r = 1; r <= 3; r++) assert(!e.groupsOfRound(r).some(g => g.members.includes(1)), 'sozinho no grupo: sem dupla');
   const p1 = e.adminOverview().people.find(p => p.id === 1);
   assert.deepStrictEqual([p1.alone, p1.late], [true, false], 'sozinho no grupo: o painel avisa, sem pedir para sortear de novo');
-  // limpeza dos grupos: cada pessoa em um grupo só; grupo vazio sai; nome curto
-  e.updateSettings({ connGroups: [{ name: 'A', ids: [2, 3] }, { name: 'B', ids: [3, 4] }, { name: 'C', ids: [] }, { name: '', ids: [5, 6] }, { name: 'x'.repeat(80), ids: [7] }] });
-  assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name.length > 40 ? 'longo' : g.name, g.ids]), [['A', [2, 3]], ['B', [4]], ['Grupo à parte', [5, 6]], ['x'.repeat(40), [7]]]);
+  // limpeza dos grupos: cada pessoa em um grupo só; grupo vazio sai; nome curto; só um grupo recebe online; plano só com gente do grupo
+  e.updateSettings({ connGroups: [{ name: 'A', ids: [2, 3], online: true, plan: [[[2, 3], [3, 9]], 'x'] }, { name: 'B', ids: [3, 4], online: true }, { name: 'C', ids: [] }, { name: '', ids: [5, 6] }, { name: 'x'.repeat(80), ids: [7] }] });
+  assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name.length > 40 ? 'longo' : g.name, g.ids, !!g.online]), [['A', [2, 3], true], ['B', [4], false], ['Grupo à parte', [5, 6], false], ['x'.repeat(40), [7], false]]);
+  assert.deepStrictEqual(e.settings.connGroups[0].plan, [[[2, 3]], []]);
   e.updateSettings({ online: ['8', 8, -1, 'x'] });
   assert.deepStrictEqual(e.settings.online, [8], 'lista online limpa');
   e.resetConnections();
+}
+
+// respostas do questionário que acompanham a instalação: pacote cifrado, entram só para quem ainda não tem respostas
+{
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const { packRespostas, loadRespostas } = require('../server/respostas');
+  const file = path.join(os.tmpdir(), `respostas-teste-${process.pid}.enc`), key = 'chave-de-teste-com-mais-de-16';
+  fs.writeFileSync(file, packRespostas([
+    { email: 'Giovana.Romao@unilever.com', name: 'Romao, Giovana', answers: { 'Temas?': 'Comida;Arte;' } },
+    { email: '', name: 'Sawada, Claudia', answers: { 'Temas?': 'Arte' } },             // sem e-mail na lista: casa pelo nome
+    { email: 'pedro.teixeira2@unilever.com', name: 'Teixeira2, Pedro', answers: { 'Temas?': 'Outra' } }, // já tem respostas (importadas)
+    { email: 'x@y.com', name: 'Ninguém, Fulano', answers: { 'Temas?': 'Arte' } },
+  ], key));
+  assert.strictEqual(loadRespostas(e.listPeople(), true, { file, secret: 'chave-errada-com-mais-de-16' }).status, 'locked', 'chave errada não abre');
+  const r = loadRespostas(e.listPeople(), true, { file, secret: key });
+  fs.unlinkSync(file);
+  assert.deepStrictEqual([r.matched, r.applied, r.unmatched], [3, 2, ['Ninguém, Fulano']]);
+  const byName = n => e.listPeople().find(p => p.name === n);
+  assert.deepStrictEqual(byName('Giovana Romão').form, { 'Temas?': 'Comida;Arte;' });
+  assert.deepStrictEqual(byName('Claudia Sawada').form, { 'Temas?': 'Arte' });
+  assert.deepStrictEqual(byName('Pedro Teixeira').form, { 'Qual seu hobby?': 'Surf', 'Lugar favorito': 'Ubatuba' }, 'o que foi importado pelo painel vale mais');
+  assert.strictEqual(e.adminOverview().people.find(p => p.name === 'Giovana Romão').hasForm, true);
 }
 
 e.clearTimer();

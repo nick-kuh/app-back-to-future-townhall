@@ -81,12 +81,64 @@ for (const n of [2, 3, 4, 5, 6]) {
   const rankings = { 9: { 3: 1, 1: 2, 2: 3, 4: 4 }, 3: { 9: 1, 4: 2 }, 1: { 9: 1 }, 2: { 9: 1 }, 4: { 3: 1, 9: 2 } };
   const r = computeResults({ groups, rankings, personIds: [9, 1, 2, 3, 4] });
   assert.deepStrictEqual(r[9].detail.map(d => d.id).sort(), [1, 2, 3, 4], 'as quatro pessoas entram na votação, cada uma separada');
-  assert.deepStrictEqual(r[9].detail.find(d => d.id === 4), { id: 4, round: 3, mine: 0, theirs: 2, score: 2 }, '4º lugar vale 0 ponto');
+  assert.deepStrictEqual(r[9].detail.find(d => d.id === 4), { id: 4, round: 3, mine: 0, theirs: 2, score: 2, aff: null }, '4º lugar vale 0 ponto');
   assert.strictEqual(r[9].match, 3, 'Ana: 3 + 3 = 6 pontos');
   assert.strictEqual(r[9].score, 6);
   assert.strictEqual(r[9].mutual, 1); assert.strictEqual(r[3].mutual, 1, 'Ana também escolheu: conexão mútua');
   assert.strictEqual(r[1].match, 9, 'Fulano: 3 + 2 = 5');
   assert.strictEqual(r[1].mutual, 0);
   console.log('votação por pessoa (trio conta separado, 3/2/1/0 pontos): ok');
+}
+// afinidade pelo questionário: interesses em comum, respostas flexíveis, sem respostas = null
+{
+  const assert = require('node:assert');
+  const { affinity, planRounds, LEVELS } = require('../server/matching');
+  const { computeResults } = require('../server/results');
+  const Q = 'Temas?', F = 'Formato?';
+  const a = { form: { [Q]: 'Comida;Esportes;Tecnologia;', [F]: 'Conversa leve' } }, b = { form: { [Q]: 'Comida;Esportes;Livros', [F]: 'Gosto de variar conforme o momento' } };
+  const c = { form: { [Q]: 'Arte' , [F]: 'Conversa tranquila' } };
+  assert.strictEqual(affinity(a, b), (2 / 4 + 0.5) / 2, 'Jaccard por pergunta; resposta flexível vale ao menos 0,5');
+  assert.strictEqual(affinity(a, c), 0);
+  assert.strictEqual(affinity(a, { form: null }), null, 'sem respostas: null');
+  // nunca com o próprio gestor
+  const boss = { name: 'Chefe', area: 'X', wl: 'WL3' }, rep = { name: 'Time', area: 'Y', wl: 'WL1', manager: 'Chefe' };
+  assert(!LEVELS[0].ok(boss, rep) && !LEVELS[0].ok(rep, boss), 'gestor e liderado não fazem dupla');
+  // com respostas, o sorteio escolhe (dentro das regras) duplas com mais afinidade que sem otimizar
+  const forms = ['Comida;Esportes', 'Tecnologia;Livros', 'Arte;Música', 'Natureza;Viagens'];
+  const ppl = all.map((p, i) => ({ ...p, form: { [Q]: forms[i % 4] } }));
+  const byIdF = Object.fromEntries(ppl.map(p => [p.id, p]));
+  const sum = res => res.rounds.reduce((s, r) => s + r.groups.reduce((t, g) => t + (g.length === 2 ? affinity(byIdF[g[0]], byIdF[g[1]]) : 0), 0), 0);
+  const withA = generateRounds({ people: ppl, totalRounds: 3 });
+  const base = Array.from({ length: 6 }, () => sum(generateRounds({ people: ppl, totalRounds: 3, optimize: false }))).reduce((x, y) => x + y) / 6;
+  assert.strictEqual(withA.worstLevel, 'strict', 'a afinidade não quebra as regras');
+  for (const r of withA.rounds) for (const g of r.groups) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) assert(LEVELS[0].ok(byIdF[g[i]], byIdF[g[j]]), 'regras mantidas');
+  assert(sum(withA) > base, `mais afinidade com o questionário (${sum(withA).toFixed(1)} > média sem otimizar ${base.toFixed(1)})`);
+  console.log(`afinidade: ${base.toFixed(1)} (média sem otimizar) → ${sum(withA).toFixed(1)} (regras mantidas): ok`);
+  // match: a afinidade só desempata (os pontos sempre decidem)
+  const g2 = [{ round: 1, members: [1, 2] }, { round: 2, members: [1, 3] }, { round: 3, members: [1, 4] }];
+  const aff = (x, y) => ({ '1|2': 0.1, '1|3': 0.9, '1|4': 0.95 })[[x, y].sort().join('|')] ?? null;
+  let r = computeResults({ groups: g2, rankings: { 1: { 2: 1, 3: 2, 4: 3 }, 2: { 1: 1 }, 3: { 1: 1 }, 4: { 1: 1 } }, personIds: [1, 2, 3, 4], affinity: aff });
+  assert.strictEqual(r[1].match, 2, 'mais pontos vence, mesmo com menos afinidade');
+  r = computeResults({ groups: g2, rankings: {}, personIds: [1, 2, 3, 4], affinity: aff });
+  assert.strictEqual(r[1].match, 4, 'empate total (ninguém votou): vence a maior afinidade, não a sorte');
+  console.log('match: afinidade só no desempate: ok');
+  // duplas definidas: ficam como estão; quem sobra (dupla faltou / entrou online) é encaixado sem repetir ninguém
+  const P = id => ({ id, name: 'P' + id, area: 'A' + id, wl: 'WL' + (id % 3) });
+  const plan = [[[1, 6], [2, 7], [3, 8], [4, 9], [5, 10]], [[1, 7], [2, 9], [3, 6], [4, 10], [5, 8]], [[1, 9], [2, 6], [3, 10], [4, 8], [5, 7]]];
+  let pr = planRounds({ people: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(P), plan });
+  assert.deepStrictEqual(pr.rounds.map(x => x.groups), plan, 'todos presentes: exatamente as duplas definidas');
+  assert.strictEqual(pr.repeats, false);
+  pr = planRounds({ people: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(P), plan }); // 11 = alguém online
+  const met = new Set();
+  for (const x of pr.rounds) {
+    const ids = x.groups.flat(); assert.strictEqual(ids.length, 11); assert.strictEqual(new Set(ids).size, 11, 'cada um uma vez por viagem');
+    for (const pairs of plan[x.round - 1]) assert(x.groups.some(g => pairs.every(id => g.includes(id))), 'as duplas definidas continuam');
+    const host = x.groups.find(g => g.includes(11)); assert.strictEqual(host.length, 3, 'quem está online entra como terceira pessoa');
+    for (const id of host) if (id !== 11) { assert(!met.has(id), 'quem está online conhece gente nova a cada viagem'); met.add(id); }
+  }
+  pr = planRounds({ people: [1, 2, 3, 4, 5, 7, 8, 9, 10].map(P), plan }); // 6 faltou: o 1 (viagem 1), o 3 (2) e o 2 (3) ficam sem a dupla
+  for (const x of pr.rounds) { const ids = x.groups.flat(); assert.strictEqual(new Set(ids).size, 9); assert(x.groups.every(g => g.length >= 2), 'ninguém sozinho'); }
+  assert.strictEqual(pr.repeats, false, 'quem perdeu a dupla é encaixado sem repetir ninguém');
+  console.log('duplas definidas (todos, +1 online, 1 faltou): ok');
 }
 console.log('\nOK');

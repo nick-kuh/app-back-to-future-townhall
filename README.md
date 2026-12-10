@@ -285,21 +285,49 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
   fase muda (por exemplo, quando a viagem começa).
 
-### 🗺️ Grupo da Argentina e 🌐 quem participa online
+### 🗺️ Grupo da Argentina (duplas definidas), 🌐 quem participa online e 🚫 quem fica de fora
 
-- **Grupo à parte:** quem está reunido em outro lugar faz as duplas **só entre si**; o resto do time, entre o resto.
-  Já vem com o grupo **Argentina**: Fermin Grandas, Estela Tiscornia, Liliana Marchueta, Horacio Mendez, Maximiliano
-  Lalla e **Francisco Navarrete**. Com 6 pessoas, cada viagem tem 3 duplas e ninguém repete dupla (cada um conversa com
-  3 pessoas diferentes). Com 5 pessoas ou menos, o app testa todas as combinações e escolhe a que mais espalha as
-  conversas (com 5, cada um conversa com os outros 4). No celular, essas pessoas veem "Grupo Argentina: as suas duplas
-  são com quem está no seu grupo", e o painel marca as duplas do grupo. Se só uma pessoa do grupo estiver a bordo, ela
-  fica sem dupla (o painel avisa).
-- **Online:** as duplas são presenciais, então quem for marcado como online **não entra no sorteio**. A lista começa
-  **vazia**. No celular aparece "Você está online" (com o botão "Como funciona o match?"); nas outras dinâmicas
-  (Sucesso) a pessoa participa normalmente.
-- As duas listas ficam no passo **Conexões** do "Ao vivo" (antes de iniciar as viagens): `🌐 Participam online` →
-  Editar, `🗺️ Grupo à parte` → Editar (nome + pessoas; desmarque todos para apagar) e `＋ Grupo à parte`. A senha
-  das dinâmicas também edita. Mude **antes** do sorteio (depois dele, sorteie de novo).
+- **Grupo da Argentina (10 pessoas, duplas já definidas pela organização).** 5 da Argentina (Fermin, Estela, Liliana,
+  Horacio, Max) × 5 do Brasil (Alexandre Soares, Bruno Theodoro, Carol Pasqualin, Fabio Mariani, Francisco Navarrete).
+  Elas fazem as duplas só entre si, **exatamente** nestas 3 rodadas (ninguém repete):
+
+  | | Fermin | Estela | Liliana | Horacio | Max |
+  |---|---|---|---|---|---|
+  | 🥇 Viagem 1 | Alexandre Soares | Bruno Theodoro | Carol Pasqualin | Fabio Mariani | Francisco Navarrete |
+  | 🥈 Viagem 2 | Bruno Theodoro | Fabio Mariani | Alexandre Soares | Francisco Navarrete | Carol Pasqualin |
+  | 🥉 Viagem 3 | Fabio Mariani | Alexandre Soares | Francisco Navarrete | Carol Pasqualin | Bruno Theodoro |
+
+  Se alguém do grupo faltar, a dupla dela é encaixada como terceira pessoa de outra dupla do grupo (ou com outra pessoa
+  que sobrou), sempre com gente nova. O painel marca essas duplas com 📌 **definida**.
+- **🌐 Online entra no grupo da Argentina.** Quem for marcado como online (Conexões → `🌐 Participam online` → Escolher)
+  faz as Conexões **dentro do grupo da Argentina**: as duplas definidas continuam iguais e a pessoa online entra como
+  **terceira pessoa** de uma dupla (ou em dupla com outra pessoa online), com gente diferente em cada viagem. No celular
+  ela vê "Você está online: as suas duplas são com o grupo Argentina". A lista começa vazia: marque **antes** do sorteio
+  (se as duplas já foram sorteadas, sorteie de novo; se as viagens já começaram, recalcule as que faltam). Se nenhum
+  grupo receber quem está online (Editar o grupo e salvar sem a marca), a pessoa online fica fora das duplas, como antes.
+- **🚫 Quem não participa** (ex.: **Nicolas Kuhnast**, que organiza): já vem na lista `🚫 Não participam deste bloco`
+  das Conexões. Faz o login normalmente, mas fica fora das duplas e da votação. Para incluir mais gente, `Editar`.
+- Tudo isso aparece no passo **Conexões** do "Ao vivo" (mesmo antes de ir ao ar). A senha das dinâmicas também edita.
+  Outros grupos à parte: `＋ Grupo à parte` (só fazem duplas entre si; com 6 pessoas, ninguém repete dupla).
+
+### 📝 Questionário (afinidade) e 👀 prévia das duplas
+
+- As respostas do questionário **"Conexões · CDIO HC & BPC LATAM"** (39 respostas) vêm com o app num pacote
+  **criptografado** (`server/seed/respostas.enc`; o repositório é público). O servidor abre com a variável de ambiente
+  **`RESPOSTAS_KEY`** (no Render: Environment). Sem a chave, o app funciona igual, só sem a afinidade (o log avisa).
+  Também dá para colar a planilha em Preparar → Pessoas → `📝 Importar forms` (o que for importado ali vale mais).
+- **Como as respostas são usadas:** para cada par, o app compara as respostas (opções em comum ÷ opções dos dois, por
+  pergunta; "Gosto de variar", "Depende…" e "Não tenho preferência" combinam pela metade com qualquer resposta).
+  - **No sorteio:** as regras vêm primeiro (área ≠, WL ≠, nunca com o próprio gestor, nunca repetir dupla); entre as
+    combinações que cumprem as regras, o app escolhe a com **mais interesses em comum**. Quem não respondeu entra com
+    uma afinidade neutra. O painel mostra a afinidade de cada dupla (💬 %).
+  - **No match:** a afinidade **não decide** o match. Os pontos da votação decidem; depois, quem te colocou mais alto;
+    só se ainda empatar (ex.: ninguém votou), vence quem tem mais interesses em comum (no lugar da sorte).
+- **👀 Prévia das duplas** (Conexões → `👀 Prévia das duplas`): as 3 viagens com a lista toda (com ou sem check-in),
+  do jeito que o sorteio faria agora. **📌 Fixar este plano** guarda as duplas do grupo geral: no dia, o sorteio usa o
+  plano e só encaixa quem faltar ou chegar fora dele (sem repetir ninguém). `Descartar o plano` volta ao sorteio na hora.
+- Para trocar as respostas do pacote: `RESPOSTAS_KEY="a chave" node scripts/respostas-pack.js respostas.tsv`
+  (a planilha copiada do Excel e colada num arquivo de texto) e publique o `server/seed/respostas.enc` novo.
 
 ## ↺ Reiniciar: tudo ou um bloco
 
@@ -625,6 +653,7 @@ Variáveis de ambiente:
 |------------------|------------|-------------------------------------------|
 | `PORT`           | `3000`     | porta HTTP                                |
 | `ADMIN_PASSWORD` | `doc1985`  | senha mestra: o Painel do Doc completo    |
+| `RESPOSTAS_KEY` | (vazio) | abre o pacote com as respostas do questionário das Conexões (`server/seed/respostas.enc`); sem ela, as duplas saem sem a afinidade |
 | `DINAMICAS_PASSWORD` | (vazio) | senha das dinâmicas: o painel só com Conexões e Sucesso (`/dinamicas`). Sem ela, só a senha mestra entra |
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
@@ -800,9 +829,10 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 
 ## Regras da dinâmica
 
-- **Duplas**: área diferente **e** WL diferente (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3/Estag), nunca a mesma dupla
-  em duas viagens. Número ímpar de pessoas forma um trio. Cada grupo à parte (ex.: Argentina) é sorteado só entre si,
-  e quem participa online fica fora (ver "Grupo da Argentina e quem participa online"). Só se for impossível, o app relaxa a regra
+- **Duplas**: área diferente **e** WL diferente (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3/Estag), nunca com o próprio gestor,
+  nunca a mesma dupla em duas viagens; dentro disso, as duplas com mais interesses em comum (questionário). Número ímpar
+  de pessoas forma um trio. O grupo da Argentina usa as duplas definidas e recebe quem participa online; quem está em
+  🚫 fica fora (ver "Grupo da Argentina, quem participa online e quem fica de fora"). Só se for impossível, o app relaxa a regra
   (primeiro libera WL, depois área) e avisa no painel. Com a lista atual (48 pessoas) as três rodadas saem
   sem relaxar nada.
 - **Perguntas**: sorteadas para cada dupla (ver "Conexões: tempos e perguntas"); ninguém recebe uma pergunta que
@@ -810,14 +840,15 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 - **Votação → conexão**: cada pessoa ordena as pessoas com quem conversou (no trio, cada uma separada). 1º lugar vale
   3 pontos, 2º vale 2, 3º vale 1, do 4º em diante 0. Para cada par que conversou, soma-se
   o que cada lado deu ao outro. A conexão sugerida é o par com maior soma (desempate: quem te colocou mais
-  alto). Se os dois se escolheram, aparece "conexão mútua".
+  alto; se ainda empatar, a afinidade pelo questionário). Se os dois se escolheram, aparece "conexão mútua".
 
 ## Estrutura
 
 ```
 server/index.js      servidor HTTP + Socket.IO + API do admin
 server/engine.js     estado do evento: blocos, fases, timer, duplas, filas, ranking, resultados
-server/matching.js   algoritmo de pareamento (área ≠, WL ≠, sem repetição, trio se ímpar)
+server/matching.js   algoritmo de pareamento (área ≠, WL ≠, sem o gestor, sem repetição, trio se ímpar, afinidade, duplas definidas)
+server/respostas.js  respostas do questionário (pacote criptografado) → afinidade
 server/queues.js     filas de perguntas por dupla (três categorias, sorteio por dupla, sem repetir)
 server/cenas.js      cenas do deck do townhall: conteúdo em inglês (textos do deck), estado ao vivo e comandos do Doc
 server/fotos.js      fotos de perfil: de quem é cada arquivo (pelo nome), validação e armazenamento

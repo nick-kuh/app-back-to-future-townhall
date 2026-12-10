@@ -24,6 +24,8 @@ services:
         sync: false
       - key: FOTOS_KEY          # chave que abre o pacote de fotos de perfil (server/seed/fotos.enc); sem ela, o app usa as iniciais
         sync: false
+      - key: RESPOSTAS_KEY      # chave que abre as respostas do questionário das Conexões (server/seed/respostas.enc): afinidade nas duplas
+        sync: false
       - key: DATA_DIR
         value: /app/data
       - key: NODE_ENV

@@ -1068,9 +1068,9 @@
     const st = S.state.settings || {}, grp = S.me.connGroup;
     const steps = [
       ['🎲', L('The draw', 'O sorteio', 'El sorteo'),
-        L('The app pairs people from different areas and levels (WL), so you meet someone you don\'t know yet. If someone is left over, a trio is formed. There are 3 trips, always with someone new.',
-          'O app forma duplas com pessoas de áreas e níveis (WL) diferentes, para você conhecer quem ainda não conhece. Se sobrar alguém, vira um trio. São 3 viagens, sempre com gente nova.',
-          'La app forma parejas con personas de áreas y niveles (WL) diferentes, para que conozcas a quien aún no conoces. Si sobra alguien, se forma un trío. Son 3 viajes, siempre con gente nueva.')
+        L('The app pairs people from different areas and levels (WL), so you meet someone you don\'t know yet, and, among those, people with interests in common (from the questionnaire). If someone is left over, a trio is formed. There are 3 trips, always with someone new.',
+          'O app forma duplas com pessoas de áreas e níveis (WL) diferentes, para você conhecer quem ainda não conhece, e, entre elas, com interesses em comum (pelo questionário). Se sobrar alguém, vira um trio. São 3 viagens, sempre com gente nova.',
+          'La app forma parejas con personas de áreas y niveles (WL) diferentes, para que conozcas a quien aún no conoces, y, entre ellas, con intereses en común (según el cuestionario). Si sobra alguien, se forma un trío. Son 3 viajes, siempre con gente nueva.')
         + (grp ? `\n${L(`You are in the ${grp} group: your partners are only the people in your group.`, `Você está no grupo ${grp}: as suas duplas são só com quem está no seu grupo.`, `Estás en el grupo ${grp}: tus parejas son solo con quienes están en tu grupo.`)}` : '')],
       ['🗣️', L('The conversations', 'As conversas', 'Las conversaciones'),
         L(`Find your partner (the giant name button helps) and talk using the questions on your phone: ${dur(st.roundSeconds)} per trip.`,
@@ -1081,9 +1081,9 @@
           'Depois das 3 viagens, coloque em ordem as pessoas com quem você conversou (no trio, cada pessoa conta separado): 1º lugar = 3 pontos, 2º = 2, 3º = 1, 4º = 0. Os outros viajantes não veem a sua ordem.',
           'Después de los 3 viajes, ordena a las personas con las que conversaste (en el trío, cada persona cuenta por separado): 1.º lugar = 3 puntos, 2.º = 2, 3.º = 1, 4.º = 0. Los demás viajeros no ven tu orden.')],
       ['⚡', L('The match', 'O match', 'El match'),
-        L('For each person you talked to, the app adds the points you gave them to the points they gave you. The highest total is your connection from the future. A tie? The one who ranked you higher wins.',
-          'Para cada pessoa com quem você conversou, o app soma os pontos que você deu com os pontos que ela te deu. A maior soma é a sua conexão do futuro. Empate? Vale quem te colocou mais alto.',
-          'Por cada persona con la que conversaste, la app suma los puntos que tú le diste con los que ella te dio. La suma más alta es tu conexión del futuro. ¿Empate? Gana quien te puso más arriba.')],
+        L('For each person you talked to, the app adds the points you gave them to the points they gave you. The highest total is your connection from the future. A tie? The one who ranked you higher wins; if it\'s still tied, the one with more interests in common (questionnaire).',
+          'Para cada pessoa com quem você conversou, o app soma os pontos que você deu com os pontos que ela te deu. A maior soma é a sua conexão do futuro. Empate? Vale quem te colocou mais alto; se ainda empatar, quem tem mais interesses em comum (questionário).',
+          'Por cada persona con la que conversaste, la app suma los puntos que tú le diste con los que ella te dio. La suma más alta es tu conexión del futuro. ¿Empate? Gana quien te puso más arriba; si sigue el empate, quien tiene más intereses en común (cuestionario).')],
       ['🤝', L('Mutual connection', 'Conexão mútua', 'Conexión mutua'),
         L('If you are each other\'s match, you\'ll see ⚡ MUTUAL CONNECTION. Then all that\'s left is to book that coffee ☕.',
           'Se vocês dois forem o match um do outro, aparece ⚡ CONEXÃO MÚTUA. Aí é só marcar o café ☕.',
@@ -1108,7 +1108,7 @@
     if (S.howMatch) { if (S.howMatch === c.phase) return vHowMatch(); S.howMatch = null; } // a fase mudou: volta para a dinâmica
     const head = vHeader() + here();
     // participa online: as duplas são presenciais, então fica fora do sorteio (e pode ver como funciona o match)
-    if (S.me.online && !(S.me.conversations || []).length && (!g || g.missing)) {
+    if (S.me.online && !S.me.connGroup && !(S.me.conversations || []).length && (!g || g.missing)) {
       return `${vHeader()}<div class="panel glow msgbox"><div class="e">🌐</div><h2>${esc(L('You\'re online', 'Você está online', 'Estás en línea'))}</h2>
         <p>${esc(L('Connections happen in person, in pairs in the room, so you are not in the draw. Follow along on the broadcast; in the other activities you take part right here.', 'As Conexões são presenciais, em duplas na sala, então você não entra no sorteio. Acompanhe pela transmissão; nas outras dinâmicas você participa por aqui.', 'Las Conexiones son presenciales, en parejas en la sala, así que no entras en el sorteo. Síguelas por la transmisión; en las otras dinámicas participas por aquí.'))}</p></div>
         ${howBtn()}`;
@@ -1118,7 +1118,8 @@
       return `${head}
         <div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div>
           <h2>${esc(t('prep'))}</h2>
-          ${S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people in your group.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está no seu grupo.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están en tu grupo.`))}</p>` : ''}
+          ${S.me.connGroup && S.me.online ? `<p class="muted" style="margin-top:10px">🌐 ${esc(L(`You're online: your partners are in the ${S.me.connGroup} group.`, `Você está online: as suas duplas são com o grupo ${S.me.connGroup}.`, `Estás en línea: tus parejas son con el grupo ${S.me.connGroup}.`))}</p>`
+            : S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people in your group.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está no seu grupo.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están en tu grupo.`))}</p>` : ''}
         </div></div>${howBtn()}`;
     }
     if (c.phase === 'matching' || c.phase === 'talk' || c.phase === 'roundEnd') {
