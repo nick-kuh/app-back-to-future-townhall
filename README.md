@@ -149,8 +149,9 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
 | | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento**; quando ele acaba, o roteiro vai sozinho para a **Visão 2027** |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
+| | 🤝 Encerramento · Claudia, Fermín e Resck | a **capa** com quem fecha o townhall e, ao comando do Doc (`⚡ Soltar a frase de impacto` ou o passador), a frase em tela cheia: **"Let's keep going back to the future together."** |
 | | 🏎️ 88 MPH · Encerramento | saiu do roteiro padrão (continua disponível em Preparar → Roteiro): o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
-| | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
+| | 🏁 Créditos 📱 | **dentro do DeLorean** (`public/cabine.js`): a porta abre, o painel liga, a **tela multimídia** sobe do console e, aos 88 MPH, toca o vídeo **Wrapped** (`public/videos/wrapped.mp4`, em loop); os créditos e o elenco (todos os nomes do check-in) rolam no holograma ao lado e as frases finais passam no canto; nos celulares, o **formulário de feedback** |
 
 **Quem conduz cada bloco.** O telão mostra o nome e a foto de perfil de quem conduz (placas como as das boas-vindas):
 Conexões (tela de preparação), Jornada 2026, Reconhecimento (abertura), Visão 2027 e
@@ -204,9 +205,9 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
   vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
   - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
-  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): três cartas no telão, uma para cada stakeholder,
-    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform, Betania Gattai · Manager · Consumer SAC
-    e Renato Shayeb · Director · Logistics;
+  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): uma carta no telão para cada stakeholder (hoje são quatro),
+    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform, Betania Gattai · Manager · Consumer SAC,
+    Renato Shayeb · Director · Logistics e Gabriela Umada · Manager · CMI;
     as fotos ficam em `public/img/stakeholders/`).
     Funciona como os casos do How AI Helped Us: `▶ Abrir vídeo` (ou clicar na carta no telão) toca o vídeo em tela
     cheia; quando ele acaba, a carta fecha e fica marcada como vista. Dá para pausar, terminar ou fechar pelo painel.
@@ -217,6 +218,8 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 - **Visão 2027 · Estratégia:** a página é clicada **direto na tela do telão** (filtros, pilares). Por padrão ela abre
   no mapa da estratégia, como no deck; há uma opção para começar pela abertura em vídeo da própria página.
 - **88 MPH:** `🏎️ Acelerar até 2027`.
+- **Encerramento (Claudia, Fermín e Resck):** `⚡ Soltar a frase de impacto` troca a capa pela frase; `← Voltar para a capa` desfaz. A frase e os nomes ficam em Agenda e cenas.
+- **Créditos no DeLorean:** o vídeo da tela multimídia é um endereço em Agenda e cenas → 🏁 Créditos (padrão: `/videos/wrapped.mp4`; vazio = só a tela ligada). Um clique na tela multimídia pausa e continua o vídeo. Enquanto ele toca, a música do Spotify fica baixa.
 
 **Preparar → Agenda e cenas** permite editar os itens da agenda, os textos, os itens do almanaque
 (`mês | tipo | departamento | sub-categoria do Consumer | benefício | não soma (RV/EX) | DATE TBC | texto`) e os indicadores do Consumer (`sub-categoria | valor | rótulo`), prêmios (indicados, vencedor, citação), créditos.

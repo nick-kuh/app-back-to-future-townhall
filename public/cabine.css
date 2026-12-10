@@ -1,0 +1,150 @@
+/* ===== Créditos dentro do DeLorean (public/cabine.js) =====
+ * Tudo dentro de .cab-img é posicionado em % da imagem da cabine e dimensionado em cqw/cqh (a imagem cobre a tela inteira). */
+body.cab-on .osd,body.cab-on .crt,body.cab-on #screenQr{display:none}
+.cab{position:fixed;inset:0;z-index:1;overflow:hidden;background:#020106;perspective:1400px;text-align:left}
+.cab-view{position:absolute;inset:0;transform:scale(1.55) translate(3%,7%);filter:brightness(.16) blur(5px);transform-origin:47% 55%}
+.cab.open .cab-view{transition:transform 3.9s cubic-bezier(.2,.75,.2,1) .25s,filter 2.4s ease .25s;transform:scale(1.006);filter:brightness(.42) blur(0)}
+.cab.power .cab-view{transition:transform 3.9s cubic-bezier(.2,.75,.2,1),filter 1.1s ease;filter:brightness(1)}
+.cab.unit .cab-view{filter:brightness(.86) saturate(1.06)}
+.cab.zap .cab-view{filter:brightness(1.55) saturate(1.15)!important;transition:filter .06s!important}
+.cab-shake{position:absolute;inset:0}
+.cab.s88 .cab-shake{animation:cab-shake .34s steps(2) infinite}
+@keyframes cab-shake{0%{transform:translate(0,0)}25%{transform:translate(.06vw,-.05vh)}50%{transform:translate(-.05vw,.06vh)}75%{transform:translate(.04vw,.04vh)}}
+.cab-img{position:absolute;left:50%;top:50%;width:max(100vw,179.2vh);height:max(100vh,55.8vw);transform:translate(-50%,-50%);container-type:size}
+.cab-img>img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+.cab-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 95% at 50% 46%,transparent 55%,rgba(2,1,8,.72) 100%)}
+
+/* o para-brisa: a viagem no tempo (só dentro do vidro) e os raios */
+.cab-warp,.cab-zap{position:absolute;left:0;top:0;width:100%;height:34%;mix-blend-mode:screen;pointer-events:none;
+  clip-path:polygon(16.5% 73.5%,15% 35%,13% 0,33% 0,33.5% 19%,48.5% 19%,49% 0,82% 0,88% 17.6%,95% 47%,100% 64.7%,100% 91%,64% 91%,61% 81%,45% 79.4%,40% 86.8%,30% 79.4%,22% 75%)}
+.cab-warp{opacity:0;transition:opacity 1.2s}
+.cab.power .cab-warp{opacity:1}
+.cab-zap{background:radial-gradient(60% 120% at 56% 60%,#fff 0%,#bfe9ff 35%,rgba(120,190,255,.5) 70%,rgba(80,140,255,.25) 100%);opacity:0}
+.cab-zap.on{animation:cab-zap .7s ease-out}
+@keyframes cab-zap{0%{opacity:0}6%{opacity:1}14%{opacity:.25}22%{opacity:.9}100%{opacity:0}}
+
+/* luzes do painel, circuitos do tempo e Flux Capacitor */
+.cab-led{position:absolute;width:1.5cqw;height:1.5cqw;margin:-.75cqw 0 0 -.75cqw;border-radius:50%;background:radial-gradient(circle,var(--c) 0%,transparent 62%);mix-blend-mode:screen;opacity:0;pointer-events:none}
+.cab.power .cab-led{animation:cab-led var(--t) steps(2,jump-none) var(--d) infinite}
+@keyframes cab-led{0%{opacity:.95}50%{opacity:.12}100%{opacity:.95}}
+.cab-tc{position:absolute;display:flex;align-items:center;justify-content:center;transform:rotate(2.2deg);opacity:0;pointer-events:none}
+.cab-tc b{font:400 .9cqw var(--led);letter-spacing:.03cqw;white-space:nowrap}
+.cab-tc.r{left:41.6%;top:36.8%;width:12%;height:6.8%;color:#ff5a4a;text-shadow:0 0 .6cqw #ff2a12,0 0 1.4cqw rgba(255,42,18,.8)}
+.cab-tc.g{left:41.1%;top:46.4%;width:12%;height:6.8%;color:#6dff8e;text-shadow:0 0 .6cqw #39ff6a,0 0 1.4cqw rgba(57,255,106,.8)}
+.cab-tc.a{left:40.3%;top:55.8%;width:12.2%;height:6.8%;color:#ffd04a;text-shadow:0 0 .6cqw #ffb000,0 0 1.4cqw rgba(255,176,0,.8)}
+.cab.power .cab-tc{animation:cab-flick .9s steps(1) both}
+.cab.power .cab-tc.g{animation-delay:.2s}.cab.power .cab-tc.a{animation-delay:.4s}
+@keyframes cab-flick{0%{opacity:0}12%{opacity:1}20%{opacity:.2}34%{opacity:1}46%{opacity:.4}60%,100%{opacity:1}}
+.cab-flux{position:absolute;left:69.6%;top:65.2%;width:19cqw;height:19cqw;margin:-9.5cqw 0 0 -9.5cqw;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(190,235,255,.7) 14%,rgba(90,170,255,.34) 34%,rgba(60,120,255,0) 66%)}
+.cab.power .cab-flux{animation:cab-flux .62s ease-in-out infinite alternate}
+.cab.s88 .cab-flux{animation-duration:.22s}
+@keyframes cab-flux{from{opacity:.25;transform:scale(.82)}to{opacity:.95;transform:scale(1.08)}}
+/* a luz da tela multimídia batendo na cabine */
+.cab-spill{position:absolute;left:47.5%;top:50%;width:64cqw;height:92cqh;margin:-46cqh 0 0 -32cqw;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,rgba(70,220,210,.32) 0%,rgba(60,120,255,.14) 45%,transparent 100%);transition:opacity 1.6s}
+.cab.playing .cab-spill{opacity:1;animation:cab-spill 3.1s ease-in-out infinite alternate}
+@keyframes cab-spill{from{filter:hue-rotate(0deg) brightness(.85)}50%{filter:hue-rotate(40deg) brightness(1.15)}to{filter:hue-rotate(-30deg) brightness(.9)}}
+
+/* velocímetro projetado no para-brisa */
+.cab-speed{position:absolute;left:18.4%;top:12.6%;width:13.5%;transform:rotate(-3deg) skewX(-4deg);color:var(--cyan);opacity:0;pointer-events:none;text-shadow:0 0 .8cqw rgba(46,230,214,.9)}
+.cab.power .cab-speed{opacity:.95;transition:opacity .8s .5s}
+.cab-speed small{display:block;font:400 .5cqw var(--pixel);letter-spacing:.14cqw;opacity:.85}
+.cab-speed div{display:flex;align-items:baseline;gap:.5cqw;margin:.35cqw 0 .2cqw}
+.cab-speed b{font:400 4.6cqw/1 var(--led);letter-spacing:.1cqw}
+.cab-speed span{font:400 .85cqw var(--pixel)}
+.cab-speed>i{display:block;height:.42cqw;border:1px solid currentColor;border-radius:99px;overflow:hidden;background:rgba(5,4,9,.4)}
+.cab-speed u{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#ffe65c 70%,#ff6a00)}
+.cab.s88 .cab-speed{color:#ffb040;text-shadow:0 0 .9cqw rgba(255,120,0,.95);animation:cab-88 .5s steps(2) 6}
+@keyframes cab-88{50%{opacity:.35}}
+
+/* os créditos: um holograma projetado pelo Flux Capacitor */
+.cab-beam{position:absolute;left:62.5%;top:51%;width:34.6%;height:8%;clip-path:polygon(0 0,100% 0,22% 100%,18% 100%);mix-blend-mode:screen;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(120,235,255,.5),rgba(120,200,255,.08));transition:opacity .5s}
+.cab.holo .cab-beam{opacity:1;animation:cab-beam 2.2s ease-in-out infinite alternate}
+@keyframes cab-beam{from{opacity:.55}to{opacity:1}}
+.cab-holo{position:absolute;left:62.5%;top:3.8%;width:34.6%;height:47.4%;display:flex;flex-direction:column;border:.12cqw solid rgba(120,235,255,.75);border-radius:.7cqw;overflow:hidden;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,28,52,.74),rgba(4,10,30,.82));box-shadow:0 0 2.4cqw rgba(46,230,214,.42),inset 0 0 3cqw rgba(46,230,214,.16);
+  transform:perspective(70cqw) rotateY(-9deg) rotateX(1.5deg);transform-origin:0 60%}
+.cab-holo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(120,235,255,.07) 0 1px,transparent 1px 4px)}
+.cab.holo .cab-holo{animation:cab-holo .9s steps(1) both}
+@keyframes cab-holo{0%{opacity:0}10%{opacity:.9}18%{opacity:.15}30%{opacity:1}40%{opacity:.5}52%,100%{opacity:1}}
+.cab-holo-h{flex:none;display:flex;justify-content:space-between;align-items:center;padding:.7cqw 1.1cqw;border-bottom:.1cqw solid rgba(120,235,255,.4);background:rgba(46,230,214,.1)}
+.cab-holo-h span{font:400 .7cqw var(--pixel);letter-spacing:.14cqw;color:var(--cyan);text-shadow:0 0 .6cqw rgba(46,230,214,.8)}
+.cab-holo-h em{font:400 .46cqw var(--pixel);font-style:normal;letter-spacing:.12cqw;color:rgba(190,235,255,.7)}
+.cab-holo-b{flex:1;min-height:0;position:relative;overflow:hidden;text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.cab-roll{position:absolute;left:0;right:0;top:100%;padding:0 1cqw;animation:cab-roll var(--dur,70s) linear infinite;animation-play-state:paused}
+.cab.holo .cab-roll{animation-play-state:running}
+@keyframes cab-roll{to{transform:translateY(calc(-100% - 48cqh))}}
+.cab-roll div{font:800 1.72cqw/1.25 Inter;color:#eafcff;padding:.32cqw 0;text-shadow:0 0 .7cqw rgba(120,235,255,.55)}
+.cab-roll div.h{font:400 .62cqw var(--pixel);letter-spacing:.1cqw;color:var(--cyan);margin-top:2.2cqw;padding-bottom:.5cqw}
+.cab-roll div.t{font:900 2.2cqw/1.15 var(--display);letter-spacing:.12cqw;color:#ffe65c;text-shadow:0 0 1cqw rgba(255,170,0,.7)}
+.cab-roll div.s{font:600 1.05cqw Inter;color:rgba(214,240,255,.85)}
+.cab-roll div.end{font:900 2.6cqw/1.15 var(--display);letter-spacing:.2cqw;color:#ffe65c;margin-top:3cqw;text-shadow:0 0 1cqw rgba(255,170,0,.7)}
+
+/* a tela multimídia: sobe do console, liga e toca o vídeo */
+.cab-neck{position:absolute;left:44.2%;top:60%;width:6.6%;height:46%;border-radius:.6cqw;background:linear-gradient(90deg,#0c0a12,#2a2630 30%,#3a3540 50%,#211e28 72%,#0a0810);box-shadow:inset 0 0 .6cqw #000,0 0 1.4cqw rgba(0,0,0,.7);transform:translateY(110cqh)}
+.cab-unit{position:absolute;left:35.8%;top:7.6%;width:23.4%;padding:.5cqw;border-radius:1.5cqw;transform:translateY(110cqh);cursor:pointer;
+  background:linear-gradient(160deg,#4a4654,#1d1a26 22%,#0c0a13 60%,#2c2836);box-shadow:0 0 0 .14cqw #05040a,0 0 0 .3cqw #6e6878,0 1.6cqw 3cqw rgba(0,0,0,.85),0 0 5cqw rgba(46,230,214,.18)}
+.cab.unit .cab-unit,.cab.unit .cab-neck{transform:none;transition:transform 1.25s cubic-bezier(.18,.9,.22,1.06)}
+.cab.playing .cab-unit{box-shadow:0 0 0 .14cqw #05040a,0 0 0 .3cqw #6e6878,0 1.6cqw 3cqw rgba(0,0,0,.85),0 0 7cqw rgba(46,230,214,.42)}
+.cab-unit-top,.cab-unit-foot{display:flex;align-items:center;gap:.7cqw;height:3.4cqh;padding:0 .8cqw;font:400 .5cqw var(--pixel);letter-spacing:.1cqw;color:#9be9e0;white-space:nowrap;overflow:hidden}
+.cab-unit-top b{color:#ffe65c;letter-spacing:.14cqw}
+.cab-unit-top em,.cab-unit-foot em{font-style:normal;color:rgba(190,235,255,.75)}
+.cab-unit-top em i{font-style:normal;color:#ff5a4a}
+.cab-unit-top em+em i{color:#6dff8e}
+.cab-unit-top .dot{width:.55cqw;height:.55cqw;border-radius:50%;background:#39ff6a;box-shadow:0 0 .6cqw #39ff6a;animation:blink 1.4s steps(2) infinite}
+.cab-unit-top .sig{margin-left:auto;display:flex;align-items:flex-end;gap:.14cqw;height:1cqw}
+.cab-unit-top .sig i{width:.2cqw;background:#9be9e0}
+.cab-unit-top .sig i:nth-child(1){height:25%}.cab-unit-top .sig i:nth-child(2){height:50%}.cab-unit-top .sig i:nth-child(3){height:75%}.cab-unit-top .sig i:nth-child(4){height:100%}
+.cab-screen{position:relative;aspect-ratio:9/16;border-radius:.8cqw;overflow:hidden;background:#000;box-shadow:inset 0 0 0 .1cqw #000,inset 0 0 2cqw rgba(0,0,0,.9)}
+.cab-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .8s}
+.cab.playing .cab-screen video,.cab.s88 .cab-screen video{opacity:1}
+.cab-glare{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 72%,rgba(255,255,255,.05) 100%)}
+.cab-boot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1cqw;padding:1.4cqw;text-align:center;opacity:0;
+  background:radial-gradient(90% 60% at 50% 42%,#16305c 0%,#090b22 60%,#04040c 100%);transition:opacity .9s}
+.cab.unit .cab-boot{opacity:1;transition:opacity .5s .9s}
+.cab.playing:not(.novideo) .cab-boot{opacity:0;transition:opacity .9s}
+.cab-boot .logo{font-size:2.5cqw;line-height:1.05}
+.cab-boot .logo .bttf{display:inline-block;padding:.04em .1em}
+.cab-boot small{font:400 .48cqw var(--pixel);letter-spacing:.12cqw;color:var(--cyan)}
+.cab-boot>i{display:block;width:70%;height:.5cqw;border:1px solid var(--cyan);border-radius:99px;overflow:hidden}
+.cab-boot u{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),#ffe65c)}
+.cab.unit .cab-boot u{width:100%;transition:width 2.6s cubic-bezier(.4,0,.2,1) 1s}
+.cab-boot em{font:600 .72cqw Inter;font-style:normal;color:rgba(214,240,255,.7)}
+.cab-unit-foot b{color:#ffe65c}
+.cab-unit-foot .eq{display:flex;align-items:flex-end;gap:.16cqw;height:1.3cqw}
+.cab-unit-foot .eq i{width:.24cqw;height:20%;background:var(--cyan);border-radius:1px}
+.cab.playing .cab-unit-foot .eq i{animation:cab-eq .7s ease-in-out infinite alternate}
+.cab.playing .cab-unit-foot .eq i:nth-child(2){animation-duration:.45s}.cab.playing .cab-unit-foot .eq i:nth-child(3){animation-duration:.9s}.cab.playing .cab-unit-foot .eq i:nth-child(4){animation-duration:.55s}.cab.playing .cab-unit-foot .eq i:nth-child(5){animation-duration:.8s}
+@keyframes cab-eq{from{height:15%}to{height:100%}}
+.cab.muted .cab-unit-foot b::after{content:" · CLICK FOR SOUND";color:#ff5a4a}
+
+/* as frases finais e o chamado do feedback, no canto de baixo */
+.cab-end{position:absolute;left:2.4%;bottom:3.2%;width:31.4%;display:flex;flex-direction:column;align-items:flex-start;gap:.7cqw;opacity:0;pointer-events:none}
+.cab-end::before{content:"";position:absolute;inset:-2.2cqw -3cqw -2.4cqw -3cqw;z-index:-1;background:radial-gradient(closest-side,rgba(3,2,10,.82) 0%,rgba(3,2,10,.6) 60%,transparent 100%)}
+.cab.lines .cab-end{opacity:1;transition:opacity .9s}
+.cab-end .fin{min-height:6.6cqw;align-items:flex-start;text-align:left;justify-content:flex-end}
+.cab-end .fin .a{font-size:3.2cqw;line-height:1.06}
+.cab-end .fin .a .bttf{padding:.05em .12em .05em .06em}
+.cab-end .fin .b{font:600 1.15cqw/1.3 Inter;margin-top:.4cqw;color:var(--txt);text-shadow:0 2px 8px #000}
+.cab-tx{font:600 .9cqw/1.35 Inter;color:var(--muted);text-shadow:0 2px 8px #000;max-width:100%}
+.cab-end .fbcall{margin-top:0;justify-content:flex-start;gap:.6cqw;padding:.55cqw 1.1cqw;border-width:.14cqw;border-radius:1.1cqw;text-align:left}
+.cab-end .fbcall span{font-size:1.5cqw}
+.cab-end .fbcall b{font-size:.8cqw;letter-spacing:.08cqw}
+.cab-end .fbcall i{font-size:.78cqw;flex-basis:100%;margin-left:2.1cqw}
+
+/* a porta (asa de gaivota): cobre a tela e sobe */
+.cab-door{position:absolute;inset:-2% -2%;transform-origin:50% 0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#7d828c 0%,#b9bec6 18%,#8a8f99 42%,#5b606b 70%,#30333c 100%)}
+.cab-door .win{position:absolute;left:14%;right:10%;top:7%;height:36%;border-radius:2.4vw 5vw 1.4vw 1.4vw;background:linear-gradient(160deg,#0a1024,#03050e 60%);box-shadow:inset 0 0 0 .5vw #23262e,inset 0 0 6vw rgba(46,230,214,.12);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+.cab-door .seam{position:absolute;left:0;right:0;top:52%;height:.5vh;background:linear-gradient(90deg,#1b1d24,#3a3e48,#1b1d24);box-shadow:0 .4vh 0 rgba(255,255,255,.16)}
+.cab-door .handle{position:absolute;left:66%;top:58%;width:11vw;height:2.6vh;border-radius:99px;background:linear-gradient(180deg,#22252d,#0d0f14);box-shadow:0 .3vh 0 rgba(255,255,255,.28),0 0 2.4vw rgba(46,230,214,.5)}
+.cab-door .plate{position:absolute;left:50%;top:70%;transform:translateX(-50%);font:400 clamp(9px,1vw,17px) var(--pixel);letter-spacing:.3vw;color:#14161c;text-shadow:0 1px 0 rgba(255,255,255,.35);white-space:nowrap}
+.cab.open .cab-door{animation:cab-door 1.7s cubic-bezier(.5,0,.3,1) both}
+@keyframes cab-door{0%{transform:rotateX(0);opacity:1}70%{opacity:1}100%{transform:translateY(-8%) rotateX(88deg);opacity:0;visibility:hidden}}
+
+/* sem animações (preferência do sistema): a cena já aparece montada */
+.cab.still .cab-view,.cab.still .cab-unit,.cab.still .cab-neck{transition:none!important}
+.cab.still .cab-door{display:none}
+.cab.still .cab-shake{animation:none}

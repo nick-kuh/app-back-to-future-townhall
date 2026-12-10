@@ -733,6 +733,7 @@
       return cenaLook(faces, c.name, (c.pessoas || []).map(p => p.nome).join(', '));
     }
     if (c.kind === 'almanaque') return cenaLook(c, c.name, c.quem, l.pagina ? `📄 ${c.stats.entregues} ${L('deliveries', 'entregas', 'entregas')} · ${esc(c.stats.beneficiosTxt)} ${L('in benefits', 'em benefícios', 'en beneficios')}<br>${look()}` : l.mes >= 0 ? `📅 ${esc(c.meses[l.mes])} 2026<br>${look()}` : '');
+    if (c.kind === 'encerramento') return cenaLook(c, l.frase ? plain(c.frase) : plain(c.titulo), '', l.frase ? '' : esc(c.sub || ''));
     if (c.kind === 'visao') return cenaLook(c, plain(c.titulo), c.quem, l.aberta ? L('🔭 The 2027 strategy is on the big screen.', '🔭 A estratégia 2027 está no telão.', '🔭 La estrategia 2027 está en la pantalla.') : '');
     return cenaLook(c, plain(c.titulo || c.name), c.quem);
   }

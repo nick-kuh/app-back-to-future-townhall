@@ -34,8 +34,8 @@
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
   const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
-    return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
-      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+    return [{ type: 'checkin' }, cena('abertura'), cena('nuvem'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
+      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('encerramento'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { spotify: '🎧 Spotify', off: '🔇 Sem música' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
@@ -309,6 +309,7 @@
     }
     if (k === 'intervalo') return [S(`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta, st.phase === 'done' || !!st.alerta), S('🚨 Alerta de volta', 'alerta', {}, !!st.alerta)];
     if (k === 'visao') return [S('Capa do bloco', 'abrir', { on: '' }, !st.aberta, !!st.aberta), S('🔭 Estratégia em tela cheia', 'abrir', { on: 1 }, !!st.aberta)];
+    if (k === 'encerramento') return [S('Capa · quem fecha', 'frase', { on: '' }, !st.frase, !!st.frase), S('⚡ Frase de impacto', 'frase', { on: 1 }, !!st.frase)];
     if (k === 'mph') return [S('0 MPH', 'reset', {}, !st.at, !!st.at), S('🏁 Chegada a 2027', 'go', {}, !!st.at)];
     if (k === 'sucfim') { const fi = SF_FASES.findIndex(([id]) => id === st.fase); return SF_FASES.map(([id, l], j) => S(l, 'fase', { fase: id }, st.fase === id, j < fi)); }
     return [];
@@ -447,7 +448,7 @@
     sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
     reconhecimento: 'Celulares: o prêmio, o botão de carregar e o vencedor · Telão: a cerimônia', intervalo: 'Celulares e telão: o cronômetro do intervalo e, quando ele zera, o alerta de volta · a música entra',
-    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
+    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', encerramento: 'Celulares: "olhe para o telão" · Telão: a capa do encerramento (quem fecha o townhall) e, depois, a frase de impacto em tela cheia', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
   const cenaBtn = (label, kind, a, o = {}) => btn(label, 'cena', { ...o, data: { kind, a, ...(o.data || {}) } });
   const cfgLink = (sec, label = 'editar o conteúdo') => `<a href="#" data-go="cenas" data-sec="${sec}">${label}</a>`;
   const ivLeft = () => { const C = A.O.cenas, s = C.state.intervalo; return s.phase === 'run' && s.endsAt ? Math.max(0, Math.ceil((s.endsAt - Date.now() - A.offset) / 1000)) : s.remaining === null ? C.config.intervalo.min * 60 : s.remaining; };
@@ -859,6 +860,12 @@
       out.secondary = [cenaBtn('+1 min', k, 'add', { cls: 'ghost', data: { seconds: 60 } }), cenaBtn('−1 min', k, 'add', { cls: 'ghost', data: { seconds: -60 } }), cenaBtn('↺ Zerar', k, 'reset', { cls: 'ghost' }), cenaBtn(st.alerta ? '🚨 Tocar o alerta de novo' : '🚨 Chamar todo mundo de volta agora', k, 'alerta', { cls: 'ghost' })];
       out.more = `<div class="actions" style="align-items:center"><span class="small">Começar com:</span>${[5, 10, 15, 20].map(n => cenaBtn(`${n} min`, k, 'start', { cls: 'ghost xs', data: { min: n } })).join('')}</div><p class="small" style="margin-top:8px">O cronômetro continua contando se você mostrar outro passo. O Spotify entra sozinho neste passo (conectado em <a href="#" data-go="config">Ajustes → Spotify</a>); para não entrar, desligue em Ajustes → "Desligar o som ao exibir um bloco de fala".</p>${note}`;
       out.busy = ph === 'run' ? 'O intervalo ainda não terminou. Avançar mesmo assim?' : '';
+    } else if (k === 'encerramento') { // a capa com quem fecha o townhall; depois, a frase de impacto em tela cheia
+      out.body = `<div class="theme">${esc(cfg.titulo)}</div><div class="speaker">com ${esc(hostNames(k))}</div>
+        <div class="phase" style="margin-top:12px">${st.frase ? 'No telão: a frase de impacto, em tela cheia' : 'No telão: a capa do encerramento (o nome e quem conduz)'}</div>
+        <p class="lead">${st.frase ? `A frase está no telão: <b>${esc(String(cfg.frase || '').replace(/\*/g, ''))}</b>. O próximo passo do roteiro são os créditos, dentro do DeLorean.` : `Enquanto a Claudia, o Fermín e o Resck falam, o telão mostra a capa. No fim da fala, solte a frase: a DeLorean arranca, cai o raio e ela ocupa a tela: <b>${esc(String(cfg.frase || '').replace(/\*/g, ''))}</b>`}</p>${note}`;
+      out.primary = st.frase ? null : cenaBtn('⚡ Soltar a frase de impacto', k, 'frase', { cls: 'big', data: { on: 1 } });
+      out.secondary = st.frase ? [cenaBtn('← Voltar para a capa', k, 'frase', { cls: 'ghost', data: { on: '', kb: 'back' } })] : [];
     } else if (k === 'visao') { // primeiro a capa do bloco; depois, a estratégia em tela cheia
       out.body = `<div class="theme">${esc(cfg.titulo)}</div><div class="speaker">com ${esc(hostNames(k) || cfg.quem)}</div>
         <div class="phase" style="margin-top:12px">${st.aberta ? 'No telão: a Estratégia CDIO LATAM 2027, em tela cheia' : 'No telão: a capa do bloco (o nome e quem conduz)'}</div>
@@ -1302,7 +1309,7 @@
     evento: ['Evento · check-in e créditos', 'O nome do evento aparece no telão do check-in e nos créditos.',
       [T('titulo', 'Título'), T('sub', 'Subtítulo'), T('data', 'Data'), T('local', 'Local')]],
     anfitrioes: ['🎙️ Quem conduz cada bloco', 'Aparecem no telão com a foto de perfil e o nome (como nas boas-vindas), e nos celulares. Um nome por linha, escrito como na lista de pessoas (é assim que a foto é encontrada). Deixe em branco para não mostrar ninguém.',
-      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
+      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('encerramento', '🤝 Encerramento'), LIST('sucesso', '🚀 Sucesso'),
         LIST('especial', '★ Conexões · participação especial (aparece em uma placa dourada, abaixo de quem conduz)'), T('especialNota', '★ Participação especial · frase que aparece embaixo do nome')]],
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],
@@ -1333,6 +1340,7 @@
         CHECK('exemplo', 'Os nomes ainda são de exemplo (mostra o aviso "NOMES DE EXEMPLO" no telão)')]],
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), NUM('min', 'Duração (minutos)'), AREA('texto', 'Texto'), T('alertaTitulo', '🚨 Alerta de volta · título'), AREA('alertaTexto', '🚨 Alerta de volta · mensagem'), T('alertaOrigem', '🚨 Alerta de volta · quem assina')]],
+    encerramento: ['🤝 Encerramento', 'Depois da Visão 2027: a capa com quem fecha o townhall (os nomes ficam em "Quem conduz cada bloco") e, quando você pedir no painel, a frase de impacto em tela cheia.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('sub', 'Frase embaixo do título'), T('frase', 'Frase de impacto (o trecho entre *asteriscos* vem no estilo do logo do filme)')]],
     visao: ['🔭 Visão 2027 · Estratégia', 'O bloco começa por uma capa (o nome do bloco e quem conduz) e depois a estratégia abre em tela cheia. A página da estratégia é o arquivo original (public/estrategia-2027.html), sem alterações: aqui só mudam os textos da capa.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('nota', 'Frase embaixo do título')]],
     ia26: ['🤖 How AI Helped Us', 'Configure os vídeos e a foto da apresentação ao vivo em AI in Action. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
       [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
@@ -1345,8 +1353,9 @@
         T('pergunta', 'Slide 7 · pergunta (itálico)'), T('pergunta2', 'Slide 7 · pergunta (em amarelo)'), T('frase', 'Slide 8 · frase'), T('frase2', 'Slide 8 · frase em laranja'), T('obrigado', 'Slide 8 e tela final · "Obrigado(a)! Destino: 2027"'),
         T('videoAbertura', '🎬 Vídeo de abertura (https://… ou /videos/…)'), T('videoFinal', '🎬 Vídeo de encerramento (https://… ou /videos/…)'), T('nuvemTitulo', '☁️ Nuvem · título'), T('nuvemFaixa', '☁️ Nuvem · linha de cima')]],
     mph: ['🏎️ 88 MPH · Encerramento', '', [T('kicker', 'Linha de cima'), T('antes', 'Frase antes de acelerar'), T('chegada', 'Chegada (em letras do logo)'), T('depois', 'Frase da chegada'), T('quem', 'Quem conduz')]],
-    creditos: ['🏁 Créditos', 'O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
-      [LINES('blocos', 'Blocos, um por linha: TÍTULO | nome | nome…', ['h', 'l'], { l: BLOCO_MAP }), LINES('final', 'Frases finais (passam antes dos créditos), uma por linha: palavra | frase', ['0', '1']), T('fim', 'Última palavra'), T('fimSub', 'Última frase')]],
+    creditos: ['🏁 Créditos', 'Os créditos acontecem dentro do DeLorean: o vídeo toca na tela multimídia e os nomes rolam no holograma ao lado. O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
+      [LINES('blocos', 'Blocos, um por linha: TÍTULO | nome | nome…', ['h', 'l'], { l: BLOCO_MAP }), LINES('final', 'Frases finais (passam no canto da cabine), uma por linha: palavra | frase', ['0', '1']), T('fim', 'Última palavra'), T('fimSub', 'Última frase'),
+        T('video', '🎬 Vídeo na tela multimídia do DeLorean (https://… ou /videos/…)'), T('videoTitulo', 'Nome do vídeo (aparece na tela enquanto liga)')]],
   };
   const cfGet = (o, k) => k.split('.').reduce((v, p) => (v == null ? v : v[p]), o);
   const cfSet = (o, k, v) => { const ps = k.split('.'); let t = o; ps.slice(0, -1).forEach(p => { t = t[p] = t[p] || {}; }); t[ps[ps.length - 1]] = v; };

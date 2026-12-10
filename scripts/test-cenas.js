@@ -23,7 +23,7 @@ const AI_VIDEOS = {
 const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* espera o relógio andar 1 ms */ } };
 {
   const c = createCenas();
-  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'sucessocapa', 'capasucesso', 'sucfim', 'mph']);
+  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'encerramento', 'sucessocapa', 'capasucesso', 'sucfim', 'mph']);
   for (const k of KINDS) { assert.ok(META[k].name); assert.ok(META[k].label, 'cada cena tem o nome em inglês (telas) e em português (painel)'); assert.equal(c.publicState(k).kind, k); assert.equal(c.publicState(k).name, META[k].name); }
   assert.equal(c.publicState('nao-existe'), null);
   assert.equal(c.evento().titulo, 'CDIO HC + BPC'); assert.equal(c.evento().destino, 'DEC 11 2027'); assert.equal(c.evento().sub, '2026 Townhall');
@@ -126,7 +126,8 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   for (let i = 0; i < 5; i++) c.mic(.2, 1); rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.carga, 1); assert.equal(rc.live.nivel, 0);
   // o fim do bloco: o recado em vídeo dos stakeholders (cartas como os casos do How AI Helped Us)
   assert.throws(() => c.command('reconhecimento', { action: 'fase', fase: 'tributo' }), /Fase inválida/, 'o tributo saiu');
-  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics']]);
+  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics'], ['Gabriela Umada', 'Manager', 'CMI']]);
+  assert.equal(rc.vozes[3].video, '/videos/stakeholder-gabriela.mp4'); assert.equal(rc.vozes[3].foto, '/img/stakeholders/gabriela.jpg');
   assert.equal(rc.tributo, undefined); assert.equal(rc.video, undefined);
   assert.throws(() => c.command('reconhecimento', { action: 'vozVideo', on: false }), /Abra a carta/);
   c.command('reconhecimento', { action: 'voz', n: 1 }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'vozes'); assert.equal(rc.live.voz, 1); assert.equal(rc.live.vozPaused, false);
@@ -140,7 +141,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
-  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'encerramento', 'sucesso']);
   assert.deepEqual(c.hosts('univoice'), ['Luciano Barbosa']);
   assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
   assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('ia26'), ['Felipe Resck']); assert.deepEqual(c.hosts('reconhecimento'), ['Fermín Grandas']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
@@ -171,6 +172,17 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(c.publicState('visao').live.aberta, false); assert.equal(c.publicState('visao').titulo, '2027 Vision');
   c.command('visao', { action: 'abrir' }); assert.equal(c.publicState('visao').live.aberta, true); c.command('visao', { action: 'abrir', on: false }); assert.equal(c.publicState('visao').live.aberta, false);
   c.command('visao', { action: 'abrir', on: true }); c.enter('visao'); assert.equal(c.publicState('visao').live.aberta, false, 'entrar no bloco começa pela capa');
+  // o encerramento (depois da Visão 2027): a capa com quem fecha o townhall e, ao comando do Doc, a frase de impacto
+  { let en = c.publicState('encerramento'); assert.equal(en.titulo, 'Closing'); assert.equal(en.frase, 'Let\'s keep going *back to the future* together.'); assert.equal(en.live.frase, false);
+    assert.deepEqual(c.hosts('encerramento'), ['Claudia Meira', 'Fermín Grandas', 'Felipe Resck']); assert.equal(en.quem, 'Claudia Meira, Fermín Grandas & Felipe Resck'); assert.equal(en.ato.n, 'ACT IV');
+    c.command('encerramento', { action: 'frase', on: true }); en = c.publicState('encerramento'); assert.equal(en.live.frase, true); assert.ok(en.live.at > 0);
+    c.command('encerramento', { action: 'frase', on: false }); assert.equal(c.publicState('encerramento').live.frase, false);
+    assert.throws(() => c.command('encerramento', { action: 'outra' }), /inválido/);
+    c.command('encerramento', { action: 'frase', on: true }); c.enter('encerramento'); assert.equal(c.publicState('encerramento').live.frase, false, 'entrar na página começa pela capa');
+    c.setConfig({ encerramento: { frase: 'Juntos, *de volta ao futuro*.' } }); assert.equal(c.publicState('encerramento').frase, 'Juntos, *de volta ao futuro*.'); c.setConfig({ encerramento: { frase: 'Let\'s keep going *back to the future* together.' } }); }
+  // os créditos: o vídeo da tela multimídia do DeLorean só aceita um endereço de verdade (https://… ou /videos/…)
+  { assert.equal(c.creditos().video, '/videos/wrapped.mp4'); assert.throws(() => c.setConfig({ creditos: { video: 'javascript:alert(1)' } }), /vídeo/);
+    c.setConfig({ creditos: { video: '', videoTitulo: 'Wrapped' } }); assert.equal(c.creditos().video, ''); assert.equal(c.creditos().videoTitulo, 'Wrapped'); c.setConfig({ creditos: { video: '/videos/wrapped.mp4', videoTitulo: 'CDIO Wrapped 2026' } }); }
   assert.throws(() => c.command('visao', { action: 'xyz' }), /inválido/);
   assert.throws(() => c.command('agenda', { action: 'x' }), /não tem comandos/);
 
@@ -272,13 +284,20 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 24, 'depois de atualizado, não volta a mexer');
-  // v23: o conteúdo salvo com dois stakeholders ganha o terceiro (Renato); quem já está, e o que foi editado, fica
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 25, 'depois de atualizado, não volta a mexer');
+  // v23 e v25: o conteúdo salvo com dois stakeholders ganha o terceiro (Renato) e a quarta (Gabriela); quem já está, e o que foi editado, fica
   { const o = kvGet('cenas'); o.v = 22; o.config.reconhecimento.vozes = [{ nome: 'Gustavo Niemxeski', cargo: 'Diretor', area: 'Tax', video: '/videos/stakeholder-gustavo.mp4', foto: '' }, { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '' }]; kvSet('cenas', o);
     const V = createCenas().adminState().config.reconhecimento.vozes;
-    assert.deepEqual(V.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Diretor', 'Tax'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics']]);
-    assert.equal(V[2].video, '/videos/stakeholder-renato.mp4'); assert.equal(V[2].foto, '/img/stakeholders/renato.jpg');
-    const o2 = kvGet('cenas'); o2.v = 22; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.reconhecimento.vozes.length, 3, 'não entra duas vezes'); }
+    assert.deepEqual(V.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Diretor', 'Tax'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics'], ['Gabriela Umada', 'Manager', 'CMI']]);
+    assert.equal(V[2].video, '/videos/stakeholder-renato.mp4'); assert.equal(V[2].foto, '/img/stakeholders/renato.jpg'); assert.equal(V[3].video, '/videos/stakeholder-gabriela.mp4'); assert.equal(V[3].foto, '/img/stakeholders/gabriela.jpg');
+    const o2 = kvGet('cenas'); o2.v = 22; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.reconhecimento.vozes.length, 4, 'não entram duas vezes');
+    // quem já tinha o Renato (v24) ganha só a Gabriela
+    const o3 = kvGet('cenas'); o3.v = 24; o3.config.reconhecimento.vozes = V.slice(0, 3); kvSet('cenas', o3);
+    assert.deepEqual(createCenas().adminState().config.reconhecimento.vozes.map(x => x.nome), ['Gustavo Niemxeski', 'Betania Gattai', 'Renato Shayeb', 'Gabriela Umada']); }
+  // v25: os créditos guardados ganham o vídeo da tela multimídia do DeLorean; o resto dos créditos fica como estava
+  { const o = kvGet('cenas'); o.v = 24; delete o.config.creditos.video; delete o.config.creditos.videoTitulo; o.config.creditos.fim = 'Valeu'; kvSet('cenas', o);
+    const cr = createCenas().adminState().config.creditos; assert.equal(cr.video, '/videos/wrapped.mp4'); assert.equal(cr.videoTitulo, 'CDIO Wrapped 2026'); assert.equal(cr.fim, 'Valeu');
+    const o2 = kvGet('cenas'); o2.v = 24; o2.config.creditos.video = ''; o2.config.creditos.fim = 'Thank you'; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.creditos.video, '', 'quem tirou o vídeo de propósito continua sem'); createCenas().setConfig({ creditos: { video: '/videos/wrapped.mp4' } }); }
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
@@ -423,7 +442,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.step.transition, true, 'o plano de voo entra com a transição do filme'); assert.deepEqual(st.hosts, [], 'a agenda não tem anfitrião'); assert.deepEqual(st.cena.hosts, []);
     // roteiro padrão (* = entra com a transição do filme): a capa da Jornada 2026 abre o bloco; a Estratégia 2026 e o almanaque entram direto; a Visão 2027 e a
     // capa do Sucesso entram com transição (o roteiro da viagem vem logo depois, direto); boas-vindas, nuvem de palavras, reconhecimento, intervalo, as dinâmicas do Sucesso, o Doc, 88 MPH e os créditos entram direto
-    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'nuvem', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'closing']);
+    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'nuvem', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'encerramento*', 'closing']);
     // vídeo de abertura: entra direto e já tocando; os comandos são do Doc
     r = await go('abertura'); st = await state(); assert.equal(st.cena.kind, 'abertura'); assert.equal(st.step.transition, false); assert.equal(st.cena.live.play, true); assert.equal(st.cena.name, 'Opening video');
     r = await cena('abertura', { action: 'play', on: false }); assert.equal((await state()).cena.live.play, false); r = await cena('abertura', { action: 'fim' }); assert.equal((await state()).cena.live.fim, true);
@@ -551,7 +570,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // reconhecimento pelo servidor: o estado público não entrega o vencedor antes da hora
     r = await go('reconhecimento'); await cena('reconhecimento', { action: 'fase', fase: 'premios' }); await cena('reconhecimento', { action: 'abrir', premio: 0 });
     st = await state(); assert.equal(st.cena.premios[0].vencedor, undefined); assert.ok(!JSON.stringify(st.cena).includes('For moving Phoenix'), 'a citação do vencedor não vaza');
-    const ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.cenas.config.reconhecimento.premios[0].vencedor, 1, 'o Painel do Doc sabe o vencedor'); assert.equal(ov.cenas.kinds.length, 16); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim']);
+    const ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.cenas.config.reconhecimento.premios[0].vencedor, 1, 'o Painel do Doc sabe o vencedor'); assert.equal(ov.cenas.kinds.length, 17); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim']);
     await cena('reconhecimento', { action: 'indicados' }); await cena('reconhecimento', { action: 'raio' }); await cena('reconhecimento', { action: 'vencedor' });
     st = await state(); assert.equal(st.cena.premios[0].feito, true); assert.equal(st.cena.premios[0].indicados[st.cena.premios[0].vencedor].nome, 'Caio Souza');
 
@@ -567,6 +586,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
 
     // créditos e reset do evento
     r = await go('closing'); st = await state(); assert.equal(st.block, 'closing'); assert.equal(st.creditos.blocos[0].h, 'EXECUTIVE PRODUCERS'); assert.equal(st.creditos.final.length, 5); assert.equal(st.cena, null);
+    assert.equal(st.creditos.video, '/videos/wrapped.mp4', 'o vídeo da tela multimídia do DeLorean'); assert.equal(st.creditos.videoTitulo, 'CDIO Wrapped 2026');
     r = await call('POST', '/api/admin/action', { type: 'resetEvent' }); assert.equal(r.status, 200);
     const after = (await call('GET', '/api/admin/overview')).json.cenas.state; assert.deepEqual(after.reconhecimento.feitos, []); assert.equal(after.intervalo.phase, 'idle'); assert.equal(after.mph.at, null);
     // um roteiro editado aceita cada cena uma vez só e ignora cenas desconhecidas

@@ -883,6 +883,40 @@ window.Cenas = (() => {
     }
   }
 
+  /* ================= ENCERRAMENTO =================
+   * Depois da Visão 2027: a capa com quem fecha o townhall (Claudia, Fermín e Resck). Quando o Doc pede, a DeLorean arranca,
+   * cai o raio e a frase de impacto ocupa a tela: as palavras entram uma a uma e o trecho entre *asteriscos* vem no estilo do logo. */
+  function vEncerramento(c) {
+    const [a = '', hi = '', b = ''] = String(c.frase || '').split('*').map(x => x.trim());
+    const words = a.split(/\s+/).filter(Boolean);
+    return `<div class="en-cover">${cover(c, { title: c.titulo, sub: c.sub })}</div>
+      <div class="en-frase" id="enFrase" aria-hidden="true" style="--n:${words.length}">
+        <div class="en-l1 ${hi ? '' : 'solo'}">${words.map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</div>
+        ${hi ? `<div class="en-l2"><span class="bttf">${esc(hi)}</span></div>` : ''}
+        ${b ? `<div class="en-l3"><span class="fire">${esc(b)}</span></div>` : ''}
+        <i class="en-arrow"></i>
+        ${hostsRow(c, 'center en-hosts', '')}
+      </div>`;
+  }
+  function mEncerramento(c, first) {
+    coverLive(first);
+    const fr = $('#enFrase'), on = !!c.live.frase; if (!fr) return;
+    if (first) L.enOn = null;
+    if (on === L.enOn) return;
+    const fresh = !first || now() - (c.live.at || 0) < 3000, was = L.enOn; // "fresh": o Doc acabou de pedir (com animação e som)
+    L.enOn = on; fr.setAttribute('aria-hidden', String(!on));
+    root.classList.toggle('en-now', on && !fresh); root.classList.toggle('en-on', on);
+    const h = hooks.car ? hooks.car() : null;
+    if (on && fresh) {
+      const n = +fr.style.getPropertyValue('--n') || 0, slam = 1300 + n * 140 + 250;
+      if (h && h.doWarp) h.doWarp();                                                          // a DeLorean arranca…
+      for (let i = 0; i < n; i++) later(1300 + i * 140, () => sfx('key'));                    // …as palavras entram uma a uma…
+      later(slam, () => { flash(); sfx('thunder'); later(140, () => sfx('fanfare')); });      // …e o raio cai no destaque
+      later(slam + 300, () => confetti(180, .5, .5));
+    }
+    if (!on && was) { if (hooks.remount) hooks.remount(); later(300, () => { const k = hooks.car ? hooks.car() : null; if (k && k.setEnergy) k.setEnergy(.6); }); } // de volta à capa: o carro volta
+  }
+
   /* ================= CAPA DO BLOCO JORNADA 2026 =================
    * O bloco começa pela capa (o nome e quem conduz); depois vêm a Estratégia 2026 e o almanaque de dezembro a janeiro. */
   const vCapaJornada = c => cover(c, { title: c.titulo, sub: c.sub });
@@ -1084,8 +1118,8 @@ window.Cenas = (() => {
         <div class="uv-gains"><div><strong>+14 pp</strong>BR</div><div><strong>+10 pp</strong>RP</div></div>
       </section>`;
   }
-  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, encerramento: vEncerramento, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, encerramento: mEncerramento, capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
@@ -1136,10 +1170,10 @@ window.Cenas = (() => {
   // No vídeo de abertura o fundo fica bem escuro e sem raios (calm); nas cenas com texto, um pouco mais escuro (dim);
   // no intervalo, nas capas dos blocos e nos 88 MPH, com o céu vivo.
   const calm = state => { const c = state && state.cena; return !!c && c.kind === 'abertura'; };
-  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'capajornada', 'sucessocapa'].includes(c.kind); };
+  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'encerramento', 'capajornada', 'sucessocapa'].includes(c.kind); };
   // nome para os circuitos de tempo da transição e a frase do deck
   const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], sucessocapa: ['speed', 'Your future is whatever you make it.'], capasucesso: ['speed', 'Set the time machine.'], sucfim: ['speed', 'Your future hasn\'t been written yet.'], almanaque: ['speed', 'Our year, month by month.'], reconhecimento: ['clock', 'The lightning is coming.'],
-    intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], mph: ['speed', 'Hold on…'] };
+    intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], encerramento: ['clock', 'To be continued…'], mph: ['speed', 'Hold on…'] };
   const info = state => { const c = state && state.cena; if (!c) return null; const t = TR[c.kind] || TR.agenda; return { id: 'cena:' + c.kind, type: 'cena', name: plain(c.name), tr: { kind: t[0], ms: 3600, quote: [t[1], `${c.ato ? c.ato.n + ' · ' + c.ato.nome : 'CDIO HC + BPC · 2026 Townhall'}`] } }; };
   return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, prepareOpening,
     videos: () => ({ ...Vid.has, 'suc-abertura': !!opening?.local }) };

@@ -11,7 +11,7 @@
 // As dinâmicas (Conexões e Sucesso) continuam em português e não ficam neste arquivo.
 const { kvGet, kvSet } = require('./db');
 
-const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'sucessocapa', 'capasucesso', 'sucfim', 'mph'];
+const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'encerramento', 'sucessocapa', 'capasucesso', 'sucfim', 'mph'];
 // Cenas que não são conteúdo confidencial do townhall: a nuvem de palavras (precisa dos celulares), o intervalo e as telas do
 // bloco Sucesso (a capa, o roteiro da viagem e o encerramento; as respostas da nuvem do Look Ahead continuam só no telão do Doc)
 const OPEN_KINDS = ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim'];
@@ -30,6 +30,7 @@ const META = {
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
+  encerramento: { name: 'Closing', label: 'Encerramento · Claudia, Fermín e Resck', icon: '🤝', act: 3, hint: 'depois da Visão 2027: a capa com quem fecha o townhall e, no fim, a frase de impacto em tela cheia', tr: 'To be continued…' },
   sucessocapa: { name: 'Back to Success', label: 'Sucesso · capa do bloco', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: só o título e quem apresenta (antes do roteiro da viagem)', tr: 'Your future is whatever you make it' },
   capasucesso: { name: 'Back to Success', label: 'Sucesso · roteiro da viagem', icon: '🗺️', act: 3, hint: 'o slide 2 do PPT: o roteiro da viagem em 5 paradas, com quem conduz (depois da capa do bloco)', tr: 'Set the time machine' },
   sucfim: { name: 'Back to Success', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
@@ -55,7 +56,7 @@ const UNIVOICE = {
 };
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO++ LATAM · Employee survey results', min: 10, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
-const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
+const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'encerramento', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'sucesso', 'closing'];                             // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // Jornada 2026 (v4): cada item é de um departamento; os do Consumer têm uma sub-categoria e o Consumer mostra indicadores
@@ -191,7 +192,8 @@ const INDICADORES = [
   { s: 'BT', v: '120 h/mo', l: 'manual reading saved · ANVISA' },
 ];
 
-// o terceiro stakeholder (v23 o acrescenta também ao conteúdo já salvo)
+// o terceiro e a quarta stakeholders (v23 e v25 os acrescentam também ao conteúdo já salvo)
+const GABRIELA = { nome: 'Gabriela Umada', cargo: 'Manager', area: 'CMI', video: '/videos/stakeholder-gabriela.mp4', foto: '/img/stakeholders/gabriela.jpg' };
 const RENATO = { nome: 'Renato Shayeb', cargo: 'Director', area: 'Logistics', video: '/videos/stakeholder-renato.mp4', foto: '/img/stakeholders/renato.jpg' };
 // Nos textos, *asteriscos* marcam as palavras em destaque (as que no deck aparecem "em chamas").
 const DEFAULT_CONFIG = () => ({
@@ -382,7 +384,7 @@ const DEFAULT_CONFIG = () => ({
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
       { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
-      RENATO,
+      RENATO, GABRIELA,
     ],
     exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -414,6 +416,8 @@ const DEFAULT_CONFIG = () => ({
     // quando o cronômetro zera, o telão e os celulares mostram um "alerta de emergência" (no estilo da defesa civil) chamando todo mundo de volta
     alertaTitulo: 'Emergency alert', alertaTexto: 'The break is over. The DeLorean leaves for 2027 in a moment: return to your seat now.', alertaOrigem: 'Hill Valley Civil Defense · Time Travel Division' },
   // Visão 2027: a capa do bloco (o nome do bloco, a frase e quem conduz) e, em seguida, a estratégia em tela cheia
+  // Encerramento (depois da Visão 2027): a capa com quem fecha o townhall e, quando o Doc pede, a frase de impacto em tela cheia
+  encerramento: { kicker: 'To be continued', titulo: 'Closing', sub: 'One team. One journey. The road goes on.', frase: 'Let\'s keep going *back to the future* together.' },
   visao: { kicker: 'Fast-forward to 2027', titulo: '2027 Vision', nota: 'Where we\'re going… the CDIO LATAM 2027 Strategy.', quem: 'Claudia Meira & Fermín Grandas' },
   // A capa que abre o bloco Sucesso: só o título e quem apresenta (Quem conduz cada bloco → Sucesso)
   sucessocapa: { kicker: '', titulo: 'Back to *Success*' },
@@ -448,6 +452,7 @@ const DEFAULT_CONFIG = () => ({
     univoice: ['Luciano Barbosa'],
     reconhecimento: ['Fermín Grandas'],
     visao: ['Claudia Meira', 'Fermín Grandas'],
+    encerramento: ['Claudia Meira', 'Fermín Grandas', 'Felipe Resck'],
     sucesso: ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda'],
     // participação especial nas Conexões: quem ajudou a organizar e merece o crédito, mesmo sem estar na sala
     especial: ['Vinicius Santos'], especialNota: 'Helped organize the whole event.',
@@ -469,6 +474,8 @@ const DEFAULT_CONFIG = () => ({
     // frases que passam antes dos créditos (o final estendido do deck)
     final: [['2026', 'The year we delivered'], ['Thank you', 'To every member of CDIO HC + BPC LATAM'], ['Together', 'Brazil · Mexico · River Plate · Andina'], ['Every go-live', 'Every ritual · every report · every story'], ['2027', 'Where we\'re going, we build the road together']],
     fim: 'Thank you', fimSub: 'See you in the future.',
+    // o vídeo que toca na tela multimídia do DeLorean enquanto os créditos rolam (vazio = só a tela ligada)
+    video: '/videos/wrapped.mp4', videoTitulo: 'CDIO Wrapped 2026',
   },
 });
 
@@ -582,13 +589,15 @@ function cleanSection(key, cur, p) {
       break;
     case 'intervalo': txt('kicker', 80); txt('titulo', 100); txt('texto', 300); txt('alertaTitulo', 40); txt('alertaTexto', 200); txt('alertaOrigem', 80); if (p.min !== undefined) out.min = int(p.min, 1, 120, cur.min); break;
     case 'visao': txt('kicker', 100); txt('titulo', 80); txt('nota', 100); txt('quem', 80); break;
+    case 'encerramento': txt('kicker', 100); txt('titulo', 80); txt('sub', 160); txt('frase', 160); break;
     case 'mph': txt('kicker', 80); txt('antes', 160); txt('chegada', 60); txt('depois', 160); txt('quem', 80); break;
     case 'anfitrioes':
       for (const k of [...HOST_KEYS, 'especial']) if (Array.isArray(p[k])) out[k] = p[k].slice(0, 6).map(x => clip(x, 60)).filter(Boolean);
       txt('especialNota', 120);
       break;
     case 'creditos':
-      txt('fim', 40); txt('fimSub', 80);
+      txt('fim', 40); txt('fimSub', 80); txt('videoTitulo', 40);
+      if (p.video !== undefined) { const u = url(p.video); if (String(p.video || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// ou /videos/.', 400); out.video = u; }
       if (Array.isArray(p.blocos)) out.blocos = p.blocos.slice(0, 20).map(x => ({ h: clip(x && x.h, 60), l: (Array.isArray(x && x.l) ? x.l : []).slice(0, 12).map(y => clip(y, 100)).filter(Boolean) })).filter(x => x.h && x.l.length);
       if (Array.isArray(p.final)) out.final = p.final.slice(0, 8).map(x => [clip(x && x[0], 40), clip(x && x[1], 100)]).filter(x => x[0]);
       break;
@@ -618,6 +627,7 @@ const defaultState = () => ({
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
   reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], voz: -1, vozVistas: [], vozPaused: false }, // voz: a carta do stakeholder aberta (vídeo no telão)
   intervalo: { phase: 'idle', endsAt: null, remaining: null, alerta: null },                 // alerta: quando o "alerta de emergência" de volta do intervalo foi disparado
+  encerramento: { frase: false, at: 0 },                                                                 // frase: false = a capa com quem conduz · true = a frase de impacto em tela cheia
   visao: { intro: false, aberta: false, video: null },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
   sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2), desde quando e se o vídeo está pausado
   mph: { at: null },
@@ -640,7 +650,8 @@ const defaultState = () => ({
 // v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
 // v22: a página 88 MPH saiu (o item da agenda vira "Closing", ligado aos créditos) · UniVoice 2026 CDIO++ LATAM
 // v23: Renato Shayeb, o terceiro stakeholder · v24: o vídeo de abertura vem com o app (/videos/abertura.mp4)
-const CONFIG_VERSION = 24;
+// v25: Gabriela Umada, a quarta stakeholder · a página de encerramento (Claudia, Fermín e Resck) · o vídeo Wrapped nos créditos
+const CONFIG_VERSION = 25;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
@@ -700,6 +711,8 @@ function createCenas() {
   if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
   if (savedV < 24 && config.abertura && !config.abertura.video) config.abertura.video = '/videos/abertura.mp4'; // quem ainda não tinha posto um vídeo
   if (savedV < 23) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 4 && !V.some(v => v && /Renato/i.test(v.nome || ''))) V.push({ ...RENATO }); }
+  if (savedV < 25 && config.creditos && config.creditos.video === undefined) { config.creditos.video = DEFAULT_CONFIG.creditos.video; config.creditos.videoTitulo = DEFAULT_CONFIG.creditos.videoTitulo; } // os créditos agora são dentro do DeLorean, com o vídeo Wrapped
+  if (savedV < 25) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 4 && !V.some(v => v && /Gabriela/i.test(v.nome || ''))) V.push({ ...GABRIELA }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }
     if (it.ref === 'univoice' && it.d === '2026 CDIO LATAM · Employee survey results') it.d = '2026 CDIO++ LATAM · Employee survey results';
@@ -779,7 +792,7 @@ function createCenas() {
     // posição de cada item no roteiro (pelo passo a que ele corresponde), para marcar o que já passou e o que está no ar
     const steps = (ctx && ctx.steps) || [], cur = ctx ? ctx.index : -1;
     // (o item "2026 Journey" começa na capa do bloco; o "Success", na capa do Sucesso)
-    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['sucessocapa', 'capasucesso', 'sucesso'] };
+    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['sucessocapa', 'capasucesso', 'sucesso'], closing: ['encerramento', 'closing'] }; // (e o "Closing", na página de encerramento)
     const at = ref => steps.findIndex(s => (ALIAS[ref] || [ref]).includes(s.type === 'cena' ? s.cena : s.type));
     const itens = a.itens.map((x, i) => { const start = t; t += x.min; const pos = x.ref ? at(x.ref) : -1; return { ...x, i, hora: f(start), fim: f(t), pos }; });
     // o item "no ar" é o último cujo passo já chegou (os passos entre dois itens, como as dinâmicas do Sucesso, contam para o anterior)
@@ -820,6 +833,7 @@ function createCenas() {
           live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, voz: s.voz, vozVistas: s.vozVistas, vozPaused: !!s.vozPaused, sorteioMs: DRAW_MS } };
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
+      case 'encerramento': return { ...base, ...config.encerramento, quem: names(hosts('encerramento')), live: { ...state.encerramento } };
       case 'visao': return { ...base, ...config.visao, quem: names(hosts('visao')) || config.visao.quem, src: '/estrategia-2027.html', live: { ...state.visao } };
       case 'mph': return { ...base, ...config.mph, live: { ...state.mph } };
       default: return base;
@@ -1052,6 +1066,10 @@ function createCenas() {
         else if (a.action === 'video' && state.visao.aberta && state.visao.intro) state.visao.video = { play: !!a.on, at: Math.max(now(), (state.visao.video?.at || 0) + 1) };
         else fail('Comando inválido.', 400);
         return emit();
+      case 'encerramento': // a capa com quem conduz → a frase de impacto em tela cheia (e de volta)
+        if (a.action !== 'frase') fail('Comando inválido.', 400);
+        Object.assign(state.encerramento, { frase: a.on === undefined ? true : !!a.on, at: now() });
+        return emit();
       case 'mph': if (a.action === 'go') state.mph.at = now(); else if (a.action === 'reset') state.mph.at = null; else fail('Comando inválido.', 400); return emit(a.action === 'go' ? { title: '88 MPH!', body: config.mph.chegada } : null);
       default: fail('Esta cena não tem comandos.', 400);
     }
@@ -1064,6 +1082,7 @@ function createCenas() {
     if (kind === 'ia26') Object.assign(state.ia26, defaultState().ia26); // o bloco começa pela pergunta
     if (kind === 'univoice') state.univoice.resultados = false;
     if (kind === 'plano26') state.plano26.foco = 0;
+    if (kind === 'encerramento') Object.assign(state.encerramento, { frase: false, at: now() });                                    // começa pela capa
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela
     if (kind === 'almanaque') { state.almanaque.mes = 11; startPlay(); }

@@ -52,6 +52,7 @@ function defaultSteps() {
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
+    cena('encerramento'),               // quem fecha o townhall e a frase de impacto
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
 }
@@ -306,6 +307,15 @@ class Engine {
         if (n >= 0 && a > n) st.splice(n, 0, st.splice(a, 1)[0]);
       }
       this.settings.aberturaAntesV1 = true;
+    }
+    // A página de encerramento (Claudia, Fermín e Resck + a frase de impacto) entra depois da Visão 2027, antes dos créditos. Vale uma vez.
+    if (!this.settings.encerramentoV1) {
+      const st = this.settings.steps;
+      if (Array.isArray(st) && st.length && !st.some(x => x && x.type === 'cena' && x.cena === 'encerramento')) {
+        const v = st.findIndex(x => x && x.type === 'cena' && x.cena === 'visao'), c = st.findIndex(x => x && x.type === 'closing'), at = v >= 0 ? v + 1 : c;
+        if (at >= 0) { const ids = new Set(st.map(x => x && x.id)); let n = st.length + 1; while (ids.has('p' + n)) n++; st.splice(at, 0, { id: 'p' + n, type: 'cena', cena: 'encerramento' }); }
+      }
+      this.settings.encerramentoV1 = true;
     }
     // Roteiro guardado (Preparar → Roteiro): passos de blocos que saíram do app são descartados; vazio = o roteiro padrão
     const steps = cleanSteps(this.settings.steps);

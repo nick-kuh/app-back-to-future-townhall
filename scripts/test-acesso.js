@@ -19,7 +19,7 @@ const { kvGet, kvSet } = require('../server/db');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → nuvem de palavras → vídeo de abertura → boas-vindas → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  const defaultKinds = ['checkin', 'abertura', 'nuvem', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'closing'];
+  const defaultKinds = ['checkin', 'abertura', 'nuvem', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'encerramento', 'closing'];
   assert.deepEqual(e.settings.steps.map(kind), defaultKinds);
   assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[2].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
@@ -127,6 +127,16 @@ const { kvGet, kvSet } = require('../server/db');
     assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['c1', 'c2', 'c3', 'c4', 'c5'], 'trocada de novo à mão, a ordem fica');
     kvSet('settings', keep);
   }
+  { // a página de encerramento entra no roteiro guardado, depois da Visão 2027 (uma vez só: tirada à mão, não volta)
+    const keep = kvGet('settings'), s5 = { ...keep, steps: [{ id: 'p1', type: 'checkin' }, { id: 'p2', type: 'cena', cena: 'visao' }, { id: 'p3', type: 'closing' }] };
+    delete s5.encerramentoV1; kvSet('settings', s5);
+    const e5 = new Engine(); assert.deepEqual(e5.settings.steps.map(x => x.cena || x.type), ['checkin', 'visao', 'encerramento', 'closing']); assert.equal(new Set(e5.settings.steps.map(x => x.id)).size, 4, 'o passo novo tem um id só dele');
+    e5.settings.steps = e5.settings.steps.filter(x => x.cena !== 'encerramento'); e5.save();
+    assert.deepEqual(new Engine().settings.steps.map(x => x.cena || x.type), ['checkin', 'visao', 'closing'], 'tirada à mão, ela não volta');
+    const s6 = { ...keep, steps: [{ id: 'q1', type: 'checkin' }, { id: 'q2', type: 'closing' }] }; delete s6.encerramentoV1; kvSet('settings', s6);
+    assert.deepEqual(new Engine().settings.steps.map(x => x.cena || x.type), ['checkin', 'encerramento', 'closing'], 'sem a Visão 2027 no roteiro: entra antes dos créditos');
+    kvSet('settings', keep);
+  }
   // o passo no ar que continua no roteiro continua no ar; roteiro vazio = o roteiro padrão
   kvSet('state', { ...kvGet('state'), step: 'a7', block: 'doc' }); const e3 = new Engine(); assert.equal(e3.state.step, 'a7'); assert.equal(e3.state.block, 'doc');
   kvSet('settings', { ...kvGet('settings'), steps: [{ id: 'z', type: 'reflexao' }] }); assert.deepEqual(new Engine().settings.steps.map(kind), defaultKinds);
@@ -173,7 +183,7 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview')).status, 401); assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'errada' })).status, 401);
     assert.match((await call('GET', '/dinamicas')).text, /id="loginForm"/, 'o painel das dinâmicas tem o seu endereço');
     const ovM = (await call('GET', '/api/admin/overview', undefined, M)).json, steps = ovM.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.activity || s.type) === k).id;
-    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 22);
+    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 23);
     assert.equal(ovM.state.screen.qrVisible, false);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, T); assert.equal(r.status, 403);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, M); assert.equal(r.status, 200);
