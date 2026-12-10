@@ -573,7 +573,7 @@ organiza o evento.
 - **Som** (botões no topo do Painel do Doc, sempre à mão): a música vem só do **🎧 Spotify** (a sua conta, veja abaixo),
   com **🔇 Sem música** para silenciar. São dois volumes separados: **🎧** (a música do Spotify) e **🔊** (os efeitos
   sonoros do telão, altos por padrão). Os efeitos são gerados no navegador (`public/trilha.js`, Web Audio), sem arquivos,
-  e tocam em todas as cenas (capas, plano de voo, boas-vindas, slides, revelações, sorteios, prêmios, Conexões e créditos),
+  e tocam em todas as cenas (capas, plano de voo, boas-vindas, slides, revelações, sorteios, prêmios, Conexões e créditos) e em cada raio no carro (o choque quando alguém faz o check-in, as faíscas e a arrancada),
   com ou sem música. Exibir um bloco de fala desliga a música; no intervalo, o Spotify entra (dá para mudar em Config).
   - Os efeitos saem do **computador do telão**; na primeira vez é preciso **clicar uma vez na tela do
     telão** (os navegadores só liberam áudio depois de um gesto). O painel avisa se falta esse clique.

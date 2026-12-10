@@ -137,6 +137,13 @@
     S.car = cv && window.Delorean3D ? Delorean3D.car(cv) : null;
     S.energy = 0;
     if (!S.car) return;
+    { // cada raio no carro tem som: a carga (alguém fez o check-in, chegou uma resposta), as faíscas e a arrancada
+      const car = S.car, fx = (n, a) => { if (window.Trilha) Trilha.sfx(n, a); };
+      const charge = car.charge.bind(car), spark = car.spark.bind(car), warp = car.doWarp.bind(car);
+      car.charge = e => { charge(e); fx('zap', e); };
+      car.spark = () => { spark(); fx('crackle'); };
+      car.doWarp = () => { const go = car.warp < 0; warp(); if (go) fx('warp', 1.3); };
+    }
     if (key === 'welcome') setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), false);
     if (key === 'roundEnd') { setEnergy(1, false); setTimeout(() => S.car && S.car.doWarp(), 500); }
   }

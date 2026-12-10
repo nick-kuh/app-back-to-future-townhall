@@ -7,6 +7,7 @@
  *   Trilha.locked     true quando há som pedido mas o navegador ainda não liberou
  *   Trilha.sfx(nome, arg, atraso)
  *     'blip' · 'reveal' · 'fanfare' · 'whoosh' · 'roll' · 'key' · 'hum' · 'thunder' · 'warp' · 'alarm'
+ *     'zap' (o raio carrega o carro) · 'crackle' (faísca no carro)
  *     'tick' · 'tick30' · 'timeup' (sons do cronômetro: seguem o botão "Bipes")
  *   Trilha.countdown(id, ms)   bipes do cronômetro: um "pi" aos 30 s e um por segundo nos últimos 10 s
  */
@@ -86,6 +87,27 @@
         [523, 659, 784, 1047].forEach((f, i) => beep(f, t + i * .09, .18, .08, 'square'));
         [523, 659, 784, 1047, 1319].forEach(f => beep(f, t + .42, 1.3, .05, 'triangle'));
         noise(t + .4, .9, .05, 6000, 900);
+      } else if (name === 'zap') { // o raio cai no carro e carrega o Flux Capacitor: estalo, choque elétrico e a carga subindo
+        const e = Math.max(0, Math.min(1, arg || .5)), dur = .7;
+        const hp = ctx.createBiquadFilter(), n = ctx.createBufferSource(), ng = ctx.createGain();
+        hp.type = 'highpass'; hp.frequency.value = 1800; n.buffer = io.noise; n.loop = true;
+        ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.32, t + .006); ng.gain.exponentialRampToValueAtTime(.05, t + .08); ng.gain.exponentialRampToValueAtTime(.0001, t + .35);
+        n.connect(hp); hp.connect(ng); ng.connect(io.fx); n.start(t, Math.random() * .5); n.stop(t + .4);
+        const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(160 + 260 * e, t + dur);
+        lfo.type = 'square'; lfo.frequency.value = 38; lg.gain.value = 60; lfo.connect(lg); lg.connect(o.frequency);
+        f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(2600, t + dur); f.Q.value = 1.4;
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(io.fx); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+        beep(660 + 660 * e, t + .18, .32, .06, 'sine'); beep(990 + 990 * e, t + .3, .38, .05, 'sine'); // a carga subindo (mais aguda quanto mais cheio)
+        noise(t, .5, .08, 2200, 120);
+      } else if (name === 'crackle') { // faísca no carro: um estalo curto
+        const hp = ctx.createBiquadFilter(), n = ctx.createBufferSource(), ng = ctx.createGain();
+        hp.type = 'highpass'; hp.frequency.value = 2500 + Math.random() * 2000; n.buffer = io.noise; n.loop = true;
+        for (let i = 0, at = t; i < 2 + (Math.random() * 3 | 0); i++, at += .025 + Math.random() * .04) {
+          ng.gain.setValueAtTime(.0001, at); ng.gain.exponentialRampToValueAtTime(.12, at + .004); ng.gain.exponentialRampToValueAtTime(.0001, at + .03);
+        }
+        n.connect(hp); hp.connect(ng); ng.connect(io.fx); n.start(t, Math.random() * .5); n.stop(t + .25);
       } else if (name === 'whoosh') { // troca de slide ou de tela: um sopro rápido
         noise(t, .45, .09, 500, 4200);
       } else if (name === 'timeup') { beep(440, t, .35, .12, 'square'); beep(440, t + .5, .35, .12, 'square'); beep(880, t + 1, .6, .12, 'square'); }
