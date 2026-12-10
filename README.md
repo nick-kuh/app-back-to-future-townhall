@@ -132,9 +132,9 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | Ato | Passo do roteiro | O que é |
 |---|---|---|
 | I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e a pergunta da nuvem de palavras |
-| | ☁️ Nuvem de palavras 📱 | o telão mostra a nuvem com as respostas dadas no check-in e recebe novas respostas enquanto está no ar |
 | | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
-| | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
+| | ☁️ Nuvem de palavras 📱 | o telão mostra a nuvem com as respostas dadas no check-in e recebe novas respostas enquanto está no ar |
+| | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e os nomes de quem fala |
 | | 🗺️ Plano de voo | a sequência do dia em 4 atos. No telão, um destaque suave passeia pelos itens |
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
@@ -161,9 +161,10 @@ conduz, para quem ajudou a organizar e merece o crédito mesmo sem estar na sala
 
 Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 
-- **Vídeo de abertura:** o jeito mais seguro é **arrastar o arquivo do vídeo para a tela do telão** (ou clicar na tela do
-  telão para escolher o arquivo). Ele fica **guardado no navegador do telão**: pode carregar dias antes, fechar e abrir de
-  novo, que continua lá (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
+- **Vídeo de abertura:** o vídeo já vem com o app (`public/videos/abertura.mp4`, a montagem v11) e o telão o toca pelo site.
+  Para trocar, informe outro endereço em Preparar → Agenda e cenas → Vídeo de abertura, ou deixe o endereço vazio e
+  **arraste o arquivo do vídeo para a tela do telão** (ou clique na tela do telão para escolher o arquivo): ele fica
+  **guardado no navegador do telão** (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
   padrão o vídeo começa quando o passo entra no ar; os botões são `▶ Tocar`, `⏸ Pausar`, `↺ Tocar do começo` e
   `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
@@ -749,7 +750,7 @@ O painel tem duas áreas.
 
 **▶ Ao vivo** (é onde você fica durante o evento)
 
-- À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
+- À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Nuvem de palavras → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
   How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → capa do Sucesso → roteiro da viagem → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento

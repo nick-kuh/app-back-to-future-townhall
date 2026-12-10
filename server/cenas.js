@@ -199,7 +199,7 @@ const DEFAULT_CONFIG = () => ({
   atos: ['Reconnect', 'Rewind 2026', 'Recognize', 'Fast-forward 2027'],
   // Vídeo de abertura: o endereço do arquivo (https://… ou caminho do site). Vazio = o arquivo é arrastado para a tela do telão
   // (ele fica guardado no navegador do telão). auto: começa a tocar assim que o passo entra no ar.
-  abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '', auto: true },
+  abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '/videos/abertura.mp4', auto: true },
   agenda: {
     kicker: 'Run of show · The Garage', titulo: 'Today\'s *flight plan*', inicio: '14:00',
     // ato (1 a 4) · título · detalhe · minutos · passo do roteiro
@@ -639,8 +639,8 @@ const defaultState = () => ({
 // v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
 // v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
 // v22: a página 88 MPH saiu (o item da agenda vira "Closing", ligado aos créditos) · UniVoice 2026 CDIO++ LATAM
-// v23: Renato Shayeb, o terceiro stakeholder
-const CONFIG_VERSION = 23;
+// v23: Renato Shayeb, o terceiro stakeholder · v24: o vídeo de abertura vem com o app (/videos/abertura.mp4)
+const CONFIG_VERSION = 24;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
@@ -698,6 +698,7 @@ function createCenas() {
   if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
   if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
+  if (savedV < 24 && config.abertura && !config.abertura.video) config.abertura.video = '/videos/abertura.mp4'; // quem ainda não tinha posto um vídeo
   if (savedV < 23) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 4 && !V.some(v => v && /Renato/i.test(v.nome || ''))) V.push({ ...RENATO }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }

@@ -37,8 +37,8 @@ function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
   return [
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
-    cena('nuvem'),                      // a pergunta respondida no check-in vira a nuvem de palavras
     cena('abertura'),                   // quando o evento começa: o vídeo de abertura
+    cena('nuvem'),                      // a pergunta respondida no check-in vira a nuvem de palavras
     cena('boasvindas'),                 // boas-vindas
     cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
@@ -297,6 +297,15 @@ class Engine {
     if (!this.settings.semMphV1) {
       if (Array.isArray(this.settings.steps)) this.settings.steps = this.settings.steps.filter(x => !(x && x.type === 'cena' && x.cena === 'mph'));
       this.settings.semMphV1 = true;
+    }
+    // O vídeo de abertura passou para antes da nuvem de palavras (check-in → vídeo → nuvem → boas-vindas). Vale uma vez.
+    if (!this.settings.aberturaAntesV1) {
+      const st = this.settings.steps;
+      if (Array.isArray(st)) {
+        const n = st.findIndex(x => x && x.type === 'cena' && x.cena === 'nuvem'), a = st.findIndex(x => x && x.type === 'cena' && x.cena === 'abertura');
+        if (n >= 0 && a > n) st.splice(n, 0, st.splice(a, 1)[0]);
+      }
+      this.settings.aberturaAntesV1 = true;
     }
     // Roteiro guardado (Preparar → Roteiro): passos de blocos que saíram do app são descartados; vazio = o roteiro padrão
     const steps = cleanSteps(this.settings.steps);

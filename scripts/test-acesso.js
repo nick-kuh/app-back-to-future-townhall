@@ -19,9 +19,9 @@ const { kvGet, kvSet } = require('../server/db');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → nuvem de palavras → vídeo de abertura → boas-vindas → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'closing'];
+  const defaultKinds = ['checkin', 'abertura', 'nuvem', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'closing'];
   assert.deepEqual(e.settings.steps.map(kind), defaultKinds);
-  assert.equal(e.settings.steps[2].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[1].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
+  assert.equal(e.settings.steps[1].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[2].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
   assert.equal(e.settings.transitionSeconds, 1.5, 'a transição entre blocos ficou mais rápida (o salto relâmpago de 1,5 s)'); assert.equal(e.publicState().settings.transitionSeconds, 1.5);
   const id = k => e.settings.steps.find(x => kind(x) === k).id;
@@ -45,7 +45,8 @@ const { kvGet, kvSet } = require('../server/db');
   // as respostas são aceitas do check-in até o passo da nuvem; as nuvens só aparecem nesse passo; depois dele, fecha
   e.applyStep(id('checkin')); w = e.publicState().words;
   assert.equal(w.open, true); assert.equal(w.live, false); assert.deepEqual(w.clouds, [[]]); assert.equal(w.count, 2);
-  for (const k of ['abertura', 'boasvindas', 'agenda', 'connections', 'almanaque', 'closing']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, false, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[]]); assert.equal(x.count, 2); }
+  e.applyStep(id('abertura')); w = e.publicState().words; assert.equal(w.open, true, 'durante o vídeo de abertura (antes da nuvem) ainda dá para responder'); assert.equal(w.live, false);
+  for (const k of ['boasvindas', 'agenda', 'connections', 'almanaque', 'closing']) { e.applyStep(id(k)); const x = e.publicState().words; assert.equal(x.open, false, k); assert.equal(x.live, false, k); assert.deepEqual(x.clouds, [[]]); assert.equal(x.count, 2); }
   // sem o passo da nuvem no roteiro, as perguntas não aparecem
   const full = e.settings.steps.map(x => ({ ...x })); e.updateSettings({ steps: full.filter(x => x.cena !== 'nuvem') }); e.applyStep(e.settings.steps[0].id); assert.equal(e.publicState().words.open, false);
   e.updateSettings({ steps: full }); assert.ok(e.settings.steps.some(x => x.cena === 'nuvem')); e.applyStep(id('checkin')); assert.equal(e.publicState().words.open, true);
@@ -116,6 +117,14 @@ const { kvGet, kvSet } = require('../server/db');
     const e3 = new Engine(); assert.deepEqual(e3.settings.steps.map(x => x.id), ['b1', 'b3'], 'a página 88 MPH sai do roteiro guardado');
     e3.settings.steps = [...e3.settings.steps, { id: 'b4', type: 'cena', cena: 'mph' }]; e3.save();
     assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['b1', 'b3', 'b4'], 'colocada de volta à mão, ela fica');
+    kvSet('settings', keep);
+  }
+  { // o vídeo de abertura passa para antes da nuvem no roteiro guardado (uma vez só; o resto fica na ordem em que estava)
+    const keep = kvGet('settings'), s4 = { ...keep, steps: [{ id: 'c1', type: 'checkin' }, { id: 'c2', type: 'cena', cena: 'nuvem' }, { id: 'c3', type: 'cena', cena: 'abertura', transition: false }, { id: 'c4', type: 'cena', cena: 'boasvindas' }, { id: 'c5', type: 'closing' }] };
+    delete s4.aberturaAntesV1; kvSet('settings', s4);
+    const e4 = new Engine(); assert.deepEqual(e4.settings.steps.map(x => x.id), ['c1', 'c3', 'c2', 'c4', 'c5'], 'check-in → vídeo de abertura → nuvem → boas-vindas');
+    e4.settings.steps = [e4.settings.steps[0], e4.settings.steps[2], e4.settings.steps[1], ...e4.settings.steps.slice(3)]; e4.save();
+    assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['c1', 'c2', 'c3', 'c4', 'c5'], 'trocada de novo à mão, a ordem fica');
     kvSet('settings', keep);
   }
   // o passo no ar que continua no roteiro continua no ar; roteiro vazio = o roteiro padrão

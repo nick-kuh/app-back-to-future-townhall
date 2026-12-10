@@ -247,7 +247,7 @@ window.Cenas = (() => {
       const html = `<span class="w ${on ? 'fire' : ''}" style="--i:${i++}">${esc(w.replace(/\*/g, ''))}</span>`; if (close) on = false; return html;
     }).join(' ');
     return `${head(c)}<div class="bv-quote">${words}</div>
-      <div class="bv-people">${(c.pessoas || []).map(p => `<div class="cn-person">${faces(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.papel)}</small></div></div>`).join('')}</div>
+      <div class="bv-people">${(c.pessoas || []).map(p => `<div class="cn-person">${faces(p)}<div><b>${esc(p.nome)}</b></div></div>`).join('')}</div>
       ${strip(c.faixa)}`;
   }
 
