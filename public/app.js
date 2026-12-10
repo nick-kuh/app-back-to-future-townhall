@@ -132,6 +132,8 @@
 
   /* ---------------- util ---------------- */
   const serverNow = () => Date.now() + S.offset;
+  // Sorteio do Sucesso: o telão gira os nomes por 2,4 s antes de revelar. O celular espera a mesma revelação (não entrega o nome antes do telão).
+  const DRAW_SPIN = 2400, drawSpinning = d => !!d && serverNow() - d.at < DRAW_SPIN;
   const ledNow = () => { const d = new Date(serverNow()); return `${MONTHS[d.getMonth()]} ${pad(d.getDate())} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const roundEra = r => { const e = (S.state && S.state.conn.eras[ERA_KEYS[(Math.max(1, r) - 1) % 3]]) || { key: '', label: '', year: '', led: '' }; return { ...e, label: t('eras')[e.key] || e.label }; };
   function toast(msg, err) {
@@ -147,7 +149,7 @@
       const c = S.audio, seq = kind === 'end' ? [880, 660, 440] : kind === 'result' ? [523, 659, 784, 1046] : [660, 880];
       seq.forEach((f, i) => {
         const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f;
-        g.gain.setValueAtTime(.06, c.currentTime + i * .16); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + i * .16 + .15);
+        g.gain.setValueAtTime(.2, c.currentTime + i * .16); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + i * .16 + .15);
         o.connect(g).connect(c.destination); o.start(c.currentTime + i * .16); o.stop(c.currentTime + i * .16 + .16);
       });
     } catch { /* ignora */ }
@@ -179,7 +181,7 @@
       const t0 = c.currentTime + .05;
       for (let i = 0; i < 4; i++) for (const f of [853, 960]) { // as duas notas dos alertas de emergência, em 4 toques
         const o = c.createOscillator(), g = c.createGain(), at = t0 + i * 1.15; o.type = 'square'; o.frequency.value = f;
-        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.09, at + .02); g.gain.setValueAtTime(.09, at + .78); g.gain.linearRampToValueAtTime(0, at + .82);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.25, at + .02); g.gain.setValueAtTime(.25, at + .78); g.gain.linearRampToValueAtTime(0, at + .82);
         o.connect(g).connect(c.destination); o.start(at); o.stop(at + .85);
       }
     } catch { /* sem áudio */ }
@@ -378,7 +380,7 @@
     const pr = currentPresentation();
     if (pr) {
       const su = S.me.sucesso || {}, d = pr.draw;
-      return ['presentation', pr.roomId, pr.activityId, sucPhase(pr), (pr.live && pr.live.roundId) || '', (su.answers || []).length, su.drawn ? 'eu' : '', d ? d.at : '', S.pendingAnswer ? 'pend' : '', sitsOut('sucesso') ? 'fora' : '', S.lang].join('|');
+      return ['presentation', pr.roomId, pr.activityId, sucPhase(pr), (pr.live && pr.live.roundId) || '', (su.answers || []).length, su.drawn && !drawSpinning(d) ? 'eu' : '', d ? d.at + (drawSpinning(d) ? 's' : '') : '', S.pendingAnswer ? 'pend' : '', sitsOut('sucesso') ? 'fora' : '', S.lang].join('|');
     }
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
@@ -570,7 +572,10 @@
     const timer = l.endsAt || ph === 'paused' ? `<span class="suc-timer">⏱ <b id="sucTimer">--:--</b></span>` : '<span></span>';
     const myAnswers = mine.length ? `<div class="panel"><div class="kicker">${esc(t('myAnswers', mine.length))}</div>${mine.map(a => `<p class="myans">“${esc(a.answer)}”${a.anonymous ? ` <span class="small">· ${esc(t('noName'))}</span>` : ''}</p>`).join('')}</div>` : '';
     let body;
-    if (su.drawn) {
+    if (drawSpinning(draw)) { // o telão ainda está girando os nomes: suspense aqui também
+      body = `<div class="panel glow center"><div class="kicker">${esc(t('drawn'))}</div><div class="clap" style="animation:spin 0.8s linear infinite;display:inline-block">🎲</div>
+          <p class="muted" style="margin-top:10px">${esc(L('Drawing a traveler… eyes on the big screen!', 'Sorteando um viajante… olhos no telão!', 'Sorteando un viajero… ¡ojos en la pantalla!'))}</p></div>${myAnswers}`;
+    } else if (su.drawn) {
       body = `<div class="panel glow drawn"><div class="kicker">${esc(t('drawn'))}</div><h2>${esc(t('itsYou', first(me.name)))}</h2>
           <p class="myans">“${esc(su.drawnAnswer || '')}”</p>
           ${l.guide ? `<div class="guide">${l.guide.map(g => `<span>${esc(S.lang === 'es' ? GUIDE_ES[g] || g : g)}</span>`).join('<i>→</i>')}</div>` : ''}
@@ -653,9 +658,8 @@
       const f = l.fase || 'slide7', vid = f === 'video1' || f === 'video2';
       const msg = f === 'nuvem' ? tx('☁️ No telão: a nuvem com as respostas da pergunta 4 (Look Ahead).', '☁️ En la pantalla: la nube con las respuestas de la pregunta 4 (Look Ahead).')
         : vid ? tx('🎬 Passando agora · olhe para o telão.', '🎬 En pantalla ahora · mira la pantalla.')
-        : f === 'fim' ? tx('⚡ Obrigado(a)! Destino: 2027.', '⚡ ¡Gracias! Destino: 2027.')
         : tx('👀 Olhe para o telão.', '👀 Mira la pantalla.');
-      const big = f === 'slide8' || f === 'fim' ? tx('É sobre o que podemos conquistar com ela.', 'Es sobre lo que podemos lograr con ella.') : f === 'nuvem' ? tx('Como será o sucesso em 2027?', '¿Qué será el éxito en 2027?') : tx('De Volta ao Presente', 'De Vuelta al Presente');
+      const big = f === 'slide8' ? tx('É sobre o que podemos conquistar com ela.', 'Es sobre lo que podemos lograr con ella.') : f === 'nuvem' ? tx('Como será o sucesso em 2027?', '¿Qué será el éxito en 2027?') : tx('De Volta ao Presente', 'De Vuelta al Presente');
       return `<div class="spacer"></div>${logo(true, 'dim')}
         <div class="standby cena-look">
           <div class="kicker">${esc(tx('Frente 3 · De Volta para o Sucesso', 'Frente 3 · De Vuelta al Éxito'))}</div><i class="st-arrow"></i>

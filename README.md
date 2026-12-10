@@ -141,15 +141,15 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🧭 Estratégia 2026 | o **plano estratégico LATAM GDT 2026** no visual do filme: o destino (Desire at Scale), os três motores (Growth, Operational Effectiveness, Net Productivity) e a estrada (Governance & Culture) |
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v5): 12 meses, 93 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 73 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
-| | 📊 UniVoice 2026 CDIO LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
+| | 📊 UniVoice 2026 CDIO++ LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
 | III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | "Back to Success": só o título e quem apresenta, com a transição do filme |
 | | 🗺️ Sucesso · roteiro da viagem | o **slide 2** do deck, em inglês: "The journey plan", com as 5 paradas (Define, Look Back, Share, Look Ahead, Reflect) e quem conduz (entra direto) |
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
-| | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento** → "Obrigado(a)! Destino: 2027" |
+| | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento**; quando ele acaba, o roteiro vai sozinho para a **Visão 2027** |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
-| | 🏎️ 88 MPH · Encerramento | o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
+| | 🏎️ 88 MPH · Encerramento | saiu do roteiro padrão (continua disponível em Preparar → Roteiro): o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
 | | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
 
 **Quem conduz cada bloco.** O telão mostra o nome e a foto de perfil de quem conduz (placas como as das boas-vindas):
@@ -179,7 +179,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   pela página da estratégia ocupando a tela inteira (sem moldura, sem relógio); `← Voltar para a capa do bloco` desfaz.
 - **Intervalo:** além do cronômetro, `🚨 Chamar todo mundo de volta agora` e `🔕 Silenciar o alerta`.
 - **Sucesso · encerramento:** `Slide 8 →` → `🎬 Tocar o vídeo de abertura` → nuvem com as respostas da pergunta 4
-  (Look Ahead). Clique em `🎬 Vídeo de encerramento agora` ou use o passador quando quiser avançar. O segundo vídeo termina na tela "Obrigado(a)!".
+  (Look Ahead). Clique em `🎬 Vídeo de encerramento agora` ou use o passador quando quiser avançar. Quando o segundo vídeo termina, o roteiro segue sozinho para a Visão 2027.
   - Durante os vídeos, use `⏸ Pausar o vídeo` e `▶ Continuar o vídeo`. O passador pede **dois toques** para pular um vídeo.
   - Os botões também permitem voltar uma fase, tocar de novo e escolher qualquer fase na barra de detalhes do topo.
   - Deixe o telão aberto desde a capa do Sucesso. Ele prepara uma cópia local da abertura. Nos slides 7 e 8, o painel mostra
@@ -570,14 +570,14 @@ organiza o evento.
 - **O fundo roda em loop em todos os blocos**, no telão e nos celulares (o céu e a estrada nunca ficam parados).
   O que muda é só o brilho: mais escuro nas telas calmas e na estratégia 2027, um pouco mais escuro nas cenas com
   texto, e vivo nas dinâmicas, no intervalo e nos 88 MPH.
-- **Som** (botões no topo do Painel do Doc, sempre à mão): **🎵 Música** (animada),
-  **🎼 Trilha sonora** (fundo calmo), **🎧 Spotify** (a música da sua conta, veja abaixo) e **🔇 Sem áudio**, mais o volume. A música é original, gerada
-  no navegador (`public/trilha.js`, Web Audio), sem arquivos. Exibir um bloco de fala desliga o som
-  (dá para mudar em Config).
-  - O som sai do **computador do telão**; na primeira vez é preciso **clicar uma vez na tela do
+- **Som** (botões no topo do Painel do Doc, sempre à mão): a música vem só do **🎧 Spotify** (a sua conta, veja abaixo),
+  com **🔇 Sem música** para silenciar. São dois volumes separados: **🎧** (a música do Spotify) e **🔊** (os efeitos
+  sonoros do telão, altos por padrão). Os efeitos são gerados no navegador (`public/trilha.js`, Web Audio), sem arquivos,
+  e tocam em todas as cenas (capas, plano de voo, boas-vindas, slides, revelações, sorteios, prêmios, Conexões e créditos),
+  com ou sem música. Exibir um bloco de fala desliga a música; no intervalo, o Spotify entra (dá para mudar em Config).
+  - Os efeitos saem do **computador do telão**; na primeira vez é preciso **clicar uma vez na tela do
     telão** (os navegadores só liberam áudio depois de um gesto). O painel avisa se falta esse clique.
-    Em "SOM · telão ⇄" dá para trocar para o som sair do computador do painel.
-  - Em Config dá para informar o endereço de um **arquivo de áudio próprio** para cada botão.
+    Em "EFEITOS · telão ⇄" dá para trocar para os efeitos saírem do computador do painel.
 
 ## 🎞️ Vídeos: como preparar e onde colocar
 
@@ -740,7 +740,7 @@ O painel tem duas áreas.
 **▶ Ao vivo** (é onde você fica durante o evento)
 
 - À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
-  How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → capa do Sucesso → roteiro da viagem → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → 88 MPH → Créditos.
+  How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → capa do Sucesso → roteiro da viagem → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento
   e **um botão principal por vez** (iniciar viagens, iniciar/encerrar recebimento, sortear viajante…).
@@ -822,7 +822,7 @@ public/cenas.*       as cenas do deck no telão (vídeo de abertura, boas-vindas
 public/estrategia-2027.html  a Estratégia CDIO LATAM 2027 (arquivo original, sem alterações)
 public/delorean3d.js motor 3D (céu, estrada, raios, portal) extraído do painel do Sucesso
 public/delorean-model.js  DeLorean realista (Three.js) · public/nuvem.js  nuvem de palavras
-public/trilha.js     música e trilha de fundo geradas no navegador (Web Audio)
+public/trilha.js     efeitos sonoros gerados no navegador (Web Audio), com volume próprio
 public/spotify.js    Spotify de quem está no Painel do Doc (login PKCE, o que está tocando, playlists, busca, aparelhos)
 sucesso/             projeto do Lucas: server/api.js, drizzle/, scripts/, tests/
 public/videos/       vídeos servidos pelo app (Doc, Sucesso, casos do How AI Helped Us)

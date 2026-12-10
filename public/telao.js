@@ -212,7 +212,7 @@
       S.drawAt = d.at; S.revealed = false; S.talkDone = null; clearInterval(S.reelT);
       const reel = $('#pReel'), ans = $('#pAns'); ov.hidden = false; ans.hidden = true;
       $('#pDk').textContent = d.of > 1 && d.n <= d.of ? `TRAVELER DRAWN · ROUND ${d.n} OF ${d.of}` : 'TRAVELER DRAWN'; // cada dinâmica com sorteio tem duas rodadas
-      const reveal = () => { clearInterval(S.reelT); S.revealed = true; reel.classList.remove('spin'); reel.textContent = d.name; if (window.Trilha) Trilha.sfx('reveal'); patchProjection(); };
+      const reveal = () => { clearInterval(S.reelT); S.revealed = true; reel.classList.remove('spin'); reel.textContent = d.name; if (window.Trilha) Trilha.sfx('fanfare'); patchProjection(); };
       const wait = 2400 - (serverNow() - d.at);
       if (wait > 150) {
         const names = texts && texts.length ? texts.map(r => r.name) : ['• • •', '• •', '•'];
@@ -404,7 +404,7 @@
   function phoneNeeded(st) {
     if (!st || ((st.screen && st.screen.scene) || 'auto') !== 'auto') return false;
     if (st.presentation) return sucPhase(st.presentation.live) !== 'done';               // depois de encerrar: nuvem e sorteio são no telão
-    return st.block === 'connections' || st.cena?.kind === 'capasucesso';
+    return st.block === 'connections' || ['sucessocapa', 'capasucesso'].includes(st.cena?.kind);
   }
   // (o selo só entra depois que a transição do bloco termina, para a animação de entrada dele ser vista)
   function phoneTag() { const el = $('#phoneTag'), on = !!S.state && phoneNeeded(S.state) && !$('#tr').classList.contains('on'); if (el.hidden === on) el.hidden = !on; }
@@ -507,6 +507,11 @@
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
       if (key === 'closing' && S.people) startFinale();
       if (key === 'roundEnd' || key === 'results') flash();
+      if (window.Trilha && key !== S.fxKey) { // Conexões, créditos e avisos: cada etapa com o seu som (uma vez por etapa)
+        const fx = { matching: ['whoosh', 'reveal'], talk: ['blip'], roundEnd: ['reveal'], results: ['fanfare'], ranking: ['whoosh', 'blip'], closing: ['whoosh', 'fanfare'], message: ['blip'], stage: ['whoosh'] }[key];
+        if (fx) fx.forEach((n, i) => Trilha.sfx(n, 0, i * .35));
+      }
+      S.fxKey = key;
       if (key === 'projection') { patchProjection(); pollScreen(); }
       // O céu e a estrada rodam em loop em TODOS os blocos (parado, parecia que o telão tinha travado).
       // Telas calmas (bloco de fala, estratégia): fundo bem mais escuro e sem raios. Nas outras cenas do deck, só um pouco
@@ -560,11 +565,11 @@
     Trilha.countdown('brk', iv && iv.phase === 'run' && iv.endsAt ? sec(iv.endsAt) : null);
   }, 100);
   setInterval(() => { if (!S.calm && Math.random() < .2) flash(); }, 9000);
-  // som do telão (música, trilha de fundo ou silêncio, escolhido no Painel do Doc)
+  // efeitos sonoros do telão (a música vem do Spotify, no Painel do Doc): volume próprio, escolhido no painel
   function applyAudio() {
     if (!window.Trilha || !S.state || !S.state.audio) return;
-    const a = S.state.audio, duck = (window.DocCena && DocCena.speaking) || S.duck ? .22 : 1; // a música abaixa enquanto o Doc fala (e durante os vídeos das cenas)
-    Trilha.apply({ mode: a.out === 'painel' || a.mode === 'spotify' ? 'off' : a.mode, beeps: a.out !== 'painel' && a.beeps !== false, volume: a.volume * duck, musicUrl: a.musicUrl, ambientUrl: a.ambientUrl });
+    const a = S.state.audio, here = a.out !== 'painel';
+    Trilha.apply({ sfx: here ? (a.sfx === undefined ? 100 : a.sfx) : 0, beeps: here && a.beeps !== false });
   }
   // a cena do Doc avisa quando começa/para de falar e em que parte está: abaixa a música e conta para o Painel do Doc
   if (window.DocCena) { let rt = null; DocCena.onChange(() => { applyAudio(); clearTimeout(rt); rt = setTimeout(report, 150); }); }

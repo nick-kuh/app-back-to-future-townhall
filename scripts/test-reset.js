@@ -24,6 +24,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     const ov = async () => (await call('GET', '/api/admin/overview')).json, state = async () => (await call('GET', '/api/state', undefined, false)).json;
     const reset = (scope, extra) => call('POST', '/api/admin/reset', { scope, ...extra }), action = (type, extra) => call('POST', '/api/admin/action', { type, ...extra });
     let o = await ov();
+    // a página 88 MPH saiu do roteiro padrão, mas continua disponível em Preparar → Roteiro: aqui ela entra antes dos créditos
+    { const st0 = o.settings.steps, at = st0.findIndex(s => s.type === 'closing');
+      const r0 = await action('settings', { settings: { steps: [...st0.slice(0, at), { type: 'cena', cena: 'mph' }, ...st0.slice(at)] } }); if (r0.status !== 200) throw new Error('roteiro com 88 MPH: ' + JSON.stringify(r0.json)); }
+    o = await ov();
     const steps = o.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.type === 'sucesso' ? s.activity : s.type) === k).id, go = k => call('POST', '/api/admin/step', { id: id(k) });
     const cena = (kind, a) => call('POST', '/api/admin/cena', { kind, ...a });
     const tokenOf = async name => { const p = (await call('GET', '/api/people', undefined, false)).json.find(x => x.name === name); return (await call('POST', '/api/checkin', { personId: p.id, answer: 'Expectativa' }, false)).json.token; };

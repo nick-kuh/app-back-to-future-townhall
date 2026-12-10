@@ -26,7 +26,7 @@ const META = {
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
   ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Daily Habit, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
-  univoice: { name: 'UniVoice 2026 CDIO LATAM', label: 'UniVoice 2026 CDIO LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO LATAM' },
+  univoice: { name: 'UniVoice 2026 CDIO++ LATAM', label: 'UniVoice 2026 CDIO++ LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO++ LATAM' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
@@ -53,10 +53,10 @@ const UNIVOICE = {
   ],
   tools: 'Employee feedback on two Tools & Technology questions showed significant improvements, reflecting the positive impact of AI integration and technology enablement.',
 };
-const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO LATAM · Employee survey results', min: 10, ref: 'univoice' };
+const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO++ LATAM · Employee survey results', min: 10, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
 const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
-const PHONE_REFS = ['connections', 'sucesso', 'mph'];                                 // itens da agenda que usam o celular
+const PHONE_REFS = ['connections', 'sucesso', 'closing'];                             // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // Jornada 2026 (v4): cada item é de um departamento; os do Consumer têm uma sub-categoria e o Consumer mostra indicadores
 // de negócio (não benefícios em €). Nome e cor de cada departamento, como no bloco v4.
@@ -212,7 +212,7 @@ const DEFAULT_CONFIG = () => ({
       { ato: 3, t: 'Break', d: 'Close 2026 · refuel before the journey to 2027', min: 10, ref: 'intervalo' },
       { ato: 4, t: 'Success', d: '2027 Manifesto in the app · Look Ahead word cloud', min: 20, ref: 'sucesso' },
       { ato: 4, t: '2027 transition & vision', d: 'Back to the Future · Claudia & Fermín', min: 20, ref: 'visao' },
-      { ato: 4, t: '88 MPH · Closing', d: 'Young voices · accelerate together', min: 10, ref: 'mph' },
+      { ato: 4, t: 'Closing', d: 'Young voices · accelerate together', min: 10, ref: 'closing' },
     ],
   },
   boasvindas: {
@@ -603,7 +603,7 @@ function cleanConfig(saved) {
   return d;
 }
 
-const SF = ['slide7', 'slide8', 'video1', 'nuvem', 'video2', 'fim']; // as fases do encerramento do Sucesso, na ordem
+const SF = ['slide7', 'slide8', 'video1', 'nuvem', 'video2']; // as fases do encerramento do Sucesso, na ordem (ao fim do vídeo de encerramento, o roteiro segue para a Visão 2027)
 const DRAW_MS = 6400;      // revelação do prêmio: o holofote passa pelas cartas viradas, para na do vencedor, o raio cai e a carta vira (o servidor vira para "vencedor")
 const PLAY_MS = 3200;      // "tocar o ano": um mês a cada 3,2 s (como no deck)
 const defaultState = () => ({
@@ -616,7 +616,7 @@ const defaultState = () => ({
   reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], voz: -1, vozVistas: [], vozPaused: false }, // voz: a carta do stakeholder aberta (vídeo no telão)
   intervalo: { phase: 'idle', endsAt: null, remaining: null, alerta: null },                 // alerta: quando o "alerta de emergência" de volta do intervalo foi disparado
   visao: { intro: false, aberta: false, video: null },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
-  sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2 → fim), desde quando e se o vídeo está pausado
+  sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2), desde quando e se o vídeo está pausado
   mph: { at: null },
 });
 
@@ -635,8 +635,9 @@ const defaultState = () => ({
 // v16: Betania Gattai · v17: Jornada 2026 no formato do bloco v4 (departamentos) · v18: Jornada 2026 com os itens do bloco v5
 // v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
 // v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
-const CONFIG_VERSION = 21;
-const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10 }; // v21: minutos de cada bloco da agenda
+// v22: a página 88 MPH saiu (o item da agenda vira "Closing", ligado aos créditos) · UniVoice 2026 CDIO++ LATAM
+const CONFIG_VERSION = 22;
+const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -693,6 +694,10 @@ function createCenas() {
   if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
   if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
+  if (savedV < 22) for (const it of config.agenda.itens) {
+    if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }
+    if (it.ref === 'univoice' && it.d === '2026 CDIO LATAM · Employee survey results') it.d = '2026 CDIO++ LATAM · Employee survey results';
+  }
   if (savedV < 6) { // o Sucesso + vídeo do Doc + AURA vem antes da Visão 2027
     const it = config.agenda.itens, v = it.findIndex(x => x.ref === 'visao'), su = it.findIndex(x => x.ref === 'sucesso');
     if (v >= 0 && su === v + 1) { [it[v], it[su]] = [it[su], it[v]]; if (it[v].d === '2027 Manifesto · collective commitment in the app') it[v].d = '2027 Manifesto in the app · the Doc’s video · AURA'; }
@@ -745,6 +750,7 @@ function createCenas() {
   let playT = null, drawT = null, breakT = null, pulseT = null, pageT = null;
   delete state.sucfim.ate;
   delete state.sucfim.resta;
+  if (state.sucfim.fase === 'fim') state.sucfim.fase = 'video2'; // a tela final (Thank you) saiu
   if (!SF.includes(state.sucfim.fase)) state.sucfim = defaultState().sucfim;
 
   const save = () => kvSet('cenas', { v: CONFIG_VERSION, config, state });
@@ -971,8 +977,9 @@ function createCenas() {
         if (!sucVideo(s.fase) || (a.fase && s.fase !== a.fase)) fail('Coloque o vídeo no ar antes.');
         s.paused = !a.on; break;
       case 'videoFim':
-        if (s.fase !== a.fase || !sucVideo(s.fase) || (a.at !== undefined && a.at !== s.at) || s.paused) return;
-        sucGo(a.fase === 'video1' ? 'nuvem' : 'fim'); break;
+        if (s.fase !== a.fase || !sucVideo(s.fase) || (a.at !== undefined && a.at !== s.at) || s.paused) return false;
+        if (a.fase === 'video2') return true; // o vídeo de encerramento acabou: quem chamou leva o roteiro para o próximo passo (a Visão 2027)
+        sucGo('nuvem'); break;
       case 'reset': Object.assign(s, defaultState().sucfim); break;
       default: fail('Comando inválido.', 400);
     }

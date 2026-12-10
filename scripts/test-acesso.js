@@ -19,7 +19,7 @@ const { kvGet, kvSet } = require('../server/db');
 {
   const e = new Engine(), kind = x => (x.type === 'cena' ? x.cena : x.type === 'sucesso' ? x.activity : x.type);
   // roteiro padrão: check-in → nuvem de palavras → vídeo de abertura → boas-vindas → plano de voo → Conexões → Estratégia 2026 → Jornada 2026 → …
-  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'mph', 'closing'];
+  const defaultKinds = ['checkin', 'nuvem', 'abertura', 'boasvindas', 'agenda', 'connections', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao', 'closing'];
   assert.deepEqual(e.settings.steps.map(kind), defaultKinds);
   assert.equal(e.settings.steps[2].transition, false, 'o vídeo de abertura entra direto'); assert.equal(e.settings.steps[1].transition, false, 'a nuvem de palavras também'); assert.equal(e.settings.steps[4].transition, undefined, 'o plano de voo entra com a transição');
   assert.equal(e.settings.confidencial, true, 'o modo confidencial vem ligado'); assert.match(e.settings.welcomeText, /^Hang tight/, 'os textos padrão do app são em inglês');
@@ -110,6 +110,14 @@ const { kvGet, kvSet } = require('../server/db');
   assert.deepEqual(e2.settings.steps.map(x => x.id), ['a1', 'a3', 'a7', 'a8']); assert.equal(e2.settings.steps[1].transition, false);
   assert.equal(e2.state.step, 'a1'); assert.equal(e2.state.block, 'welcome'); assert.equal(e2.settings.closingText, 'Obrigado, pessoal!', 'o que foi escrito à mão fica');
   e2.save(); assert.deepEqual(new Engine().settings.steps, e2.settings.steps);
+  { // a página 88 MPH saiu do roteiro guardado (uma vez só: se o Doc colocar de volta em Preparar → Roteiro, ela fica)
+    const keep = kvGet('settings'), s3 = { ...keep, steps: [{ id: 'b1', type: 'checkin' }, { id: 'b2', type: 'cena', cena: 'mph' }, { id: 'b3', type: 'closing' }] };
+    delete s3.semMphV1; kvSet('settings', s3);
+    const e3 = new Engine(); assert.deepEqual(e3.settings.steps.map(x => x.id), ['b1', 'b3'], 'a página 88 MPH sai do roteiro guardado');
+    e3.settings.steps = [...e3.settings.steps, { id: 'b4', type: 'cena', cena: 'mph' }]; e3.save();
+    assert.deepEqual(new Engine().settings.steps.map(x => x.id), ['b1', 'b3', 'b4'], 'colocada de volta à mão, ela fica');
+    kvSet('settings', keep);
+  }
   // o passo no ar que continua no roteiro continua no ar; roteiro vazio = o roteiro padrão
   kvSet('state', { ...kvGet('state'), step: 'a7', block: 'doc' }); const e3 = new Engine(); assert.equal(e3.state.step, 'a7'); assert.equal(e3.state.block, 'doc');
   kvSet('settings', { ...kvGet('settings'), steps: [{ id: 'z', type: 'reflexao' }] }); assert.deepEqual(new Engine().settings.steps.map(kind), defaultKinds);
@@ -156,7 +164,7 @@ function sock({ cookie } = {}) {
     assert.equal((await call('GET', '/api/admin/overview')).status, 401); assert.equal((await call('GET', '/api/admin/overview', undefined, { key: 'errada' })).status, 401);
     assert.match((await call('GET', '/dinamicas')).text, /id="loginForm"/, 'o painel das dinâmicas tem o seu endereço');
     const ovM = (await call('GET', '/api/admin/overview', undefined, M)).json, steps = ovM.settings.steps, id = k => steps.find(s => (s.type === 'cena' ? s.cena : s.activity || s.type) === k).id;
-    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 23);
+    assert.equal(ovM.role, 'master'); assert.equal(ovM.team, true); assert.ok(ovM.cenas); assert.equal(steps.length, 22);
     assert.equal(ovM.state.screen.qrVisible, false);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, T); assert.equal(r.status, 403);
     r = await call('POST', '/api/admin/action', { type: 'setScreenQr', on: true }, M); assert.equal(r.status, 200);
@@ -312,8 +320,14 @@ function sock({ cookie } = {}) {
     // um socket que entra no painel com a senha das dinâmicas não vira "master" (mesmo vindo de um navegador com o cookie mestre)
     r = await master.emit('admin:hello', { key: 'dinamicas' }); assert.equal(r.role, 'team'); assert.equal(r.overview.cenas.team, true);
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: true } }, M); master.clear();
-    r = await call('POST', '/api/admin/step', { id: id('mph') }, M); await wait(250); assert.equal(master.last('state').data.cena, null);
-    r = await master.emit('admin:hello', { key: 'mestra' }); assert.equal(r.role, 'master'); assert.ok(r.overview.cenas); assert.equal((await master.emit('hello', {})).state.cena.kind, 'mph');
+    r = await call('POST', '/api/admin/step', { id: id('visao') }, M); await wait(250); assert.equal(master.last('state').data.cena, null);
+    r = await master.emit('admin:hello', { key: 'mestra' }); assert.equal(r.role, 'master'); assert.ok(r.overview.cenas); assert.equal((await master.emit('hello', {})).state.cena.kind, 'visao');
+    // encerramento do Sucesso: quando o vídeo de encerramento acaba no telão, o roteiro vai sozinho para a Visão 2027 (sem a tela de Thank you)
+    r = await call('POST', '/api/admin/step', { id: id('sucfim') }, M); assert.equal(r.status, 200);
+    r = await call('POST', '/api/admin/cena', { kind: 'sucfim', action: 'fase', fase: 'video2' }, M); assert.equal(r.status, 200);
+    { const sf = (await master.emit('hello', {})).state.cena; assert.equal(sf.kind, 'sucfim'); assert.equal(sf.live.fase, 'video2');
+      master.send('cena:fim', { kind: 'sucfim', fase: 'video2', at: sf.live.at }); await wait(400);
+      assert.equal((await master.emit('hello', {})).state.cena.kind, 'visao', 'o fim do vídeo de encerramento leva para a Visão 2027'); }
     assert.equal((await anon.emit('admin:hello', { key: 'errada' })).ok, false);
 
     /* ----- sem a senha das dinâmicas definida (ou igual à mestra), só a mestra entra ----- */

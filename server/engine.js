@@ -15,7 +15,7 @@ const TOTAL_ROUNDS = 3;
 const CONN_ARGENTINA = ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla', 'Francisco Navarrete'];
 const CONN_ONLINE = [];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
-const AUDIO_MODES = ['off', 'music', 'ambient', 'spotify']; // spotify: a música vem do Spotify de quem está no Painel do Doc (o telão fica sem a trilha do app)
+const AUDIO_MODES = ['off', 'spotify']; // a música vem só do Spotify de quem está no Painel do Doc (a música e a trilha geradas pelo app saíram)
 
 // Roteiro do evento: a ordem dos passos que o Doc percorre no painel ("Próximo ▶").
 //  checkin · stage (bloco de fala: título, tema, quem fala) · connections · sucesso (dinâmica d1..d4)
@@ -52,7 +52,6 @@ function defaultSteps() {
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
-    cena('mph'),
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
 }
@@ -250,7 +249,7 @@ class Engine {
       detour: saved.detour === 'message' || saved.detour === 'standby' ? saved.detour : null, // tela avulsa fora do roteiro
       returnStep: typeof saved.returnStep === 'string' ? saved.returnStep : null,           // de onde o evento saiu para uma dinâmica do Sucesso
       sucessoRoom: typeof saved.sucessoRoom === 'string' ? saved.sucessoRoom : null,        // sala das dinâmicas do Sucesso (criada sozinha)
-      audio: Object.assign({ mode: 'off', volume: 60, out: 'telao', beeps: true }, saved.audio || {}), // som: off | music | ambient · sai do telão ou do painel · bipes do cronômetro
+      audio: Object.assign({ mode: 'off', volume: 60, sfx: 100, out: 'telao', beeps: true }, saved.audio || {}), // música: off | spotify · volume da música e dos efeitos · os efeitos saem do telão ou do painel · bipes do cronômetro
       drawn: saved.drawn && typeof saved.drawn === 'object' ? saved.drawn : {}, // respostas já sorteadas por dinâmica/rodada
       doc: Object.assign(defaultDoc(), saved.doc || {}),
     };
@@ -283,6 +282,8 @@ class Engine {
       resetQuestions(); db.exec('DELETE FROM seen WHERE question_id NOT IN (SELECT id FROM questions)');
     }
     if (this.state.screen.scene === 'clock') this.state.screen.scene = 'auto'; // o modo "relógio" do telão saiu
+    if (!AUDIO_MODES.includes(this.state.audio.mode)) this.state.audio.mode = 'off'; // a música e a trilha geradas pelo app saíram: fica só o Spotify
+    if (!Number.isFinite(this.state.audio.sfx)) this.state.audio.sfx = 100;
     // Spotify: o Client ID também pode vir da instalação (variável SPOTIFY_CLIENT_ID), para não se perder quando o servidor reinicia
     // Spotify: o Client ID também pode vir da instalação (variável SPOTIFY_CLIENT_ID), para não se perder quando o servidor reinicia
     // Perguntas guardadas antes de existir a versão em espanhol recebem a tradução do banco padrão (pelo texto em português)
@@ -292,6 +293,11 @@ class Engine {
       kvSet('questionsEs', true);
     }
     this.epoch = dbEpoch(); // muda quando o banco nasce de novo (servidor reiniciado sem disco): os celulares refazem o check-in sozinhos
+    // A página 88 MPH saiu do roteiro (pedido da organização; vale uma vez: dá para colocá-la de volta em Preparar → Roteiro)
+    if (!this.settings.semMphV1) {
+      if (Array.isArray(this.settings.steps)) this.settings.steps = this.settings.steps.filter(x => !(x && x.type === 'cena' && x.cena === 'mph'));
+      this.settings.semMphV1 = true;
+    }
     // Roteiro guardado (Preparar → Roteiro): passos de blocos que saíram do app são descartados; vazio = o roteiro padrão
     const steps = cleanSteps(this.settings.steps);
     this.settings.steps = steps.length ? steps : defaultSteps();
@@ -1213,7 +1219,7 @@ class Engine {
       case 'doc': this.state.block = 'doc'; notice = { title: 'Visão 2027', body: 'Olhe para o telão: o Doc está chegando de 2027.', es: { title: 'Visión 2027', body: 'Mira la pantalla: el Doc está llegando de 2027.' } }; break;
       case 'cena': // cena do deck: atenção no telão; o som segue a regra dos blocos de fala (no intervalo, a música entra)
         this.state.block = 'cena';
-        if (this.settings.stageMutes) this.state.audio.mode = step.cena === 'intervalo' ? (this.settings.spotifyBreak ? 'spotify' : 'music') : 'off';
+        if (this.settings.stageMutes) this.state.audio.mode = step.cena === 'intervalo' ? 'spotify' : 'off'; // no intervalo, o Spotify
         notice = step.cena === 'nuvem' ? NOTICES.nuvem()
           : ['sucessocapa', 'capasucesso'].includes(step.cena) ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o bloco Sucesso vai começar.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el bloque Éxito va a comenzar.' } }
           : step.cena === 'sucfim' ? { title: 'De Volta para o Sucesso', body: 'Olhe para o telão: o encerramento do Sucesso.', es: { title: 'De Vuelta al Éxito', body: 'Mira la pantalla: el cierre del bloque Éxito.' } }
@@ -1230,8 +1236,9 @@ class Engine {
     const step = this.currentStep();
     return step && step.type === 'stage' ? { title: step.title, theme: step.theme, speaker: step.speaker } : { title: 'Bloco', theme: '', speaker: '' };
   }
-  setAudio({ mode, volume, out, beeps } = {}) {
+  setAudio({ mode, volume, out, beeps, sfx } = {}) {
     if (beeps !== undefined) this.state.audio.beeps = !!beeps;
+    if (sfx !== undefined) this.state.audio.sfx = Math.max(0, Math.min(100, Math.round(Number(sfx) || 0)));
     if (mode !== undefined) { if (!AUDIO_MODES.includes(mode)) throw new Error('Modo de som inválido.'); this.state.audio.mode = mode; }
     if (out !== undefined) this.state.audio.out = out === 'painel' ? 'painel' : 'telao';
     if (volume !== undefined) this.state.audio.volume = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
@@ -1273,7 +1280,7 @@ class Engine {
       feedback: { open: this.feedbackOpen(), count: db.prepare('SELECT COUNT(*) AS n FROM feedback').get().n },
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
-      audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, musicUrl: this.settings.musicUrl || '', ambientUrl: this.settings.ambientUrl || '' },
+      audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, sfx: this.state.audio.sfx === undefined ? 100 : this.state.audio.sfx },
       settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '' },

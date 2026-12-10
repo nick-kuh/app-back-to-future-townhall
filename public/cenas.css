@@ -814,7 +814,7 @@ body:has(.uv-heading) .crt{opacity:.35;animation:none}
 .uv-tools h2{margin-bottom:6px;color:#5fd3e0}
 .uv-tools p{max-width:90ch}
 .uv-gains{display:flex;gap:3vw;font-size:clamp(13px,min(1.12vw,2.05vh),21px);white-space:nowrap}
-.uv-gains strong{display:block;font:700 clamp(26px,min(2.9vw,4.5vh),52px)/1.15 var(--led);color:#5fd3e0}
+.uv-gains strong{display:block;font:700 clamp(18px,min(1.9vw,3vh),34px)/1.15 var(--led);color:#5fd3e0}
 @media(max-width:760px){
   .cn-univoice .cv{flex-direction:column;align-items:stretch;justify-content:center;gap:3vh}
   .cn-univoice .cv-txt{flex:none}

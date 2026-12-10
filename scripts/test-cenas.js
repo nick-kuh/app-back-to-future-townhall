@@ -30,9 +30,9 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
 
   // plano de voo: 14:00 às 16:30, 150 minutos em 4 atos (30 · 50 · 20 · 50)
   const steps = [{ type: 'checkin' }, { type: 'cena', cena: 'abertura' }, { type: 'cena', cena: 'boasvindas' }, { type: 'cena', cena: 'agenda' }, { type: 'connections' }, { type: 'cena', cena: 'almanaque' }, { type: 'cena', cena: 'ia26' }, { type: 'cena', cena: 'univoice' }, { type: 'cena', cena: 'reconhecimento' },
-    { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'cena', cena: 'mph' }, { type: 'closing' }];
+    { type: 'cena', cena: 'intervalo' }, { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'doc' }, { type: 'cena', cena: 'visao' }, { type: 'closing' }];
   let ag = c.publicState('agenda', { steps, index: 6 }); // o evento está no How AI Helped Us
-  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'UniVoice', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', '88 MPH · Closing']);
+  assert.deepEqual(ag.itens.map(x => x.t), ['Arrival & opening video', 'Welcome & journey', 'Connection', '2026 Journey', 'How AI Helped Us', 'UniVoice', 'Recognition 2026', 'Break', 'Success', '2027 transition & vision', 'Closing']);
   assert.deepEqual(ag.itens.map(x => x.fone), [false, false, true, false, false, false, false, false, true, false, true], 'Conexão, Sucesso e o encerramento são no celular (o How AI Helped Us é no telão)');
   assert.equal(ag.itens[4].d, 'From our 2026 AI portfolio to the AI-powered CDIO'); assert.match(ag.itens[8].d, /2027 Manifesto.*Look Ahead word cloud/);
   assert.equal(ag.inicio, '14:00'); assert.equal(ag.fim, '16:30'); assert.equal(ag.total, 150);
@@ -250,8 +250,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
     assert.throws(() => c.command('sucfim', { action: 'video', on: true }), /Coloque o vídeo no ar/);
     c.command('sucfim', { action: 'ant' }); assert.equal(sf().live.fase, 'video1');
     assert.throws(() => c.command('sucfim', { action: 'fase', fase: 'x' }), /Fase inválida/);
-    c.command('sucfim', { action: 'fase', fase: 'video2' }); c.command('sucfim', { action: 'videoFim', fase: 'video2' }); assert.equal(sf().live.fase, 'fim', 'o vídeo de encerramento acabou: a tela final');
-    c.command('sucfim', { action: 'prox' }); assert.equal(sf().live.fase, 'fim');
+    c.command('sucfim', { action: 'fase', fase: 'video2' });
+    assert.equal(c.command('sucfim', { action: 'videoFim', fase: 'video2' }), true, 'o vídeo de encerramento acabou: o servidor leva o roteiro para o próximo passo');
+    assert.equal(sf().live.fase, 'video2', 'não há mais a tela final (Thank you)');
+    c.command('sucfim', { action: 'prox' }); assert.equal(sf().live.fase, 'video2', 'o vídeo de encerramento é a última fase');
     c.enter('sucfim'); assert.equal(sf().live.fase, 'slide7', 'entrar no ar começa pelo slide 7');
     assert.throws(() => c.setConfig({ sucfim: { videoFinal: 'javascript:alert(1)' } }), /endereço do vídeo/);
     c.resetConfig('sucfim'); c.resetKind('sucfim'); assert.equal(sf().live.fase, 'slide7');
@@ -270,11 +272,11 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 21, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 22, 'depois de atualizado, não volta a mexer');
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
-  assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'mph'], 'o Sucesso vem antes da Visão 2027');
+  assert.deepEqual(ucfg.agenda.itens.map(x => x.ref).slice(-3), ['sucesso', 'visao', 'closing'], 'o Sucesso vem antes da Visão 2027 (e o item 88 MPH vira o encerramento)');
   // Uma agenda já salva ganha UniVoice sem alterar as demais linhas. A edição preserva a associação com o roteiro.
   const current = kvGet('cenas');
   const v9 = structuredClone(current);
@@ -415,7 +417,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.step.transition, true, 'o plano de voo entra com a transição do filme'); assert.deepEqual(st.hosts, [], 'a agenda não tem anfitrião'); assert.deepEqual(st.cena.hosts, []);
     // roteiro padrão (* = entra com a transição do filme): a capa da Jornada 2026 abre o bloco; a Estratégia 2026 e o almanaque entram direto; a Visão 2027 e a
     // capa do Sucesso entram com transição (o roteiro da viagem vem logo depois, direto); boas-vindas, nuvem de palavras, reconhecimento, intervalo, as dinâmicas do Sucesso, o Doc, 88 MPH e os créditos entram direto
-    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'nuvem', 'abertura', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'mph', 'closing']);
+    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'nuvem', 'abertura', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'closing']);
     // vídeo de abertura: entra direto e já tocando; os comandos são do Doc
     r = await go('abertura'); st = await state(); assert.equal(st.cena.kind, 'abertura'); assert.equal(st.step.transition, false); assert.equal(st.cena.live.play, true); assert.equal(st.cena.name, 'Opening video');
     r = await cena('abertura', { action: 'play', on: false }); assert.equal((await state()).cena.live.play, false); r = await cena('abertura', { action: 'fim' }); assert.equal((await state()).cena.live.fim, true);
@@ -495,7 +497,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     r = await cena('reconhecimento', { action: 'fase', fase: 'premios' }); assert.equal(r.status, 409, 'comando de outra cena é recusado');
 
     // intervalo: a música entra; o cronômetro vai no estado público
-    r = await go('intervalo'); st = await state(); assert.equal(st.audio.mode, 'music'); assert.equal(st.cena.live.phase, 'idle');
+    r = await go('intervalo'); st = await state(); assert.equal(st.audio.mode, 'spotify', 'no intervalo, o Spotify entra'); assert.equal(st.cena.live.phase, 'idle');
     await cena('intervalo', { action: 'start', min: 5 }); st = await state(); assert.equal(st.cena.live.phase, 'run'); assert.equal(st.cena.live.duration, 300);
     // Spotify: o modo de som existe (a música vem do Spotify de quem está no painel) e pode ser a música do intervalo
     r = await call('POST', '/api/admin/action', { type: 'setAudio', mode: 'spotify' }); assert.equal(r.status, 200); assert.equal((await state()).audio.mode, 'spotify');
@@ -518,11 +520,11 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.cena.live.tocando, true, 'os meses começam a passar sem comando do painel');
     await new Promise(resolve => setTimeout(resolve, 3400));
     assert.equal((await state()).cena.live.mes, 10, 'o telão passa para novembro automaticamente');
-    r = await go('mph'); await cena('mph', { action: 'go' }); st = await state(); assert.ok(st.cena.live.at > 0);
+    r = await go('sucfim'); await cena('sucfim', { action: 'fase', fase: 'nuvem' }); st = await state(); assert.equal(st.cena.live.fase, 'nuvem');
     r = await call('POST', '/api/admin/action', { type: 'setMessage', message: { title: 'Aviso', body: 'x', emoji: '📣' }, show: true }); st = await state(); assert.equal(st.block, 'message'); assert.equal(st.cena, null);
-    r = await cena('mph', { action: 'reset' }); assert.equal(r.status, 409, 'com um aviso no ar, a cena não aceita comandos');
-    r = await go('mph'); st = await state(); assert.ok(st.cena.live.at > 0, 'voltar do aviso não zera o velocímetro');
-    r = await go('agenda'); r = await go('mph'); st = await state(); assert.equal(st.cena.live.at, null, 'vir de outro passo recomeça a cena');
+    r = await cena('sucfim', { action: 'reset' }); assert.equal(r.status, 409, 'com um aviso no ar, a cena não aceita comandos');
+    r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'nuvem', 'voltar do aviso não recomeça a cena');
+    r = await go('agenda'); r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'slide7', 'vir de outro passo recomeça a cena');
 
     // Encerramento do Sucesso pelo servidor: a nuvem fica no ar até o comando de avanço.
     r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'slide7');

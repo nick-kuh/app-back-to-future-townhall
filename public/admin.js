@@ -35,8 +35,8 @@
   const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
     return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
-      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('mph'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
-  const AUDIO_LABEL = { music: '🎵 Música', ambient: '🎼 Trilha', spotify: '🎧 Spotify', off: '🔇 Sem áudio' };
+      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+  const AUDIO_LABEL = { spotify: '🎧 Spotify', off: '🔇 Sem música' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
 
@@ -170,13 +170,12 @@
   }
   setInterval(renderStatus, 500);
 
-  /* ---------- som: três botões sempre à mão (música animada, trilha de fundo, sem áudio) ---------- */
+  /* ---------- som: a música do Spotify e os efeitos sonoros, cada um com o seu volume ---------- */
   function renderAudio() {
     const O = A.O; if (!O) return;
-    const a = O.state.audio || { mode: 'off', volume: 60, out: 'telao' }, sp = spState(), pl = sp.player, beeps = a.beeps !== false;
+    const a = O.state.audio || { mode: 'off', volume: 60, sfx: 100, out: 'telao' }, sp = spState(), pl = sp.player, beeps = a.beeps !== false, sfx = a.sfx === undefined ? 100 : a.sfx;
     const key = JSON.stringify([a, O.telao, sp.configured, sp.connected, pl && [pl.name, pl.artists, pl.playing], sp.error]);
-    const own = a.mode === 'spotify' ? 'off' : a.mode; // no modo Spotify a trilha do app fica calada (a música vem do Spotify)
-    if (window.Trilha) Trilha.apply({ mode: a.out === 'painel' ? own : 'off', beeps: a.out === 'painel' && beeps, volume: a.volume, musicUrl: O.settings.musicUrl, ambientUrl: O.settings.ambientUrl });
+    if (window.Trilha) Trilha.apply({ sfx: a.out === 'painel' ? sfx : 0, beeps: a.out === 'painel' && beeps }); // os efeitos saem do telão (ou deste painel, se escolhido)
     // modo Spotify: ao entrar nele o Spotify toca; ao sair, pausa (vale para o painel que está conectado ao Spotify)
     if (SP && sp.connected && A.spMode !== undefined && A.spMode !== a.mode && Date.now() - (A.spQuiet || 0) > 3000) {
       if (a.mode === 'spotify') SP.play().catch(e => toast(e.message, true)); else if (A.spMode === 'spotify') SP.pause().catch(() => {});
@@ -186,14 +185,15 @@
     A.audioKey = key;
     const tl = O.telao || { count: 0 };
     // som no telão: com música ligada e nenhum telão aberto, avisa; com o telão aberto mas ainda sem clique, pede o clique (os bipes também dependem dele)
-    const warn = a.mode === 'spotify' && !sp.connected ? 'conecte o Spotify neste painel (clique em 🎧)' : a.out === 'painel' ? '' : !tl.count ? (own === 'off' ? '' : 'abra o telão') : !tl.sound && (own !== 'off' || beeps) ? 'clique na tela do telão para liberar o som' : '';
+    const warn = a.mode === 'spotify' && !sp.connected ? 'conecte o Spotify neste painel (clique em 🎧)' : a.out === 'painel' ? '' : tl.count && !tl.sound && (sfx > 0 || beeps) ? 'clique na tela do telão para liberar os efeitos sonoros' : '';
     const track = pl && pl.name ? `${pl.playing ? '♪' : '❚❚'} ${pl.name}${pl.artists ? ' · ' + pl.artists : ''}` : 'nada tocando';
-    $('#audioCtl').innerHTML = `<button type="button" class="k" data-act="audioOut" data-out="${a.out === 'painel' ? 'telao' : 'painel'}" title="Clique para trocar: o som pode sair do computador do telão ou deste painel">SOM · ${a.out === 'painel' ? 'este painel' : 'telão'} ⇄</button>
+    $('#audioCtl').innerHTML = `<button type="button" class="k" data-act="audioOut" data-out="${a.out === 'painel' ? 'telao' : 'painel'}" title="Clique para trocar: os efeitos sonoros podem sair do computador do telão ou deste painel">EFEITOS · ${a.out === 'painel' ? 'este painel' : 'telão'} ⇄</button>
       ${warn ? `<span class="warn">⚠ ${warn}</span>` : ''}
-      ${['music', 'ambient', 'spotify', 'off'].map(m => `<button type="button" class="${a.mode === m ? 'on' : ''}" data-act="audio" data-mode="${m}" ${m === 'spotify' ? 'title="A música do seu Spotify: o que você escolher lá toca no evento"' : ''}>${AUDIO_LABEL[m]}</button>`).join('')}
+      ${['spotify', 'off'].map(m => `<button type="button" class="${a.mode === m ? 'on' : ''}" data-act="audio" data-mode="${m}" ${m === 'spotify' ? 'title="A música do seu Spotify: o que você escolher lá toca no evento"' : ''}>${AUDIO_LABEL[m]}</button>`).join('')}
       ${sp.connected ? `<button type="button" class="spchip" data-act="spOpen" title="Spotify: o que está tocando, playlists, busca e aparelhos">${esc(track)} ▾</button>` : ''}
       <button type="button" class="beeps ${beeps ? 'on' : ''}" data-act="audioBeeps" data-on="${beeps ? '' : 1}" title="Bipes do cronômetro: um aos 30 segundos e um por segundo nos últimos 10. Tocam mesmo com 'Sem áudio'.">⏱ Bipes</button>
-      <input type="range" min="0" max="100" step="5" value="${a.volume}" data-act="audioVol" title="Volume" aria-label="Volume">`;
+      <label class="vol" title="Volume da música (Spotify)">🎧<input type="range" min="0" max="100" step="5" value="${a.volume}" data-act="audioVol" aria-label="Volume da música"></label>
+      <label class="vol" title="Volume dos efeitos sonoros do telão (separado da música)">🔊<input type="range" min="0" max="100" step="5" value="${sfx}" data-act="audioSfx" aria-label="Volume dos efeitos sonoros"></label>`;
   }
   document.addEventListener('pointerdown', () => { if (window.Trilha) Trilha.unlock(); });
   /* ====================== AO VIVO: o roteiro e o passo que está no ar ====================== */
@@ -436,7 +436,7 @@
         <div class="actions" style="align-items:center"><span class="small">Respostas do Sucesso:</span>${['d1', 'd2', 'd3', 'd4'].map(k => btn(`${k.slice(1).padStart(2, '0')} · ${SUC_NAME[k]}`, 'sucAnswers', { cls: 'ghost xs', data: { k } })).join('')}</div>` };
   }
   /* ---------- cenas do deck do townhall: o que cada uma mostra e os comandos do Doc ---------- */
-  const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: capa e resultados do UniVoice 2026 CDIO LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
+  const CENA_AIR = { univoice: 'Celulares: "olhe para o telão" · Telão: capa e resultados do UniVoice 2026 CDIO++ LATAM', abertura: 'Celulares: "olhe para o telão" · Telão: o vídeo de abertura em tela cheia', agenda: 'Celulares: a agenda do dia · Telão: o plano de voo em 4 atos', boasvindas: 'Celulares: "olhe para o telão" · Telão: a frase de abertura e quem fala',
     nuvem: 'Celulares: a nuvem (e a pergunta para quem ainda não respondeu) · Telão: a nuvem de palavras, já com tudo o que chegou desde o check-in',
     capajornada: 'Celulares: "olhe para o telão" · Telão: a capa do bloco Jornada 2026 (o nome e quem conduz)',
     ia26: 'Celulares: acompanham o slide e o caso · Telão: cinco paradas de How AI Helped Us, o AI Framework, o Daily Habit, o Value Creation e os casos com vídeo',
@@ -452,7 +452,7 @@
   const ivLeft = () => { const C = A.O.cenas, s = C.state.intervalo; return s.phase === 'run' && s.endsAt ? Math.max(0, Math.ceil((s.endsAt - Date.now() - A.offset) / 1000)) : s.remaining === null ? C.config.intervalo.min * 60 : s.remaining; };
   const ivPhase = () => { const s = A.O.cenas.state.intervalo; return s.phase === 'run' && s.endsAt && s.endsAt <= Date.now() + A.offset ? 'done' : s.phase; };
   // encerramento do Sucesso: as fases na ordem e os segundos que faltam na nuvem
-  const SF_FASES = [['slide7', 'Slide 7'], ['slide8', 'Slide 8'], ['video1', '🎬 Vídeo de abertura'], ['nuvem', '☁️ Nuvem (Look Ahead)'], ['video2', '🎬 Vídeo de encerramento'], ['fim', '🏁 Obrigado(a)!']];
+  const SF_FASES = [['slide7', 'Slide 7'], ['slide8', 'Slide 8'], ['video1', '🎬 Vídeo de abertura'], ['nuvem', '☁️ Nuvem (Look Ahead)'], ['video2', '🎬 Vídeo de encerramento']];
   const P26_PART = c => ['topo', 'p1', 'p2', 'p3', 'base'].map(k => (c[k] || {}).t || k);
   const REC_FASE = { intro: 'abertura', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama', vozes: 'recado dos stakeholders' };
   const REC_PASSO = { categoria: 'a categoria', indicados: 'os indicados (cartas viradas, sem nome)', carga: 'carregando o Flux Capacitor', sorteio: 'o holofote passa pelas cartas (a carta vai virar)', vencedor: 'carta virada: vencedor revelado' };
@@ -670,7 +670,7 @@
       out.more = `<p class="small">Endereço do vídeo (opcional) e se ele começa sozinho: ${cfgLink('abertura', 'Preparar → Agenda e cenas → Vídeo de abertura')}.</p>`;
     } else if (k === 'agenda') {
       out.body = `<p class="lead">O plano de voo de hoje, em 4 atos. No telão, um destaque suave passeia pelos itens. 📱 marca o que acontece no celular.</p>
-        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${(PHONE_STEPS.includes(x.ref) || x.ref === 'mph') ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td><td class="small"><b>${x.min} min</b></td></tr>`).join('')}</table></div>${note}`;
+        <div class="tblwrap"><table class="tbl">${cfg.itens.map(x => `<tr><td><b>${esc(x.t)}</b>${(PHONE_STEPS.includes(x.ref) || x.ref === 'closing') ? ' 📱' : ''}<div class="small">${esc(x.d)}</div></td><td class="small">ATO ${['I', 'II', 'III', 'IV'][x.ato - 1]}</td><td class="small"><b>${x.min} min</b></td></tr>`).join('')}</table></div>${note}`;
     } else if (k === 'boasvindas') {
       out.body = `<div class="theme">${esc(cfg.frase.replace(/\*/g, ''))}</div><div class="speaker">com ${esc(cfg.pessoas.map(p => p.nome).join(', '))}</div>
         <p class="small" style="margin-top:10px">O próximo passo do roteiro é a <b>nuvem de palavras</b>: o telão mostra tudo o que foi respondido desde o login.</p>${note}`;
@@ -747,10 +747,10 @@
     } else if (k === 'sucfim') { // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
       const f = st.fase || 'slide7', n = sucAct('d4').responseCount || 0, video = f === 'video1' || f === 'video2';
       const PH = { slide7: 'No telão: o slide 7 · De volta ao presente', slide8: 'No telão: o slide 8 · "O futuro não é somente sobre o que a IA pode fazer"', video1: '🎬 No telão: o vídeo de abertura, em tela cheia',
-        nuvem: '☁️ No telão: a nuvem do Look Ahead', video2: '🎬 No telão: o vídeo de encerramento, em tela cheia', fim: '🏁 No telão: "Obrigado(a)! Destino: 2027", por cima da nuvem' };
+        nuvem: '☁️ No telão: a nuvem do Look Ahead', video2: '🎬 No telão: o vídeo de encerramento, em tela cheia (quando ele acabar, o telão vai sozinho para a Visão 2027)' };
       out.body = `<div class="phase">${PH[f]}</div>
         <div class="subtabs" style="margin:10px 0;flex-wrap:wrap">${SF_FASES.map(([id, l]) => `<button class="${f === id ? 'on' : ''}" data-act="cena" data-kind="sucfim" data-a="fase" data-fase="${id}">${l}</button>`).join('')}</div>
-        <p class="small">Ao fim do primeiro vídeo, o telão mostra a nuvem com ${n} ${n === 1 ? 'resposta' : 'respostas'} da pergunta 4 (Look Ahead). Clique em <b>Vídeo de encerramento</b> ou use o passador para avançar quando quiser.</p>
+        <p class="small">Ao fim do primeiro vídeo, o telão mostra a nuvem com ${n} ${n === 1 ? 'resposta' : 'respostas'} da pergunta 4 (Look Ahead). Clique em <b>Vídeo de encerramento</b> ou use o passador para avançar quando quiser. Quando o vídeo de encerramento acabar, o roteiro segue sozinho para a <b>Visão 2027</b>.</p>
         ${n ? '' : '<p class="small warn">⚠ A dinâmica 4 ainda não tem respostas: a nuvem aparece vazia (e vai enchendo se alguém ainda responder).</p>'}`;
       if (['slide7','slide8'].includes(f)) {
         const ready = O.telao?.videos?.['suc-abertura'];
@@ -761,9 +761,9 @@
       else if (video) out.primary = cenaBtn(st.paused ? '▶ Continuar o vídeo' : '⏸ Pausar o vídeo', k, 'video', { cls: 'big', data: { fase: f, on: st.paused ? '1' : '', kb: 'hold' } });
       else if (f === 'nuvem') out.primary = cenaBtn('🎬 Vídeo de encerramento agora', k, 'fase', { cls: 'big', data: { fase: 'video2' } });
       out.back = f !== 'slide7' ? cenaBtn('← Voltar', k, 'ant', { cls: 'ghost', data: { kb: 'back' } }) : '';
-      out.secondary = [out.back, video ? cenaBtn(f === 'video1' ? '⏭ Ir para a nuvem' : '⏭ Ir para a tela final', k, 'prox', { cls: 'ghost', data: { kb: 'arm' } }) : '',
-        ['video1', 'video2'].includes(f) ? cenaBtn('↺ Vídeo do começo', k, 'fase', { cls: 'ghost', data: { fase: f } }) : '', f === 'fim' ? cenaBtn('🎬 Ver o vídeo de encerramento de novo', k, 'fase', { cls: 'ghost', data: { fase: 'video2' } }) : ''];
-      out.busy = f === 'fim' ? '' : 'O encerramento do Sucesso ainda não chegou ao fim (o vídeo de encerramento). Avançar mesmo assim?';
+      out.secondary = [out.back, f === 'video1' ? cenaBtn('⏭ Ir para a nuvem', k, 'prox', { cls: 'ghost', data: { kb: 'arm' } }) : '',
+        ['video1', 'video2'].includes(f) ? cenaBtn('↺ Vídeo do começo', k, 'fase', { cls: 'ghost', data: { fase: f } }) : ''];
+      out.busy = f === 'video2' ? '' : 'O encerramento do Sucesso ainda não chegou ao fim (o vídeo de encerramento). Avançar mesmo assim?';
       out.more = `<p class="small">Vídeos: <span class="mono">${esc(cfg.videoAbertura || '—')}</span> e <span class="mono">${esc(cfg.videoFinal || '—')}</span> (já estão no app${team() ? '' : `; dá para trocar por outro link em ${cfgLink('sucfim', 'Preparar → Agenda e cenas → Sucesso · encerramento')}`}). Eles tocam com som depois de um clique na tela do telão (o mesmo clique que libera o som). As respostas da nuvem só aparecem no telão aberto no navegador logado no painel.</p>`;
     } else if (k === 'almanaque') {
       const m = st.mes, its = m >= 0 ? cfg.itens.filter(x => x.m === m) : [], dl = its.filter(x => x.k === 'E').length, off = new Set(st.off || []);
@@ -829,7 +829,7 @@
         <p class="small" style="margin-top:8px">🚨 Quando o cronômetro zera, o telão (tela cheia, com sirene) e os celulares (um cartão por cima do app, com toque e vibração) mostram o <b>alerta de volta</b>: “${esc(cfg.alertaTexto)}”. Ele sai quando você silencia ou avança no roteiro. Nos celulares ele aparece para quem está com o app aberto na tela.</p>`;
       out.primary = st.alerta ? cenaBtn('🔕 Silenciar o alerta', k, 'silenciar', { cls: 'big' }) : ph === 'idle' ? cenaBtn(`▶ Iniciar intervalo (${cfg.min} min)`, k, 'start', { cls: 'big' }) : ph === 'run' ? cenaBtn('⏸ Pausar', k, 'pause', { cls: 'big' }) : ph === 'paused' ? cenaBtn('▶ Retomar', k, 'resume', { cls: 'big' }) : null;
       out.secondary = [cenaBtn('+1 min', k, 'add', { cls: 'ghost', data: { seconds: 60 } }), cenaBtn('−1 min', k, 'add', { cls: 'ghost', data: { seconds: -60 } }), cenaBtn('↺ Zerar', k, 'reset', { cls: 'ghost' }), cenaBtn(st.alerta ? '🚨 Tocar o alerta de novo' : '🚨 Chamar todo mundo de volta agora', k, 'alerta', { cls: 'ghost' })];
-      out.more = `<div class="actions" style="align-items:center"><span class="small">Começar com:</span>${[5, 10, 15, 20].map(n => cenaBtn(`${n} min`, k, 'start', { cls: 'ghost xs', data: { min: n } })).join('')}</div><p class="small" style="margin-top:8px">O cronômetro continua contando se você mostrar outro passo. A música entra sozinha neste passo${O.settings.spotifyBreak ? ' (o seu Spotify, como escolhido em Ajustes → Spotify)' : ''}; para não entrar, desligue em Ajustes → "Desligar o som ao exibir um bloco de fala". Para trocar a música do app pelo seu Spotify aqui, veja <a href="#" data-go="config">Ajustes → Spotify</a>.</p>${note}`;
+      out.more = `<div class="actions" style="align-items:center"><span class="small">Começar com:</span>${[5, 10, 15, 20].map(n => cenaBtn(`${n} min`, k, 'start', { cls: 'ghost xs', data: { min: n } })).join('')}</div><p class="small" style="margin-top:8px">O cronômetro continua contando se você mostrar outro passo. O Spotify entra sozinho neste passo (conectado em <a href="#" data-go="config">Ajustes → Spotify</a>); para não entrar, desligue em Ajustes → "Desligar o som ao exibir um bloco de fala".</p>${note}`;
       out.busy = ph === 'run' ? 'O intervalo ainda não terminou. Avançar mesmo assim?' : '';
     } else if (k === 'visao') { // primeiro a capa do bloco; depois, a estratégia em tela cheia
       out.body = `<div class="theme">${esc(cfg.titulo)}</div><div class="speaker">com ${esc(hostNames(k) || cfg.quem)}</div>
@@ -1544,8 +1544,6 @@
         </div></div>
         <div class="card"><h2>Som e blocos de fala</h2><div class="form">
           <label class="f">Onde o som toca<select class="input" id="cfgAudioOut"><option value="telao" ${(O.state.audio || {}).out !== 'painel' ? 'selected' : ''}>No computador do telão (página /telao.html)</option><option value="painel" ${(O.state.audio || {}).out === 'painel' ? 'selected' : ''}>Neste computador (Painel do Doc)</option></select><span class="small">No telão, clique uma vez na tela para o navegador liberar o som.</span></label>
-          <label class="f">Música própria (opcional)<input class="input" id="cfgMusicUrl" value="${esc(s.musicUrl || '')}" placeholder="https://… .mp3"><span class="small">Endereço de um arquivo de áudio para o botão "Música". Vazio = música original do app.</span></label>
-          <label class="f">Trilha de fundo própria (opcional)<input class="input" id="cfgAmbientUrl" value="${esc(s.ambientUrl || '')}" placeholder="https://… .mp3"></label>
           <label class="f">Texto dos blocos de fala (celular)<input class="input" id="cfgStageText" value="${esc(s.stageText || '')}"></label>
           <label class="sw"><input type="checkbox" id="cfgStageMutes" ${s.stageMutes ? 'checked' : ''}> Desligar o som ao exibir um bloco de fala</label>
           <label class="sw"><input type="checkbox" id="cfgTransitions" ${s.transitions !== false ? 'checked' : ''}> Transições do filme ao trocar de bloco (alguns segundos, no telão e nos celulares)</label>
@@ -1564,7 +1562,6 @@
           </ol>
           <p class="small">Quem vai conectar é a mesma pessoa que criou o app? Então está pronto. Se for outra pessoa, o dono do app precisa incluí-la em <b>User Management</b> na mesma página (até 5 pessoas).${/^https:|^http:\/\/127\.0\.0\.1/.test(location.origin) ? '' : ' <b style="color:var(--amber)">Atenção: o Spotify só aceita endereços https (ou http://127.0.0.1). Abra o painel pelo endereço https para conectar.</b>'}</p>
           <label class="f">Client ID do app do Spotify<input class="input mono" id="cfgSpotifyId" value="${esc(s.spotifyClientId || '')}" placeholder="32 letras e números" autocomplete="off" spellcheck="false"></label>
-          <label class="sw"><input type="checkbox" id="cfgSpotifyBreak" ${s.spotifyBreak ? 'checked' : ''}> No intervalo, tocar o meu Spotify em vez da música do app</label>
           <div class="actions" style="align-items:center"><button class="btn" data-act="saveSettings">Salvar</button><span id="spCfgState" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">${spCfgState()}</span></div>
           <p class="small">A conexão fica guardada só neste navegador (o servidor do townhall não vê a sua conta). No dia, use o mesmo computador e navegador em que conectou. A música sai do aparelho em que o seu Spotify estiver tocando (celular ligado na caixa de som, computador…) ou deste computador, com "Tocar neste computador".</p>
         </div></div>
@@ -1714,7 +1711,7 @@
         const spId = $('#cfgSpotifyId').value.trim();
         if (spId && !/^[0-9a-zA-Z]{20,64}$/.test(spId)) return toast('O Client ID do Spotify tem 32 letras e números, sem espaços. Copie de novo da página do app.', true);
         if (!spId) { A.spRestored = true; try { localStorage.removeItem('bttf.spotify.cid'); } catch { /* segue */ } } // apagou de propósito: o navegador não devolve
-        return run(async () => { await act('settings', { settings: { spotifyClientId: spId, spotifyBreak: $('#cfgSpotifyBreak').checked, autoFlow: $('#cfgAuto').checked, roundSeconds: secs, findSeconds: find, breakSeconds: brk, rankingSeconds: rk, eventName: $('#cfgName').value, showFormHints: $('#cfgHints').checked, welcomeText: $('#cfgWelcome').value, closingText: $('#cfgClosing').value, standbyText: $('#cfgStandby').value, stageText: $('#cfgStageText').value, stageMutes: $('#cfgStageMutes').checked, transitions: $('#cfgTransitions').checked, transitionSeconds: +$('#cfgTransSecs').value || 1.5, appLang: $('#cfgAppLang').value, musicUrl: $('#cfgMusicUrl').value, ambientUrl: $('#cfgAmbientUrl').value } }); await act('setAudio', { out: $('#cfgAudioOut').value }); setTimeout(() => render(true), 600); }, 'Configurações salvas');
+        return run(async () => { await act('settings', { settings: { spotifyClientId: spId, autoFlow: $('#cfgAuto').checked, roundSeconds: secs, findSeconds: find, breakSeconds: brk, rankingSeconds: rk, eventName: $('#cfgName').value, showFormHints: $('#cfgHints').checked, welcomeText: $('#cfgWelcome').value, closingText: $('#cfgClosing').value, standbyText: $('#cfgStandby').value, stageText: $('#cfgStageText').value, stageMutes: $('#cfgStageMutes').checked, transitions: $('#cfgTransitions').checked, transitionSeconds: +$('#cfgTransSecs').value || 1.5, appLang: $('#cfgAppLang').value } }); await act('setAudio', { out: $('#cfgAudioOut').value }); setTimeout(() => render(true), 600); }, 'Configurações salvas');
       }
       case 'saveMessage': case 'showMessage': return run(() => act('setMessage', { message: { emoji: $('#msgEmoji').value, title: $('#msgTitle').value, body: $('#msgBody').value }, show: act_ === 'showMessage' }), act_ === 'showMessage' ? 'Mensagem exibida nos celulares' : 'Mensagem salva');
       case 'logout': localStorage.removeItem('bttf.admin'); api('POST', '/api/admin/logout').finally(() => location.reload()); return;
@@ -1723,7 +1720,7 @@
           if (!spState().connected) return spDialog();
           return run(() => act('setAudio', { mode: 'spotify' }), '🎧 Spotify ligado · a música do app fica calada');
         }
-        return run(() => act('setAudio', { mode: el.dataset.mode }), el.dataset.mode === 'off' ? 'Som desligado' : `${el.dataset.mode === 'music' ? '🎵 Música animada' : '🎼 Trilha de fundo'} ligada · o som sai ${(O.state.audio || {}).out === 'painel' ? 'deste computador' : 'do telão'}`);
+        return run(() => act('setAudio', { mode: 'off' }), 'Música desligada · os efeitos sonoros continuam');
       // --- Spotify ---
       case 'spOpen': return spDialog();
       case 'spCfg': closeDialog(); A.tab = 'prep'; A.prep = 'config'; render(true); { const c = $('#cfgSpotifyId'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } } return;
@@ -1748,6 +1745,7 @@
       case 'audioOut': return run(() => act('setAudio', { out: el.dataset.out }), el.dataset.out === 'painel' ? 'O som agora sai deste computador' : 'O som agora sai do telão');
       case 'audioVol': if ((O.state.audio || {}).mode === 'spotify' && spState().connected) SP.volume(+el.value).catch(() => {}); // no modo Spotify, o volume também vai para o Spotify (quando o aparelho deixa)
         return run(() => act('setAudio', { volume: +el.value }));
+      case 'audioSfx': return run(() => act('setAudio', { sfx: +el.value }));
       // --- roteiro: ao vivo ---
       // --- modo confidencial e nuvem de palavras (só a senha mestra) ---
       case 'confOpen': return confDialog();

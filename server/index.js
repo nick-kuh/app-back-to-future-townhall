@@ -281,7 +281,7 @@ app.post('/api/admin/action', wrap(req => {
     case 'startJourney': engine.startJourney(); break;
     case 'setScene': engine.setScene(a.scene); break;
     case 'setScreenQr': engine.setScreenQr(a.on); break;
-    case 'setAudio': engine.setAudio({ mode: a.mode, volume: a.volume, out: a.out, beeps: a.beeps }); break;
+    case 'setAudio': engine.setAudio({ mode: a.mode, volume: a.volume, out: a.out, beeps: a.beeps, sfx: a.sfx }); break;
     case 'openHowto': engine.openHowto(); break;
     case 'openRanking': engine.openRanking(a.seconds); break;
     case 'lockRanking': engine.lockRanking(); break;
@@ -672,8 +672,8 @@ function clickerFallback(k, socket) {
     }
   }
   if (kind === 'sucfim') { // encerramento do Sucesso: o passador anda pelas fases (slides, vídeos, nuvem); no fim, troca de bloco
-    const f = cenas.publicState('sucfim').live.fase, NOME = { slide7: 'Slide 7', slide8: 'Slide 8', video1: '🎬 Vídeo de abertura', nuvem: '☁️ Nuvem do Look Ahead', video2: '🎬 Vídeo de encerramento', fim: '🏁 Obrigado(a)!' };
-    if (k === 'next' ? f !== 'fim' : f !== 'slide7') { cenas.command('sucfim', { action: k === 'next' ? 'prox' : 'ant' }); return ack(`${k === 'next' ? '▶' : '◀'} ${NOME[cenas.publicState('sucfim').live.fase]}`); }
+    const f = cenas.publicState('sucfim').live.fase, NOME = { slide7: 'Slide 7', slide8: 'Slide 8', video1: '🎬 Vídeo de abertura', nuvem: '☁️ Nuvem do Look Ahead', video2: '🎬 Vídeo de encerramento' };
+    if (k === 'next' ? f !== 'video2' : f !== 'slide7') { cenas.command('sucfim', { action: k === 'next' ? 'prox' : 'ant' }); return ack(`${k === 'next' ? '▶' : '◀'} ${NOME[cenas.publicState('sucfim').live.fase]}`); }
   }
   const steps = engine.settings.steps, i = steps.findIndex(x => x.id === engine.state.step), to = steps[i + (k === 'next' ? 1 : -1)];
   if (!to) return ack(k === 'next' ? '✔ Último bloco do roteiro' : 'Este é o primeiro bloco');
@@ -736,8 +736,11 @@ io.on('connection', socket => {
   socket.on('cena:fim', payload => {
     try {
       if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
-      // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → a tela final
-      if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim') cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at });
+      // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → o próximo passo do roteiro (a Visão 2027)
+      if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim' && cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at }) === true) {
+        const steps = engine.settings.steps, to = steps[steps.findIndex(x => x.id === engine.state.step) + 1];
+        if (to) goStep(to.id).catch(e => console.error('[sucfim → próximo passo]', e.message));
+      }
       // How AI Helped Us: o término do vídeo fecha a reprodução e marca o caso ativo como visto no painel.
       if (master() && payload?.kind === 'ia26' && cenaOnAir() === 'ia26') {
         const { live, casos } = cenas.publicState('ia26');

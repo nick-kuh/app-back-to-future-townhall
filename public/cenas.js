@@ -129,6 +129,7 @@ window.Cenas = (() => {
     <div class="carbox cv-car"><canvas class="car3d" data-car></canvas></div></div>`;
   function coverLive(first) { // a DeLorean da capa fica carregada e soltando faíscas
     if (!first) return;
+    later(250, () => sfx('whoosh')); later(650, () => sfx('reveal'));
     const hero = () => (hooks.car ? hooks.car() : null);
     later(300, () => { const h = hero(); if (h && h.setEnergy) h.setEnergy(.6); });
     every(1300, () => { const h = hero(); if (h && h.spark && !document.hidden) h.spark(); });
@@ -226,12 +227,19 @@ window.Cenas = (() => {
   // Nenhum item fica marcado como "no ar": um destaque suave passeia por todos, um de cada vez, do começo ao fim do dia
   function mAgenda(c, first) {
     if (!first) return;
+    sfx('whoosh'); later(400, () => sfx('reveal'));
     const its = $$('.cn-agenda .ag-it'), bar = $$('.cn-agenda .ag-bar i'); if (!its.length) return;
     let i = -1; const step = () => { i = (i + 1) % its.length; its.forEach((el, k) => el.classList.toggle('sp', +el.dataset.i === i)); bar.forEach((el, k) => el.classList.toggle('sp', k === i)); };
     later(900, step); every(2600, step);
   }
 
   /* ================= BOAS-VINDAS ================= */
+  function mBoasvindas(c, first) { // as palavras entram uma a uma (.3 s + .11 s cada, como no CSS): uma tecla por palavra e a revelação no fim
+    if (!first) return;
+    const n = document.querySelectorAll('.bv-quote .w').length;
+    for (let i = 0; i < n; i++) later(300 + i * 110, () => sfx('key', i));
+    later(300 + n * 110 + 250, () => sfx('reveal'));
+  }
   function vBoasvindas(c) {
     let on = false, i = 0;
     const words = String(c.frase || '').split(/\s+/).filter(Boolean).map(w => { // palavra por palavra, com as *destacadas* em chamas
@@ -282,6 +290,7 @@ window.Cenas = (() => {
   }
   function mPlano26(c, first) {
     const f = (c.live && c.live.foco) || 0, el = $('#p26'); if (!el) return;
+    if (first) { sfx('whoosh'); later(450, () => sfx('reveal')); }
     if (el.dataset.foco !== String(f)) { el.dataset.foco = f; if (!first) sfx(f ? 'blip' : 'reveal'); }
   }
 
@@ -578,7 +587,7 @@ window.Cenas = (() => {
     $('#iaNum').textContent = pad(i + 1);
     const car = $('#iaCar'); car.style.left = i / n * 100 + '%'; $('#iaFill').style.width = i / n * 100 + '%';
     $$('#iaRail .st').forEach((d, k) => { d.classList.toggle('cur', k === i); d.classList.toggle('seen', k < i); });
-    if (animate) { car.classList.add('mv'); later(900, () => car.classList.toggle('mv', false)); sfx('key', i); }
+    if (animate) { car.classList.add('mv'); later(900, () => car.classList.toggle('mv', false)); sfx('whoosh'); sfx('key', i); }
     if (x.tipo === 'pergunta') { const q = $('#iaQ'); if (animate || !L.iaSeen) later(200, () => scramble(q, q.dataset.t, 900)); }
     if (x.tipo !== 'pergunta') later(animate ? 350 : 0, () => kpiCount(70));
     if (x.tipo === 'casos') { iaWireCases(c); iaCases(c); }
@@ -587,7 +596,7 @@ window.Cenas = (() => {
   function mIa26(c, first) {
     const l = c.live || {}, i = Math.max(0, Math.min(c.slides.length - 1, l.slide || 0)), p = L.ia || {};
     if (first) {
-      alCar3d('#iaCar', 1);
+      alCar3d('#iaCar', 1); sfx('whoosh'); later(400, () => sfx('reveal'));
       // Dá para abrir o AI Framework, escolher um caso ou trocar de slide direto no telão.
       if (!root.iaWired) root.addEventListener('click', e => {
         const b = e.target.closest('[data-ia]'); if (!b || !root.contains(b)) return;
@@ -762,7 +771,7 @@ window.Cenas = (() => {
     later(300, () => confetti(200, .5, .45));
     later(2600, () => { // a carta virada já mostrou quem é: agora o cartaz grande, com a citação
       if (!$('#rcCer') || $('#rcCer').dataset.passo !== 'vencedor') return;
-      o.classList.add('on'); sfx('reveal'); confetti(160, .19, .78); later(500, () => confetti(160, .81, .78));
+      o.classList.add('on'); sfx('fanfare'); confetti(160, .19, .78); later(500, () => confetti(160, .81, .78));
       later(900, () => typeTo($('#rcWc'), `“${p.citacao}”`, 35));
     });
   }
@@ -815,13 +824,15 @@ window.Cenas = (() => {
     <div class="iv-alert" id="ivAlert" role="alert" aria-hidden="true"><i class="ia-stripes"></i>
       <div class="ia-box"><div class="ia-ico">⚠</div><div class="ia-k">${esc(c.alertaTitulo || 'Emergency alert')}</div><h2>BACK TO YOUR SEATS</h2><p>${esc(c.alertaTexto || '')}</p><small>${esc(c.alertaOrigem || '')}</small></div>
       <i class="ia-stripes"></i></div>`;
-  function tIntervalo(c) {
+  function tIntervalo(c, first) {
     const l = c.live, cd = $('#ivCd'); if (!cd) return;
+    if (first) sfx('whoosh');
     const ph = l.phase === 'run' && l.endsAt && l.endsAt <= now() ? 'done' : l.phase, left = ph === 'run' ? Math.max(0, Math.ceil((l.endsAt - now()) / 1000)) : ph === 'done' ? 0 : l.remaining;
     cd.textContent = fmt(left); $('#ivRing').style.strokeDashoffset = 565.5 * (1 - left / Math.max(1, l.duration));
     root.dataset.phase = ph; root.classList.toggle('last', ph === 'run' && left <= 60);
     $('#ivSt').textContent = IV_ST[ph] || '';
     if (ph === 'done' && L.ivPhase === 'run') flash();
+    if (ph === 'run' && L.ivPhase && L.ivPhase !== 'run' && L.ivPhase !== 'paused') sfx('reveal'); // o cronômetro começou
     L.ivPhase = ph;
     // Alerta de volta do intervalo (o cronômetro zerou ou o Doc disparou): tela cheia, no estilo de um alerta de emergência, com a sirene.
     const al = l.alerta || 0, box = $('#ivAlert');
@@ -863,7 +874,7 @@ window.Cenas = (() => {
       if (open && intro) fr.src = c.src;
       if (!open) fr.contentDocument?.getElementById('intro-video')?.pause();
       full.classList.toggle('on', open); full.setAttribute('aria-hidden', String(!open)); document.body.classList.toggle('vs-open', open);
-      if (open && !first) flash();
+      if (open && !first) { flash(); sfx('whoosh'); later(300, () => sfx('reveal')); }
       if (open) later(700, () => { try { const w = fr.contentWindow; if (w && typeof w.fit === 'function') w.fit(); } catch { /* segue */ } });
     }
     if (L.vsVideoAt !== c.live.video?.at) {
@@ -892,6 +903,14 @@ window.Cenas = (() => {
       ${hostsRow(c, 'sm rv-hosts', 'WITH')}</div>`;
   };
 
+  function mCapaSucesso(c, first) { // a linha se desenha (.4 s) e as paradas acendem (.6 s + .32 s cada, como no CSS)
+    if (!first) return;
+    const n = (c.paradas || []).length;
+    later(400, () => sfx('whoosh'));
+    for (let i = 0; i < n; i++) later(600 + i * 320, () => sfx('blip'));
+    later(600 + n * 320 + 300, () => sfx('reveal'));
+  }
+
   /* ================= ENCERRAMENTO DO SUCESSO (depois da dinâmica 4) =================
    * slide 7 → slide 8 → vídeo de abertura (tela cheia) → a nuvem com as respostas da dinâmica 4 (Look Ahead) até o apresentador avançar →
    * vídeo de encerramento → "Obrigado(a)! Destino: 2027" por cima da nuvem. Cada fase prepara somente o próximo filme. A fase vem do servidor. Quando um vídeo acaba, o telão do Doc avisa e a próxima fase entra
@@ -914,7 +933,7 @@ window.Cenas = (() => {
             <img data-pose="up" src="/img/sucesso/doc-look-ahead-up.webp" alt="">
           </div>
         </div>
-        <div class="sf-end"><div class="sf-bolt"><img src="/img/sucesso/refletir.png" alt=""></div><h2><span class="bttf">${esc(String(c.obrigado || '').split(/[!.]/)[0] + '!')}</span></h2><div class="sf-thanks">${esc(String(c.obrigado || '').replace(/^[^!.]*[!.]\s*/, ''))}</div>${hostsRow(c, 'sm', 'WITH')}</div></div>
+        </div>
       ${c.videoAbertura ? `<video class="sf-video" id="sfV1" data-fase="video1" playsinline preload="auto" data-src="${esc(c.videoAbertura)}"></video>` : ''}
       ${c.videoFinal ? `<video class="sf-video" id="sfV2" data-fase="video2" playsinline preload="auto" data-src="${esc(c.videoFinal)}"></video>` : ''}
       <div class="sf-hint" id="sfHint"></div></div>`;
@@ -1043,7 +1062,7 @@ window.Cenas = (() => {
 
   /* ---------- montagem ---------- */
   function vUniVoice(c) {
-    if (!c.live.resultados) return cover(c, { title: 'UniVoice', sub: '2026 CDIO LATAM' });
+    if (!c.live.resultados) return cover(c, { title: 'UniVoice', sub: '2026 CDIO++ LATAM' });
     const panel = (title, items, tone) => `<section class="uv-panel uv-${tone}">
       <h2>${esc(title)}</h2>
       ${items.map(item => `<div class="uv-point"><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p></div>`).join('')}
@@ -1052,7 +1071,7 @@ window.Cenas = (() => {
       `<span class="${value.startsWith('+') ? 'uv-up' : 'uv-down'}">${value}</span>`);
     return `<header class="uv-heading">
         ${head(c)}
-        <h1 class="uv-title"><span class="bttf">UniVoice</span> <span class="uv-edition">2026 CDIO LATAM</span></h1>
+        <h1 class="uv-title"><span class="bttf">UniVoice</span> <span class="uv-edition">2026 CDIO++ LATAM</span></h1>
       </header>
       <div class="uv-metrics">${c.metrics.map(m => `<div class="uv-metric">
         <div class="uv-value">${esc(m.value)}</div>
@@ -1066,7 +1085,7 @@ window.Cenas = (() => {
       </section>`;
   }
   const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => coverLive(first && !c.live.resultados), sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
