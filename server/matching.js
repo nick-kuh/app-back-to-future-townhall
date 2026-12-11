@@ -324,7 +324,51 @@ function sideRounds({ people, plan, sideA, totalRounds = 3, fromRound = 1, usedP
     tries++;
     if (!aSame && best.alone === lbAlone && !best.repeats && !best.broken && !best.noA) break; // perfeito: não dá para melhorar
   }
+  // Busca completa (poucas pessoas: até 2 do outro lado por pessoa do lado A): se a busca acima não achou um jeito sem repetir
+  // ninguém ou sem trocar duplas definidas, testa todas as combinações das viagens e fica com a que mantém mais duplas definidas
+  // (e depois mais afinidade), sem repetir ninguém e com todo mundo do outro lado numa sala com alguém do lado A.
+  if ((best.repeats || best.broken) && As.length && Bs.length >= As.length && Bs.length <= 2 * As.length && Math.pow(As.length, Bs.length) <= 60000) {
+    const ex = exactSide({ As, Bs, byId, planned, usedPairs, fromRound, totalRounds, rnd });
+    if (ex && (best.repeats || ex.broken < best.broken)) best = { rounds: ex.rounds, repeats: 0, alone: 0, broken: ex.broken, noA: 0 };
+  }
   return { rounds: best.rounds, worstLevel: 'strict', worstLabel: LEVELS[0].label, repeats: best.repeats > 0, ms: Date.now() - t0, planned: true, broken: best.broken, tries };
+}
+// cada viagem: cada pessoa do outro lado vai para a sala de uma pessoa do lado A (todas as salas com 1 ou 2 pessoas do outro lado)
+function exactSide({ As, Bs, byId, planned, usedPairs, fromRound, totalRounds, rnd, maxNodes = 300000 }) {
+  const nA = As.length, nB = Bs.length, opts = [];
+  for (let x = 0; x < Math.pow(nA, nB); x++) {
+    const a = []; let y = x; for (let i = 0; i < nB; i++) { a.push(y % nA); y = Math.floor(y / nA); }
+    const cnt = new Array(nA).fill(0); a.forEach(k => cnt[k]++);
+    if (cnt.every(c => c >= 1 && c <= 2)) opts.push(a);
+  }
+  const groupsOf = a => As.map((id, k) => [id, ...Bs.filter((_, i) => a[i] === k)]);
+  const pairsOf = g => g.flatMap((x, i) => g.slice(i + 1).map(y => pairKey(x, y)));
+  const rounds = [];
+  for (let r = fromRound; r <= totalRounds; r++) {
+    const list = opts.map(a => { const gs = groupsOf(a), ks = gs.flatMap(pairsOf); return { gs, ks, kept: ks.filter(k => planned[r].has(k)).length, aff: gs.reduce((t, g) => t + g.slice(1).reduce((u, b) => u + aff(byId[g[0]], byId[b]), 0), 0), tie: rnd() }; });
+    list.sort((p, q) => q.kept - p.kept || q.aff - p.aff || p.tie - q.tie);
+    rounds.push({ r, list, maxKept: list.length ? list[0].kept : 0, total: planned[r].size });
+  }
+  const maxRest = rounds.map((_, i) => rounds.slice(i).reduce((t, x) => t + x.maxKept, 0));
+  const used = new Set(usedPairs), pick = [];
+  let best = null, nodes = 0;
+  const walk = (i, kept, affSum) => {
+    if (++nodes > maxNodes) return;
+    if (i === rounds.length) { if (!best || kept > best.kept || (kept === best.kept && affSum > best.aff + 1e-9)) best = { kept, aff: affSum, pick: pick.slice() }; return; }
+    if (best && kept + maxRest[i] < best.kept) return;
+    for (const o of rounds[i].list) {
+      if (best && kept + o.kept + (maxRest[i + 1] || 0) < best.kept) break; // a lista está em ordem: nada adiante é melhor
+      if (o.ks.some(k => used.has(k))) continue;
+      o.ks.forEach(k => used.add(k)); pick.push(o);
+      walk(i + 1, kept + o.kept, affSum + o.aff);
+      pick.pop(); o.ks.forEach(k => used.delete(k));
+      if (nodes > maxNodes) return;
+    }
+  };
+  walk(0, 0, 0);
+  if (!best) return null;
+  const totalPlanned = rounds.reduce((t, x) => t + x.total, 0);
+  return { broken: totalPlanned - best.kept, rounds: rounds.map((x, i) => ({ round: x.r, level: 'strict', groups: best.pick[i].gs.map(g => g.slice()), alone: [] })) };
 }
 function planRounds({ people, plan, sideA = null, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set() }) {
   if (people.length < 2) return null;
