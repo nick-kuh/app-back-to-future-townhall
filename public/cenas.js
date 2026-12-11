@@ -970,6 +970,7 @@ window.Cenas = (() => {
     const al = l.alerta || 0, box = $('#ivAlert');
     if (box && al !== (L.ivAlert || 0)) {
       L.ivAlert = al; clearInterval(L.ivSiren);
+      if (!al && window.Trilha && Trilha.hush) Trilha.hush(); // "Silenciar o alerta": a sirene que está tocando para na hora
       box.classList.toggle('on', !!al); box.setAttribute('aria-hidden', String(!al)); document.body.classList.toggle('iv-alerting', !!al);
       if (al && now() - al < 20000) { let n = 0; flash(); sfx('alarm'); L.ivSiren = every(8000, () => { if (++n > 3) return clearInterval(L.ivSiren); sfx('alarm'); }); } // insiste mais três vezes
     }
@@ -1237,6 +1238,7 @@ window.Cenas = (() => {
   }
   function html(state) { const c = state && state.cena; return c && VIEW[c.kind] ? `<section class="cn cn-${c.kind}" id="cn">${VIEW[c.kind](c)}</section>` : ''; }
   function clear() {
+    if (L.ivAlert && window.Trilha && Trilha.hush) Trilha.hush(); // saiu do intervalo com o alerta tocando: a sirene não invade a próxima tela
     timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; cancelAnimationFrame(L.mpRaf); if (L.vurl) URL.revokeObjectURL(L.vurl);
     if (L.car) { cancelAnimationFrame(L.car.raf); if (L.car.view) L.car.view.dispose(); } // o carro 3D da linha do tempo
     root?.querySelectorAll('video[src]').forEach(releaseVideo);

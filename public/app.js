@@ -175,14 +175,20 @@
    * Quando o cronômetro do intervalo zera (ou o Doc dispara na mão), o celular mostra um "alerta de emergência" como os da
    * defesa civil: cartão por cima de tudo, o toque de duas notas e vibração. Sai com OK, quando o Doc silencia ou quando o
    * evento segue. (Só aparece com o app aberto: uma página da web não consegue acordar um celular bloqueado.) */
+  // a sirene sai por um volume só dela: o OK (ou o Doc silenciando) corta o toque na hora, mesmo no meio dos 4 toques
+  function stopSiren() {
+    const b = S.sirenBus; if (!b) return; S.sirenBus = null;
+    try { b.gain.setTargetAtTime(0, S.audio.currentTime, .03); setTimeout(() => { try { b.disconnect(); } catch { /* já saiu */ } }, 400); } catch { /* sem áudio */ }
+  }
   function siren() {
     try {
       if (!S.audio) return; const c = S.audio; if (c.state === 'suspended') c.resume();
+      stopSiren(); const bus = S.sirenBus = c.createGain(); bus.connect(c.destination);
       const t0 = c.currentTime + .05;
       for (let i = 0; i < 4; i++) for (const f of [853, 960]) { // as duas notas dos alertas de emergência, em 4 toques
         const o = c.createOscillator(), g = c.createGain(), at = t0 + i * 1.15; o.type = 'square'; o.frequency.value = f;
         g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.25, at + .02); g.gain.setValueAtTime(.25, at + .78); g.gain.linearRampToValueAtTime(0, at + .82);
-        o.connect(g).connect(c.destination); o.start(at); o.stop(at + .85);
+        o.connect(g).connect(bus); o.start(at); o.stop(at + .85);
       }
     } catch { /* sem áudio */ }
   }
@@ -195,11 +201,11 @@
       $('#eaTitle').textContent = own(c.alertaTitulo || 'Emergency alert'); $('#eaBody').textContent = own(c.alertaTexto || 'The break is over. The DeLorean leaves for 2027 in a moment: return to your seat now.'); $('#eaFrom').textContent = own(c.alertaOrigem || '');
       $('#eaOk').textContent = L('OK · I\'m on my way', 'OK · Estou voltando', 'OK · Ya voy');
       el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
-      siren(); buzz([700, 250, 700, 250, 700, 250, 1200]); flashSky();
-      clearInterval(checkAlert._t); let n = 0; checkAlert._t = setInterval(() => { if (!S.alertOn || ++n > 2) return clearInterval(checkAlert._t); siren(); buzz([700, 250, 700]); }, 9000); // insiste mais duas vezes
+      siren(); haptic([700, 250, 700, 250, 700, 250, 1200]); flashSky(); // (haptic: no iPhone também vibra)
+      clearInterval(checkAlert._t); let n = 0; checkAlert._t = setInterval(() => { if (!S.alertOn || ++n > 2) return clearInterval(checkAlert._t); siren(); haptic([700, 250, 700]); }, 9000); // insiste mais duas vezes
     } else if (S.alertOn) hideAlert();
   }
-  function hideAlert() { S.alertOn = 0; clearInterval(checkAlert._t); buzz(0); const el = $('#ealert'); if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); } }
+  function hideAlert() { S.alertOn = 0; clearInterval(checkAlert._t); buzz(0); stopSiren(); const el = $('#ealert'); if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); } }
   function dismissAlert() { const at = alertAt() || S.alertOn; if (at) store.set('bttf.alert', String(at)); hideAlert(); }
   // A tela do celular fica acesa nos momentos em que a dinâmica é no celular: encontro e conversa das Conexões,
   // e recebimento aberto do Sucesso.
