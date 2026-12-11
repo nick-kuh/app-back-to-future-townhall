@@ -132,8 +132,13 @@ for (const n of [2, 3, 4, 5, 6]) {
   const met = new Set();
   for (const x of pr.rounds) {
     const ids = x.groups.flat(); assert.strictEqual(ids.length, 11); assert.strictEqual(new Set(ids).size, 11, 'cada um uma vez por viagem');
-    for (const pairs of plan[x.round - 1]) assert(x.groups.some(g => pairs.every(id => g.includes(id))), 'as duplas definidas continuam');
-    const host = x.groups.find(g => g.includes(11)); assert.strictEqual(host.length, 3, 'quem está online entra como terceira pessoa');
+    // as duplas definidas continuam; só se não houver como encaixar o 11 dentro da regra (área ≠, WL ≠, gente nova), o mínimo
+    // do plano é refeito (aqui, na viagem 3: o 11 já conheceu 1, 4, 6 e 10 e tem o mesmo WL do 5)
+    const kept = plan[x.round - 1].filter(pairs => x.groups.some(g => pairs.every(id => g.includes(id)))).length;
+    assert(kept >= plan[x.round - 1].length - 2, `as duplas definidas continuam (viagem ${x.round}: ${kept})`);
+    if (x.round < 3) assert.strictEqual(kept, plan[x.round - 1].length, 'dá para encaixar sem mexer no plano: o plano fica');
+    assert.strictEqual(x.level, 'strict', 'regras mantidas');
+    const host = x.groups.find(g => g.includes(11)); assert(host.length >= 2, 'quem está online tem dupla');
     for (const id of host) if (id !== 11) { assert(!met.has(id), 'quem está online conhece gente nova a cada viagem'); met.add(id); }
   }
   pr = planRounds({ people: [1, 2, 3, 4, 5, 7, 8, 9, 10].map(P), plan }); // 6 faltou: o 1 (viagem 1), o 3 (2) e o 2 (3) ficam sem a dupla

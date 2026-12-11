@@ -310,7 +310,11 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   (se já sorteou, sorteie de novo; se as viagens já começaram, recalcule as que faltam).
 - **Se alguém do grupo faltar** (não fez check-in): sem ninguém a mais online para cobrir, a pessoa da Argentina que
   perdeu a dupla fica **sem dupla só naquela viagem** (o celular dela mostra "Sem dupla nesta viagem" e o painel avisa,
-  sugerindo marcar mais alguém como online). Nunca com outra pessoa da Argentina.
+  sugerindo marcar mais alguém como online). Nunca com outra pessoa da Argentina. Para evitar que alguém fique sem
+  dupla ou repita alguém, o app pode trocar uma dupla definida, mas só quando alguém do grupo Online faltou. Com todo
+  mundo presente, as duplas são exatamente as definidas.
+- **Muita gente a mais online** (mais de 2 do Brasil por pessoa da Argentina presente): as salinhas da Argentina passam a
+  ter 4 pessoas e, se ainda sobrar gente, 2 pessoas do Brasil formam uma sala sem a Argentina.
 - **🚫 Quem não participa:** Nicolas Kuhnast, Douglas Hamasaki e Mayara Gomes já vêm na lista
   `🚫 Não participam deste bloco` das Conexões: fazem o login, mas ficam fora das duplas e da votação. `Editar` muda a lista.
 - Quem faltar no grupo geral (presencial) simplesmente não entra no sorteio: o app só usa quem fez check-in.
@@ -664,7 +668,9 @@ Variáveis de ambiente:
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
+Testes (algoritmo de duplas + fluxo completo do evento + 71 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
+gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
+si e sempre com o grupo online; `node scripts/test-cenarios.js --relatorio` mostra as salinhas de cada cenário) + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 
 ```bash
 npm test
