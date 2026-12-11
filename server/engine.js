@@ -586,7 +586,14 @@ class Engine {
     const p = this.personByToken(token);
     if (!p) return { ok: true };
     if (this.allGroups().some(g => g.members.includes(p.id))) throw new Error('As duplas já foram sorteadas com você. Fale com o Doc para trocar.');
-    db.prepare('UPDATE people SET checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE people SET checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+      // a resposta da nuvem foi dada com o nome errado: sai junto (senão fica na nuvem e na extração em nome de outra pessoa;
+      // quem desfez responde de novo ao entrar com o nome certo)
+      db.prepare('DELETE FROM words WHERE person_id = ?').run(p.id);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     this.commit();
     return { ok: true };
   }

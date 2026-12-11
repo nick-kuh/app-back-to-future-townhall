@@ -68,10 +68,12 @@ tokens[1] = e.personById(1).token;
 {
   const t = e.checkin(41).token;
   assert.strictEqual(e.publicState().counts.checkedIn, 41);
+  e.setWords(41, ['Resposta de outra pessoa']);
   e.checkout(t);
   assert.strictEqual(e.publicState().counts.checkedIn, 40, 'checkout desfaz o check-in');
   assert.strictEqual(e.personById(41).checkedInAt, null);
   assert.strictEqual(e.personByToken(t), null);
+  assert.strictEqual(e.wordsOf(41), null, 'a resposta da nuvem dada com o nome errado sai junto');
 }
 
 // geração
