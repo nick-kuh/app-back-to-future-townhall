@@ -325,7 +325,10 @@ function sock({ cookie } = {}) {
     // vídeo de abertura: só o telão do Doc avisa que o vídeo terminou
     r = await call('POST', '/api/admin/step', { id: id('abertura') }, M); await wait(150);
     anon.send('cena:fim', { kind: 'abertura' }); team.send('cena:fim', { kind: 'abertura' }); await wait(200); assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.live.fim, false);
-    master.send('cena:fim', { kind: 'abertura' }); await wait(200); assert.deepEqual((({ play, fim }) => [play, fim])((await call('GET', '/api/state', undefined, M)).json.cena.live), [false, true]);
+    master.send('cena:fim', { kind: 'abertura' }); await wait(300);
+    assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.kind, 'nuvem', 'o vídeo de abertura acabou: o roteiro vai direto para a nuvem de palavras');
+    master.send('cena:fim', { kind: 'abertura' }); await wait(200); assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.kind, 'nuvem', 'um aviso atrasado não mexe em nada');
+    r = await call('POST', '/api/admin/step', { id: id('abertura') }, M); await wait(150);
     r = await call('POST', '/api/admin/cena', { kind: 'abertura', action: 'reiniciar' }, M); assert.equal((await call('GET', '/api/state', undefined, M)).json.cena.live.play, true);
     // as dinâmicas não são confidenciais: todo mundo recebe, com o aviso também em espanhol
     for (const x of [anon, phone]) x.clear();
