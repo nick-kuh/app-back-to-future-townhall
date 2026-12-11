@@ -30,7 +30,7 @@ const AUSENTES = P.filter(p => !p.active).map(p => p.id);
 // se faltar alguém da Argentina, o Alexandre volta para o presencial (para a Argentina seguir em duplas)
 const VOLTA = e.settings.onlineToPresencial.slice();
 assert.deepStrictEqual(VOLTA.map(id => nameOf(id)), ['Alexandre Soares'], 'o Alexandre é quem volta para o presencial'); // quem já se sabe que falta (Jesus): ausente desde o início
-assert.deepStrictEqual(AUSENTES.map(id => nameOf(id)), ['Jesus Regajo'], 'o Jesus já vem marcado como falta');
+assert.deepStrictEqual(AUSENTES.map(id => nameOf(id)).sort(), ['Bruno Theodoro', 'Jesus Regajo', 'Vinicius Santos'], 'o Jesus, o Bruno e o Vini já vêm marcados como falta');
 const PRESENCIAL = P.filter(p => p.active && !OG.ids.includes(p.id) && !FORA.has(p.id)).map(p => p.id);
 const short = id => nameOf(id).split(' ')[0];
 
@@ -135,27 +135,27 @@ cenario('03 · +2 online', { online: [N('Thaiz Cabral'), N('Caio Sousa')] });
 cenario('04 · +3 online', { online: [N('Thaiz Cabral'), N('Caio Sousa'), N('Ana Cardoso')] });
 cenario('05 · +5 online (um por sala)', { online: ['Thaiz Cabral', 'Caio Sousa', 'Ana Cardoso', 'Rafael Silotto', 'Liza Bornia'].map(N) });
 cenario('06 · +7 online (mais gente que salas)', { online: ['Thaiz Cabral', 'Caio Sousa', 'Ana Cardoso', 'Rafael Silotto', 'Liza Bornia', 'Kaique Oliveira', 'Giovana Romão'].map(N) });
-cenario('07 · Bruno faltou, ninguém a mais online (o app puxa alguém do presencial)', { faltam: [N('Bruno Theodoro')] });
-cenario('08 · Bruno faltou, +1 online cobre', { faltam: [N('Bruno Theodoro')], online: [N('Thaiz Cabral')] });
-cenario('09 · Bruno e Carol faltaram', { faltam: [N('Bruno Theodoro'), N('Carolina Pasqualin')] });
-cenario('10 · Bruno e Carol faltaram, +2 online', { faltam: [N('Bruno Theodoro'), N('Carolina Pasqualin')], online: [N('Thaiz Cabral'), N('Caio Sousa')] });
+cenario('07 · Monserrat faltou, ninguém a mais online (o app puxa alguém do presencial)', { faltam: [N('Monserrat Diaz')] });
+cenario('08 · Monserrat faltou, +1 online cobre', { faltam: [N('Monserrat Diaz')], online: [N('Thaiz Cabral')] });
+cenario('09 · Monserrat e Carol faltaram', { faltam: [N('Monserrat Diaz'), N('Carolina Pasqualin')] });
+cenario('10 · Monserrat e Carol faltaram, +2 online', { faltam: [N('Monserrat Diaz'), N('Carolina Pasqualin')], online: [N('Thaiz Cabral'), N('Caio Sousa')] });
 cenario('11 · Fermin faltou (Argentina)', { faltam: [N('Fermin Grandas')] });
 cenario('12 · Fermin faltou, +2 online', { faltam: [N('Fermin Grandas')], online: [N('Thaiz Cabral'), N('Caio Sousa')] });
 cenario('13 · Fermin e Max faltaram', { faltam: [N('Fermin Grandas'), N('Maximiliano Lalla')] });
 cenario('14 · os 5 do Brasil faltaram, +3 online', { faltam: BR, online: ['Thaiz Cabral', 'Caio Sousa', 'Ana Cardoso'].map(N) });
-cenario('15 · Fermin e Bruno faltaram (um de cada lado)', { faltam: [N('Fermin Grandas'), N('Bruno Theodoro')] });
+cenario('15 · Fermin e Monserrat faltaram (um de cada lado)', { faltam: [N('Fermin Grandas'), N('Monserrat Diaz')] });
 cenario('16 · alguém marcado online também faltou', { faltam: [N('Thaiz Cabral'), N('Fabio Mariani')], online: [N('Thaiz Cabral'), N('Caio Sousa')] });
 cenario('17 · Nicolas, Douglas e Mayara fizeram check-in (continuam fora)', { checkinFora: true });
 cenario('18 · Douglas marcado como online (continua fora)', { online: [N('Douglas Hamasaki'), N('Thaiz Cabral')], checkinFora: true });
 cenario('19 · 8 do presencial faltaram + 2 online', { faltam: pick(PRESENCIAL, 8), online: [N('Caio Sousa'), N('Rafael Silotto')] });
 cenario('20 · plano fixado no presencial, 5 faltaram + 1 online', { plan: true, faltam: pick(PRESENCIAL, 5), online: [N('Ana Cardoso')] });
 cenario('21 · os 5 do Brasil faltaram, ninguém online (5 do presencial vão para o online)', { faltam: BR });
-cenario('22 · Bruno faltou, com reservas (Liza, depois Caio)', { faltam: [N('Bruno Theodoro')], reservas: [N('Liza Bornia'), N('Caio Sousa')] });
-cenario('23 · Bruno e Carol faltaram e a 1ª reserva também', { faltam: [N('Bruno Theodoro'), N('Carolina Pasqualin'), N('Liza Bornia')], reservas: [N('Liza Bornia'), N('Caio Sousa'), N('Ana Cardoso')] });
-cenario('24 · 3 do Brasil faltaram, plano fixado no presencial', { plan: true, faltam: [N('Bruno Theodoro'), N('Fabio Mariani'), N('Alexandre Soares')] });
-cenario('25 · Bruno faltou, mas Fermin também (sem reforço: 4 × 4)', { faltam: [N('Bruno Theodoro'), N('Fermin Grandas')] });
+cenario('22 · Monserrat faltou, com reservas (Liza, depois Caio)', { faltam: [N('Monserrat Diaz')], reservas: [N('Liza Bornia'), N('Caio Sousa')] });
+cenario('23 · Monserrat e Carol faltaram e a 1ª reserva também', { faltam: [N('Monserrat Diaz'), N('Carolina Pasqualin'), N('Liza Bornia')], reservas: [N('Liza Bornia'), N('Caio Sousa'), N('Ana Cardoso')] });
+cenario('24 · 3 do Brasil faltaram, plano fixado no presencial', { plan: true, faltam: [N('Monserrat Diaz'), N('Fabio Mariani'), N('Alexandre Soares')] });
+cenario('25 · Monserrat faltou, mas Fermin também (sem reforço: 4 × 4)', { faltam: [N('Monserrat Diaz'), N('Fermin Grandas')] });
 cenario('26 · Liliana não veio (e o Jesus é falta)', { faltam: [N('Liliana Marchueta')] });
-cenario('27 · Liliana não veio e o Bruno também', { faltam: [N('Liliana Marchueta'), N('Bruno Theodoro')] });
+cenario('27 · Liliana não veio e o Monserrat também', { faltam: [N('Liliana Marchueta'), N('Monserrat Diaz')] });
 cenario('28 · Liliana não veio, +1 online', { faltam: [N('Liliana Marchueta')], online: [N('Thaiz Cabral')] });
 cenario('28b · Liliana e Alexandre não vieram (ninguém precisa voltar)', { faltam: [N('Liliana Marchueta'), N('Alexandre Soares')] });
 cenario('28c · Liliana não veio, sem ninguém na lista de volta (vira trio)', { faltam: [N('Liliana Marchueta')], volta: [] });
@@ -200,10 +200,10 @@ for (const t of T) {
   const lines = checkMid(label, v1);
   report.push(`✔ ${label}\n    ${lines.join('\n    ')}`);
 }
-// 30 · Bruno faltou desde o início (reforço na viagem 1) e a Carol foi embora depois da viagem 1: o reforço continua e chega mais um
+// 30 · Monserrat faltou desde o início (reforço na viagem 1) e a Carol foi embora depois da viagem 1: o reforço continua e chega mais um
 {
-  const label = '30 · Bruno faltou (reforço desde a viagem 1) e a Carol foi embora depois da viagem 1';
-  setup({ faltam: [N('Bruno Theodoro')] });
+  const label = '30 · Monserrat faltou (reforço desde a viagem 1) e a Carol foi embora depois da viagem 1';
+  setup({ faltam: [N('Monserrat Diaz')] });
   e.generate();
   const antes = e.state.conn.reforco.slice(), v1 = e.groupsOfRound(1).map(g => g.members.slice());
   assert.strictEqual(antes.length, 1, `${label}: um reforço desde a viagem 1`);
@@ -274,7 +274,7 @@ report.push(`✔ 50 sorteios aleatórios (faltas de 0 a 2 na Argentina, 0 a 5 do
 // Cenários de 5, 4 e 3 salas (a colinha antes do bloco, para montar as salas do Teams): cada cenário tem que dar exatamente o
 // que o sorteio daria com aquelas pessoas; com gente a mais online, ela aparece no cenário (numa salinha da Argentina).
 let scenOk = 0;
-for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { faltam: [], online: [N('Thaiz Cabral')] }, { faltam: [N('Bruno Theodoro')], online: [N('Thaiz Cabral'), N('Caio Sousa')] }, { faltam: [N('Estela Tiscornia')] }]) {
+for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { faltam: [], online: [N('Thaiz Cabral')] }, { faltam: [N('Monserrat Diaz')], online: [N('Thaiz Cabral'), N('Caio Sousa')] }, { faltam: [N('Estela Tiscornia')] }]) {
   setup(sc0);
   const S = e.roomScenarios();
   assert.deepStrictEqual(S.map(x => x.k), [5, 4, 3], 'cenários de 5, 4 e 3 salas');
@@ -294,7 +294,7 @@ for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { falta
     setup(sc0); scenOk++;
   }
 }
-report.push(`✔ ${scenOk} cenários de 5, 4 e 3 salas (lista completa, sem a Liliana, +1 online, sem o Bruno e +2 online): cada um igual ao sorteio com aquelas pessoas`);
+report.push(`✔ ${scenOk} cenários de 5, 4 e 3 salas (lista completa, sem a Liliana, +1 online, sem a Monserrat e +2 online): cada um igual ao sorteio com aquelas pessoas`);
 
 e.clearTimer();
 if (process.argv.includes('--relatorio')) console.log(report.join('\n'));

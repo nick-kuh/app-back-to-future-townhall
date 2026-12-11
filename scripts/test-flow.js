@@ -5,7 +5,7 @@ const { Engine } = require('../server/engine');
 
 const e = new Engine();
 // quem já se sabe que falta: o Jesus Regajo vem como ausente (não faz check-in, fica fora de tudo); "reativar" desfaz
-assert.deepStrictEqual(e.listPeople().filter(p => !p.active).map(p => p.name), ['Jesus Regajo'], 'o Jesus já vem como falta');
+assert.deepStrictEqual(e.listPeople().filter(p => !p.active).map(p => p.name).sort(), ['Bruno Theodoro', 'Jesus Regajo', 'Vinicius Santos'], 'o Jesus, o Bruno e o Vini já vêm como falta');
 assert.throws(() => e.checkin(e.listPeople().find(p => p.name === 'Jesus Regajo').id), /ausente/, 'falta: não faz check-in');
 require('../server/db').db.prepare('UPDATE people SET active = 1').run(); // o resto deste teste usa a lista toda
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
@@ -15,12 +15,12 @@ const people = e.listPeople();
 // Hamasaki e Mayara Gomes ficam fora das duplas. Já vêm como online (de fora) a Argentina e o Francisco; o resto, presencial.
 const nameOf = id => e.personById(id).name;
 assert.deepStrictEqual(e.settings.online.map(nameOf).sort(), ['Estela Tiscornia', 'Fermin Grandas', 'Francisco Navarrete', 'Horacio Mendez', 'Liliana Marchueta', 'Maximiliano Lalla'], 'online por padrão: a Argentina e o Francisco (o resto é presencial)');
-assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Online', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Bruno Theodoro', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo Online de 10, que recebe quem mais estiver online');
+assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Online', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Monserrat Diaz', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo Online de 10, que recebe quem mais estiver online');
 assert.deepStrictEqual([e.settings.connGroups[0].sideAName, e.settings.connGroups[0].sideA.map(nameOf)], ['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla']], 'a Argentina é o lado que nunca conversa entre si');
 assert.deepStrictEqual(e.settings.connGroups[0].plan.map(r => r.map(g => g.map(id => nameOf(id).split(' ')[0]).join(' x '))), [
-  ['Fermin x Alexandre', 'Estela x Bruno', 'Liliana x Carolina', 'Horacio x Fabio', 'Maximiliano x Francisco'],
-  ['Fermin x Bruno', 'Estela x Fabio', 'Liliana x Alexandre', 'Horacio x Francisco', 'Maximiliano x Carolina'],
-  ['Fermin x Fabio', 'Estela x Alexandre', 'Liliana x Francisco', 'Horacio x Carolina', 'Maximiliano x Bruno']], 'as 3 rodadas definidas pela organização');
+  ['Fermin x Alexandre', 'Estela x Monserrat', 'Liliana x Carolina', 'Horacio x Fabio', 'Maximiliano x Francisco'],
+  ['Fermin x Monserrat', 'Estela x Fabio', 'Liliana x Alexandre', 'Horacio x Francisco', 'Maximiliano x Carolina'],
+  ['Fermin x Fabio', 'Estela x Alexandre', 'Liliana x Francisco', 'Horacio x Carolina', 'Maximiliano x Monserrat']], 'as 3 rodadas definidas pela organização');
 assert.deepStrictEqual(e.settings.skip.connections.map(nameOf), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'], 'quem não participa fica fora das duplas');
 const CONN_LOCAIS = { online: e.settings.online.slice(), connGroups: e.settings.connGroups.map(g => ({ ...g, ids: g.ids.slice() })), skip: { connections: e.settings.skip.connections.slice() } };
 e.updateSettings({ online: [], connGroups: [], skip: { connections: [] } }); // o fluxo geral abaixo: todo mundo junto
@@ -387,7 +387,7 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   // a dupla do Brasil faltou e não há ninguém a mais online: o app puxa alguém do presencial para o online (reforço; primeiro as
   // reservas) e a Argentina nunca fica sem dupla (nem com outra pessoa da Argentina); com gente a mais online, essa pessoa cobre
   {
-    const side = new Set(CONN_LOCAIS.connGroups[0].sideA), bruno = idOf('Bruno Theodoro'), caio = idOf('Caio Sousa');
+    const side = new Set(CONN_LOCAIS.connGroups[0].sideA), bruno = idOf('Monserrat Diaz'), caio = idOf('Caio Sousa');
     const noArgPair = () => { for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) assert(g.members.filter(id => side.has(id)).length <= 1, `viagem ${r}: a Argentina nunca faz dupla entre si`); };
     e.resetConnections(); e.updateSettings({ online: [] }); e.updatePerson(bruno, { active: false });
     e.generate(); noArgPair();
