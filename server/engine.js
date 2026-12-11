@@ -31,8 +31,11 @@ const CONN_ONLINE_GROUP = 'Online', CONN_ARG_SIDE = 'Argentina';
 const CONN_FORA_V3 = ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'];
 // quem já se sabe que não vai ao townhall: entra como ausente (falta) — não faz check-in e fica fora de tudo; "reativar" no painel desfaz
 const AUSENTES_V1 = ['Jesus Regajo'];
-// v2 (pedido da organização): o Bruno Theodoro e o Vinicius Santos também não vão; no grupo Online, a Monserrat Diaz fica no lugar do Bruno
-const AUSENTES_V2 = ['Bruno Theodoro', 'Vinicius Santos'];
+// v2 (pedido da organização): o Vinicius Santos também não vai
+const AUSENTES_V2 = ['Vinicius Santos'];
+// v3 (pedido da organização): o Bruno Theodoro vai sim (volta a estar presente, no presencial); a Mayara Tavares não vai
+const PRESENTES_V3 = ['Bruno Theodoro'];
+const AUSENTES_V3 = ['Mayara Tavares'];
 const CONN_TROCA_V1 = ['Bruno Theodoro', 'Monserrat Diaz'];
 // v3 (pedido da organização): a Monserrat sai do grupo Online (e das duplas definidas) e faz as duplas no presencial;
 // o Alex Gonçalves e a Claudia Sawada já vêm como online (o app os encaixa no grupo Online)
@@ -364,6 +367,14 @@ class Engine {
       const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       for (const p of this.listPeople()) if (AUSENTES_V2.some(n => key(n) === key(p.name))) db.prepare('UPDATE people SET active = 0, checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
       this.settings.ausentesV2 = true;
+    }
+    if (!this.settings.ausentesV3) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      for (const p of this.listPeople()) {
+        if (PRESENTES_V3.some(n => key(n) === key(p.name)) && !p.active) db.prepare('UPDATE people SET active = 1 WHERE id = ?').run(p.id);
+        if (AUSENTES_V3.some(n => key(n) === key(p.name))) db.prepare('UPDATE people SET active = 0, checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+      }
+      this.settings.ausentesV3 = true;
     }
     // no grupo Online (e nas duplas definidas dele), a Monserrat entra no lugar do Bruno (bancos que já tinham o plano antigo)
     if (!this.settings.connTrocaV1) {

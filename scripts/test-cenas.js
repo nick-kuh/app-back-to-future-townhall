@@ -295,7 +295,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 27, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 28, 'depois de atualizado, não volta a mexer');
   // v23 e v25: o conteúdo salvo com dois stakeholders ganha o terceiro (Renato), a quarta (Gabriela) e o quinto (Marcos); quem já está, e o que foi editado, fica
   { const o = kvGet('cenas'); o.v = 22; o.config.reconhecimento.vozes = [{ nome: 'Gustavo Niemxeski', cargo: 'Diretor', area: 'Tax', video: '/videos/stakeholder-gustavo.mp4', foto: '' }, { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '' }]; kvSet('cenas', o);
     const V = createCenas().adminState().config.reconhecimento.vozes;
@@ -471,7 +471,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     // How AI Helped Us: um slide por vez; as notas de quem apresenta não saem do servidor
     r = await go('ia26'); st = await state(); assert.equal(st.cena.kind, 'ia26'); assert.deepEqual(st.hosts.map(h => h.nome), ['Felipe Resck']); assert.equal(st.especial, undefined);
     // As cinco paradas do roteiro e da linha do tempo.
-    assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'jornada', 'habito', 'cadeia', 'casos']);
+    assert.deepEqual(st.cena.slides.map(x => x.tipo), ['pergunta', 'spectrum', 'jornada', 'habito', 'cadeia', 'casos']);
     assert.deepEqual(st.cena.cadeia.cards.map(x => x.quem), ['Mari Dellamea', 'Pedro Teixeira', 'Amanda Papucci', 'Italo', 'Duda', 'Jesus', 'Jesus', 'Jesus']);
     assert.ok(st.cena.cadeia.cards.every(x => Array.isArray(x.fotos)), 'cada projeto de Value Creation traz a foto de quem fez'); assert.equal(st.cena.slides[0].titulo, 'How AI Helped Us in 2026?');
     assert.equal(st.cena.live.slide, 0); assert.equal(st.step.transition, true); assert.ok(!JSON.stringify(st.cena).includes('Pause on the question'), 'a nota de quem apresenta fica só no painel');
@@ -486,21 +486,22 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
       assert.equal((await video.arrayBuffer()).byteLength, 64);
     }
     assert.equal(st.cena.habito.bigs[0][1], '4,805'); assert.equal(st.cena.destino, undefined);
-    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 2, 'Daily Habit vem depois da jornada');
-    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 4, 'AI in Action vem depois de Value Creation');
-    r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 4, 'o último slide é AI in Action');
-    r = await cena('ia26', { action: 'ant' }); assert.equal((await state()).cena.live.slide, 3);
+    r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 1, 'o AI spectrum (memes) vem depois da pergunta'); assert.equal((await state()).cena.slides[1].tipo, 'spectrum');
+    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 3, 'Daily Habit vem depois da jornada');
+    r = await cena('ia26', { action: 'prox' }); r = await cena('ia26', { action: 'prox' }); assert.equal((await state()).cena.live.slide, 5, 'AI in Action vem depois de Value Creation');
+    r = await cena('ia26', { action: 'slide', n: 99 }); assert.equal((await state()).cena.live.slide, 5, 'o último slide é AI in Action');
+    r = await cena('ia26', { action: 'ant' }); assert.equal((await state()).cena.live.slide, 4);
     // o AI Framework abre por cima da jornada; "voltar" primeiro fecha o que está aberto
-    r = await cena('ia26', { action: 'fw', on: true }); let lv = (await state()).cena.live; assert.equal(lv.slide, 1, 'o framework leva para a jornada'); assert.equal(lv.fw, true); assert.equal(lv.fwVisto, true);
-    r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.fw, false); assert.equal(lv.slide, 1);
+    r = await cena('ia26', { action: 'fw', on: true }); let lv = (await state()).cena.live; assert.equal(lv.slide, 2, 'o framework leva para a jornada'); assert.equal(lv.fw, true); assert.equal(lv.fwVisto, true);
+    r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.fw, false); assert.equal(lv.slide, 2);
     // O fim do vídeo fecha a reprodução e marca o caso como visto.
-    r = await cena('ia26', { action: 'caso', n: 1 }); lv = (await state()).cena.live; assert.equal(lv.slide, 4, 'abrir um caso leva para o slide dos casos'); assert.equal(lv.caso, 1);
+    r = await cena('ia26', { action: 'caso', n: 1 }); lv = (await state()).cena.live; assert.equal(lv.slide, 5, 'abrir um caso leva para o slide dos casos'); assert.equal(lv.caso, 1);
     for (const on of [false, true]) {
       r = await cena('ia26', { action: 'video', n: 1, on }); assert.equal(r.status, 200);
       lv = (await state()).cena.live; assert.equal(lv.caso, 1); assert.equal(lv.paused, !on);
     }
     r = await cena('ia26', { action: 'visto' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1); assert.deepEqual(lv.vistos, [1]);
-    r = await cena('ia26', { action: 'caso', n: 2 }); r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1, '"voltar" fecha o caso aberto'); assert.equal(lv.slide, 4); assert.deepEqual(lv.vistos, [1]);
+    r = await cena('ia26', { action: 'caso', n: 2 }); r = await cena('ia26', { action: 'ant' }); lv = (await state()).cena.live; assert.equal(lv.caso, -1, '"voltar" fecha o caso aberto'); assert.equal(lv.slide, 5); assert.deepEqual(lv.vistos, [1]);
     r = await cena('ia26', { action: 'rever', n: 1 }); assert.deepEqual((await state()).cena.live.vistos, []);
     // A foto da apresentação ao vivo é enviada no painel e fica sob o modo confidencial.
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/Sm0AAAAASUVORK5CYII=', 'base64');

@@ -33,7 +33,7 @@ const AUSENTES = P.filter(p => !p.active).map(p => p.id);
 // se faltar alguém da Argentina, o Alexandre volta para o presencial (para a Argentina seguir em duplas)
 const VOLTA = e.settings.onlineToPresencial.slice();
 assert.deepStrictEqual(VOLTA.map(id => nameOf(id)), ['Alexandre Soares'], 'o Alexandre é quem volta para o presencial'); // quem já se sabe que falta (Jesus): ausente desde o início
-assert.deepStrictEqual(AUSENTES.map(id => nameOf(id)).sort(), ['Bruno Theodoro', 'Jesus Regajo', 'Vinicius Santos'], 'o Jesus, o Bruno e o Vini já vêm marcados como falta');
+assert.deepStrictEqual(AUSENTES.map(id => nameOf(id)).sort(), ['Jesus Regajo', 'Mayara Tavares', 'Vinicius Santos'], 'o Jesus, a Mayara Tavares e o Vini já vêm marcados como falta');
 const PRESENCIAL = P.filter(p => p.active && !OG.ids.includes(p.id) && !FORA.has(p.id)).map(p => p.id);
 const short = id => nameOf(id).split(' ')[0];
 

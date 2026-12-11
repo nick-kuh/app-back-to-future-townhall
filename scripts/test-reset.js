@@ -57,7 +57,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     await call('POST', '/api/admin/cena', { action: 'config', config: { intervalo: { min: 20 } } });
     await action('settings', { settings: { closingText: 'Texto do encerramento', roundSeconds: 90 } });
     let token = await useEverything();
-    // 45 a bordo: das 48 pessoas, o Jesus Regajo, o Bruno Theodoro e o Vinicius Santos já vêm como falta (ausentes)
+    // 45 a bordo: das 48 pessoas, o Jesus Regajo, a Mayara Tavares e o Vinicius Santos já vêm como falta (ausentes)
     const used = { in: 45, conn: 'matching', d2: 1, d4: 1, doc: true, mes: 6, premios: 1, iv: 'run', mph: true, step: steps.findIndex(s => s.cena === 'mph') };
     assert.deepEqual(await snap(), used, 'o evento está em uso');
 
