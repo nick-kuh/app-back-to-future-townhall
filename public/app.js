@@ -394,7 +394,7 @@
     const dc = S.state.doc || {}, docKey = S.state.block === 'doc' ? [dc.status, !!dc.play, dc.phones, dc.phones ? dc.rev : 0] : ''; // Visão 2027: espera, cena no telão, mensagem no celular
     const fbKey = S.state.block === 'closing' ? [S.me && S.me.feedback, S.fbEdit, S.fbSending] : '';         // encerramento: o formulário de feedback
     const w = S.state.words || {}, wKey = S.state.block === 'welcome' ? [w.open, w.q, S.me && S.me.words] : '';   // check-in: as respostas das duas perguntas (ou o botão para responder)
-    const content = JSON.stringify([docKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.toRank, S.me && S.me.ranking, S.me && S.me.result, c.locked, tm ? tm.kind : '', S.lang]);
+    const content = JSON.stringify([docKey, fbKey, wKey, S.state.message, S.state.event, S.state.settings, S.state.block === 'stage' ? S.state.stage : '', S.me && S.me.person, S.me && S.me.skip, g && g.partners, g && g.code, g && g.queue && g.queue.length, S.me && S.me.conversations, S.me && S.me.toRank, S.me && S.me.ranking, S.me && S.me.result, c.locked, tm ? tm.kind : '', S.lang, g && g.room, g && g.sitOut, S.me && S.me.connSide, S.me && S.me.connGroup]);
     return ['app', S.state.block, c.phase, c.round, '', g ? g.id : '', g && g.missing ? 'miss' : '', S.me && S.me.ranking ? 'ranked' : '', S.editing ? 'edit' : '', S.me && S.me.result ? 'res' : '', S.howMatch ? 'help' : '', S.me && S.me.online ? 'online' : '', hash(content)].join('|');
   }
   // O bloco que está no ar para este celular (depois do login). Quando ele muda, entra a transição
@@ -954,7 +954,7 @@
   function partnerCard(g) {
     const ps = g.partners;
     return `<div class="panel glow match duo">
-      <div class="kicker">${esc(L('YOUR PARTNER', ps.length > 1 ? 'SUA DUPLA (TRIO)' : 'SUA DUPLA', ps.length > 1 ? 'TU PAREJA (TRÍO)' : 'TU PAREJA'))}</div>
+      <div class="kicker">${esc(L('YOUR PARTNER', ps.length > 1 ? 'SUA DUPLA (TRIO)' : 'SUA DUPLA', ps.length > 1 ? 'TU PAREJA (TRÍO)' : 'TU PAREJA'))}${g.room ? ` · 🎥 ${esc(L(`ROOM ${g.room}`, `SALINHA ${g.room}`, `SALA ${g.room}`))}` : ''}</div>
       <div class="duo-list ${ps.length > 1 ? 'multi' : ''}">${ps.map(p => `<div class="duo-p"><div class="duo-photo">${av(p)}</div><div class="pname">${esc(p.name)}</div></div>`).join('')}</div>
       ${bigBtn()}
     </div>`;
@@ -1118,11 +1118,17 @@
       return `${head}
         <div class="panel"><div class="wait"><div class="flux"><i></i><i></i><i></i><b></b></div>
           <h2>${esc(t('prep'))}</h2>
-          ${S.me.connGroup && S.me.online ? `<p class="muted" style="margin-top:10px">🌐 ${esc(L(`You're online: your partners are in the ${S.me.connGroup} group.`, `Você está online: as suas duplas são com o grupo ${S.me.connGroup}.`, `Estás en línea: tus parejas son con el grupo ${S.me.connGroup}.`))}</p>`
+          ${S.me.connSide && S.me.connSide.side === 'A' ? `<p class="muted" style="margin-top:10px">🎥 ${esc(L('Online group: you stay in your room and the people from Brazil who are online come to talk with you, a different one each trip.', 'Grupo online: você fica na sua salinha e o pessoal do Brasil que está online vem conversar com você, uma pessoa diferente a cada viagem.', 'Grupo online: te quedas en tu sala y las personas de Brasil que están online vienen a conversar contigo, una distinta en cada viaje.'))}</p>`
+            : S.me.connSide ? `<p class="muted" style="margin-top:10px">🎥 ${esc(L(`Online group: your partners are the people from ${S.me.connSide.name}; each trip, a different room.`, `Grupo online: as suas duplas são com o pessoal da ${S.me.connSide.name}; a cada viagem, uma salinha diferente.`, `Grupo online: tus parejas son con las personas de ${S.me.connSide.name}; en cada viaje, una sala diferente.`))}</p>`
+            : S.me.connGroup && S.me.online ? `<p class="muted" style="margin-top:10px">🌐 ${esc(L(`You're online: your partners are in the ${S.me.connGroup} group.`, `Você está online: as suas duplas são com o grupo ${S.me.connGroup}.`, `Estás en línea: tus parejas son con el grupo ${S.me.connGroup}.`))}</p>`
             : S.me.connGroup ? `<p class="muted" style="margin-top:10px">🗺️ ${esc(L(`${S.me.connGroup} group: your partners are the people in your group.`, `Grupo ${S.me.connGroup}: as suas duplas são com quem está no seu grupo.`, `Grupo ${S.me.connGroup}: tus parejas son con quienes están en tu grupo.`))}</p>` : ''}
         </div></div>${howBtn()}`;
     }
     if (c.phase === 'matching' || c.phase === 'talk' || c.phase === 'roundEnd') {
+      if (g && g.missing && g.sitOut) { // a dupla faltou e não sobrou ninguém para esta viagem: espera a próxima
+        return `${vHeader()}${tripBar(r)}
+          <div class="panel glow msgbox"><div class="e">⏳</div><h2>${esc(L('No partner this trip', 'Sem dupla nesta viagem', 'Sin pareja en este viaje'))}</h2><p>${esc(L('Your partner for this trip couldn\'t make it. Stay where you are: the next trip is coming.', 'A sua dupla desta viagem não pôde vir. Fique onde está: a próxima viagem já vem.', 'Tu pareja de este viaje no pudo venir. Quédate donde estás: el próximo viaje ya viene.'))}</p></div>`;
+      }
       if (!g || g.missing) {
         return `${vHeader()}${tripBar(r)}
           <div class="panel glow msgbox"><div class="e">🧭</div><h2>${esc(t('offRoute'))}</h2><p>${esc(t('offRouteBody'))}</p></div>`;

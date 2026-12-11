@@ -222,32 +222,44 @@ const roundsAffinity = (rounds, byId) => rounds.reduce((s, r) => s + r.groups.re
 // Quem sobrar (a dupla faltou, não estava no plano ou entrou no grupo por estar online) é encaixado em cada viagem:
 // com outra pessoa que sobrou (melhor) ou como terceira pessoa de uma dupla, sempre com gente nova; área/WL diferentes
 // e a afinidade pesam na escolha. Só se não houver outro jeito, alguém repete.
-function placeFloaters(floaters, groups, used, trios, byId) {
+// sideA (opcional): um "lado" do grupo que nunca conversa entre si (ex.: a Argentina no grupo online: cada pessoa da
+// Argentina só faz dupla com quem está online do Brasil). Com lado, quem sobra do outro lado entra numa sala com alguém do
+// lado A; quem sobra do lado A faz dupla com alguém do outro lado que sobrou e, se não houver ninguém, fica sem dupla
+// naquela viagem (nunca com outra pessoa do lado A).
+function placeFloaters(floaters, groups, used, trios, byId, sideA = null) {
+  const A = sideA && sideA.size ? sideA : null, isA = id => !!A && A.has(id);
   const okPair = (x, y) => LEVELS[0].ok(byId[x], byId[y]);
-  const pen = (f, members) => members.reduce((c, m) => c + (used.has(pairKey(f, m)) ? 50 : 0) + (okPair(f, m) ? 0 : 3) - 0.3 * aff(byId[f], byId[m]), 0);
-  let best = null, budget = 20000;
-  const out = groups.map(g => g.slice()), extra = [];
+  const pen = (f, members) => members.reduce((c, m) => c + (isA(f) && isA(m) ? 1000 : 0) + (used.has(pairKey(f, m)) ? 50 : 0)
+    + (A || okPair(f, m) ? 0 : 3) - 0.3 * aff(byId[f], byId[m]), 0);
+  let best = null, budget = 30000;
+  const out = groups.map(g => g.slice()), extra = [], out1 = [];
   const walk = (left, cost) => {
     if (best && cost >= best.cost) return;
-    if (!left.length) { best = { cost, groups: out.map(g => g.slice()), extra: extra.map(g => g.slice()) }; return; }
+    if (!left.length) { best = { cost, groups: out.map(g => g.slice()), extra: extra.map(g => g.slice()), alone: out1.slice() }; return; }
     if (--budget < 0 && best) return;
     const [f, ...rest] = left, opts = [];
-    for (const g of rest) opts.push({ c: pen(f, [g]), apply: () => { extra.push([f, g]); return () => extra.pop(); }, rest: rest.filter(x => x !== g) });
-    const hosts = [...out, ...extra];
-    for (const h of hosts) {
-      const size = h.length; if (size > 3) continue;
-      const c = (size === 2 ? 1 : 20) + (trios.has(f) ? 0.5 : 0) + pen(f, h);
-      opts.push({ c, apply: () => { h.push(f); return () => h.pop(); }, rest });
+    for (const g of rest) {
+      // dupla entre quem sobrou: com lado, A+B é o ideal; B+B só se não houver lugar com alguém do lado A
+      const base = A ? (isA(f) !== isA(g) ? 0 : 4) : 0;
+      opts.push({ c: base + pen(f, [g]), apply: () => { extra.push([f, g]); return () => extra.pop(); }, rest: rest.filter(x => x !== g) });
     }
+    for (const h of [...out, ...extra]) {
+      const size = h.length; if (size > 3) continue;
+      const hasA = A && h.some(isA);
+      const base = A ? (size === 2 ? (hasA ? 1 : 5) : 6) : (size === 2 ? 1 : 20) + (trios.has(f) ? 0.5 : 0);
+      opts.push({ c: base + pen(f, h), apply: () => { h.push(f); return () => h.pop(); }, rest });
+    }
+    opts.push({ c: 500, apply: () => { out1.push(f); return () => out1.pop(); }, rest }); // sem dupla nesta viagem (último recurso)
     opts.sort((x, y) => x.c - y.c);
     for (const o of opts) { const undo = o.apply(); walk(o.rest, cost + o.c); undo(); if (budget < 0 && best) return; }
   };
   walk(floaters.slice(), 0);
-  return best ? [...best.groups, ...best.extra] : [...groups, floaters]; // (sem opção: todos juntos, nunca deveria acontecer)
+  return best ? { groups: [...best.groups, ...best.extra], alone: best.alone } : { groups: [...groups, floaters], alone: [] };
 }
-function planRounds({ people, plan, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set() }) {
+function planRounds({ people, plan, sideA = null, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set() }) {
   if (people.length < 2) return null;
   const t0 = Date.now(), byId = Object.fromEntries(people.map(p => [p.id, p]));
+  const side = sideA ? new Set([...sideA].map(Number)) : null;
   const used = new Set(usedPairs), trios = new Set(trioHistory), rounds = [];
   let repeats = false;
   const pairsOf = g => g.flatMap((x, i) => g.slice(i + 1).map(y => pairKey(x, y)));
@@ -258,14 +270,15 @@ function planRounds({ people, plan, totalRounds = 3, fromRound = 1, usedPairs = 
       if (m.length < 2 || pairsOf(m).some(k => used.has(k))) continue;
       m.forEach(id => present.delete(id)); groups.push(m);
     }
-    const floaters = shuffle([...present]).sort((a, b) => (trios.has(a) ? 1 : 0) - (trios.has(b) ? 1 : 0));
-    let all = floaters.length ? placeFloaters(floaters, groups, used, trios, byId) : groups;
-    if (floaters.length === 1 && !groups.length) all = []; // sozinho: sem dupla (o grupo precisa de 2 pessoas)
-    for (const g of all) {
+    // quem sobrou: primeiro quem tem menos opções (do lado A), depois quem ainda não esteve em trio
+    const floaters = shuffle([...present]).sort((a, b) => ((side && side.has(b) ? 1 : 0) - (side && side.has(a) ? 1 : 0)) || ((trios.has(a) ? 1 : 0) - (trios.has(b) ? 1 : 0)));
+    let placed = floaters.length ? placeFloaters(floaters, groups, used, trios, byId, side) : { groups, alone: [] };
+    if (floaters.length === 1 && !groups.length) placed = { groups: [], alone: floaters.slice() }; // sozinho: sem dupla
+    for (const g of placed.groups) {
       for (const k of pairsOf(g)) { if (used.has(k)) repeats = true; used.add(k); }
       if (g.length >= 3) g.forEach(id => trios.add(id));
     }
-    rounds.push({ round: r, level: 'strict', groups: all });
+    rounds.push({ round: r, level: 'strict', groups: placed.groups, alone: placed.alone });
   }
   return { rounds, worstLevel: 'strict', worstLabel: LEVELS[0].label, repeats, ms: Date.now() - t0, planned: true };
 }

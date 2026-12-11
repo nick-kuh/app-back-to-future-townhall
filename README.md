@@ -285,30 +285,36 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   a conexão mútua e um exemplo com empate. Em português ou espanhol, como a pessoa escolheu. Ela fecha sozinha quando a
   fase muda (por exemplo, quando a viagem começa).
 
-### 🗺️ Grupo da Argentina (duplas definidas), 🌐 quem participa online e 🚫 quem fica de fora
+### 🎥 Grupo Online (Argentina + Brasil), quem mais ficar online e 🚫 quem fica de fora
 
-- **Grupo da Argentina (10 pessoas, duplas já definidas pela organização).** 5 da Argentina (Fermin, Estela, Liliana,
-  Horacio, Max) × 5 do Brasil (Alexandre Soares, Bruno Theodoro, Carol Pasqualin, Fabio Mariani, Francisco Navarrete).
-  Elas fazem as duplas só entre si, **exatamente** nestas 3 rodadas (ninguém repete):
+- **Grupo Online (10 pessoas garantidas, conversas por vídeo).** 5 da Argentina (Fermin, Estela, Liliana, Horacio, Max)
+  × 5 do Brasil (Alexandre Soares, Bruno Theodoro, Carol Pasqualin, Fabio Mariani, Francisco Navarrete), com as duplas
+  das 3 viagens definidas pela organização (📌 no painel). Elas só fazem duplas entre si, **exatamente** assim:
 
-  | | Fermin | Estela | Liliana | Horacio | Max |
+  | | Fermin (Sala 1) | Estela (Sala 2) | Liliana (Sala 3) | Horacio (Sala 4) | Max (Sala 5) |
   |---|---|---|---|---|---|
   | 🥇 Viagem 1 | Alexandre Soares | Bruno Theodoro | Carol Pasqualin | Fabio Mariani | Francisco Navarrete |
   | 🥈 Viagem 2 | Bruno Theodoro | Fabio Mariani | Alexandre Soares | Francisco Navarrete | Carol Pasqualin |
   | 🥉 Viagem 3 | Fabio Mariani | Alexandre Soares | Francisco Navarrete | Carol Pasqualin | Bruno Theodoro |
 
-  Se alguém do grupo faltar, a dupla dela é encaixada como terceira pessoa de outra dupla do grupo (ou com outra pessoa
-  que sobrou), sempre com gente nova. O painel marca essas duplas com 📌 **definida**.
-- **🌐 Online entra no grupo da Argentina.** Quem for marcado como online (Conexões → `🌐 Participam online` → Escolher)
-  faz as Conexões **dentro do grupo da Argentina**: as duplas definidas continuam iguais e a pessoa online entra como
-  **terceira pessoa** de uma dupla (ou em dupla com outra pessoa online), com gente diferente em cada viagem. No celular
-  ela vê "Você está online: as suas duplas são com o grupo Argentina". A lista começa vazia: marque **antes** do sorteio
-  (se as duplas já foram sorteadas, sorteie de novo; se as viagens já começaram, recalcule as que faltam). Se nenhum
-  grupo receber quem está online (Editar o grupo e salvar sem a marca), a pessoa online fica fora das duplas, como antes.
-- **🚫 Quem não participa** (ex.: **Nicolas Kuhnast**, que organiza): já vem na lista `🚫 Não participam deste bloco`
-  das Conexões. Faz o login normalmente, mas fica fora das duplas e da votação. Para incluir mais gente, `Editar`.
-- Tudo isso aparece no passo **Conexões** do "Ao vivo" (mesmo antes de ir ao ar). A senha das dinâmicas também edita.
-  Outros grupos à parte: `＋ Grupo à parte` (só fazem duplas entre si; com 6 pessoas, ninguém repete dupla).
+- **A Argentina nunca faz dupla entre si.** Cada pessoa da Argentina só conversa com quem está online do Brasil. Isso
+  vale em qualquer situação: nem quando alguém falta o app junta duas pessoas da Argentina.
+- **🎥 Salinhas.** Cada pessoa da Argentina tem a sua salinha fixa nas 3 viagens (Sala 1 = Fermin, …, Sala 5 = Max) e
+  quem está online do Brasil troca de sala a cada viagem. O quadro **🎥 Salinhas do grupo Online** fica no passo
+  Conexões do painel (mesmo antes de ir ao ar): antes do sorteio é a prévia com a lista toda; depois do sorteio
+  (`⚡ Sortear as duplas agora (sem começar)` ou `▶ Iniciar viagens`), as salinhas de verdade. `📋 Copiar as salinhas`
+  copia a lista em texto para montar as salas da chamada. O celular de cada pessoa do grupo mostra **🎥 SALINHA N**.
+- **🌐 Mais alguém online** (Conexões → `🌐 Mais alguém online` → Escolher): a pessoa entra no grupo Online, numa
+  salinha da Argentina (como terceira pessoa), com uma pessoa diferente da Argentina a cada viagem. As duplas definidas
+  continuam as mesmas. Se alguém do Brasil faltar, quem está a mais online cobre a falta. Marque **antes** do sorteio
+  (se já sorteou, sorteie de novo; se as viagens já começaram, recalcule as que faltam).
+- **Se alguém do grupo faltar** (não fez check-in): sem ninguém a mais online para cobrir, a pessoa da Argentina que
+  perdeu a dupla fica **sem dupla só naquela viagem** (o celular dela mostra "Sem dupla nesta viagem" e o painel avisa,
+  sugerindo marcar mais alguém como online). Nunca com outra pessoa da Argentina.
+- **🚫 Quem não participa:** Nicolas Kuhnast, Douglas Hamasaki e Mayara Gomes já vêm na lista
+  `🚫 Não participam deste bloco` das Conexões: fazem o login, mas ficam fora das duplas e da votação. `Editar` muda a lista.
+- Quem faltar no grupo geral (presencial) simplesmente não entra no sorteio: o app só usa quem fez check-in.
+- Outros grupos à parte: `＋ Grupo à parte` (só fazem duplas entre si; com 6 pessoas, ninguém repete dupla).
 
 ### 📝 Questionário (afinidade) e 👀 prévia das duplas
 
@@ -831,8 +837,8 @@ dupla" no passo Conexões, com um botão para incluir a pessoa nas próximas via
 
 - **Duplas**: área diferente **e** WL diferente (ex.: Estag ↔ WL2/WL3, WL1 ↔ WL3/Estag), nunca com o próprio gestor,
   nunca a mesma dupla em duas viagens; dentro disso, as duplas com mais interesses em comum (questionário). Número ímpar
-  de pessoas forma um trio. O grupo da Argentina usa as duplas definidas e recebe quem participa online; quem está em
-  🚫 fica fora (ver "Grupo da Argentina, quem participa online e quem fica de fora"). Só se for impossível, o app relaxa a regra
+  de pessoas forma um trio. O grupo Online usa as duplas definidas (a Argentina nunca entre si) e recebe quem mais
+  estiver online; quem está em 🚫 fica fora (ver "Grupo Online, quem mais ficar online e quem fica de fora"). Só se for impossível, o app relaxa a regra
   (primeiro libera WL, depois área) e avisa no painel. Com a lista atual (48 pessoas) as três rodadas saem
   sem relaxar nada.
 - **Perguntas**: sorteadas para cada dupla (ver "Conexões: tempos e perguntas"); ninguém recebe uma pergunta que

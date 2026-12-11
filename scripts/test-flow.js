@@ -6,16 +6,18 @@ const { Engine } = require('../server/engine');
 const e = new Engine();
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
 const people = e.listPeople();
-// Conexões: a organização pediu o grupo de 10 da Argentina (5 da Argentina × 5 do Brasil) com as duplas das 3 viagens já
-// definidas; quem estiver online entra nesse grupo; o Nicolas Kuhnast fica fora das duplas. Ninguém online no começo.
+// Conexões: a organização pediu o grupo Online de 10 (5 da Argentina × 5 do Brasil) com as duplas das 3 viagens já
+// definidas; a Argentina nunca faz dupla entre si; quem mais estiver online entra nesse grupo; Nicolas Kuhnast, Douglas
+// Hamasaki e Mayara Gomes ficam fora das duplas. Ninguém a mais online no começo.
 const nameOf = id => e.personById(id).name;
 assert.deepStrictEqual(e.settings.online, [], 'a lista de quem participa online começa vazia');
-assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Argentina', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Bruno Theodoro', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo de 10 da Argentina, que recebe quem está online');
+assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Online', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Bruno Theodoro', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo Online de 10, que recebe quem mais estiver online');
+assert.deepStrictEqual([e.settings.connGroups[0].sideAName, e.settings.connGroups[0].sideA.map(nameOf)], ['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla']], 'a Argentina é o lado que nunca conversa entre si');
 assert.deepStrictEqual(e.settings.connGroups[0].plan.map(r => r.map(g => g.map(id => nameOf(id).split(' ')[0]).join(' x '))), [
   ['Fermin x Alexandre', 'Estela x Bruno', 'Liliana x Carolina', 'Horacio x Fabio', 'Maximiliano x Francisco'],
   ['Fermin x Bruno', 'Estela x Fabio', 'Liliana x Alexandre', 'Horacio x Francisco', 'Maximiliano x Carolina'],
   ['Fermin x Fabio', 'Estela x Alexandre', 'Liliana x Francisco', 'Horacio x Carolina', 'Maximiliano x Bruno']], 'as 3 rodadas definidas pela organização');
-assert.deepStrictEqual(e.settings.skip.connections.map(nameOf), ['Nicolas Kuhnast'], 'o Nicolas fica fora das duplas');
+assert.deepStrictEqual(e.settings.skip.connections.map(nameOf), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'], 'quem não participa fica fora das duplas');
 const CONN_LOCAIS = { online: e.settings.online.slice(), connGroups: e.settings.connGroups.map(g => ({ ...g, ids: g.ids.slice() })), skip: { connections: e.settings.skip.connections.slice() } };
 e.updateSettings({ online: [], connGroups: [], skip: { connections: [] } }); // o fluxo geral abaixo: todo mundo junto
 assert.strictEqual(people.length, 48, '48 pessoas na lista inicial');
@@ -331,7 +333,7 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
     const groups = e.groupsOfRound(r), ids = groups.flatMap(g => g.members);
     assert(!ids.includes(nick), `viagem ${r}: o Nicolas fica fora das duplas`);
     assert(ids.includes(fran), `viagem ${r}: quem está online faz dupla`);
-    assert.strictEqual(new Set(ids).size, e.listPeople().filter(p => p.checkedInAt).length - 1, `viagem ${r}: todos os outros têm dupla`);
+    assert.strictEqual(new Set(ids).size, e.listPeople().filter(p => p.checkedInAt).length - 3, `viagem ${r}: todos os outros têm dupla (menos os 3 que não participam)`);
     for (const pair of plan[r - 1]) assert(groups.some(g => pair.every(id => g.members.includes(id))), `viagem ${r}: a dupla definida ${pair.map(nameOf).join(' x ')} continua`);
     const host = groups.find(g => g.members.includes(fran));
     assert(host.members.every(id => id === fran || ar.has(id)), `viagem ${r}: quem está online conversa com o grupo da Argentina`);
@@ -344,15 +346,42 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   for (const id of ar) assert(meets[id].size >= 3, `${nameOf(id)} conversa com 3 pessoas diferentes`);
   assert.strictEqual(meets[fran].size, 6, 'quem está online conversa com 6 pessoas diferentes do grupo (2 por viagem, no trio)');
   const mf = e.meState(fran);
-  assert.deepStrictEqual([mf.online, mf.connGroup], [true, 'Argentina'], 'o celular sabe que a pessoa está online, no grupo da Argentina');
-  assert.strictEqual(e.meState([...ar][0]).connGroup, 'Argentina', 'o celular sabe o grupo à parte');
+  assert.deepStrictEqual([mf.online, mf.connGroup], [true, 'Online'], 'o celular sabe que a pessoa está online, no grupo Online');
+  assert.strictEqual(e.meState([...ar][0]).connGroup, 'Online', 'o celular sabe o grupo à parte');
+  assert.deepStrictEqual([e.meState([...ar][0]).connSide, e.meState(fran).connSide], [{ side: 'A', name: 'Argentina' }, { side: 'B', name: 'Argentina' }], 'o celular sabe o lado');
   assert.strictEqual(e.meState(1).connGroup, null);
   assert(e.meState(nick).skip.connections, 'o celular do Nicolas sabe que ele está fora das duplas');
   const ov = e.adminOverview(), pf = ov.people.find(p => p.id === fran);
   assert.deepStrictEqual([pf.online, pf.late, pf.inRounds], [true, false, true], 'online entra nas duplas');
-  assert.strictEqual(ov.rounds[0].groups.filter(g => g.pool === 'Argentina').length, 5, 'o painel marca as duplas da Argentina');
+  assert.strictEqual(ov.rounds[0].groups.filter(g => g.pool === 'Online').length, 5, 'o painel marca as duplas do grupo Online');
+  { // salinhas: cada pessoa da Argentina tem a sua sala fixa; quem está online do Brasil troca de sala
+    const R = e.onlineRooms(), side = CONN_LOCAIS.connGroups[0].sideA.map(nameOf);
+    assert.strictEqual(R.source, 'sorteio');
+    for (const r of R.rounds) {
+      assert.deepStrictEqual(r.rooms.map(x => [x.n, x.host]), side.map((n, i) => [i + 1, [n]]), `viagem ${r.round}: Sala 1 = ${side[0]}, …`);
+      assert.strictEqual(r.rooms.filter(x => x.guests.some(g => g.name === 'Thaiz Cabral')).length, 1, 'quem está online numa sala só');
+    }
+    assert.strictEqual(e.adminOverview().rooms.rounds.length, 3);
+    const g1 = e.meState([...ar][0]); assert.strictEqual(g1.group, null); // fora da viagem: sem dupla na tela
+  }
   assert.strictEqual(ov.rounds[0].groups.filter(g => g.fixed).length, 5, 'e as duplas definidas');
   assert(ov.rounds[0].groups.some(g => g.pool === null && !g.fixed));
+  // a dupla do Brasil faltou e não há ninguém a mais online: a pessoa da Argentina fica sem dupla naquela viagem (nunca com outra
+  // pessoa da Argentina); com gente a mais online, essa pessoa cobre a falta
+  {
+    const side = new Set(CONN_LOCAIS.connGroups[0].sideA), bruno = idOf('Bruno Theodoro'), caio = idOf('Caio Sousa');
+    const noArgPair = () => { for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) assert(g.members.filter(id => side.has(id)).length <= 1, `viagem ${r}: a Argentina nunca faz dupla entre si`); };
+    e.resetConnections(); e.updateSettings({ online: [] }); e.updatePerson(bruno, { active: false });
+    e.generate(); noArgPair();
+    assert.deepStrictEqual([1, 2, 3].map(r => (e.state.conn.aloneBy[r] || []).map(nameOf)), [['Estela Tiscornia'], ['Fermin Grandas'], ['Maximiliano Lalla']], 'quem perdeu a dupla fica sem dupla só naquela viagem');
+    assert.deepStrictEqual(e.onlineRooms().rounds[0].alone, ['Estela Tiscornia']);
+    e.resetConnections(); e.updateSettings({ online: [fran, caio] }); e.generate(); noArgPair();
+    assert.deepStrictEqual([1, 2, 3].map(r => e.state.conn.aloneBy[r]), [[], [], []], 'com gente a mais online, ninguém fica sem dupla');
+    const met = {}; for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) for (const x of [fran, caio]) if (g.members.includes(x)) { assert(g.members.some(id => side.has(id)), 'quem está online conversa com alguém da Argentina'); for (const id of g.members) if (side.has(id)) (met[x] = met[x] || new Set()).add(id); }
+    assert.deepStrictEqual([met[fran].size, met[caio].size], [3, 3], 'quem está online conversa com 3 pessoas diferentes da Argentina');
+    e.updatePerson(bruno, { active: true });
+    e.resetConnections(); e.updateSettings({ online: [fran] });
+  }
   // sem grupo que recebe online: quem está online fica fora (como antes)
   e.resetConnections();
   e.updateSettings({ connGroups: CONN_LOCAIS.connGroups.map(g => ({ ...g, online: false })) });
@@ -363,8 +392,10 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   e.resetConnections();
   e.updateSettings({ ...CONN_LOCAIS, online: [] });
   const pv = e.previewRounds();
-  assert.strictEqual(pv.people, e.listPeople().filter(p => p.active).length - 1, 'prévia: a lista toda menos o Nicolas');
-  assert.deepStrictEqual(pv.fora, ['Nicolas Kuhnast']);
+  assert.strictEqual(pv.people, e.listPeople().filter(p => p.active).length - 3, 'prévia: a lista toda menos quem não participa');
+  assert.deepStrictEqual(pv.fora, ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
+  assert.strictEqual(e.onlineRooms().source, 'previa', 'antes do sorteio, as salinhas são a prévia');
+  assert(pv.rounds[0].groups.filter(g => g.room).map(g => g.room).sort().join() === '1,2,3,4,5', 'a prévia mostra as salinhas');
   assert.strictEqual(e.allGroups().length, 0, 'a prévia não grava nada');
   const geral = pv.rounds.map(r => r.groups.filter(g => !g.pool).map(g => g.ids));
   e.setConnPlan(pv.rounds.map(r => r.groups.map(g => g.ids)));

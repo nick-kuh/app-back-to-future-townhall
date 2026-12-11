@@ -227,10 +227,30 @@
     const S = A.O.settings, nm = id => (A.O.people.find(p => p.id === id) || {}).name, on = (S.online || []).map(nm).filter(Boolean), gs = S.connGroups || [], og = gs.find(g => g.online);
     const planTxt = g => g.plan ? ` · 📌 duplas definidas nas ${g.plan.filter(r => r.length).length} viagens` : '';
     const answered = A.O.people.filter(p => p.active && p.hasForm).length;
-    return `<div class="skipline"><span class="small">🌐 Participam online ${og ? `(entram no grupo <b>${esc(og.name)}</b>)` : '(fora das duplas)'}: ${on.length ? `<b>${esc(on.join(', '))}</b>` : 'ninguém'}</span>${btn(on.length ? 'Editar' : 'Escolher', 'onlineEdit', { cls: 'ghost xs' })}</div>`
-      + gs.map((g, i) => `<div class="skipline"><span class="small">🗺️ Grupo à parte <b>${esc(g.name)}</b>${planTxt(g)}${g.online ? ' · 🌐 recebe quem está online' : ''} · só fazem duplas entre si: ${esc(g.ids.map(nm).filter(Boolean).join(', '))}</span>${btn('Editar', 'connGroupEdit', { cls: 'ghost xs', data: { i } })}</div>`).join('')
+    const sideTxt = g => g.sideA ? ` · <b>${esc(g.sideAName)}</b> nunca faz dupla entre si (${esc(g.sideA.map(nm).filter(Boolean).join(', '))})` : '';
+    return `<div class="skipline"><span class="small">🌐 ${og ? `Mais alguém online (entra no grupo <b>${esc(og.name)}</b>${og.sideA ? `, nas salinhas da ${esc(og.sideAName)}` : ''})` : 'Participam online (fora das duplas)'}: ${on.length ? `<b>${esc(on.join(', '))}</b>` : 'ninguém'}</span>${btn(on.length ? 'Editar' : 'Escolher', 'onlineEdit', { cls: 'ghost xs' })}</div>`
+      + gs.map((g, i) => `<div class="skipline"><span class="small">🗺️ Grupo <b>${esc(g.name)}</b>${planTxt(g)}${sideTxt(g)}${g.online ? ' · 🌐 recebe quem mais estiver online' : ''} · só fazem duplas entre si: ${esc(g.ids.map(nm).filter(Boolean).join(', '))}</span>${btn('Editar', 'connGroupEdit', { cls: 'ghost xs', data: { i } })}</div>`).join('')
       + `<div class="skipline"><span class="small">👀 ${S.connPlan ? `<b>Plano fixado</b> para o grupo geral (${esc(new Date(S.connPlan.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}): o sorteio usa essas duplas e só encaixa quem faltar ou chegar.` : 'Prévia das 3 viagens com a lista toda, antes do check-in.'} 📝 ${answered} com respostas do questionário (afinidade).</span>${btn('👀 Prévia das duplas', 'connPreview', { cls: 'ghost xs' })}${S.connPlan ? btn('Descartar o plano', 'connPlanClear', { cls: 'ghost xs' }) : ''}</div>`
       + (gs.length < 10 ? `<div class="skipline"><span class="small">${gs.length ? 'Outro lugar com gente reunida?' : '🗺️ Gente reunida em outro lugar (ex.: outro país)? Ela pode fazer as duplas só entre si.'}</span>${btn('＋ Grupo à parte', 'connGroupEdit', { cls: 'ghost xs', data: { i: gs.length } })}</div>` : '');
+  }
+  // 🎥 Salinhas do grupo online: cada pessoa do lado A (Argentina) fica sempre na mesma sala; quem está online do Brasil troca
+  // de sala a cada viagem. Antes do sorteio é a prévia (lista toda); depois, as do sorteio. Dá para copiar e montar as salas.
+  function roomsCard() {
+    const R = A.O.rooms;
+    if (!R || !R.rounds || !R.rounds.length) return '';
+    const n = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
+    if (!n) return '';
+    const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="a mais online">🌐</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
+    const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } return 'sem ' + (R.sideAName || 'anfitrião'); };
+    const alone = R.rounds.filter(r => r.alone.length).map(r => `Viagem ${r.round}: ${esc(r.alone.join(', '))}`);
+    const text = R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name)].join(' + ')}`).join('\n') + (r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
+    return `<div class="skipline" style="display:block">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${R.source === 'sorteio' ? '<span class="ok">do sorteio</span>' : 'prévia com a lista toda (no sorteio, entra só quem fez check-in)'} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; quem está online do Brasil troca de sala` : 'uma sala por dupla'}</span>
+        ${btn('📋 Copiar as salinhas', 'copy', { cls: 'ghost xs', data: { text, ok: 'Salinhas copiadas' } })}</div>
+      <div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Sala</th>${R.rounds.map(r => `<th>Viagem ${r.round}</th>`).join('')}</tr>
+        ${Array.from({ length: n }, (_, i) => i + 1).map(k => `<tr><td><b>Sala ${k}</b><br><span class="small">${esc(hostOf(k))}</span></td>${R.rounds.map(r => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${alone.length ? `<p class="warn" style="margin-top:6px">⚠ Sem dupla (a dupla faltou e não sobrou ninguém online): ${alone.join(' · ')}. Para cobrir, marque mais alguém como online e sorteie de novo.</p>` : ''}
+    </div>`;
   }
   function skipLine(block) {
     const ids = new Set(skipIds(block)), names = A.O.people.filter(p => ids.has(p.id)).map(p => p.name);
@@ -342,7 +362,7 @@
     if (x.type === 'sucesso') body += `<p class="question">${esc(sucAct(x.activity).question || '')}</p>`;
     if (x.type === 'doc') body += `<p class="small">${docTotal()} respostas nas 4 dinâmicas · ${O.state.doc && O.state.doc.message ? 'mensagem pronta' : 'a mensagem pode ser gerada agora, antes de colocar no ar'}</p>${O.state.doc && O.state.doc.message ? '' : `<div class="actions">${btn('✨ Gerar a mensagem agora', 'docGen', { cls: 'ghost sm', disabled: O.state.doc && O.state.doc.status === 'generating' })}</div>`}`;
     if (x.type === 'cena') body += `<p class="small">${esc(cenaMeta(x).hint)}${team() || !CENA_FORM[x.cena] ? '' : ` · <a href="#" data-go="cenas" data-sec="${x.cena}">editar o conteúdo</a>`}</p>`;
-    if (SKIP_OF[x.type]) body += skipLine(SKIP_OF[x.type]) + (x.type === 'connections' ? connPlacesLine() : ''); // Conexões: online, grupos à parte e a prévia, já antes de ir ao ar
+    if (SKIP_OF[x.type]) body += skipLine(SKIP_OF[x.type]) + (x.type === 'connections' ? connPlacesLine() + roomsCard() : ''); // Conexões: online, grupos à parte e a prévia, já antes de ir ao ar
     return `<section class="stepbox preview t-${x.type}" ${x.type === 'sucesso' ? `style="--c:${SUC_COLOR[x.activity]}"` : ''}>
       <div class="sb-head"><span class="kick">Passo ${n + 1} de ${total} · ${STEP_KIND[x.type]}</span><span class="offair">fora do ar · aberto só aqui no painel</span></div>
       <h1>${stepIcon(x)} ${esc(stepTitle(x))}</h1>
@@ -897,7 +917,7 @@
     let body, primary = null, secondary = [];
     if (ph === 'idle' || ph === 'ready') {
       body = `<p class="lead">${O.counts.checkedIn} pessoas a bordo. O app sorteia as duplas (área e WL diferentes) e conduz as 3 viagens${S.autoFlow ? ' sozinho' : ''}: ${fmt(S.findSeconds)} para a dupla se encontrar, ${fmt(S.roundSeconds)} de conversa e, no fim, a avaliação.</p>`;
-      body += skipLine('connections') + connPlacesLine();
+      body += skipLine('connections') + connPlacesLine() + roomsCard();
       primary = btn('▶ Iniciar viagens', 'startJourney', { cls: 'big', disabled: O.counts.checkedIn < 2 });
     } else if (ph === 'howto') {
       // a tela "como funciona o match" fica no ar até o Doc abrir a votação, com o tempo que escolher
@@ -928,20 +948,22 @@
       if (!S.autoFlow) primary = ph === 'matching' ? btn('▶ Iniciar conversa', 'startTalk', { cls: 'big' }) : ph === 'talk' ? btn('⏹ Encerrar conversa', 'endTalk', { cls: 'big' }) : c.round < 3 ? btn(`👥 Revelar viagem ${c.round + 1}`, 'reveal', { cls: 'big', data: { round: c.round + 1 } }) : btn('❓ Como funciona o match', 'openHowto', { cls: 'big' });
     }
     const repIn = c.repeatsIn || [''], repGroups = repIn.filter(Boolean), alone = O.people.filter(p => p.alone && p.active && p.checkedInAt);
-    const warn = [c.repeats && repIn.includes('') ? '⚠ Com menos de 6 pessoas algumas duplas se repetem (modo ensaio).' : '',
+    const aloneNow = Object.entries(c.aloneBy || {}).filter(([r, ids]) => +r >= (c.round || 1) && ids.length).map(([r, ids]) => `viagem ${r}: ${ids.map(id => (O.people.find(p => p.id === id) || {}).name).filter(Boolean).join(', ')}`);
+    const warn = [aloneNow.length ? `⚠ Sem dupla (a dupla faltou e não sobrou ninguém online): ${esc(aloneNow.join(' · '))}. Para cobrir, marque mais alguém como online e ${ph === 'idle' || ph === 'ready' ? 'sorteie de novo' : 'recalcule as viagens que faltam'}.` : '',
+      c.repeats && repIn.includes('') ? '⚠ Com menos de 6 pessoas algumas duplas se repetem (modo ensaio).' : '',
       c.repeats && repGroups.length ? `ℹ️ Grupo ${esc(repGroups.join(', '))}: com poucas pessoas, alguma dupla se repete nas 3 viagens (o app escolhe a combinação em que cada um conversa com o máximo de gente).` : '',
       alone.length ? `⚠ Sem ninguém do mesmo grupo a bordo, fica sem dupla: ${esc(alone.map(p => p.name + (p.connGroup ? ` (${p.connGroup})` : '')).join(', '))}.` : '',
       late.length ? `⚠ ${late.length} pessoa(s) entraram depois do sorteio e estão sem dupla: ${esc(late.map(p => p.name).join(', '))}. ${regenFrom <= 3 && inProgress && ph !== 'ranking' ? btn(`↻ Incluir ${ph === 'matching' ? `a partir da viagem ${regenFrom}` : `nas viagens ${regenFrom}–3`}`, 'regenRest', { cls: 'ghost xs' }) : ''}` : ''].filter(Boolean).join('<br>');
     const pairs = c.generatedAt ? det('pairs', 'Ver as duplas de cada viagem', `<div class="subtabs" style="margin-top:8px">${O.rounds.map(r => `<button class="${A.round === r.round ? 'on' : ''}" data-roundtab="${r.round}">Viagem ${r.round} · ${esc(r.era.year)} ${r.round === c.round ? '●' : ''}</button>`).join('')}</div>
         ${round && round.groups.length ? `<div class="small" style="margin-bottom:6px">${round.groups.length} grupos · ${round.check.ok}/${round.check.total} pares com área ≠ e WL ≠ · ${esc(levelTxt[round.level] || round.level || '')}</div>
-          ${round.groups.map(g => `<div class="grp"><span class="code">${esc(g.code)}</span>${g.pool ? `<span class="small" style="margin-right:6px">🗺️ ${esc(g.pool)}</span>` : ''}${g.members.map((m, n) => `${n ? '<span class="x">⇄</span>' : ''}<span class="m">${av(m)}<b>${esc(m.name)}</b><span class="meta">(${esc(m.area)} · ${esc(m.wl)})</span></span>`).join('')}<span style="margin-left:auto;display:flex;gap:10px;align-items:center">${g.aff === null || g.aff === undefined ? '' : `<span class="small" title="Afinidade pelas respostas do questionário">💬 ${g.aff}%</span>`}${g.fixed ? '<span class="small" title="Dupla definida pela organização">📌 definida</span>' : `<span class="${g.flags.area && g.flags.wl ? 'ok' : 'warn'}">${g.flags.area ? '✔ área' : '! área'} ${g.flags.wl ? '✔ WL' : '! WL'}</span>`}</span>${round.round === c.round && ph === 'talk' && g.currentQuestion ? `<div class="q">${g.position + 1}ª pergunta: ${esc(g.currentQuestion)}</div>` : ''}</div>`).join('')}` : '<p class="muted">Rodada ainda não gerada.</p>'}`) : '';
+          ${round.groups.map(g => `<div class="grp"><span class="code">${esc(g.code)}</span>${g.pool ? `<span class="small" style="margin-right:6px">🗺️ ${esc(g.pool)}${g.room ? ` · 🎥 Sala ${g.room}` : ''}</span>` : ''}${g.members.map((m, n) => `${n ? '<span class="x">⇄</span>' : ''}<span class="m">${av(m)}<b>${esc(m.name)}</b><span class="meta">(${esc(m.area)} · ${esc(m.wl)})</span></span>`).join('')}<span style="margin-left:auto;display:flex;gap:10px;align-items:center">${g.aff === null || g.aff === undefined ? '' : `<span class="small" title="Afinidade pelas respostas do questionário">💬 ${g.aff}%</span>`}${g.fixed ? '<span class="small" title="Dupla definida pela organização">📌 definida</span>' : `<span class="${g.flags.area && g.flags.wl ? 'ok' : 'warn'}">${g.flags.area ? '✔ área' : '! área'} ${g.flags.wl ? '✔ WL' : '! WL'}</span>`}</span>${round.round === c.round && ph === 'talk' && g.currentQuestion ? `<div class="q">${g.position + 1}ª pergunta: ${esc(g.currentQuestion)}</div>` : ''}</div>`).join('')}` : '<p class="muted">Rodada ainda não gerada.</p>'}`) : '';
     const results = O.results.length ? det('results', `Ver as conexões calculadas (${O.results.length})`, `<div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Viajante</th><th>Conexão sugerida</th><th>Pts</th><th>Mútua</th></tr>
         ${O.results.slice().sort((a, b) => (b.mutual - a.mutual) || (b.score - a.score)).map(r => `<tr><td>${av(r.person)}${esc(r.person.name)}</td><td>${r.match ? av(r.match) + esc(r.match.name) : '<span class="x">—</span>'}</td><td class="mono">${r.score}</td><td>${r.mutual ? '<span class="ok">⚡ sim</span>' : '<span class="x">não</span>'}</td></tr>`).join('')}</table></div>`) : '';
     const more = `<div class="actions">
         ${!(c.played >= 1) ? btn(c.generatedAt ? '⚡ Sortear as duplas de novo' : '⚡ Sortear as duplas agora (sem começar)', 'generate', { cls: 'ghost sm', disabled: O.counts.checkedIn < 2 }) : ''}
         ${S.autoFlow && inProgress ? `${btn('▶ Iniciar conversa', 'startTalk', { cls: 'ghost sm', disabled: ph !== 'matching' })}${btn('⏹ Encerrar conversa', 'endTalk', { cls: 'ghost sm', disabled: ph !== 'talk' })}${btn('❓ Como funciona o match', 'openHowto', { cls: 'ghost sm', disabled: !(c.played >= 1 && !['howto', 'ranking'].includes(ph)) })}` : ''}
         ${btn('Zerar as Conexões', 'resetConnections', { cls: 'red sm' })}
-      </div>${pairs}${results}<p class="small" style="margin-top:8px">Tempos e modo manual em <a href="#" data-go="config">Ajustes</a>.</p>`;
+      </div>${inProgress || ph === 'howto' || ph === 'ranking' || ph === 'results' ? roomsCard() : ''}${pairs}${results}<p class="small" style="margin-top:8px">Tempos e modo manual em <a href="#" data-go="config">Ajustes</a>.</p>`;
     return { body, primary, secondary, warn, more, busy: inProgress ? 'As viagens ainda não terminaram. Elas ficam em pausa até você voltar para este passo. Avançar mesmo assim?' : '',
       onair: 'Celulares: dupla, perguntas e avaliação · Telão: cronômetro' };
   }
@@ -1178,7 +1200,7 @@
   function onlineDialog() {
     pickPeopleDialog({ title: '🌐 Quem participa online · Conexões',
       desc: (A.O.settings.connGroups || []).some(g => g.online)
-        ? `Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (o grupo que já conversa à distância). As duplas definidas do grupo continuam as mesmas: quem está online é encaixado como terceira pessoa de uma dupla (ou em dupla com outra pessoa online), sempre com gente nova a cada viagem.`
+        ? `Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (as conversas por vídeo). As duplas definidas continuam as mesmas: quem está a mais online entra numa salinha${(A.O.settings.connGroups || []).find(g => g.online).sideA ? ` da ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName)} (sempre com alguém de lá, uma salinha diferente a cada viagem)` : ''}; se alguém do grupo faltar, quem está a mais online cobre a falta. Marque antes do sorteio (ou sorteie de novo).`
         : 'As duplas das Conexões são presenciais. Quem está marcado aqui faz o login e participa das outras dinâmicas pelo celular, mas não entra no sorteio das duplas; no celular, vê que está online e pode acompanhar como funciona o match.',
       selected: A.O.settings.online || [], save: ids => act('settings', { settings: { online: ids } }) });
   }
@@ -1197,7 +1219,7 @@
     const flag = g => g.fixed ? '<span class="small" title="Dupla definida pela organização">📌 definida</span>' : `<span class="${g.flags.area && g.flags.wl ? 'ok' : 'warn'}">${g.flags.area ? '✔ área' : '! área'} ${g.flags.wl ? '✔ WL' : '! WL'}</span>`;
     const affTxt = g => g.aff === null ? '<span class="small muted" title="Alguém do grupo não respondeu ao questionário">afinidade —</span>' : `<span class="small" title="Afinidade pelas respostas do questionário">💬 ${g.aff}%</span>`;
     const tabs = pv.rounds.map(r => `<button data-pvr="${r.round}" class="${r.round === 1 ? 'on' : ''}">Viagem ${r.round}</button>`).join('');
-    const body = pv.rounds.map(r => `<div data-pvbody="${r.round}" ${r.round === 1 ? '' : 'hidden'}>${r.groups.map((g, n) => `<div class="grp"><span class="code">${String(n + 1).padStart(2, '0')}</span>${g.pool ? `<span class="small" style="margin-right:6px">🗺️ ${esc(g.pool)}</span>` : ''}${g.members.map((m, k) => `${k ? '<span class="x">⇄</span>' : ''}<span class="m">${av(m)}<b>${esc(m.name)}</b><span class="meta">(${esc(m.area)} · ${esc(m.wl)})</span></span>`).join('')}<span style="margin-left:auto;display:flex;gap:10px;align-items:center">${affTxt(g)}${flag(g)}</span></div>`).join('')}</div>`).join('');
+    const body = pv.rounds.map(r => `<div data-pvbody="${r.round}" ${r.round === 1 ? '' : 'hidden'}>${r.alone && r.alone.length ? `<p class="warn">⚠ Sem dupla nesta viagem: ${esc(r.alone.join(', '))}</p>` : ''}${r.groups.map((g, n) => `<div class="grp"><span class="code">${String(n + 1).padStart(2, '0')}</span>${g.pool ? `<span class="small" style="margin-right:6px">🗺️ ${esc(g.pool)}${g.room ? ` · 🎥 Sala ${g.room}` : ''}</span>` : ''}${g.members.map((m, k) => `${k ? '<span class="x">⇄</span>' : ''}<span class="m">${av(m)}<b>${esc(m.name)}</b><span class="meta">(${esc(m.area)} · ${esc(m.wl)})</span></span>`).join('')}<span style="margin-left:auto;display:flex;gap:10px;align-items:center">${affTxt(g)}${flag(g)}</span></div>`).join('')}</div>`).join('');
     dialog(`<h3>👀 Prévia das duplas · Conexões</h3>
       <p class="small">${pv.people} pessoas da lista (com ou sem check-in) · ${pv.answered} com respostas do questionário · ${esc(pv.worstLabel)}${pv.fora.length ? ` · 🚫 fora das duplas: ${esc(pv.fora.join(', '))}` : ''}${pv.online.length ? ` · 🌐 online: ${esc(pv.online.join(', '))}` : ''}.</p>
       <p class="small">Regras: área e WL diferentes, nunca com o próprio gestor e nunca a mesma dupla duas vezes. Dentro das regras, o app escolhe as duplas com mais interesses em comum (💬 afinidade pelo questionário). Os grupos à parte usam as duplas definidas (📌).</p>
@@ -1797,7 +1819,7 @@
       case 'spTelao': return run(async () => { const t = spTelao(); if (!t || !t.id) throw new Error('O telão ainda não virou um aparelho do Spotify.'); await SP.transfer(t.id, true); await SP.devices().catch(() => {}); }, '📺 A música agora sai do telão');
       case 'spLocal': return run(async () => { await SP.startLocal(); await SP.devices().catch(() => {}); }, '🔊 Este computador agora é um aparelho do Spotify');
       case 'spPlay': return run(async () => { A.spQuiet = Date.now(); await SP.play({ uri: el.dataset.uri }); if ((O.state.audio || {}).mode !== 'spotify') await act('setAudio', { mode: 'spotify' }); }, '▶ Tocando no Spotify');
-      case 'copy': return run(async () => { await navigator.clipboard.writeText(el.dataset.text); }, 'Endereço copiado');
+      case 'copy': return run(async () => { await navigator.clipboard.writeText(el.dataset.text); }, el.dataset.ok || 'Endereço copiado');
       // --- microfone dos aplausos (Reconhecimento) ---
       case 'micOn': Mic.userOff = false; return micStart(false);
       case 'micTop': Mic.userOff = false; await micStart(false); if (Mic.on && !recOnAir()) { A.tab = 'prep'; A.prep = 'tests'; render(true); toast('🎤 Microfone liberado ✔ Bata palmas: a barra tem de subir.'); } return; // botão do topo: libera e mostra a barra do som
