@@ -5,7 +5,7 @@ const { Engine } = require('../server/engine');
 
 const e = new Engine();
 // quem já se sabe que falta: o Jesus Regajo vem como ausente (não faz check-in, fica fora de tudo); "reativar" desfaz
-assert.deepStrictEqual(e.listPeople().filter(p => !p.active).map(p => p.name).sort(), ['Bruno Theodoro', 'Jesus Regajo', 'Vinicius Santos'], 'o Jesus, o Bruno e o Vini já vêm como falta');
+assert.deepStrictEqual(e.listPeople().filter(p => !p.active).map(p => p.name).sort(), ['Jesus Regajo', 'Mayara Tavares', 'Vinicius Santos'], 'o Jesus, a Mayara Tavares e o Vini já vêm como falta');
 assert.throws(() => e.checkin(e.listPeople().find(p => p.name === 'Jesus Regajo').id), /ausente/, 'falta: não faz check-in');
 require('../server/db').db.prepare('UPDATE people SET active = 1').run(); // o resto deste teste usa a lista toda
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
