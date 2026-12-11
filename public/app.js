@@ -246,14 +246,18 @@
    * volta, rede de volta) a conexão é refeita na hora; se o WebSocket não responder, o estado vem por HTTP; e, de
    * tempos em tempos, o app confere por HTTP se está em dia. Se o servidor publicar uma versão nova, a página recarrega. */
   function connect() {
-    S.socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelay: 500, reconnectionDelayMax: 3000, timeout: 8000 });
+    // requestTimeout: no modo HTTP (polling), um pedido sem resposta desiste em 20 s (o servidor responde a cada 10 s): pedidos
+    // presos numa rede muda não se acumulam (o navegador só abre 6 conexões por site e o app não voltaria sozinho)
+    S.socket = io({ transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelay: 500, reconnectionDelayMax: 3000, timeout: 8000, requestTimeout: 20000 });
     S.socket.on('connect', () => { setOffline(false); hello(); });
+    S.socket.on('connect_error', () => sync()); // o WebSocket não conectou: confere por HTTP (ver sync: se o HTTP responder, a próxima tentativa começa por ele)
     S.socket.on('disconnect', () => { setOffline(true); });
     S.socket.io.on('reconnect_attempt', () => { setOffline(true); });
     S.socket.on('state', st => { S.state = st; S.offset = st.now - Date.now(); checkBuild(st); maybeRender(); });
     S.socket.on('me', me => {
       if (me === null && S.token) { // check-in desfeito, evento reiniciado ou outro aparelho assumiu este nome
-        dropLogin(); toast(L('Your check-in was ended by the host. Pick your name again.', 'O apresentador encerrou o seu check-in. Escolha o seu nome de novo.', 'El presentador cerró tu check-in. Elige tu nombre de nuevo.'), true); maybeRender(true); return;
+        // (o apresentador encerrou o check-in ou o mesmo nome entrou em outro celular: a mensagem não acusa ninguém)
+        dropLogin(); toast(L('Your check-in ended on this phone (the host ended it or your name was picked on another phone). Pick your name again.', 'O seu check-in foi encerrado neste celular (pelo apresentador ou porque o seu nome entrou em outro aparelho). Escolha o seu nome de novo.', 'Tu check-in se cerró en este celular (lo cerró el presentador o tu nombre entró en otro aparato). Elige tu nombre de nuevo.'), true); maybeRender(true); return;
       }
       S.me = me; if (me) rememberMe(me); maybeRender();
     });
@@ -306,15 +310,20 @@
       applySync(res); maybeRender(true);
     });
   }
-  // plano B por HTTP: o mesmo estado, sem depender do WebSocket
+  // plano B por HTTP: o mesmo estado, sem depender do WebSocket. Desiste em 10 s (numa rede muda, pedidos presos se acumulariam
+  // e ocupariam as conexões do navegador). Se o HTTP respondeu e o WebSocket continua sem conectar, a rede "engole" o WebSocket
+  // (alguns Wi-Fi de evento): as próximas tentativas começam pelo HTTP (polling) e sobem para WebSocket quando der.
   async function sync() {
-    const token = S.token;
+    if (S.syncing) return; S.syncing = true; // um pedido por vez
+    const token = S.token, ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
     try {
-      const r = await fetch('/api/me?token=' + encodeURIComponent(token || ''), { cache: 'no-store' });
+      const r = await fetch('/api/me?token=' + encodeURIComponent(token || ''), { cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) });
       if (!r.ok) return;
       const result = await r.json();
+      if (S.socket && !S.socket.connected) { const o = S.socket.io.opts; if (o.transports[0] !== 'polling') o.transports = ['polling', 'websocket']; }
       if (token === S.token && applySync(result)) maybeRender();
     } catch { /* sem rede agora: o próximo ciclo tenta de novo */ }
+    finally { clearTimeout(tm); S.syncing = false; }
   }
   // o celular voltou (tela acesa, aba de volta, rede de volta): atualiza na hora
   function wake() {
@@ -335,21 +344,41 @@
     let done = null; try { done = sessionStorage.getItem('bttf.reload'); } catch { done = null; }
     if (done === st.build) return;
     S.reloading = true;
+    // espera enquanto houver algo começado na tela (texto, estrelas, nome escolhido, ordem do voto); no máximo 10 min
     const t0 = Date.now(), go = () => {
-      const a = document.activeElement, typing = (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending || S.checkingIn;
-      if (typing && Date.now() - t0 < 60000) return setTimeout(go, 3000);
+      const a = document.activeElement, fb = S.fbDraft || {}, fbOpen = S.state && S.state.block === 'closing' && S.me && (!S.me.feedback || S.fbEdit);
+      const typing = (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending || S.checkingIn || S.fbSending
+        || S.pick || ((S.wordsDraft || '').trim() && (S.wordsEdit || needWords())) || (S.draft && S.draft.length) || S.editing
+        || (fbOpen && (fb.rating || (fb.liked || '').trim() || (fb.improve || '').trim()));
+      if (typing && Date.now() - t0 < 600000) return setTimeout(go, 3000);
       try { sessionStorage.setItem('bttf.reload', st.build); } catch { /* segue */ }
       location.reload();
     };
     setTimeout(go, 500 + Math.random() * 2500); // os celulares não recarregam todos no mesmo instante
   }
+  // Sem resposta em 15 s (conexão "morta" depois de o celular trocar de rede ou dormir), desiste e avisa no idioma da pessoa,
+  // sem status: quem chamou guarda o que foi escrito e a pessoa envia de novo (check-in, nuvem, Sucesso e feedback não duplicam).
+  const offMsg = () => L('No connection. Try again.', 'Sem conexão. Tente de novo.', 'Sin conexión. Inténtalo de nuevo.');
   async function api(path, body) {
-    const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(j.error || L('Network error', 'Erro de rede', 'Error de red')), { status: r.status });
-    return j;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 15000) : 0;
+    try {
+      let r;
+      try { r = await fetch(path, { ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), ...(ctl ? { signal: ctl.signal } : {}) }); }
+      catch { throw new Error(offMsg()); }
+      let j; try { j = await r.json(); } catch { if (r.ok) throw new Error(offMsg()); j = {}; }
+      if (!r.ok) throw Object.assign(new Error(j.error || L('Network error', 'Erro de rede', 'Error de red')), { status: r.status });
+      return j;
+    } finally { clearTimeout(tm); }
   }
-  async function loadPeople() { try { S.people = await api('/api/people'); S.peopleAt = Date.now(); } catch (e) { toast(e.message, true); } }
+  // a lista de nomes: se falhar, a tela dos nomes tenta de novo sozinha (e não diz "nenhum nome encontrado" com a lista vazia)
+  async function loadPeople() {
+    try { S.people = await api('/api/people'); S.peopleAt = Date.now(); S.peopleErr = false; }
+    catch (e) {
+      if (!S.peopleErr) toast(e.message, true);
+      S.peopleErr = true; clearTimeout(loadPeople._t);
+      loadPeople._t = setTimeout(() => { if (S.screen === 'identify' && !S.pick) loadPeople().then(() => { const l = $('#plist'); if (l) l.innerHTML = vPeopleList(); }); }, 3000);
+    }
+  }
   function refreshPeopleSoon() {
     if (S.screen !== 'identify' || S.pick || Date.now() - (S.peopleAt || 0) < 4000) return;
     S.peopleAt = Date.now();
@@ -786,6 +815,7 @@
       return real.some(w => w.startsWith(q)) ? 1 : 9;
     };
     const list = S.people.map(p => ({ p, r: rank(p) })).filter(x => x.r < 9).sort((a, b) => a.r - b.r || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+    if (!S.people.length) return `<p class="muted center plist-hint">${esc(S.peopleErr ? L('No connection · trying again…', 'Sem conexão · tentando de novo…', 'Sin conexión · intentando de nuevo…') : L('Loading the names…', 'Carregando os nomes…', 'Cargando los nombres…'))}</p>`;
     if (!list.length) return `<p class="muted center plist-hint">${esc(L('No name found. Check the spelling or ask the host.', 'Nenhum nome encontrado. Confira como escreveu ou fale com o apresentador.', 'No se encontró ningún nombre. Revisa cómo lo escribiste o habla con el presentador.'))}</p>`;
     const shown = list.slice(0, 8);
     return shown.map(p => `<button class="pitem" data-action="pick" data-id="${p.id}">${av(p)}<div><div class="n">${esc(p.name)}</div>${p.checkedIn ? `<div class="m">${esc(L('already aboard · tap if this is you', 'já embarcou · toque se for você', 'ya está a bordo · toca si eres tú'))}</div>` : ''}</div>${p.checkedIn ? `<span class="in">${L('ABOARD', 'A BORDO', 'A BORDO')}</span>` : ''}</button>`).join('')
@@ -1384,7 +1414,9 @@
         case 'next': case 'prev': {
           el.disabled = true;
           const g = S.me && S.me.group;
-          S.socket.emit('group:step', { dir: action === 'next' ? 1 : -1, from: g ? g.position : null, token: S.token }, res => {
+          // sem resposta em 8 s (conexão "zumbi" de quem estava com a tela apagada): avisa, refaz a conexão e libera o botão
+          S.socket.timeout(8000).emit('group:step', { dir: action === 'next' ? 1 : -1, from: g ? g.position : null, token: S.token }, (err, res) => {
+            if (err) { toast(t('noServer'), true); el.disabled = false; if (S.socket.connected) { S.socket.disconnect(); S.socket.connect(); } return; }
             if (!res || !res.ok) { toast((res && res.error) || t('noServer'), true); el.disabled = false; return; }
             if (S.me && S.me.group && S.me.group.id === res.groupId && S.me.group.position !== res.position) { S.me.group.position = res.position; patchQuestion(true); }
             else if (S.me && S.me.group) patchQuestion(false), (el.disabled = false);
@@ -1401,10 +1433,18 @@
         case 'submit': {
           const ranks = {}; S.draft.forEach((id, i) => { ranks[id] = i + 1; });
           el.disabled = true;
-          S.socket.emit('ranking:submit', { ranks, token: S.token }, res => {
+          // o voto não pode se perder calado: sem resposta em 8 s, refaz a conexão e manda de novo (o servidor troca o voto,
+          // não duplica); se ainda assim não for, avisa e libera o botão
+          const send = left => S.socket.timeout(8000).emit('ranking:submit', { ranks, token: S.token }, (err, res) => {
+            if (err) {
+              if (S.socket.connected) { S.socket.disconnect(); S.socket.connect(); }
+              if (left > 0) return setTimeout(() => send(left - 1), 1500);
+              toast(L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); el.disabled = false; return;
+            }
             if (!res || !res.ok) { toast((res && res.error) || t('noServer'), true); el.disabled = false; return; }
             S.editing = false; S.draft = []; toast(t('tRanked')); buzz(60); maybeRender(true);
           });
+          send(1);
           break;
         }
       }

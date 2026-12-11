@@ -173,10 +173,12 @@ app.get('/api/photo/:id', (req, res) => {
   if (!f) return res.status(404).json({ error: 'Sem foto.' });
   res.set({ 'Content-Type': f.mime, 'Cache-Control': req.query.v === f.version ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }).send(f.data);
 });
-// name (opcional): o celular que refaz o check-in sozinho depois de o servidor reiniciar manda o nome guardado
+// name (opcional): o celular que refaz o check-in sozinho depois de o servidor reiniciar manda o nome guardado. Nesse caso a
+// resposta da nuvem não é exigida (quem chegou depois da nuvem não tem resposta guardada e seria deslogado calado): o celular
+// devolve a resposta que tinha guardado logo depois e, com a nuvem aberta, a pergunta aparece no próprio app.
 app.post('/api/checkin', wrap(req => {
   const { personId, token, name, answer } = req.body || {};
-  const account = engine.checkin(personId, token, name, { requireAnswer: true, answer });
+  const account = engine.checkin(personId, token, name, { requireAnswer: name == null, answer });
   return { ...account, words: engine.wordsOf(account.person.id), epoch: engine.epoch };
 }));
 // Nuvem de palavras: uma pergunta de texto livre, do check-in até o passo da nuvem. Vale uma resposta por pessoa; enviar de novo troca.

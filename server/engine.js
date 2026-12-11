@@ -1652,9 +1652,10 @@ class Engine {
     const people = this.listPeople();
     const active = people.filter(p => p.active);
     const checked = active.filter(p => p.checkedInAt);
-    const exists = new Set(people.map(p => p.id));
+    // quem foi marcado como ausente depois das viagens não entra no placar dos votos (senão ele nunca fecha: "40 de 41")
+    const exists = new Set(active.map(p => p.id));
     const rankingTotal = c.played ? new Set(this.allGroups().filter(g => g.round <= c.played).flatMap(g => g.members).filter(id => exists.has(id))).size : 0;
-    const rankingDone = db.prepare('SELECT COUNT(DISTINCT person_id) AS n FROM person_ranks').get().n;
+    const rankingDone = db.prepare('SELECT DISTINCT person_id AS id FROM person_ranks').all().filter(r => exists.has(r.id)).length;
     return {
       event: { name: this.settings.eventName, agenda: this.settings.agenda, welcomeText: this.settings.welcomeText, closingText: this.settings.closingText, standbyText: this.settings.standbyText, stageText: this.settings.stageText },
       block: this.state.block,

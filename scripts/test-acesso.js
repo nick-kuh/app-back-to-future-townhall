@@ -252,6 +252,16 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/words', { token: tok, words: ['  '] }); assert.equal(r.status, 400, 'a resposta é obrigatória');
     r = await call('POST', '/api/words', { token: tok, words: ['Curioso'] }); assert.equal(r.status, 200); assert.deepEqual(r.json.me.words, ['Curioso']);
     r = await call('POST', '/api/checkin', { personId: 3, answer: 'CURIOSO' }); const tokB = r.json.token; assert.ok(tokB);
+    { // o celular que refaz o check-in sozinho (servidor reiniciou sem disco) manda o nome: não precisa da resposta (quem chegou
+      // depois da nuvem não tem resposta guardada e seria deslogado calado); o check-in pelo app continua exigindo
+      const late = (await call('GET', '/api/people')).json.find(p => !p.checkedIn && !p.answeredWords && p.id > 10);
+      r = await call('POST', '/api/checkin', { personId: late.id }); assert.equal(r.status, 400, 'pelo app, sem resposta: não entra');
+      r = await call('POST', '/api/checkin', { personId: late.id, name: late.name }); assert.equal(r.status, 200, 'refazendo sozinho, sem resposta: entra · ' + JSON.stringify(r.json));
+      assert.equal(r.json.words, null, 'e nada entra na nuvem por ele');
+      assert.equal((await call('GET', '/api/state')).json.words.count, 2);
+      const me = (await call('GET', `/api/me?token=${r.json.token}`)).json; assert.equal(me.ok, true); assert.equal(me.state.words.open, true, 'a pergunta continua aberta no app para ele');
+      r = await call('POST', '/api/checkout', { token: r.json.token }); assert.equal(r.status, 200);
+    }
     st = (await call('GET', '/api/state')).json; assert.equal(st.words.count, 2); assert.deepEqual(st.words.clouds, [[]], 'antes do passo da nuvem, as palavras não vão para ninguém');
     // o passo da nuvem entra: o telão (e os celulares) já recebem tudo o que chegou; mesmo no modo confidencial, chega a todos
     r = await call('POST', '/api/admin/step', { id: id('nuvem') }, M); assert.equal(r.status, 200);

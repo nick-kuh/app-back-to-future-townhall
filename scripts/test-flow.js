@@ -168,6 +168,15 @@ e.submitRanking(1, mine1);
 assert.deepStrictEqual(e.meState(1).ranking, Object.fromEntries(Object.entries(mine1).map(([k, v]) => [k, v])));
 e.testRandomRankings();
 assert.strictEqual(e.publicState().conn.rankingDone, 40);
+{ // quem é marcado como ausente depois das viagens sai do placar dos votos (senão ele nunca fecha: "39 de 40")
+  const before = e.publicState().conn, out = e.listPeople().find(p => p.active && p.checkedInAt && e.meState(p.id).ranking && Object.keys(e.meState(p.id).ranking).length);
+  e.updatePerson(out.id, { active: false });
+  const after = e.publicState().conn;
+  assert.strictEqual(after.rankingTotal, before.rankingTotal - 1, 'ausente sai do total');
+  assert.strictEqual(after.rankingDone, before.rankingDone - 1, 'e do placar de quem votou');
+  e.updatePerson(out.id, { active: true });
+  assert.strictEqual(e.publicState().conn.rankingDone, 40);
+}
 assert.strictEqual(e.state.conn.phase, 'ranking', 'todos votaram, mas o match só sai quando o Doc liberar');
 e.lockRanking();
 assert.strictEqual(e.publicState().conn.locked, true, 'votação encerrada');
