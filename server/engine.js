@@ -1287,8 +1287,9 @@ class Engine {
   resultOf(personId) {
     const r = db.prepare('SELECT * FROM results WHERE person_id = ?').get(Number(personId));
     if (!r) return null;
-    const detail = parse(r.detail, []).map(({ aff, ...d }) => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
-    return { match: this.publicPerson(this.personById(r.match_id), true), mutual: !!r.mutual, score: r.score, detail };
+    // o celular não recebe como cada um votou nele nem a pontuação (dela sairia o voto do outro): "ninguém vê a sua ordem"
+    const detail = parse(r.detail, []).map(({ aff, theirs, score, ...d }) => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
+    return { match: this.publicPerson(this.personById(r.match_id), true), mutual: !!r.mutual, detail };
   }
 
   groupStep(personId, dir, from) {

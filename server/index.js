@@ -545,7 +545,23 @@ app.post('/api/admin/questions/reset', wrap(() => { engine.resetQuestions(); ret
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 /* ---------- tempo real ---------- */
+// Envio do estado: a primeira mudança sai na hora; as que chegam logo em seguida (todo mundo respondendo a nuvem, votando
+// ou mandando o feedback ao mesmo tempo) saem juntas num envio só, no máximo PUSH_MS depois. No servidor do evento (0,1 CPU)
+// cada envio completo custa caro (o estado para todos e o "me" de cada celular): 47 respostas juntas viram 2 ou 3 envios.
+// Os avisos (notify) não esperam: saem junto com o envio do estado ou, se o estado ficou para o fim da janela, na hora.
+const PUSH_MS = 150;
+let pushTimer = null, pushedAt = 0;
 function pushAll(notice) {
+  if (!pushTimer && Date.now() - pushedAt >= PUSH_MS) { pushNow(); notify(notice); return; }
+  notify(notice);
+  if (!pushTimer) pushTimer = setTimeout(pushNow, Math.max(0, pushedAt + PUSH_MS - Date.now()));
+}
+function notify(notice) { // aviso de uma cena no modo confidencial: só para a sala master
+  if (!notice) return;
+  const { secret: hush, ...n } = notice; (hush && confidential() ? io.to('master') : io).emit('notify', n);
+}
+function pushNow() {
+  clearTimeout(pushTimer); pushTimer = null; pushedAt = Date.now();
   // quem entrou com a senha mestra (sala "master": o painel e o telão do Doc) recebe tudo; no modo confidencial,
   // os outros aparelhos recebem o estado sem o conteúdo do townhall
   const full = fullState(), secret = confidential();
@@ -556,7 +572,6 @@ function pushAll(notice) {
     const pid = bind(socket); // revalida o token a cada push (check-in desfeito, reset, outro aparelho assumiu o nome)
     socket.emit('me', pid ? meState(pid, shared) : null);
   }
-  if (notice) { const { secret: hush, ...n } = notice; (hush && secret ? io.to('master') : io).emit('notify', n); } // aviso de uma cena: confidencial também
   pushAdmin();
 }
 let adminTimer = null;
