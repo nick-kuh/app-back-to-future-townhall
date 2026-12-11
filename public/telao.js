@@ -152,6 +152,19 @@
     if (key === 'welcome') setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), false);
     if (key === 'roundEnd') { setEnergy(1, false); setTimeout(() => S.car && S.car.doWarp(), 500); }
   }
+  // O carro do check-in carrega até 100% (o número sobe até o total) em ~1,8 s; depois o telão segue para o passo que o Doc pôs no ar
+  function fillToEnd() {
+    S.filling = true;
+    const el = $('#count'), total = S.state.counts.total, from = Math.min(total, Number(el && el.textContent) || S.state.counts.checkedIn), n = Math.max(1, total - from);
+    const T = 1800, t0 = performance.now(); let last = from;
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - t0) / T), v = Math.round(from + (total - from) * (1 - Math.pow(1 - k, 2)));
+      if (v !== last) { last = v; const c = $('#count'); if (c) c.textContent = v; setEnergy(v / Math.max(1, total), true); }
+      if (k < 1) return requestAnimationFrame(tick);
+      setTimeout(() => { S.filling = false; S.filled = blockInfo(S.state).id !== 'welcome'; render(); }, n > 0 ? 900 : 0); // um instante com o tanque cheio
+    };
+    requestAnimationFrame(tick);
+  }
   // faíscas contínuas no carro (mais energia, mais faíscas)
   setInterval(() => { if (S.car && !document.hidden && S.energy > 0 && Math.random() < S.energy * .7) S.car.spark(); }, 700);
 
@@ -442,9 +455,9 @@
     const b = st.block;
     if (b === 'welcome') { // chegada: QR do app, o carro carregando a cada check-in e os circuitos de tempo do evento
       // cada pessoa escolhe o idioma, faz o login e já responde as duas perguntas da nuvem de palavras (as palavras só aparecem no passo da nuvem)
-      const w = st.words || {};
-      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE QUESTION' : '')}<div class="checkin-car">${carBox()}<div class="count"><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
-        ${w.open ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answers for the word cloud · it comes right after the welcome</div>` : ''}</div></div>`];
+      const w = st.words || {}, nums = !st.settings || st.settings.checkinCounts !== false; // os números (quantos entraram e responderam) podem ficar escondidos: Painel do Doc → Check-in
+      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE QUESTION' : '')}<div class="checkin-car">${carBox()}<div class="count"${nums ? '' : ' hidden'}><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
+        ${w.open && nums ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answers for the word cloud · it comes right after the welcome</div>` : ''}</div></div>`];
     }
     if (b === 'standby') return ['logo', `${logo()}${flux()}`]; // olhos no telão: só o logo
     if (b === 'stage') { // bloco de fala: tela calma, com o título no estilo do logo do filme
@@ -497,13 +510,15 @@
     const info = blockInfo(S.state), auto = ((S.state.screen && S.state.screen.scene) || 'auto') === 'auto';
     const stepTr = !S.state.step || S.state.step.transition !== false || info.type === 'message' || info.type === 'standby'; // Preparar → Roteiro: cada passo diz se entra com a transição
     const changed = !!S.blk && S.blk.id !== info.id, plays = changed && auto && stepTr && !!S.state.settings && S.state.settings.transitions !== false;
+    // Saindo do check-in sem todo mundo a bordo: o carro carrega até o fim (como se todos tivessem entrado) e só então o próximo passo entra
+    if (changed && S.blk.type === 'checkin' && !S.filled && $('#count') && S.state.counts.checkedIn < S.state.counts.total) { if (!S.filling) fillToEnd(); return; }
     if (plays) playTransition(S.blk, info);
     else if (changed) stopTransition(); // entrou direto: uma transição que ainda estivesse passando sai da frente
     S.blk = info;
     const [key, html] = sceneFor();
     const pr = S.state.presentation;
     const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}:${S.state.settings.docImageUrl || ''}:${S.state.settings.docIdleVideoUrl || ''}:${S.state.settings.docTalkVideoUrl || ''}` : ''; // nova mensagem (ou a cena começou): monta de novo
-    const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
+    const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') + (key === 'welcome' && S.state.settings && S.state.settings.checkinCounts === false ? '|semnumeros' : '') : ''; // cena do deck no ar / conteúdo do evento
     const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${key === 'closing' ? '' : S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
       if (key === 'projection' || $('#pStage')) resetProjection();
@@ -515,6 +530,7 @@
       $('#scene').classList.toggle('projection-scene', key === 'projection' || key === 'cena');
       $('#scene').dataset.key = key;
       mountCar(key);
+      if (key === 'welcome') S.filled = false; // de volta ao check-in: na próxima saída, o carro carrega de novo
       if (key === 'doc') DocCena.mount($('#scene'), S.state);
       if (key === 'howto' && window.MatchDemo) MatchDemo.mount($('#scene'));
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });

@@ -107,6 +107,7 @@ const DEFAULT_SETTINGS = {
   stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
+  checkinCounts: true,    // check-in: o telão mostra quantos já entraram e quantos já responderam (o Painel do Doc vê sempre)
   transitionSeconds: 1.5, // quanto dura a transição entre blocos: até 2,5 s = o salto relâmpago (padrão); 3 a 6 s = circuitos, 88 MPH e o raio; 7 s ou mais = a sequência completa
   // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
   // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
@@ -977,6 +978,7 @@ class Engine {
     if (partial.confidencial !== undefined) s.confidencial = !!partial.confidencial; // modo confidencial (só a senha mestra muda)
     if (partial.appLang !== undefined) s.appLang = partial.appLang === 'en' ? 'en' : 'pessoa';
     if (partial.transitions !== undefined) s.transitions = !!partial.transitions;
+    if (partial.checkinCounts !== undefined) s.checkinCounts = !!partial.checkinCounts;
     if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(1, Math.min(30, Math.round((Number(partial.transitionSeconds) || 1.5) * 2) / 2)); // de meio em meio segundo
     if (partial.skip !== undefined) s.skip = this.cleanSkip({ ...s.skip, ...(partial.skip && typeof partial.skip === 'object' ? partial.skip : {}) });
     if (partial.online !== undefined) s.online = this.cleanIds(partial.online);                 // Conexões: quem participa online
@@ -1300,7 +1302,7 @@ class Engine {
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, sfx: this.state.audio.sfx === undefined ? 100 : this.state.audio.sfx },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, checkinCounts: this.settings.checkinCounts !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '' },
       now: now(),

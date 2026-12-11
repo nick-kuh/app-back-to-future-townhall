@@ -61,6 +61,14 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 - **O Painel do Doc é em português.** Os textos das cenas ficam em Preparar → Agenda e cenas (em inglês; edite à vontade).
   Cada pergunta das Conexões tem o campo "em espanhol" (Preparar → Perguntas); sem ele, a pergunta aparece em português.
 
+## 🚪 Check-in: os números no telão
+
+- No passo **Chegada · Check-in**, o Painel do Doc tem a chave **"Mostrar no telão os números"** (quantos entraram e quantos
+  responderam). Desligada, o telão mostra só o QR e o carro carregando; o painel mostra os números sempre. Só a senha mestra muda.
+- O painel lista **quem já entrou** (com o horário), **quem ainda não entrou**, **quem já respondeu** e **quem entrou e ainda não respondeu**.
+- Ao passar para o próximo passo sem todo mundo a bordo, o carro do telão **carrega até o fim** (o número sobe até o total)
+  e só então o próximo passo entra, como se todos tivessem embarcado.
+
 ## ☁️ Nuvem de palavras: uma pergunta logo depois do login
 
 1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular é **uma pergunta** ("Como você está

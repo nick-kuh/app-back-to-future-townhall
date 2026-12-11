@@ -398,13 +398,23 @@
       <div class="actions" style="margin-top:8px">${btn('🗑 Apagar todas as respostas', 'wordsClear', { cls: 'red sm' })}</div>`);
   }
   function pCheckin() {
-    const O = A.O, missing = O.people.filter(p => p.active && !p.checkedInAt);
+    const O = A.O, active = O.people.filter(p => p.active), missing = active.filter(p => !p.checkedInAt);
+    const aboard = active.filter(p => p.checkedInAt).sort((a, b) => new Date(a.checkedInAt) - new Date(b.checkedInAt));
     const n = (O.words || []).length, hasCloud = O.settings.steps.some(x => x.type === 'cena' && x.cena === 'nuvem');
+    const answered = new Set((O.words || []).map(w => w.id)), noAnswer = aboard.filter(p => !answered.has(p.id));
+    const hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const names = (list, time) => `<p class="small" style="margin-top:6px">${list.map(p => esc(p.name) + (time && p.checkedInAt ? ` <span class="muted">${hhmm(p.checkedInAt)}</span>` : '')).join(' · ')}</p>`;
+    const nums = O.settings.checkinCounts !== false;
     return { onair: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in',
       body: `<div class="bigstat"><b>${O.counts.checkedIn}</b><span>de ${O.counts.total} a bordo</span></div>
         <div class="bar"><i style="width:${Math.round(100 * O.counts.checkedIn / Math.max(1, O.counts.total))}%"></i></div>
-        ${missing.length ? det('missing', `Quem ainda não entrou (${missing.length})`, `<p class="small" style="margin-top:6px">${esc(missing.map(p => p.name).join(' · '))}</p>`) : '<p class="ok">✔ Todo mundo a bordo</p>'}
-        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Pergunta da nuvem</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>${wordsBox()}`}` };
+        ${team() ? '' : `<label class="sw" style="margin-top:10px"><input type="checkbox" data-act="toggleCheckinCounts" ${nums ? 'checked' : ''}> Mostrar no telão os números (quantos entraram e quantos responderam)</label>
+        <p class="small">${nums ? 'O telão mostra' : '🙈 O telão <b>não</b> mostra'} os números; aqui no painel eles aparecem sempre. Quando você passar para o próximo passo sem todo mundo a bordo, o carro do telão carrega até o fim antes de seguir.</p>`}
+        ${aboard.length ? det('aboard', `✅ Quem já entrou (${aboard.length})`, names(aboard, true)) : ''}
+        ${missing.length ? det('missing', `⏳ Quem ainda não entrou (${missing.length})`, names(missing)) : '<p class="ok">✔ Todo mundo a bordo</p>'}
+        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Pergunta da nuvem</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>
+        ${(O.words || []).length ? det('answered', `💬 Quem já respondeu (${n})`, names((O.words || []).map(w => ({ name: w.name })))) : ''}
+        ${noAnswer.length ? det('noanswer', `🤐 Entrou e ainda não respondeu (${noAnswer.length})`, names(noAnswer)) : ''}${wordsBox()}`}` };
   }
   // edição rápida do passo que está no ar (tema do bloco, texto do aviso)
   const editing = step => (A.edit && A.edit.id === step.id ? A.edit : null);
@@ -1748,6 +1758,7 @@
       case 'setBlock': return run(() => act('setBlock', { block: el.dataset.block }));
       case 'setScene': return run(() => act('setScene', { scene: el.dataset.scene }));
       case 'toggleMutual': return run(() => act('settings', { settings: { showMutualOnScreen: el.checked } }));
+      case 'toggleCheckinCounts': return run(() => act('settings', { settings: { checkinCounts: el.checked } }));
       case 'resetConnections': return confirmRun('Reiniciar as Conexões? Apaga duplas, avaliações e resultados. Os check-ins ficam.', () => resetScope('connections'), 'Conexões reiniciadas');
       case 'resetOpen': return resetDialog();
       case 'resetOne': { // "Reiniciar este bloco", no passo aberto no Ao vivo
