@@ -142,7 +142,7 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v5): 12 meses, 93 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 73 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO++ LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
-| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |
+| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio (dois vencedores) → Hall da Fama → **The Hoverboard Award** (estagiários) → **recado dos stakeholders** (vídeos) |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | "Back to Success": só o título e quem apresenta, com a transição do filme |
 | | 🗺️ Sucesso · roteiro da viagem | o **slide 2** do deck, em inglês: "The journey plan", com as 5 paradas (Define, Look Back, Share, Look Ahead, Reflect) e quem conduz (entra direto) |
@@ -199,13 +199,20 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
 - **Reconhecimento 2026:** `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
-  `🃏 Virar a carta do vencedor`. Os indicados aparecem como **cartas viradas, sem nome** (no telão e nos celulares,
-  "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai e **a carta
-  vira** mostrando a foto, o nome e o projeto; as outras continuam viradas. Depois entra o cartaz grande com a citação.
-  Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
-  vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
-  - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
-  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): uma carta no telão para cada stakeholder (hoje são cinco; cabem até seis),
+  `🃏 Virar a carta do vencedor` → `🃏 Próximo vencedor` → `🃏 Virar…`. O bloco é o do HTML `reconhecimento-2026`:
+  **dois vencedores por prêmio**, um sorteio para cada. Os indicados aparecem como **cartas viradas, sem nome** (no telão e
+  nos celulares, "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai,
+  **o vídeo do vencedor** toca em tela cheia (com o nome no canto) e, quando ele acaba, **a carta vira** com o bonequinho
+  de corpo inteiro; depois entra o cartaz grande. No 2º sorteio a carta do 1º vencedor continua à mostra.
+  O ▶ do passador no telão faz o raio cair já no sorteio e, na revelação, vai do vídeo para a carta e dela para o cartaz;
+  no painel, o mesmo pelos botões `⚡ O raio cai já` e `⏭ Pular`. Não há mais a etapa dos aplausos.
+  Os vencedores são definidos antes (Preparar → Agenda e cenas: as cartas, os vencedores na ordem da revelação, o
+  bonequinho em `public/img/reconhecimento/` e o vídeo em `public/videos/reconhecimento/`) e só o Painel do Doc vê os
+  nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor da vez.
+  - **The Hoverboard Award** (depois do Hall da Fama, antes dos stakeholders): a capa do prêmio dos estagiários →
+    o vídeo da turma (quando acaba, segue sozinho) → cada estagiário chega grande e desce para o hoverboard dele →
+    a turma toda. Textos, vídeo e a lista (nome | foto) em Agenda e cenas → Reconhecimento.
+  - **Recado dos stakeholders** (o fim do bloco, depois dos estagiários): uma carta no telão para cada stakeholder (hoje são cinco; cabem até seis),
     com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform, Betania Gattai · Manager · Consumer SAC,
     Renato Shayeb · Director · Logistics, Gabriela Umada · Manager · CMI
     e Marcos Alves · Manager · Ecommerce;
