@@ -34,6 +34,10 @@ const AUSENTES_V1 = ['Jesus Regajo'];
 // v2 (pedido da organização): o Bruno Theodoro e o Vinicius Santos também não vão; no grupo Online, a Monserrat Diaz fica no lugar do Bruno
 const AUSENTES_V2 = ['Bruno Theodoro', 'Vinicius Santos'];
 const CONN_TROCA_V1 = ['Bruno Theodoro', 'Monserrat Diaz'];
+// v3 (pedido da organização): a Monserrat sai do grupo Online (e das duplas definidas) e faz as duplas no presencial;
+// o Alex Gonçalves e a Claudia Sawada já vêm como online (o app os encaixa no grupo Online)
+const CONN_SAI_V2 = ['Monserrat Diaz'];
+const ONLINE_V2 = ['Alex Gonçalves', 'Claudia Sawada'];
 // participam de fora (online) desde o começo, além da Argentina
 const ONLINE_DEFAULT = ['Francisco Navarrete'];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
@@ -374,6 +378,18 @@ class Engine {
         this.settings.skip = this.cleanSkip({ ...this.settings.skip, connections: this.settings.skip.connections.filter(id => id !== para) });
       }
       this.settings.connTrocaV1 = true;
+    }
+    if (!this.settings.connTrocaV2) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const people = this.listPeople(), idOf = n => { const p = people.find(x => key(x.name) === key(n)); return p ? p.id : null; };
+      const sai = CONN_SAI_V2.map(idOf).filter(Boolean), on = ONLINE_V2.map(idOf).filter(Boolean);
+      const fora = id => !sai.includes(id);
+      this.settings.connGroups = this.cleanConnGroups(this.settings.connGroups.map(g => ({ ...g, ids: g.ids.filter(fora), sideA: g.sideA && g.sideA.filter(fora),
+        plan: g.plan && g.plan.map(r => r.filter(pair => pair.every(fora))) })));
+      this.settings.online = this.cleanIds([...this.settings.online.filter(fora), ...on]);
+      for (const k of ['onlineReserves', 'onlineToPresencial']) if (Array.isArray(this.settings[k])) this.settings[k] = this.settings[k].filter(id => !on.includes(id));
+      this.settings.skip = this.cleanSkip({ ...this.settings.skip, connections: this.settings.skip.connections.filter(id => !on.includes(id)) });
+      this.settings.connTrocaV2 = true;
     }
     this.settings.connPlan = this.cleanConnPlan(this.settings.connPlan);
     if (!QUESTION_MODES.includes(this.settings.questionMode)) this.settings.questionMode = 'rodada';
