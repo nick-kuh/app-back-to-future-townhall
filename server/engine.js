@@ -1019,8 +1019,8 @@ class Engine {
     return [...new Set([...og.ids, ...this.settings.online])].filter(id => byId[id] && byId[id].active && !skip.has(id));
   }
   // Cenários prontos para montar as salas do Teams antes do bloco: 5, 4 e 3 salas (quantas pessoas da Argentina vierem).
-  // Quem sai primeiro: quem da Argentina ainda não fez check-in (com o check-in começado), depois a lista "talvez falte"
-  // (a Liliana), depois de trás para frente na lista. O resto do grupo online: como está agora (check-ins, ou todos antes deles).
+  // Quem sai primeiro: a lista "talvez falte" (a Liliana: o plano B de 4 salas é sempre sem ela), depois quem da Argentina
+  // ainda não fez check-in (com o check-in começado), depois de trás para frente na lista. O resto do grupo online: como está agora (check-ins, ou todos antes deles).
   roomScenarios() {
     const og = this.onlineGroup();
     if (!og || !og.sideA || !og.sideA.length) return [];
@@ -1028,7 +1028,7 @@ class Engine {
     const started = this.participants().length >= 2, members = this.ogMembers(), side = new Set(og.sideA);
     const ar = og.sideA.filter(id => members.includes(id));
     const base = members.filter(id => !side.has(id) && (!started || byId[id].checkedInAt));
-    const order = [...ar.filter(id => started && !byId[id].checkedInAt), ...(this.settings.connMaybe || []).filter(id => ar.includes(id)), ...ar.slice().reverse()].filter((id, i, a) => a.indexOf(id) === i);
+    const order = [...(this.settings.connMaybe || []).filter(id => ar.includes(id)), ...ar.filter(id => started && !byId[id].checkedInAt), ...ar.slice().reverse()].filter((id, i, a) => a.indexOf(id) === i);
     const out = [];
     for (const k of [5, 4, 3]) {
       if (k > ar.length || k < 1) continue;

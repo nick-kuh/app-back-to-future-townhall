@@ -274,12 +274,13 @@ report.push(`✔ 50 sorteios aleatórios (faltas de 0 a 2 na Argentina, 0 a 5 do
 // Cenários de 5, 4 e 3 salas (a colinha antes do bloco, para montar as salas do Teams): cada cenário tem que dar exatamente o
 // que o sorteio daria com aquelas pessoas; com gente a mais online, ela aparece no cenário (numa salinha da Argentina).
 let scenOk = 0;
-for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { faltam: [], online: [N('Thaiz Cabral')] }, { faltam: [N('Bruno Theodoro')], online: [N('Thaiz Cabral'), N('Caio Sousa')] }]) {
+for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { faltam: [], online: [N('Thaiz Cabral')] }, { faltam: [N('Bruno Theodoro')], online: [N('Thaiz Cabral'), N('Caio Sousa')] }, { faltam: [N('Estela Tiscornia')] }]) {
   setup(sc0);
   const S = e.roomScenarios();
   assert.deepStrictEqual(S.map(x => x.k), [5, 4, 3], 'cenários de 5, 4 e 3 salas');
   if (sc0.faltam.includes(N('Liliana Marchueta'))) assert.deepStrictEqual(S.map(x => x.fora), [[], ['Liliana Marchueta'], ['Liliana Marchueta', 'Maximiliano Lalla']], 'quem não fez check-in sai primeiro');
   else assert.deepStrictEqual(S[1].fora, ['Liliana Marchueta'], 'a Liliana (talvez falte) sai primeiro no cenário de 4');
+  if (sc0.faltam.includes(N('Estela Tiscornia'))) assert.deepStrictEqual(S.map(x => x.fora), [[], ['Liliana Marchueta'], ['Liliana Marchueta', 'Estela Tiscornia']], 'o de 4 é sempre sem a Liliana; o de 3 tira quem ainda não fez check-in');
   for (const x of S) {
     const sim = e.simulateRooms(x.present);
     for (const id of sc0.online || []) if (!(sc0.faltam || []).includes(id)) assert(sim.rounds.every(r => r.rooms.some(y => y.guests.some(g => g.name === nameOf(id) && g.online))), `${x.label}: quem está online a mais aparece nas salinhas`);

@@ -337,9 +337,9 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   na sala de outra pessoa da Argentina. Se alguém sair no meio do evento, os números não mudam (a sala dela fica vazia).
 - **🧪 Cenários de 5, 4 e 3 salas (para montar as salas do Teams antes do bloco).** Na colinha (🎥 Salinhas), as abas
   `Agora`, `5 salas`, `4 salas · sem …`, `3 salas · sem … e …` e `✏️ Outro cenário`. Cada cenário é exatamente o que o
-  sorteio daria se, do grupo online, viessem aquelas pessoas (testado: cenário = sorteio). Quem sai primeiro: quem da
-  Argentina ainda não fez check-in, depois quem talvez falte (a Liliana), depois de trás para frente. Quem está online a
-  mais (🌐, fora dos 10) já aparece nas salinhas de cada cenário. Em `✏️ Outro cenário`, marque quem vem (✔) e quem não
+  sorteio daria se, do grupo online, viessem aquelas pessoas (testado: cenário = sorteio). O plano B de 4 salas é sempre
+  sem a Liliana; o de 3 tira também quem da Argentina ainda não fez check-in (ou, com todos a bordo, o último da lista). Quem está online a
+  mais (🌐, fora dos 10) entra nas salinhas da Argentina (e, se passar de 2 por sala, ganha sala própria) e já aparece nas salinhas de cada cenário. Em `✏️ Outro cenário`, marque quem vem (✔) e quem não
   vem (✖) do grupo online. Cada aba tem `📋 Copiar este cenário`. Nada disso muda as duplas nem o telão.
 - **🌐 Quem está online** (na colinha ou no passo Conexões): marque quem participa de fora, pela chamada; quem não está
   marcado é presencial. A Argentina e o Francisco já vêm marcados como online; o resto a organização define.
@@ -722,7 +722,7 @@ Variáveis de ambiente:
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + 97 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
+Testes (algoritmo de duplas + fluxo completo do evento + 100 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
 reforço do presencial e reservas, gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
 si e sempre com o grupo online; `node scripts/test-cenarios.js --relatorio` mostra as salinhas de cada cenário) + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 
