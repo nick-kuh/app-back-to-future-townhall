@@ -407,8 +407,18 @@
     const now = Date.now(); if (now - (S.kbAt || 0) < 300) return; S.kbAt = now;            // passador com "repique" não pula dois passos
     if (S.blank) { setBlank(false); return kbHud('▶ Back on screen'); }                     // como no PowerPoint: com a tela apagada, a primeira tecla só acende
     if (!S.clicker) { S.clicker = true; kbHud('Clicker connected · ▶ next · ◀ back · B black screen', false, 3200); }
+    if (k === 'next' && rcPular()) return;
     if (S.socket && S.socket.connected) S.socket.emit('telao:key', { k }); else kbHud('No connection to the server', true);
   });
+  // Reconhecimento (como no HTML do bloco): o ▶ do passador durante o sorteio faz o raio cair já; com o vídeo do vencedor tocando,
+  // vai do vídeo para a carta virada e dela para o cartaz. Só depois o ▶ segue para o próximo passo do Painel do Doc.
+  function rcPular() {
+    const st = S.state, c = st && st.block === 'cena' && st.cena; if (!c || c.kind !== 'reconhecimento' || !S.socket || !S.socket.connected) return false;
+    const l = c.live || {}, p = l.fase === 'cerimonia' && c.premios && c.premios[l.premio]; if (!p) return false;
+    const w = p.vencedor !== undefined ? p.indicados[p.vencedor] : null, win = $('#rcWin');
+    if (l.passo !== 'sorteio' && !(l.passo === 'vencedor' && w && w.video && win && !win.classList.contains('on'))) return false;
+    S.socket.emit('cena:cmd', { kind: 'reconhecimento', action: 'pular' }); return true;
+  }
 
   /* ---------- dinâmicas no celular ----------
    * Conexões e Sucesso acontecem no app. Enquanto o celular é necessário, um selo animado (o celular vibrando) fica

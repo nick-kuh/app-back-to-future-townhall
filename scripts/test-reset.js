@@ -45,7 +45,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
       r = await call('POST', '/api/sucesso/answer', { token: token2, answer: 'Dobrar a adoção de IA', clientRequestId: crypto.randomUUID() }, false); assert.equal(r.status, 200, JSON.stringify(r.json));
       r = await call('POST', '/api/admin/doc', { action: 'generate', ai: false }); assert.equal(r.status, 200, JSON.stringify(r.json));
       await go('almanaque'); await cena('almanaque', { action: 'mes', mes: 6 });
-      await go('reconhecimento'); await cena('reconhecimento', { action: 'fase', fase: 'premios' }); await cena('reconhecimento', { action: 'abrir', premio: 0 }); await cena('reconhecimento', { action: 'indicados' }); await cena('reconhecimento', { action: 'raio' }); await cena('reconhecimento', { action: 'vencedor' });
+      await go('reconhecimento'); await cena('reconhecimento', { action: 'fase', fase: 'premios' }); await cena('reconhecimento', { action: 'abrir', premio: 0 }); await cena('reconhecimento', { action: 'indicados' }); await cena('reconhecimento', { action: 'raio' }); await cena('reconhecimento', { action: 'vencedor' }); await cena('reconhecimento', { action: 'proximo' }); await cena('reconhecimento', { action: 'vencedor' });
       await go('intervalo'); await cena('intervalo', { action: 'start' });
       await go('mph'); await cena('mph', { action: 'go' });
       await new Promise(done => setTimeout(done, 300));
