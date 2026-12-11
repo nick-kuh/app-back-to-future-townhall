@@ -332,8 +332,9 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   Conexões no ar (ex.: durante a agenda). Com o check-in começado, ela é calculada com quem fez check-in e é exatamente o
   que o sorteio vai dar (o sorteio do grupo online é repetível), atualizando a cada check-in. Mostra quantos estão a bordo,
   quem falta, quem do grupo online ainda não fez check-in (com o botão `✔ check-in manual`, para quem está na chamada mas
-  não entrou no app) e o reforço do presencial (🔁). Se alguém da Argentina não vier, a sala dela fica vazia e quem faria
-  dupla com ela entra como terceira pessoa na sala de outra pessoa da Argentina.
+  não entrou no app) e o reforço do presencial (🔁). Se alguém da Argentina não vier, as salas são renumeradas sem buraco
+  (ex.: sem a Liliana, Sala 1 Fermin, 2 Estela, 3 Horacio, 4 Max) e quem faria dupla com ela entra como terceira pessoa
+  na sala de outra pessoa da Argentina. Se alguém sair no meio do evento, os números não mudam (a sala dela fica vazia).
 - **Faltas já conhecidas:** Jesus Regajo vem marcado como ausente (não faz check-in e fica fora de tudo; Preparar →
   Pessoas → `reativar` desfaz).
 - **🎥 Salinhas.** Cada pessoa da Argentina tem a sua salinha fixa nas 3 viagens (Sala 1 = Fermin, …, Sala 5 = Max) e
@@ -708,7 +709,7 @@ Variáveis de ambiente:
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + 80 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
+Testes (algoritmo de duplas + fluxo completo do evento + 81 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
 reforço do presencial e reservas, gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
 si e sempre com o grupo online; `node scripts/test-cenarios.js --relatorio` mostra as salinhas de cada cenário) + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 

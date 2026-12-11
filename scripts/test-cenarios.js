@@ -162,7 +162,8 @@ for (const t of T) {
   if (t.label.startsWith('26')) { // sem a Liliana: as duplas definidas dela viram trio na sala de outra pessoa da Argentina; as outras ficam iguais
     assert.strictEqual(e.state.conn.reforco.length, 0, 'sem a Liliana, não precisa de reforço');
     for (let r = 1; r <= 3; r++) for (const pair of PLAN[r - 1]) if (!pair.includes(N('Liliana Marchueta'))) assert(e.groupsOfRound(r).some(g => pair.every(id => g.members.includes(id))), `26 · viagem ${r}: a dupla definida ${pair.map(nameOf).join(' + ')} mudou`);
-    assert(e.onlineRooms().rounds.every(r => !r.rooms.some(x => x.n === 3)), '26: a Sala 3 (Liliana) fica vazia');
+    // sem a Liliana, as salas são renumeradas sem buraco: Sala 1 Fermin, 2 Estela, 3 Horacio, 4 Max
+    for (const r of e.onlineRooms().rounds) assert.deepStrictEqual(r.rooms.map(x => [x.n, x.host.join()]), [[1, 'Fermin Grandas'], [2, 'Estela Tiscornia'], [3, 'Horacio Mendez'], [4, 'Maximiliano Lalla']], '26: salas 1 a 4, sem buraco');
   }
   report.push(`✔ ${t.label}${fails ? ` (faltaram: ${t.opts.faltam.map(short).join(', ')})` : ''}\n    ${lines.join('\n    ')}`);
 }
@@ -196,6 +197,21 @@ for (const t of T) {
   const lines = checkMid(label, v1, antes);
   report.push(`✔ ${label}\n    ${lines.join('\n    ')}`);
 }
+// 31 · a Liliana estava no sorteio e foi embora depois da viagem 1: as salas não mudam de número (a Sala 3 fica vazia)
+{
+  const label = '31 · Liliana foi embora depois da viagem 1 (as salas não mudam de número)';
+  setup({});
+  e.generate();
+  const v1 = e.groupsOfRound(1).map(g => g.members.slice()), salas = () => e.onlineRooms().rounds.map(r => r.rooms.map(x => [x.n, x.host.join()]));
+  e.state.conn.played = 1; e.state.conn.round = 1; e.state.conn.phase = 'roundEnd';
+  e.updatePerson(N('Liliana Marchueta'), { active: false });
+  e.generate({ fromRound: 2 });
+  const R = salas();
+  assert.deepStrictEqual(R[0].map(x => x[0]), [1, 2, 3, 4, 5], `${label}: viagem 1 com as 5 salas`);
+  for (const r of [1, 2]) assert.deepStrictEqual(R[r], [[1, 'Fermin Grandas'], [2, 'Estela Tiscornia'], [4, 'Horacio Mendez'], [5, 'Maximiliano Lalla']], `${label}: cada um continua na sua sala`);
+  const lines = checkMid(label, v1);
+  report.push(`✔ ${label}\n    ${lines.join('\n    ')}`);
+}
 // no meio do evento, a viagem 1 é conferida com quem estava lá; as viagens 2 e 3, com quem ficou
 function checkMid(label, v1, refAntes = []) {
   const ref = e.state.conn.reforco;
@@ -218,10 +234,10 @@ function checkMid(label, v1, refAntes = []) {
   }
   const tag = id => short(id) + (ref.includes(id) ? '🔁' : '');
   return [1, 2, 3].map(r => `V${r}: ` + e.groupsOfRound(r).map(x => x.members).filter(g => g.some(id => AR.has(id))).map(g => g.map(tag).join('+')).join(' · '))
-    .concat(`(🔁 reforço do presencial no online: ${ref.map(nameOf).join(', ')})`);
+    .concat(ref.length ? [`(🔁 reforço do presencial no online: ${ref.map(nameOf).join(', ')})`] : []);
 }
 
-// 31-80 · 50 sorteios aleatórios: faltas no online e no presencial, gente indo para o online
+// 32-81 · 50 sorteios aleatórios: faltas no online e no presencial, gente indo para o online
 let randomOk = 0, refTotal = 0, relaxed = 0;
 for (let k = 0; k < 50; k++) {
   const faltam = [...pick([...AR], Math.floor(rnd() * 3)), ...pick(BR, Math.floor(rnd() * 6)), ...pick(PRESENCIAL, Math.floor(rnd() * 10))];
@@ -237,4 +253,4 @@ report.push(`✔ 50 sorteios aleatórios (faltas de 0 a 2 na Argentina, 0 a 5 do
 
 e.clearTimer();
 if (process.argv.includes('--relatorio')) console.log(report.join('\n'));
-console.log(`OK · ${T.length + 2 + randomOk} cenários das Conexões: a Argentina nunca entre si e sempre com o grupo online, faltas, online a mais e quem não participa`);
+console.log(`OK · ${T.length + 3 + randomOk} cenários das Conexões: a Argentina nunca entre si e sempre com o grupo online, faltas, online a mais e quem não participa`);

@@ -830,6 +830,8 @@ class Engine {
     for (const r of res.rounds) aloneBy[r.round] = r.alone || [];
     c.aloneBy = aloneBy;
     c.reforco = res.reforco || []; // quem do presencial foi para o online cobrir quem faltou
+    // a ordem das salas: fixada no sorteio (recalcular as viagens que faltam mantém; quem chegar depois entra no fim)
+    c.roomHosts = fromRound === 1 || !Array.isArray(c.roomHosts) ? this.roomHosts(people) : [...c.roomHosts, ...this.roomHosts(people).filter(id => !c.roomHosts.includes(id))];
     if (c.phase === 'idle') c.phase = 'ready';
     if (c.phase === 'matching' && c.round >= fromRound) this.assignQueues(c.round);
     this.commit();
@@ -849,7 +851,7 @@ class Engine {
       online: this.settings.online.map(id => byId[id] && byId[id].name).filter(Boolean),
       reforco: res.reforco.map(id => byId[id] && byId[id].name).filter(Boolean),
       worstLabel: res.worstLabel, plan: !!this.settings.connPlan,
-      rounds: res.rounds.map(r => { const nums = this.roomNumbers(r.groups, res.reforco); return { round: r.round, level: r.level, alone: (r.alone || []).map(id => byId[id] && byId[id].name).filter(Boolean), groups: r.groups.map(g => ({
+      rounds: res.rounds.map(r => { const nums = this.roomNumbers(r.groups, res.reforco, this.roomHosts(people)); return { round: r.round, level: r.level, alone: (r.alone || []).map(id => byId[id] && byId[id].name).filter(Boolean), groups: r.groups.map(g => ({
         ids: g, pool: this.poolName(g, res.reforco), fixed: this.isPlanned(planned, r.round, g), aff: this.groupAffinity(g, byId), room: nums.get(g) || null,
         members: g.map(id => this.publicPerson(byId[id], false, true)),
         flags: checkGroups([g], byId).detail[0],
@@ -892,24 +894,36 @@ class Engine {
   /* ---------- salinhas do grupo online ---------- */
   // Cada pessoa do lado A (Argentina) tem a sua salinha fixa nas 3 viagens (Sala 1 = a primeira da lista, …): quem está online
   // do Brasil é que troca de sala. Grupos sem ninguém do lado A ganham as salas seguintes. Devolve Map(grupo → número).
-  roomNumbers(groups, ref = this.state.conn.reforco || []) {
+  // hosts: as pessoas do lado A com sala, na ordem (Sala 1, 2, …). No sorteio, são as que estavam a bordo quando as duplas
+  // foram sorteadas (quem não veio não deixa sala vazia: as salas são renumeradas sem buraco); recalcular as viagens que
+  // faltam não muda os números (quem sair no meio do evento deixa a sala dele vazia; quem chegar depois ganha a sala seguinte).
+  roomNumbers(groups, ref = this.state.conn.reforco || [], hosts = this.roomHosts()) {
     const og = this.onlineGroup(), out = new Map();
     if (!og) return out;
-    const inOg = new Set([...og.ids, ...this.settings.online, ...ref]), side = og.sideA || [];
-    let next = side.length;
+    const inOg = new Set([...og.ids, ...this.settings.online, ...ref]), side = new Set(og.sideA || []), order = hosts.slice();
+    for (const g of groups) for (const id of g) if (side.has(id) && !order.includes(id)) order.push(id);
+    let next = order.length;
     for (const g of groups) {
       if (!g.length || !g.every(id => inOg.has(id))) continue;
-      const a = side.findIndex(id => g.includes(id));
+      const a = order.findIndex(id => g.includes(id));
       out.set(g, a >= 0 ? a + 1 : ++next);
     }
     return out;
+  }
+  // a ordem das salas do lado A: a do sorteio; antes dele, quem do lado A está nas duplas (people: quem entra no sorteio)
+  roomHosts(people = null) {
+    const og = this.onlineGroup(), c = this.state.conn;
+    if (!og || !og.sideA) return [];
+    if (!people && c.generatedAt && Array.isArray(c.roomHosts)) return c.roomHosts;
+    const ids = new Set((people || this.participants()).map(p => p.id));
+    return og.sideA.filter(id => ids.has(id));
   }
   // As salinhas das 3 viagens: do sorteio, se já houve; senão, a prévia com a lista toda (com ou sem check-in).
   onlineRooms() {
     const og = this.onlineGroup();
     if (!og) return null;
     const c = this.state.conn, byId = Object.fromEntries(this.listPeople().map(p => [p.id, p])), nm = id => (byId[id] ? byId[id].name : '?');
-    let rounds, source, ref = c.reforco || [];
+    let rounds, source, ref = c.reforco || [], hosts = this.roomHosts();
     if (c.generatedAt) {
       source = 'sorteio';
       rounds = [1, 2, 3].map(r => ({ round: r, groups: this.groupsOfRound(r).map(g => g.members), alone: ((c.aloneBy || {})[r] || []) }));
@@ -922,13 +936,13 @@ class Engine {
       if (!this._roomsCache || this._roomsCache.key !== key) {
         let res = null;
         try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
-        this._roomsCache = { key, ref: res ? res.reforco : [], rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] };
+        this._roomsCache = { key, ref: res ? res.reforco : [], hosts: this.roomHosts(people), rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] };
       }
-      rounds = this._roomsCache.rounds; ref = this._roomsCache.ref;
+      rounds = this._roomsCache.rounds; ref = this._roomsCache.ref; hosts = this._roomsCache.hosts;
     }
     const sideSet = new Set(og.sideA || []), inOg = new Set([...og.ids, ...this.settings.online, ...ref]), refSet = new Set(ref);
     const out = rounds.map(r => {
-      const nums = this.roomNumbers(r.groups, ref);
+      const nums = this.roomNumbers(r.groups, ref, hosts);
       const rooms = r.groups.filter(g => nums.has(g)).map(g => ({ n: nums.get(g), host: g.filter(id => sideSet.has(id)).map(nm), guests: g.filter(id => !sideSet.has(id)).map(id => ({ name: nm(id), online: this.isOnline(id), reforco: refSet.has(id) })) }))
         .sort((a, b) => a.n - b.n);
       return { round: r.round, rooms, alone: r.alone.filter(id => inOg.has(id)).map(nm) };
@@ -939,7 +953,7 @@ class Engine {
     const members = [...new Set([...og.ids, ...this.settings.online])].filter(id => byId[id] && !skip.has(id));
     const absent = members.filter(id => !byId[id].active).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) }));
     const noCheckin = started ? members.filter(id => byId[id].active && !byId[id].checkedInAt).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) })) : [];
-    return { name: og.name, sideAName: og.sideAName || '', source, hosts: (og.sideA || []).map(nm), rounds: out, reforco: ref.map(nm), reserves, absent, noCheckin };
+    return { name: og.name, sideAName: og.sideAName || '', source, hosts: hosts.map(nm), rounds: out, reforco: ref.map(nm), reserves, absent, noCheckin };
   }
 
   assignQueues(round) {
