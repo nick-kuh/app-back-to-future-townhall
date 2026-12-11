@@ -30,7 +30,10 @@
     const fx = C.createGain(), comp = C.createDynamicsCompressor();
     comp.threshold.value = -9; comp.knee.value = 4; comp.ratio.value = 14; comp.attack.value = .002; comp.release.value = .18;
     fx.connect(comp); comp.connect(C.destination);
-    return { fx, noise: noiseBuffer(C) };
+    // a sirene do alerta passa pelo mesmo limitador (num volume próprio, fora do controle dos efeitos): sem isso ela estourava
+    // quando somava com o último bipe do cronômetro ou com uma transição
+    const alarm = C.createGain(); alarm.connect(comp);
+    return { fx, comp, alarm, noise: noiseBuffer(C) };
   }
 
   let ctx = null, io = null;
@@ -68,6 +71,8 @@
       sync();
     },
     unlock() { if (needsAudio() && ensure() && ctx.state !== 'running') ctx.resume().then(notify).catch(() => {}); },
+    // cala a sirene que está tocando (silenciar o alerta, trocar de tela)
+    hush() { const b = io && io.alarmBus; if (!b) return; io.alarmBus = null; b.gain.setTargetAtTime(0, ctx.currentTime, .015); setTimeout(() => b.disconnect(), 300); },
     get locked() { return needsAudio() && (!ctx || ctx.state !== 'running'); },
     get volume() { return want.sfx; },
     onChange(fn) { listeners.push(fn); },
@@ -77,10 +82,13 @@
       // a sirene do alerta de volta do intervalo toca sempre que o som do telão já foi liberado (mesmo com os efeitos no zero)
       if (name !== 'alarm' && (clock ? !want.beeps || want.sfx <= 0 : want.sfx <= 0)) return;
       const t = ctx.currentTime + .02 + (delay || 0);
-      if (name === 'alarm') { // as duas notas dos alertas de emergência, em 4 toques (no volume cheio, fora do controle dos efeitos)
-        for (let i = 0; i < 4; i++) for (const f of [853, 960]) tone(ctx, ctx.destination, { type: 'square', f, t: t + i * 1.15, dur: .82, gain: .3, attack: .004, release: .5 });
+      if (name === 'alarm') { // as duas notas dos alertas de emergência, em 4 toques (volume cheio, fora do controle dos efeitos); uma sirene nova substitui a anterior
+        api.hush();
+        const bus = io.alarmBus = ctx.createGain(); bus.connect(io.alarm);
+        for (let i = 0; i < 4; i++) for (const f of [853, 960]) tone(ctx, bus, { type: 'square', f, t: t + i * 1.15, dur: .82, gain: .3, attack: .004, release: .5 });
         return;
       }
+      if (name === 'zap') { if (t - (io.lastZap || -1) < .12) return; io.lastZap = t; } // rajada de check-ins: no máximo ~8 estalos por segundo (sem estourar o limitador)
       if (name === 'blip') { beep(880, t, .09, .06, 'sine'); beep(1320, t + .07, .12, .05, 'sine'); }
       else if (name === 'reveal') [523, 659, 784, 1047].forEach((f, i) => beep(f, t + i * .11, .22, .09));
       else if (name === 'fanfare') { // vencedor e grandes revelações: acorde que sobe e fica
@@ -117,7 +125,7 @@
       else if (name === 'hum') { // Flux Capacitor carregando: zumbido que sobe e pulsa
         const dur = Math.max(.5, arg || 3), o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(330, t + dur);
-        l.frequency.setValueAtTime(3, t); l.frequency.linearRampToValueAtTime(14, t + dur); lg.gain.value = .035; l.connect(lg); lg.connect(g.gain);
+        l.frequency.setValueAtTime(3, t); l.frequency.linearRampToValueAtTime(14, t + dur); lg.gain.setValueAtTime(.035, t); lg.gain.setValueAtTime(.035, t + dur * .7); lg.gain.linearRampToValueAtTime(0, t + dur + .1); l.connect(lg); lg.connect(g.gain); // o tremor some junto com o som (sem estalo no fim)
         g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .1);
         o.connect(g); g.connect(io.fx); o.start(t); l.start(t); o.stop(t + dur + .2); l.stop(t + dur + .2);
       } else if (name === 'thunder') noise(t, 1.2, .24, 3000, 100); // raio

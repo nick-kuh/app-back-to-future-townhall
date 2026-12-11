@@ -68,10 +68,12 @@ tokens[1] = e.personById(1).token;
 {
   const t = e.checkin(41).token;
   assert.strictEqual(e.publicState().counts.checkedIn, 41);
+  e.setWords(41, ['Resposta de outra pessoa']);
   e.checkout(t);
   assert.strictEqual(e.publicState().counts.checkedIn, 40, 'checkout desfaz o check-in');
   assert.strictEqual(e.personById(41).checkedInAt, null);
   assert.strictEqual(e.personByToken(t), null);
+  assert.strictEqual(e.wordsOf(41), null, 'a resposta da nuvem dada com o nome errado sai junto');
 }
 
 // geração
@@ -166,6 +168,15 @@ e.submitRanking(1, mine1);
 assert.deepStrictEqual(e.meState(1).ranking, Object.fromEntries(Object.entries(mine1).map(([k, v]) => [k, v])));
 e.testRandomRankings();
 assert.strictEqual(e.publicState().conn.rankingDone, 40);
+{ // quem é marcado como ausente depois das viagens sai do placar dos votos (senão ele nunca fecha: "39 de 40")
+  const before = e.publicState().conn, out = e.listPeople().find(p => p.active && p.checkedInAt && e.meState(p.id).ranking && Object.keys(e.meState(p.id).ranking).length);
+  e.updatePerson(out.id, { active: false });
+  const after = e.publicState().conn;
+  assert.strictEqual(after.rankingTotal, before.rankingTotal - 1, 'ausente sai do total');
+  assert.strictEqual(after.rankingDone, before.rankingDone - 1, 'e do placar de quem votou');
+  e.updatePerson(out.id, { active: true });
+  assert.strictEqual(e.publicState().conn.rankingDone, 40);
+}
 assert.strictEqual(e.state.conn.phase, 'ranking', 'todos votaram, mas o match só sai quando o Doc liberar');
 e.lockRanking();
 assert.strictEqual(e.publicState().conn.locked, true, 'votação encerrada');
@@ -183,7 +194,10 @@ const res = e.meState(1).result;
 assert(res && res.match && res.match.id, 'conexão calculada');
 assert.strictEqual(res.match.area, undefined, 'resultado sem área');
 assert(res.detail.length >= 3, 'detalhe com todas as conversas');
-assert(res.detail.every((d, i, a) => i === 0 || a[i - 1].score >= d.score), 'detalhe ordenado por pontuação');
+assert(res.detail.every(d => d.theirs === undefined && d.score === undefined && d.aff === undefined) && res.score === undefined, 'o celular não recebe o voto do outro nem a pontuação');
+const raw = JSON.parse(require('../server/db').db.prepare('SELECT detail FROM results WHERE person_id = 1').get().detail);
+assert(raw.every((d, i, a) => i === 0 || a[i - 1].score >= d.score), 'detalhe ordenado por pontuação');
+assert.deepStrictEqual(res.detail.map(d => d.id), raw.map(d => d.id).filter(id => res.detail.some(d => d.id === id)), 'o celular recebe o detalhe na mesma ordem');
 const ov = e.adminOverview();
 assert.strictEqual(ov.results.length, 40);
 assert(ov.results.some(r => r.mutual), 'existe ao menos uma conexão mútua');

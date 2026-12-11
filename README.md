@@ -81,7 +81,8 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 
 1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular é **uma pergunta** ("Como você está
    chegando ao Townhall hoje?"), com um **campo de texto** (até 80 letras), no idioma da pessoa. Ao enviar, ela entra na
-   tela de sempre, que mostra a resposta dela (com "trocar minha resposta"). Há um "responder depois" discreto.
+   tela de sempre, que mostra a resposta dela (com "trocar minha resposta"). Enquanto a nuvem está aberta, a resposta é
+   obrigatória para fazer o check-in (não há "responder depois"); quem chega depois do passo da nuvem entra só com o nome.
 2. **Enquanto isso, as palavras ficam guardadas:** o telão do check-in mostra só quantas pessoas já responderam.
 3. **No passo ☁️ Nuvem de palavras** (logo depois das Boas-vindas e antes do Plano de voo): o telão mostra **a nuvem, já
    com tudo o que chegou**, com a pergunta como título. Quem ainda não respondeu vê a pergunta de novo e a nuvem **vai
@@ -98,7 +99,7 @@ aparecer ou apaga todas; a extração fica em 📊 Dados → Nuvem de palavras (
 
 No último passo do roteiro (**Encerramento**), os celulares mostram um mini formulário, no idioma da pessoa: **nota de 1
 a 5** ("Como foi o Townhall para você?"), **"Do que você mais gostou?"** e **"O que podemos fazer melhor na próxima?"**
-(os dois textos são opcionais). Vale uma resposta por pessoa (dá para trocar) e ela vai **sempre com o nome** de quem
+(as duas perguntas de texto são obrigatórias). Vale uma resposta por pessoa (dá para trocar) e ela vai **sempre com o nome** de quem
 respondeu (não há opção de enviar sem nome). O telão chama para o celular e mostra quantas pessoas já responderam, acima
 dos créditos. No painel, o passo mostra a nota média, a distribuição das notas e os comentários; tudo sai em 📊 Dados →
 Feedback (só a senha mestra).
@@ -478,7 +479,7 @@ Toda resposta vai com o nome do check-in (não há opção de enviar sem nome). 
   perguntas 1 a 3 e **sortear viajantes** com tempo de fala nas dinâmicas 2 e 3. Ao fechar a pergunta 4,
   o botão principal avança para o encerramento, onde as respostas aparecem na nuvem do Look Ahead. Em "Mais opções": ver e
   **baixar as respostas** (.txt/Word), reabrir o recebimento e apagar as respostas.
-- **Celulares**: pergunta + campo de resposta (200 caracteres) + prazo. Depois do envio, a pessoa vê a
+- **Celulares**: pergunta + campo de resposta (até 50 caracteres) + prazo. Depois do envio, a pessoa vê a
   própria resposta. Quem é sorteado recebe o aviso "É você!" com a resposta e o tempo de fala.
 - **Telão**: pergunta + contagem + prazo + o carro 3D carregando a cada resposta (sem QR: todo mundo
   já está no app). **Nenhuma resposta aparece enquanto elas chegam.** Ao encerrar, o carro entra no

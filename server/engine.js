@@ -512,7 +512,7 @@ class Engine {
     const og = this.onlineGroup(), taken = new Set(), refSet = new Set(ref), backSet = new Set(back), onl = id => !backSet.has(id) && (this.isOnline(id) || refSet.has(id));
     const pools = this.settings.connGroups.map(g => {
       const ids = new Set(g === og ? g.ids.filter(id => !backSet.has(id)) : g.ids), ps = people.filter(p => (ids.has(p.id) && !(og && og !== g && onl(p.id)) || (g === og && onl(p.id))) && !taken.has(p.id));
-      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps, plan: g.plan || null, sideA: g.sideA || null };
+      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps, plan: g.plan || null, sideA: g.sideA || null, online: g === og };
     });
     return [{ name: '', people: people.filter(p => !taken.has(p.id)), plan: this.settings.connPlan ? this.settings.connPlan.rounds : null }, ...pools];
   }
@@ -586,7 +586,14 @@ class Engine {
     const p = this.personByToken(token);
     if (!p) return { ok: true };
     if (this.allGroups().some(g => g.members.includes(p.id))) throw new Error('As duplas já foram sorteadas com você. Fale com o Doc para trocar.');
-    db.prepare('UPDATE people SET checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE people SET checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+      // a resposta da nuvem foi dada com o nome errado: sai junto (senão fica na nuvem e na extração em nome de outra pessoa;
+      // quem desfez responde de novo ao entrar com o nome certo)
+      db.prepare('DELETE FROM words WHERE person_id = ?').run(p.id);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     this.commit();
     return { ok: true };
   }
@@ -825,12 +832,15 @@ class Engine {
   // Monta as rodadas fromRound..3 (sem gravar): cada piscina com as suas regras (duplas definidas → planRounds; senão, o sorteio).
   // ref: quem do presencial vai para o grupo online cobrir quem faltou (ver reforcoFor); recalcular as viagens que faltam
   // mantém quem já foi puxado antes.
-  buildRounds(people, fromRound, kept = []) {
+  // only (opcional): sorteia só os grupos que passam no filtro (a colinha das salinhas só mostra o grupo online: sem isso, cada
+  // check-in com o painel aberto refazia também o sorteio do grupo geral com a afinidade, ~2 s de servidor parado no plano gratuito)
+  buildRounds(people, fromRound, kept = [], only = null) {
     const back = this.voltaFor(people, fromRound > 1 ? (this.state.conn.voltou || []) : []);
     const ref = this.reforcoFor(people, fromRound > 1 ? (this.state.conn.reforco || []) : [], back);
     // cada grupo à parte (ex.: Argentina) é sorteado só entre si; quem fica sozinho no seu grupo não tem dupla
-    const pools = this.connPools(people, ref, back).filter(p => p.people.length >= 2);
-    if (!pools.length) throw new Error('É preciso ter pelo menos 2 viajantes com check-in no mesmo grupo.');
+    const all = this.connPools(people, ref, back).filter(p => p.people.length >= 2);
+    if (!all.length) throw new Error('É preciso ter pelo menos 2 viajantes com check-in no mesmo grupo.');
+    const pools = only ? all.filter(only) : all;
     const used = new Set(), trios = new Set();
     for (const g of kept) {
       for (let i = 0; i < g.members.length; i++) for (let j = i + 1; j < g.members.length; j++) used.add(pairKey(g.members[i], g.members[j]));
@@ -1006,7 +1016,7 @@ class Engine {
     const cache = this._roomsCache instanceof Map ? this._roomsCache : (this._roomsCache = new Map());
     if (!cache.has(key)) {
       let res = null;
-      try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
+      try { res = this.buildRounds(people, 1, [], p => p.online).res; } catch { /* sem gente suficiente */ }
       if (cache.size > 24) cache.clear();
       cache.set(key, { ref: res ? res.reforco : [], back: res ? res.voltou : [], hosts: this.roomHosts(people), rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] });
     }
@@ -1287,8 +1297,9 @@ class Engine {
   resultOf(personId) {
     const r = db.prepare('SELECT * FROM results WHERE person_id = ?').get(Number(personId));
     if (!r) return null;
-    const detail = parse(r.detail, []).map(({ aff, ...d }) => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
-    return { match: this.publicPerson(this.personById(r.match_id), true), mutual: !!r.mutual, score: r.score, detail };
+    // o celular não recebe como cada um votou nele nem a pontuação (dela sairia o voto do outro): "ninguém vê a sua ordem"
+    const detail = parse(r.detail, []).map(({ aff, theirs, score, ...d }) => ({ ...d, partner: this.publicPerson(this.personById(d.id)) })).filter(d => d.partner);
+    return { match: this.publicPerson(this.personById(r.match_id), true), mutual: !!r.mutual, detail };
   }
 
   groupStep(personId, dir, from) {
@@ -1641,9 +1652,10 @@ class Engine {
     const people = this.listPeople();
     const active = people.filter(p => p.active);
     const checked = active.filter(p => p.checkedInAt);
-    const exists = new Set(people.map(p => p.id));
+    // quem foi marcado como ausente depois das viagens não entra no placar dos votos (senão ele nunca fecha: "40 de 41")
+    const exists = new Set(active.map(p => p.id));
     const rankingTotal = c.played ? new Set(this.allGroups().filter(g => g.round <= c.played).flatMap(g => g.members).filter(id => exists.has(id))).size : 0;
-    const rankingDone = db.prepare('SELECT COUNT(DISTINCT person_id) AS n FROM person_ranks').get().n;
+    const rankingDone = db.prepare('SELECT DISTINCT person_id AS id FROM person_ranks').all().filter(r => exists.has(r.id)).length;
     return {
       event: { name: this.settings.eventName, agenda: this.settings.agenda, welcomeText: this.settings.welcomeText, closingText: this.settings.closingText, standbyText: this.settings.standbyText, stageText: this.settings.stageText },
       block: this.state.block,

@@ -12,3 +12,5 @@ docs/
 tools/
 scripts/
 sucesso/tests/
+# o Plano B (telão offline) roda direto do disco, não vai para o servidor
+plano-b/

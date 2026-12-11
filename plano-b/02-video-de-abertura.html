@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plano B · 2. Vídeo de abertura</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0618'/%3E%3Cpath d='M36 6 L16 36 h14 L26 58 L48 26 H34 Z' fill='%23ffd21f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="telao/fonts.css">
+<link rel="stylesheet" href="telao/logo.css">
+<link rel="stylesheet" href="telao/telao.css">
+<link rel="stylesheet" href="telao/doc-cena.css">
+<link rel="stylesheet" href="telao/cenas.css">
+<link rel="stylesheet" href="telao/cabine.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <canvas id="bg3d" class="bg3d"></canvas>
+  <div class="stars"></div>
+  <div class="sun"></div>
+  <div class="clocktower"></div>
+  <div class="horizon"></div>
+  <div class="grid"></div>
+  <div class="flash" id="skyFlash"></div>
+</div>
+<div class="crt" aria-hidden="true"></div>
+
+<div class="osd"><span></span><span class="mono" id="osdNow"></span></div>
+<aside id="screenQr" aria-label="Scan to join the Townhall" hidden></aside>
+
+<main id="scene" class="scene"></main>
+
+<!-- transição entre blocos: circuitos de tempo, mostrador (88 MPH · 1,21 GW · 10:04), raio e rastros de fogo -->
+<div class="tr" id="tr" aria-hidden="true">
+  <div class="tr-lines"></div>
+  <div class="tr-box">
+    <div class="tr-step" id="trStep"></div>
+    <div class="circuits tr-circ">
+      <div class="tc r"><label>DESTINATION TIME</label><div class="led" id="trDest"></div></div>
+      <div class="tc g"><label>PRESENT TIME</label><div class="led" id="trNow"></div></div>
+      <div class="tc a"><label>LAST TIME DEPARTED</label><div class="led" id="trLast"></div></div>
+    </div>
+    <div class="tr-row">
+      <div class="flux tr-flux"><i></i><i></i><i></i><b></b></div>
+      <div class="tr-gauge"><b id="trNum">00</b><span id="trUnit">MPH</span></div>
+    </div>
+    <div class="tr-end">TO BE CONTINUED…</div>
+    <div class="tr-quote" id="trQuote"></div>
+    <!-- chegada: o nome do bloco em letras do logo -->
+    <div class="tr-arrive"><div class="tr-mph" id="trArrive">88 MPH!</div><div class="tr-top"><span class="bttf" id="trJumpTo">DESTINATION</span><i class="sf-arrow"></i></div><div class="tr-name"><span class="bttf" id="trName"></span></div></div>
+  </div>
+  <div class="tr-progress"><i id="trBar"></i></div>
+  <div class="tr-fire"></div><div class="tr-fire f2"></div>
+  <div class="tr-flash"></div>
+</div>
+
+<!-- dinâmicas no celular (Conexões, Sucesso): um selo animado no canto (o celular vibrando), enquanto o celular é necessário -->
+<div class="phonetag" id="phoneTag" hidden>
+  <span class="pt-phone" aria-hidden="true"><i></i><i></i><i></i><b><em>⚡</em></b></span>
+  <span class="pt-tx"><b>ON YOUR PHONE</b><small>NO CELULAR · EN TU CELULAR</small></span>
+</div>
+
+<button id="soundChip" class="sound-chip" type="button" hidden>🔊 Click here to turn on the big screen sound</button>
+
+
+
+<script src="dados/gravacao.js"></script>
+<script src="dados/estrategia.js"></script>
+<script src="dados/fotos.js"></script>
+<script>window.PLANO_B_ORIGEM="https://townhall-de-volta-ao-futuro.onrender.com";window.PLANO_B.inicio="p2";</script>
+<script src="telao/plano-b-fotos.js"></script>
+<script src="telao/plano-b.js"></script>
+<script src="telao/qrcode.js"></script>
+<script src="telao/delorean-model.js"></script>
+<script src="telao/delorean3d.js"></script>
+<script src="telao/nuvem.js"></script>
+<script src="telao/trilha.js"></script>
+<script src="telao/doc-retrato.js"></script>
+<script src="telao/doc-cena.js"></script>
+<script src="telao/match-demo.js"></script>
+<script src="telao/cenas.js"></script>
+<script src="telao/cabine.js"></script>
+<script src="telao/telao.js"></script>
+</body>
+</html>

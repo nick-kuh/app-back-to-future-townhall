@@ -173,10 +173,12 @@ app.get('/api/photo/:id', (req, res) => {
   if (!f) return res.status(404).json({ error: 'Sem foto.' });
   res.set({ 'Content-Type': f.mime, 'Cache-Control': req.query.v === f.version ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff' }).send(f.data);
 });
-// name (opcional): o celular que refaz o check-in sozinho depois de o servidor reiniciar manda o nome guardado
+// name (opcional): o celular que refaz o check-in sozinho depois de o servidor reiniciar manda o nome guardado. Nesse caso a
+// resposta da nuvem não é exigida (quem chegou depois da nuvem não tem resposta guardada e seria deslogado calado): o celular
+// devolve a resposta que tinha guardado logo depois e, com a nuvem aberta, a pergunta aparece no próprio app.
 app.post('/api/checkin', wrap(req => {
   const { personId, token, name, answer } = req.body || {};
-  const account = engine.checkin(personId, token, name, { requireAnswer: true, answer });
+  const account = engine.checkin(personId, token, name, { requireAnswer: name == null, answer });
   return { ...account, words: engine.wordsOf(account.person.id), epoch: engine.epoch };
 }));
 // Nuvem de palavras: uma pergunta de texto livre, do check-in até o passo da nuvem. Vale uma resposta por pessoa; enviar de novo troca.
@@ -545,7 +547,23 @@ app.post('/api/admin/questions/reset', wrap(() => { engine.resetQuestions(); ret
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 /* ---------- tempo real ---------- */
+// Envio do estado: a primeira mudança sai na hora; as que chegam logo em seguida (todo mundo respondendo a nuvem, votando
+// ou mandando o feedback ao mesmo tempo) saem juntas num envio só, no máximo PUSH_MS depois. No servidor do evento (0,1 CPU)
+// cada envio completo custa caro (o estado para todos e o "me" de cada celular): 47 respostas juntas viram 2 ou 3 envios.
+// Os avisos (notify) não esperam: saem junto com o envio do estado ou, se o estado ficou para o fim da janela, na hora.
+const PUSH_MS = 150;
+let pushTimer = null, pushedAt = 0;
 function pushAll(notice) {
+  if (!pushTimer && Date.now() - pushedAt >= PUSH_MS) { pushNow(); notify(notice); return; }
+  notify(notice);
+  if (!pushTimer) pushTimer = setTimeout(pushNow, Math.max(0, pushedAt + PUSH_MS - Date.now()));
+}
+function notify(notice) { // aviso de uma cena no modo confidencial: só para a sala master
+  if (!notice) return;
+  const { secret: hush, ...n } = notice; (hush && confidential() ? io.to('master') : io).emit('notify', n);
+}
+function pushNow() {
+  clearTimeout(pushTimer); pushTimer = null; pushedAt = Date.now();
   // quem entrou com a senha mestra (sala "master": o painel e o telão do Doc) recebe tudo; no modo confidencial,
   // os outros aparelhos recebem o estado sem o conteúdo do townhall
   const full = fullState(), secret = confidential();
@@ -556,7 +574,6 @@ function pushAll(notice) {
     const pid = bind(socket); // revalida o token a cada push (check-in desfeito, reset, outro aparelho assumiu o nome)
     socket.emit('me', pid ? meState(pid, shared) : null);
   }
-  if (notice) { const { secret: hush, ...n } = notice; (hush && secret ? io.to('master') : io).emit('notify', n); } // aviso de uma cena: confidencial também
   pushAdmin();
 }
 let adminTimer = null;

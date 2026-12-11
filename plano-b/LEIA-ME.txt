@@ -1,0 +1,21 @@
+PLANO B · TELÃO OFFLINE
+=======================
+
+Se a internet cair (ou o servidor), abra ABRIR-AQUI.html no Google Chrome ou no Microsoft Edge.
+É o mesmo telão do evento: as telas foram gravadas do sistema de verdade e passam com o passador.
+
+  → / PageDown / espaço   próximo           ← / PageUp   voltar (trocar de bloco: dois toques)
+  End   próximo bloco     Home   começo do bloco     M   lista dos blocos
+  F     tela cheia        B      tela preta          Esc  pula a transição
+
+- Cada arquivo NN-….html começa num passo do roteiro e segue até o fim.
+- Ao abrir uma página, o primeiro clique/tecla só libera som e vídeo (não avança).
+- Vídeos, cronômetros das Conexões e do intervalo e o almanaque andam sozinhos; ▶ duas vezes pula um vídeo.
+- Sem internet não há check-in, nuvem, votos nem respostas do Sucesso: essas telas aparecem vazias.
+- Fotos: opcional, com a chave FOTOS_KEY (ABRIR-AQUI.html). Sem a chave, o telão usa as iniciais.
+- A pasta plano-b precisa ficar dentro do projeto, ao lado das pastas public e server (vídeos, imagens e a foto da raiz
+  vêm de lá): baixe o projeto inteiro e abra plano-b/ABRIR-AQUI.html. Teste antes no computador do telão.
+
+Para gravar de novo (depois de mudar o conteúdo):
+  node scripts/plano-b/gravar.js     (precisa do Playwright)
+  node scripts/plano-b/montar.js
