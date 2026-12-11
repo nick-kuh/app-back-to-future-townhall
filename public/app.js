@@ -384,7 +384,7 @@
     }
     const cn = currentCena();
     if (cn) { // o que muda a tela do celular em cada cena (o resto é atualizado por cima)
-      const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.')].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
+      const l = cn.live || {}, sub = cn.kind === 'reconhecimento' ? [l.fase, l.premio, l.passo, (l.feitos || []).join('.'), l.rodada || 0].join(':') : cn.kind === 'intervalo' ? ivPhase(cn) : cn.kind === 'mph' ? (l.at ? (serverNow() - l.at >= MPH_MS ? 'chegou' : 'indo:' + l.at) : 'antes')
         : cn.kind === 'almanaque' ? `${l.mes}:${l.pagina ? 1 : 0}` : cn.kind === 'agenda' ? cn.itens.map(x => x.estado[0] || '-').join('') : cn.kind === 'abertura' ? `${l.play ? 1 : 0}${l.fim ? 'f' : ''}` : cn.kind === 'visao' ? (l.aberta ? 'aberta' : 'capa') : cn.kind === 'ia26' ? `${l.slide || 0}:${l.fw ? 1 : 0}:${l.caso}` : cn.kind === 'sucfim' ? l.fase || '' : '';
       const content = JSON.stringify([cn.titulo, cn.kicker, cn.itens && cn.kind === 'agenda' ? cn.itens : '', cn.texto, cn.frase, cn.pessoas, cn.quem, cn.pergunta, cn.chegada, cn.premios, cn.carga, cn.hosts, cn.kind === 'nuvem' ? S.state.words.q : '', cn.sub, S.me.person, S.me.words, S.lang, fixedEn()]);
       return ['cena', cn.kind, sub, hash(content)].join('|');
@@ -713,8 +713,8 @@
             <div class="ebar" style="margin-top:14px"><i id="cgBar" style="width:${((l.carga || 0) * 100).toFixed(1)}%"></i></div><p class="small" id="cgNum" style="margin-top:6px"></p></div>`;
         }
         if (l.passo === 'vencedor' && w) return `${vHeader()}${head}
-          <div class="panel glow center"><div class="kicker">${esc(L('AND THE AWARD GOES TO…', 'E O PRÊMIO VAI PARA…', 'Y EL PREMIO ES PARA…'))}</div><div class="polaroids"><div class="polaroid"><div class="photo">${av({ name: w.nome, photo: (w.fotos || [])[0] })}</div><div class="cap">${esc(first(w.nome))} · 2026</div></div></div>
-            <div class="pname">${esc(w.nome)}</div><p class="small" style="margin-top:6px;color:var(--cyan)">${esc(w.projeto)}</p><p class="myans">“${esc(p.citacao)}”</p></div>`;
+          <div class="panel glow center"><div class="kicker">${esc((p.ja || []).length ? L('AND THE AWARD ALSO GOES TO…', 'E O PRÊMIO TAMBÉM VAI PARA…', 'Y EL PREMIO TAMBIÉN ES PARA…') : L('AND THE AWARD GOES TO…', 'E O PRÊMIO VAI PARA…', 'Y EL PREMIO ES PARA…'))}</div><div class="polaroids"><div class="polaroid"><div class="photo">${w.boneco ? `<img src="${esc(w.boneco)}" alt="" style="width:100%;height:100%;object-fit:contain">` : av({ name: w.nome, photo: (w.fotos || [])[0] })}</div><div class="cap">${esc(first(w.nome))} · 2026</div></div></div>
+            <div class="pname">${esc(w.nome)}</div>${w.projeto ? `<p class="small" style="margin-top:6px;color:var(--cyan)">${esc(w.projeto)}</p>` : ''}${p.citacao ? `<p class="myans">“${esc(p.citacao)}”</p>` : ''}</div>`;
         // os indicados são cartas viradas: o celular também não mostra os nomes antes de a carta virar no telão
         const list = l.passo === 'categoria' ? '' : `<div class="panel center"><div class="kicker">${esc(L(`${p.indicados.length} nominees · sealed`, `${p.indicados.length} indicados · em segredo`, `${p.indicados.length} nominados · en secreto`))}</div>
           <div class="rc-cards">${p.indicados.map((x, j) => `<i style="--j:${j}"><b>?</b></i>`).join('')}</div>
@@ -723,16 +723,18 @@
       }
       if (l.fase === 'premios' || l.fase === 'hall') {
         return `${vHeader()}${cenaCard(c, actLine(c), l.fase === 'hall' ? c.hallTitulo : plain(c.premiosTitulo))}
-          <div class="panel"><div class="rf-list">${c.premios.map(p => { const w = p.feito && win(p); return `<div class="rf-item ${w ? 'ok' : ''}" style="--c:var(--yellow)"><b>${w ? '🏆' : '✉️'}</b><span>${esc(p.n)}<small>${w ? `${esc(w.nome)} · ${esc(w.projeto)}` : esc(p.k)}</small></span></div>`; }).join('')}</div></div>
+          <div class="panel"><div class="rf-list">${c.premios.map(p => { const ws = p.feito ? (p.vencedores || []).map(j => p.indicados[j]).filter(x => x && x.nome) : []; return `<div class="rf-item ${ws.length ? 'ok' : ''}" style="--c:var(--yellow)"><b>${ws.length ? '🏆' : '✉️'}</b><span>${esc(p.n)}<small>${ws.length ? esc(ws.map(x => x.nome).join(' & ')) : esc(p.k)}</small></span></div>`; }).join('')}</div></div>
           <div class="panel center"><p class="muted">${look()}</p></div>`;
       }
-      return cenaLook(c, c.name, c.quem, l.fase === 'vozes' ? L('🎙️ Stakeholder voices · look at the big screen.', '🎙️ Recado dos stakeholders · olhe para o telão.', '🎙️ Mensaje de los stakeholders · mira la pantalla.') : '');
+      return cenaLook(c, c.name, c.quem, l.fase === 'vozes' ? L('🎙️ Stakeholder voices · look at the big screen.', '🎙️ Recado dos stakeholders · olhe para o telão.', '🎙️ Mensaje de los stakeholders · mira la pantalla.')
+        : l.fase === 'estags' && c.estagiarios ? `🛹 ${esc(c.estagiarios.titulo)} · ${L('look at the big screen.', 'olhe para o telão.', 'mira la pantalla.')}` : '');
     }
     if (c.kind === 'boasvindas') {
       const faces = { ...c, hosts: (c.pessoas || []).map(p => ({ nome: p.nome, foto: (p.fotos || [])[0] })) };
       return cenaLook(faces, c.name, (c.pessoas || []).map(p => p.nome).join(', '));
     }
     if (c.kind === 'almanaque') return cenaLook(c, c.name, c.quem, l.pagina ? `📄 ${c.stats.entregues} ${L('deliveries', 'entregas', 'entregas')} · ${esc(c.stats.beneficiosTxt)} ${L('in benefits', 'em benefícios', 'en beneficios')}<br>${look()}` : l.mes >= 0 ? `📅 ${esc(c.meses[l.mes])} 2026<br>${look()}` : '');
+    if (c.kind === 'encerramento') return cenaLook(c, plain(c.titulo), '', esc(plain(c.frase || '')));
     if (c.kind === 'visao') return cenaLook(c, plain(c.titulo), c.quem, l.aberta ? L('🔭 The 2027 strategy is on the big screen.', '🔭 A estratégia 2027 está no telão.', '🔭 La estrategia 2027 está en la pantalla.') : '');
     return cenaLook(c, plain(c.titulo || c.name), c.quem);
   }

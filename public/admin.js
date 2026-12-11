@@ -34,8 +34,8 @@
   // roteiro padrão: a agenda do townhall em 4 atos (o mesmo do servidor)
   const NO_TRANSITION = x => ['sucesso', 'doc', 'closing'].includes(x.type) || (x.type === 'cena' && ['abertura', 'boasvindas', 'nuvem', 'plano26', 'almanaque', 'univoice', 'reconhecimento', 'intervalo', 'capasucesso', 'sucfim', 'mph'].includes(x.cena)); // passos que entram direto
   const DEFAULT_STEPS = () => { const cena = k => ({ type: 'cena', cena: k }), suc = k => ({ type: 'sucesso', activity: k });
-    return [{ type: 'checkin' }, cena('nuvem'), cena('abertura'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
-      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
+    return [{ type: 'checkin' }, cena('abertura'), cena('nuvem'), cena('boasvindas'), cena('agenda'), { type: 'connections' }, cena('capajornada'), cena('plano26'), cena('almanaque'), cena('ia26'), cena('univoice'), cena('reconhecimento'), cena('intervalo'),
+      cena('sucessocapa'), cena('capasucesso'), suc('d1'), suc('d2'), suc('d3'), suc('d4'), cena('sucfim'), cena('visao'), cena('encerramento'), { type: 'closing' }].map(x => (NO_TRANSITION(x) ? { ...x, transition: false } : x)); };
   const AUDIO_LABEL = { spotify: '🎧 Spotify', off: '🔇 Sem música' };
   const SP = window.Spoti || null; // Spotify de quem está no painel (public/spotify.js)
   const spState = () => (SP ? SP.state : { configured: false, connected: false, player: null, devices: [], error: '' });
@@ -110,18 +110,20 @@
     const rb = $('#roomsTab'); if (rb) rb.hidden = !A.O.rooms;
     const rd = $('#roomsDlgBody'); if (rd && $('#dlg').open) { const h = roomsCard(true) || '<p class="muted">Sem grupo online.</p>'; if (rd.dataset.h !== h) { rd.innerHTML = h; rd.dataset.h = h; } }
     if (A.pressing) { clearTimeout(A.renderLater); A.renderLater = setTimeout(() => render(force), 250); return; }
-    const view = A.tab === 'live' ? 'live' : 'prep-' + A.prep;
+    const view = A.tab === 'live' ? 'live' : A.tab === 'people' ? 'people' : 'prep-' + A.prep;
     if (!force && ['prep-config', 'prep-tests', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
-    const html = A.tab === 'live' ? vLive()
+    const html = A.tab === 'live' ? vLive() : A.tab === 'people' ? vParticipantes()
       : `<div class="subtabs prepnav">${(team() ? PREP_TEAM : PREP).map(([k, l]) => `<button class="${A.prep === k ? 'on' : ''}" data-prep="${k}">${l}</button>`).join('')}<a class="datalink" href="/dados.html" target="_blank" title="Página de extração: Conexões e Sucesso, com download em .csv">📊 Dados do evento ↗</a></div>` + ({ roteiro: vRoteiro, cenas: vCenasCfg, people: vPeople, questions: vQuestions, config: vConfig, tests: vTests })[A.prep]();
     if (!force && $('#main').dataset.view === view && html === A.lastHtml) return;
     A.lastHtml = html;
     const y = window.scrollY;
     const ae = document.activeElement, focusId = ae && ae.id && $('#main').contains(ae) ? ae.id : null;
     const caret = focusId && typeof ae.selectionStart === 'number' ? ae.selectionStart : null;
+    const tw = $('#main .pptbl'), ts = tw && [tw.scrollTop, tw.scrollLeft]; // a tabela de Participantes rola por dentro: a posição fica
     $('#main').dataset.view = view;
     $('#main').innerHTML = html;
     window.scrollTo(0, y);
+    if (ts) { const t2 = $('#main .pptbl'); if (t2) [t2.scrollTop, t2.scrollLeft] = ts; }
     if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); if (caret !== null && el.setSelectionRange) el.setSelectionRange(caret, caret); } }
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === A.tab));
     tickLive();
@@ -339,9 +341,10 @@
       return out;
     }
     if (k === 'reconhecimento') {
-      const P = cfg.premios || [], F = ['intro', 'premios', 'cerimonia', 'hall', 'vozes'], fi = F.indexOf(st.fase), feitos = st.feitos || [];
+      const P = cfg.premios || [], F = ['intro', 'premios', 'cerimonia', 'hall', 'estags', 'vozes'], fi = F.indexOf(st.fase), feitos = st.feitos || [];
       return [S('Abertura', 'fase', { fase: 'intro' }, st.fase === 'intro', fi > 0), S('Os envelopes', 'fase', { fase: 'premios' }, st.fase === 'premios', fi > 1),
         ...P.map((pr, i) => S(`🏆 ${pr.n}`, 'abrir', { premio: i }, st.fase === 'cerimonia' && st.premio === i, feitos.includes(i))), S('★ Hall da Fama', 'fase', { fase: 'hall' }, st.fase === 'hall', fi > 3),
+        ...(cfg.estagiarios ? [S('🛹 Estagiários', 'fase', { fase: 'estags' }, st.fase === 'estags', fi > 4)] : []),
         ...((cfg.vozes || []).length ? [S('🎙️ Stakeholders', 'fase', { fase: 'vozes' }, st.fase === 'vozes', (st.vozVistas || []).length >= cfg.vozes.length)] : [])];
     }
     if (k === 'intervalo') return [S(`▶ Cronômetro (${cfg.min} min)`, 'start', {}, st.phase === 'run' && !st.alerta, st.phase === 'done' || !!st.alerta), S('🚨 Alerta de volta', 'alerta', {}, !!st.alerta)];
@@ -433,14 +436,71 @@
       ${W.map(w => `<tr><td>${esc(w.name)}</td><td><b>${esc(w.words[0] || '')}</b></td><td class="r"><button class="btn xs ghost" data-act="wordsRemove" data-id="${w.id}" title="Tira a resposta desta pessoa da nuvem. Ela pode responder de novo até o passo da nuvem.">remover</button></td></tr>`).join('')}</table></div>
       <div class="actions" style="margin-top:8px">${btn('🗑 Apagar todas as respostas', 'wordsClear', { cls: 'red sm' })}</div>`);
   }
+  /* ===== 👥 Participantes: uma linha por pessoa, com tudo o que ela fez em cada bloco (acompanha ao vivo) =====
+   * Presença (check-in), a resposta da nuvem de palavras, as duplas de cada viagem das Conexões, se votou e o match, as respostas
+   * de cada dinâmica do Sucesso e o feedback do encerramento. Os dados vêm de /api/admin/export (o mesmo da página Dados), a cada
+   * atualização do painel (no máximo a cada 3 s). Com a senha das dinâmicas, a nuvem e o feedback não aparecem. */
+  function ppLoad() {
+    if (A.ppLoading || (A.ppAt && Date.now() - A.ppAt < 3000)) { if (!A.ppT) A.ppT = setTimeout(() => { A.ppT = null; if (A.tab === 'people') render(); }, 3100); return; }
+    A.ppLoading = true; A.ppAt = Date.now();
+    fetch('/api/admin/export', { headers: { 'x-admin-key': A.key } }).then(r => r.json()).then(x => { A.X = x; }).catch(() => {}).finally(() => { A.ppLoading = false; if (A.tab === 'people') render(); });
+  }
+  function vParticipantes() {
+    const O = A.O, X = A.X; ppLoad();
+    if (!X) return '<div class="card"><h2>👥 Participantes</h2><p class="small">Carregando…</p></div>';
+    const norm = s => String(s || '').trim().toLowerCase(), hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const cx = X.conexoes || { rounds: [], people: [] }, played = cx.played || 0, cxp = Object.fromEntries((cx.people || []).map(p => [p.id, p]));
+    const pairs = {}; for (const r of cx.rounds || []) for (const g of r.groups || []) for (const m of g.members) (pairs[m.id] = pairs[m.id] || {})[r.round] = g.members.filter(x => x.id !== m.id).map(x => x.name);
+    const words = Object.fromEntries(((X.nuvem && X.nuvem.respostas) || []).map(w => [w.id, w.words[0] || '']));
+    const acts = ((X.sucesso && X.sucesso.acts) || []), suc = acts.map(a => { const m = {}; for (const r of a.responses || []) (m[norm(r.name)] = m[norm(r.name)] || []).push(r.answer); return m; });
+    const fb = Object.fromEntries((((X.feedback && X.feedback.list) || [])).map(f => [norm(f.name), f]));
+    const master = !!X.nuvem, R = (cx.rounds || []).map(r => r.round);
+    const rows = O.people.map(p => {
+      const cp = cxp[p.id] || {}, w = words[p.id], f = fb[norm(p.name)];
+      return { p, in: !!p.checkedInAt, w, cp, sucs: suc.map(m => m[norm(p.name)] || []), f };
+    });
+    const q = norm(A.ppQ), F = A.ppF || 'todos';
+    const keep = r => (!q || norm([r.p.name, r.p.area, r.p.wl].join(' ')).includes(q)) && (F === 'todos' || (F === 'bordo' && r.in) || (F === 'fora' && r.p.active && !r.in)
+      || (F === 'semnuvem' && r.in && !r.w) || (F === 'semvoto' && r.in && played && !r.cp.ranked) || (F === 'ausente' && !r.p.active));
+    const list = rows.filter(keep);
+    const nIn = rows.filter(r => r.in).length, nW = rows.filter(r => r.w).length, nV = rows.filter(r => r.cp.ranked).length, nF = rows.filter(r => r.f).length;
+    const cell = (v, cls = '') => `<td class="${cls}">${v || '<span class="muted">—</span>'}</td>`;
+    const stat = (b, l) => `<div class="ppstat"><b>${b}</b><span>${l}</span></div>`;
+    const sel = [['todos', 'Todos'], ['bordo', 'A bordo'], ['fora', 'Ainda não entrou'], ...(master ? [['semnuvem', 'A bordo, sem resposta na nuvem']] : []), ['semvoto', 'A bordo, sem voto nas Conexões'], ['ausente', 'Marcados como ausentes']];
+    return `<div class="card"><h2>👥 Participantes</h2>
+        <p class="small">Uma linha por pessoa, com tudo o que ela fez em cada bloco. Atualiza sozinho enquanto esta aba está aberta. Para baixar em Excel, use a página <a href="/dados.html" target="_blank">📊 Dados</a>.</p>
+        <div class="ppstats">${stat(`${nIn}/${O.counts.total}`, 'a bordo')}${master ? stat(nW, 'responderam a nuvem') : ''}${stat(played ? `${played}/${cx.totalRounds || 3}` : '—', 'viagens feitas')}${stat(nV, 'votaram nas Conexões')}${acts.map((a, i) => stat((a.responses || []).length, `respostas · Sucesso ${String(i + 1).padStart(2, '0')}`)).join('')}${master ? stat(nF, 'feedbacks') : ''}</div>
+        <div class="actions" style="margin:10px 0"><input class="input search" id="ppQ" placeholder="Buscar nome, área, WL…" value="${esc(A.ppQ || '')}" style="max-width:320px">
+          <select class="input" data-act="ppFilter" style="max-width:300px">${sel.map(([k, l]) => `<option value="${k}" ${F === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small">${list.length} de ${rows.length}</span></div>
+        <div class="tblwrap pptbl"><table class="tbl"><tr><th>Pessoa</th><th>Presença</th>${master ? '<th>☁️ Nuvem</th>' : ''}${R.map(r => `<th>⚡ Viagem ${r}</th>`).join('')}<th>Votou</th><th>Match</th>
+          ${acts.map((a, i) => `<th title="${esc(a.question || '')}">🚀 ${String(i + 1).padStart(2, '0')} · ${esc(a.title || '')}</th>`).join('')}${master ? '<th>📝 Feedback</th>' : ''}</tr>
+          ${list.map(r => `<tr class="${r.p.active ? '' : 'off'}"><td class="who"><b>${esc(r.p.name)}</b><div class="small">${esc([r.p.area, r.p.wl].filter(Boolean).join(' · '))}</div></td>
+            ${cell(!r.p.active ? '🚫 ausente' : r.in ? `✅ ${hhmm(r.p.checkedInAt)}` : '⏳ não entrou')}
+            ${master ? cell(r.w ? `“${esc(r.w)}”` : '') : ''}
+            ${R.map(n => { const ps = (pairs[r.p.id] || {})[n]; return cell(ps ? `${n <= played ? '' : '<span class="muted" title="ainda não aconteceu">'}${esc(ps.join(' & '))}${n <= played ? '' : '</span>'}` : ''); }).join('')}
+            ${cell(r.cp.ranked ? '✅' : '')}${cell(r.cp.match ? `${esc(r.cp.match.name)}${r.cp.mutual ? ' ⚡' : ''}` : '')}
+            ${r.sucs.map(a => cell(a.map(x => esc(x)).join('<br>'), 'ans')).join('')}
+            ${master ? cell(r.f ? `${'★'.repeat(r.f.rating || 0)}${r.f.liked ? `<div class="small">👍 ${esc(r.f.liked)}</div>` : ''}${r.f.improve ? `<div class="small">🔧 ${esc(r.f.improve)}</div>` : ''}` : '', 'ans') : ''}</tr>`).join('')}
+        </table></div></div>`;
+  }
   function pCheckin() {
-    const O = A.O, missing = O.people.filter(p => p.active && !p.checkedInAt);
+    const O = A.O, active = O.people.filter(p => p.active), missing = active.filter(p => !p.checkedInAt);
+    const aboard = active.filter(p => p.checkedInAt).sort((a, b) => new Date(a.checkedInAt) - new Date(b.checkedInAt));
     const n = (O.words || []).length, hasCloud = O.settings.steps.some(x => x.type === 'cena' && x.cena === 'nuvem');
+    const answered = new Set((O.words || []).map(w => w.id)), noAnswer = aboard.filter(p => !answered.has(p.id));
+    const hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const names = (list, time) => `<p class="small" style="margin-top:6px">${list.map(p => esc(p.name) + (time && p.checkedInAt ? ` <span class="muted">${hhmm(p.checkedInAt)}</span>` : '')).join(' · ')}</p>`;
+    const nums = O.settings.checkinCounts !== false;
     return { onair: 'Celulares: cada pessoa escolhe o idioma, digita o nome, embarca e responde a pergunta da nuvem · Telão: QR do app e o carro carregando a cada check-in',
       body: `<div class="bigstat"><b>${O.counts.checkedIn}</b><span>de ${O.counts.total} a bordo</span></div>
         <div class="bar"><i style="width:${Math.round(100 * O.counts.checkedIn / Math.max(1, O.counts.total))}%"></i></div>
-        ${missing.length ? det('missing', `Quem ainda não entrou (${missing.length})`, `<p class="small" style="margin-top:6px">${esc(missing.map(p => p.name).join(' · '))}</p>`) : '<p class="ok">✔ Todo mundo a bordo</p>'}
-        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Pergunta da nuvem</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>${wordsBox()}`}` };
+        ${team() ? '' : `<label class="sw" style="margin-top:10px"><input type="checkbox" data-act="toggleCheckinCounts" ${nums ? 'checked' : ''}> Mostrar no telão os números (quantos entraram e quantos responderam)</label>
+        <p class="small">${nums ? 'O telão mostra' : '🙈 O telão <b>não</b> mostra'} os números; aqui no painel eles aparecem sempre. Quando você passar para o próximo passo sem todo mundo a bordo, o carro do telão carrega até o fim antes de seguir.</p>`}
+        ${aboard.length ? det('aboard', `✅ Quem já entrou (${aboard.length})`, names(aboard, true)) : ''}
+        ${missing.length ? det('missing', `⏳ Quem ainda não entrou (${missing.length})`, names(missing)) : '<p class="ok">✔ Todo mundo a bordo</p>'}
+        ${team() || !hasCloud ? '' : `<p style="margin-top:12px">☁️ <b>Pergunta da nuvem</b> · ${n} de ${O.counts.checkedIn} a bordo já responderam <span class="small">(é a primeira tela depois do login; as palavras só aparecem no telão quando você colocar o passo <b>Nuvem de palavras</b> no ar)</span></p>
+        ${(O.words || []).length ? det('answered', `💬 Quem já respondeu (${n})`, names((O.words || []).map(w => ({ name: w.name })))) : ''}
+        ${noAnswer.length ? det('noanswer', `🤐 Entrou e ainda não respondeu (${noAnswer.length})`, names(noAnswer)) : ''}${wordsBox()}`}` };
   }
   // edição rápida do passo que está no ar (tema do bloco, texto do aviso)
   const editing = step => (A.edit && A.edit.id === step.id ? A.edit : null);
@@ -484,7 +544,7 @@
     sucfim: 'Celulares: "olhe para o telão", acompanhando a fase · Telão: slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento',
     almanaque: 'Celulares: "olhe para o telão" · Telão: o almanaque 2026, de dezembro para janeiro (a DeLorean vai de ré)', ia: 'Celulares: "olhe para o telão" · Telão: abertura da Frente 2 e o QR do app',
     reconhecimento: 'Celulares: o prêmio, o botão de carregar e o vencedor · Telão: a cerimônia', intervalo: 'Celulares e telão: o cronômetro do intervalo e, quando ele zera, o alerta de volta · a música entra',
-    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
+    visao: 'Celulares: "olhe para o telão" · Telão: a capa do bloco e, depois, a Estratégia CDIO LATAM 2027 em tela cheia', encerramento: 'Celulares: "olhe para o telão" · Telão: a capa do encerramento (quem fecha o townhall e a frase final)', mph: 'Celulares e telão: o velocímetro até 88 MPH e a chegada a 2027' };
   const cenaBtn = (label, kind, a, o = {}) => btn(label, 'cena', { ...o, data: { kind, a, ...(o.data || {}) } });
   const cfgLink = (sec, label = 'editar o conteúdo') => `<a href="#" data-go="cenas" data-sec="${sec}">${label}</a>`;
   const ivLeft = () => { const C = A.O.cenas, s = C.state.intervalo; return s.phase === 'run' && s.endsAt ? Math.max(0, Math.ceil((s.endsAt - Date.now() - A.offset) / 1000)) : s.remaining === null ? C.config.intervalo.min * 60 : s.remaining; };
@@ -492,7 +552,8 @@
   // encerramento do Sucesso: as fases na ordem e os segundos que faltam na nuvem
   const SF_FASES = [['slide7', 'Slide 7'], ['slide8', 'Slide 8'], ['video1', '🎬 Vídeo de abertura'], ['nuvem', '☁️ Nuvem (Look Ahead)'], ['video2', '🎬 Vídeo de encerramento']];
   const P26_PART = c => ['topo', 'p1', 'p2', 'p3', 'base'].map(k => (c[k] || {}).t || k);
-  const REC_FASE = { intro: 'abertura', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama', vozes: 'recado dos stakeholders' };
+  const REC_FASE = { intro: 'abertura', premios: 'prêmios', cerimonia: 'cerimônia', hall: 'Hall da Fama', estags: 'The Hoverboard Award (estagiários)', vozes: 'recado dos stakeholders' };
+  const REC_EST = { titulo: 'a capa do prêmio', video: 'o vídeo da turma', turma: 'cada estagiário chegando no hoverboard', grupo: 'a turma toda no lugar' };
   const REC_PASSO = { categoria: 'a categoria', indicados: 'os indicados (cartas viradas, sem nome)', carga: 'carregando o Flux Capacitor', sorteio: 'o holofote passa pelas cartas (a carta vai virar)', vencedor: 'carta virada: vencedor revelado' };
   // resumo de uma linha (roteiro e "no ar")
   function cenaSub(x, live) {
@@ -843,8 +904,10 @@
       out.more = `<div class="actions" style="align-items:center"><span class="small">Mostrar nos cartões:</span>${[...Object.keys(C.deptos).map(d => [d, C.deptos[d][0]]), ['E', 'Entregue'], ['M', 'Marco'], ['R', 'Resultado']].map(([key, l]) => `<button class="btn xs ${off.has(key) ? 'ghost' : ''}" data-act="cena" data-kind="almanaque" data-a="filtro" data-key="${key}">${off.has(key) ? '○' : '●'} ${esc(l)}</button>`).join('')}</div>
         ${note}`;
     } else if (k === 'reconhecimento') {
-      const P = cfg.premios, done = new Set(st.feitos), p = st.premio !== null ? P[st.premio] : null, w = p ? p.indicados[p.vencedor - 1] : null, next = P.findIndex((x, i) => !done.has(i));
-      const list = `<div class="tblwrap"><table class="tbl">${P.map((x, i) => `<tr><td>${done.has(i) ? '🏆' : '✉️'} <b>${esc(x.n)}</b><div class="small">${esc(x.k)}</div></td><td class="small">${done.has(i) ? `revelado: <b>${esc(x.indicados[x.vencedor - 1].nome)}</b>` : `lacrado · vencedor definido: ${esc(x.indicados[x.vencedor - 1].nome)}`}</td><td class="r">${cenaBtn(done.has(i) ? 'Refazer a cerimônia' : 'Abrir a cerimônia', k, 'abrir', { cls: 'ghost xs', data: { premio: i } })}</td></tr>`).join('')}</table></div>`;
+      const P = cfg.premios, done = new Set(st.feitos), p = st.premio !== null ? P[st.premio] : null, rod = st.rodada || 0, w = p ? p.indicados[p.vencedores[rod] - 1] : null, next = P.findIndex((x, i) => !done.has(i));
+      const wn = x => (x.vencedores || []).map(v => (x.indicados[v - 1] || {}).nome || '?').join(' e '), E = cfg.estagiarios, V0 = cfg.vozes || [];
+      const ultima = p ? rod >= p.vencedores.length - 1 : true;
+      const list = `<div class="tblwrap"><table class="tbl">${P.map((x, i) => `<tr><td>${done.has(i) ? '🏆' : '✉️'} <b>${esc(x.n)}</b><div class="small">${esc(x.k)}</div></td><td class="small">${done.has(i) ? `revelados: <b>${esc(wn(x))}</b>` : `lacrado · vencedores definidos: ${esc(wn(x))}`}</td><td class="r">${cenaBtn(done.has(i) ? 'Refazer a cerimônia' : 'Abrir a cerimônia', k, 'abrir', { cls: 'ghost xs', data: { premio: i } })}</td></tr>`).join('')}</table></div>`;
       const back = cenaBtn('← Todos os prêmios', k, 'fase', { cls: 'ghost', data: { fase: 'premios', kb: 'back' } });
       const mode = cfg.carga || 'nenhum', byMic = mode === 'mic' || mode === 'ambos', how = mode === 'mic' ? 'os aplausos da sala (microfone deste painel) carregam' : mode === 'ambos' ? 'os aplausos (microfone deste painel) e os toques nos celulares carregam' : 'cada toque nos celulares soma energia';
       if (st.fase === 'intro') { out.body = `<div class="phase">No telão: a abertura</div><p class="lead">${esc(cfg.abertura.join(' ').replace(/\*/g, ''))}</p><p class="small">${esc(cfg.aberturaSub)}${hostNames(k) ? ` · com ${esc(hostNames(k))}` : ''}</p>`; out.primary = cenaBtn('Abrir os Prêmios Torre do Relógio ⚡', k, 'fase', { cls: 'big', data: { fase: 'premios' } }); }
@@ -860,7 +923,15 @@
               <div class="actions">${controls}</div></div>`; }).join('')}</div>
           <p class="small">Quando o vídeo acaba, a carta fecha sozinha e fica marcada como vista. Também dá para clicar na carta no próprio telão. Os nomes e os vídeos ficam em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}; um arquivo arrastado para a carta no telão fica guardado nele e tem preferência.</p>`;
         out.primary = cur ? cenaBtn(`✓ Terminar ${esc(cur.nome)} (visto)`, k, 'vozVisto', { cls: 'big' }) : nextV >= 0 ? cenaBtn(`▶ Recado de ${esc(V[nextV].nome)}`, k, 'voz', { cls: 'big', data: { n: nextV } }) : '';
-        out.secondary = [cenaBtn('← Hall da Fama', k, 'fase', { cls: 'ghost', data: { fase: 'hall', kb: 'back' } })];
+        out.secondary = [E ? cenaBtn('← Estagiários', k, 'fase', { cls: 'ghost', data: { fase: 'estags', kb: 'back' } }) : cenaBtn('← Hall da Fama', k, 'fase', { cls: 'ghost', data: { fase: 'hall', kb: 'back' } })];
+      } else if (st.fase === 'estags' && E) { // The Hoverboard Award: capa → vídeo da turma → as chegadas → a turma toda
+        const est = st.est || 'titulo', nx = { titulo: ['▶ Vídeo da turma', 'video'], video: ['🛹 Os estagiários chegando, um por um', 'turma'], turma: ['⏭ Todo mundo no lugar', 'grupo'] }[est];
+        out.body = `<div class="phase">No telão: ${esc(E.titulo)} · ${REC_EST[est]}</div><p class="small">${(E.pessoas || []).length} estagiários: ${esc((E.pessoas || []).map(x => x.nome).join(' · '))}</p>
+          <div class="actions">${['titulo', 'video', 'turma', 'grupo'].map(x => cenaBtn((x === est ? '● ' : '') + REC_EST[x], k, 'estags', { cls: 'xs' + (x === est ? '' : ' ghost'), data: { est: x } })).join('')}</div>
+          <p class="small">O vídeo da turma, quando acaba, já leva às chegadas (no telão também dá para clicar em "Skip →"). Textos, vídeo e fotos em ${cfgLink('reconhecimento', 'Agenda e cenas → Reconhecimento')}.</p>`;
+        out.primary = nx ? cenaBtn(nx[0] + ' →', k, 'estags', { cls: 'big', data: { est: nx[1] } }) : V0.length ? cenaBtn('🎙️ Recado dos stakeholders →', k, 'fase', { cls: 'big', data: { fase: 'vozes' } }) : '';
+        out.secondary = [est === 'titulo' ? cenaBtn('← Hall da Fama', k, 'fase', { cls: 'ghost', data: { fase: 'hall', kb: 'back' } }) : cenaBtn('← A capa do prêmio', k, 'estags', { cls: 'ghost', data: { est: 'titulo', kb: 'back' } })];
+        if (est === 'turma') out.busy = 'Os estagiários ainda estão chegando no telão. Avançar mesmo assim?';
       } else if (st.fase === 'premios') {
         out.body = `<div class="phase">No telão: os ${P.length} envelopes · ${done.size} de ${P.length} revelados</div>${list}`;
         out.primary = next >= 0 ? cenaBtn(`Abrir a cerimônia: ${esc(P[next].n)} →`, k, 'abrir', { cls: 'big', data: { premio: next } }) : cenaBtn('Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: 'hall' } });
@@ -868,19 +939,24 @@
       } else if (st.fase === 'hall') {
         const V = cfg.vozes || [];
         out.body = `<div class="phase">No telão: o Hall da Fama 2026</div>${list}`; out.secondary = [back];
-        if (V.length) out.primary = cenaBtn('🎙️ Recado dos stakeholders →', k, 'fase', { cls: 'big', data: { fase: 'vozes' } });
+        if (E) out.primary = cenaBtn(`🛹 ${esc(E.titulo)} (estagiários) →`, k, 'fase', { cls: 'big', data: { fase: 'estags' } });
+        else if (V.length) out.primary = cenaBtn('🎙️ Recado dos stakeholders →', k, 'fase', { cls: 'big', data: { fase: 'vozes' } });
       } else if (p) {
         const pct = Math.round((st.carga || 0) * 100);
         out.body = `<div class="phase">Cerimônia · ${esc(p.n)} (${esc(p.k)}) · no telão: ${REC_PASSO[st.passo]}</div>
-          <p class="small">Indicados (no telão e nos celulares são cartas viradas, sem nome; só a carta do vencedor vira): ${esc(p.indicados.map(x => x.nome).join(' · '))}</p><p class="small">Vencedor definido: <b>${esc(w.nome)}</b> (${esc(w.projeto)}) · “${esc(p.citacao)}”</p>
+          <p class="small">Cartas (no telão e nos celulares ficam viradas, sem nome; só as dos vencedores viram): ${esc(p.indicados.map(x => x.nome || '—').join(' · '))}</p><p class="small">Vencedor ${rod + 1} de ${p.vencedores.length}: <b>${esc(w.nome)}</b>${w.projeto ? ` (${esc(w.projeto)})` : ''}${w.video ? ' · 🎬 o vídeo toca antes de a carta virar' : ''}${(w.citacao || p.citacao) ? ` · “${esc(w.citacao || p.citacao)}”` : ''} · todos: ${esc(wn(p))}</p>
           ${st.passo === 'carga' ? `<p style="margin-top:10px">Flux Capacitor: <b id="recPct">${pct}%</b> · ${how}; com 100% o raio cai sozinho.</p><div class="bar"><i id="recBar" style="width:${pct}%"></i></div>` : ''}
           ${byMic && !Mic.on && !Mic.starting && st.passo === 'carga' ? '<div class="sb-warn" style="margin-top:8px">🎤 O microfone está desligado: sem ele os aplausos não carregam o Flux Capacitor. Clique em "Liberar o microfone" logo abaixo (ou use "+15% de carga").</div>' : ''}`;
         if (st.passo === 'categoria') out.primary = cenaBtn('🃏 Mostrar as cartas dos indicados →', k, 'indicados', { cls: 'big' });
         else if (st.passo === 'indicados' && mode === 'nenhum') out.primary = cenaBtn('🃏 Virar a carta do vencedor ⚡', k, 'raio', { cls: 'big' });
         else if (st.passo === 'indicados') { out.primary = cenaBtn(byMic && !Mic.on ? '🎤 Liberar o microfone e carregar o Flux Capacitor' : `⚡ Carregar o Flux Capacitor (${mode === 'mic' ? 'aplausos' : mode === 'ambos' ? 'aplausos e celulares' : 'celulares'})`, k, 'carregar', { cls: 'big' }); out.secondary = [cenaBtn('Raio agora ⚡ (sem a carga)', k, 'raio', { cls: 'ghost' })]; }
         else if (st.passo === 'carga') { out.primary = cenaBtn('⚡ +15% de carga', k, 'carga', { cls: 'big', data: { v: .15 } }); out.secondary = [cenaBtn('Raio agora ⚡', k, 'raio', { cls: 'ghost' })]; }
-        else if (st.passo === 'sorteio') { out.secondary = [cenaBtn('Virar já', k, 'vencedor', { cls: 'ghost' })]; out.busy = 'A revelação está acontecendo no telão. Avançar mesmo assim?'; out.primary = '<span class="phase">🥁 O holofote está passando pelas cartas…</span>'; }
-        else { out.primary = cenaBtn(next >= 0 ? 'Voltar aos prêmios →' : 'Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: next >= 0 ? 'premios' : 'hall' } }); out.secondary = [cenaBtn('Bis ✦ (refazer esta cerimônia)', k, 'abrir', { cls: 'ghost', data: { premio: st.premio } })]; }
+        else if (st.passo === 'sorteio') { out.secondary = [cenaBtn('⚡ O raio cai já', k, 'pular', { cls: 'ghost' }), cenaBtn('Virar já', k, 'vencedor', { cls: 'ghost' })]; out.busy = 'A revelação está acontecendo no telão. Avançar mesmo assim?'; out.primary = '<span class="phase">🥁 O holofote está passando pelas cartas…</span>'; }
+        else {
+          out.primary = !ultima ? cenaBtn(`🃏 Próximo vencedor (${rod + 2} de ${p.vencedores.length}) ⚡`, k, 'proximo', { cls: 'big' })
+            : cenaBtn(next >= 0 ? 'Voltar aos prêmios →' : 'Grande final · Hall da Fama ★', k, 'fase', { cls: 'big', data: { fase: next >= 0 ? 'premios' : 'hall' } });
+          out.secondary = [...(w.video ? [cenaBtn('⏭ Pular (vídeo → carta → cartaz)', k, 'pular', { cls: 'ghost' })] : []), cenaBtn('Bis ✦ (refazer esta cerimônia)', k, 'abrir', { cls: 'ghost', data: { premio: st.premio } })];
+        }
         if (st.passo !== 'vencedor') out.secondary = [...(out.secondary || []), back];
         if (st.passo !== 'vencedor' && st.passo !== 'sorteio') out.busy = 'A cerimônia deste prêmio ainda não terminou. Avançar mesmo assim?';
       }
@@ -896,6 +972,11 @@
       out.secondary = [cenaBtn('+1 min', k, 'add', { cls: 'ghost', data: { seconds: 60 } }), cenaBtn('−1 min', k, 'add', { cls: 'ghost', data: { seconds: -60 } }), cenaBtn('↺ Zerar', k, 'reset', { cls: 'ghost' }), cenaBtn(st.alerta ? '🚨 Tocar o alerta de novo' : '🚨 Chamar todo mundo de volta agora', k, 'alerta', { cls: 'ghost' })];
       out.more = `<div class="actions" style="align-items:center"><span class="small">Começar com:</span>${[5, 10, 15, 20].map(n => cenaBtn(`${n} min`, k, 'start', { cls: 'ghost xs', data: { min: n } })).join('')}</div><p class="small" style="margin-top:8px">O cronômetro continua contando se você mostrar outro passo. O Spotify entra sozinho neste passo (conectado em <a href="#" data-go="config">Ajustes → Spotify</a>); para não entrar, desligue em Ajustes → "Desligar o som ao exibir um bloco de fala".</p>${note}`;
       out.busy = ph === 'run' ? 'O intervalo ainda não terminou. Avançar mesmo assim?' : '';
+    } else if (k === 'encerramento') { // só a capa do capítulo: o nome, quem conduz e a frase final
+      out.body = `<div class="theme">${esc(cfg.titulo)}</div><div class="speaker">com ${esc(hostNames(k))}</div>
+        <div class="phase" style="margin-top:12px">No telão: a capa do encerramento</div>
+        <p class="lead">A capa do capítulo que fecha o townhall, com a Claudia, o Fermín e o Resck e a frase: <b>${esc(String(cfg.frase || '').replace(/\*/g, ''))}</b> Quando eles terminarem, avance para os créditos, dentro do DeLorean.</p>
+        <p class="small"><a href="#" data-go="cenas" data-sec="encerramento">editar o conteúdo</a> em Preparar → Agenda e cenas.</p>`;
     } else if (k === 'visao') { // primeiro a capa do bloco; depois, a estratégia em tela cheia
       out.body = `<div class="theme">${esc(cfg.titulo)}</div><div class="speaker">com ${esc(hostNames(k) || cfg.quem)}</div>
         <div class="phase" style="margin-top:12px">${st.aberta ? 'No telão: a Estratégia CDIO LATAM 2027, em tela cheia' : 'No telão: a capa do bloco (o nome e quem conduz)'}</div>
@@ -1283,7 +1364,7 @@
   function cenaBody(el) {
     const d = el.dataset, body = { kind: d.kind, action: d.a };
     for (const f of ['mes', 'premio', 'min', 'seconds', 'v', 'n']) if (d[f] !== undefined) body[f] = +d[f];
-    for (const f of ['fase', 'key']) if (d[f] !== undefined) body[f] = d[f];
+    for (const f of ['fase', 'key', 'est']) if (d[f] !== undefined) body[f] = d[f];
     if (el.type === 'checkbox') body.on = el.checked; else if (d.on !== undefined) body.on = !!d.on; else if (d.a === 'pagina') body.on = false;
     return body;
   }
@@ -1380,7 +1461,7 @@
     evento: ['Evento · check-in e créditos', 'O nome do evento aparece no telão do check-in e nos créditos.',
       [T('titulo', 'Título'), T('sub', 'Subtítulo'), T('data', 'Data'), T('local', 'Local')]],
     anfitrioes: ['🎙️ Quem conduz cada bloco', 'Aparecem no telão com a foto de perfil e o nome (como nas boas-vindas), e nos celulares. Um nome por linha, escrito como na lista de pessoas (é assim que a foto é encontrada). Deixe em branco para não mostrar ninguém.',
-      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('sucesso', '🚀 Sucesso'),
+      [LIST('connections', '⚡ Conexões'), LIST('almanaque', '📅 Jornada 2026 · almanaque'), LIST('ia26', '🤖 How AI Helped Us'), LIST('univoice', '📊 UniVoice'), LIST('reconhecimento', '🏆 Reconhecimento 2026'), LIST('visao', '🔭 Visão 2027'), LIST('encerramento', '🤝 Encerramento'), LIST('sucesso', '🚀 Sucesso'),
         LIST('especial', '★ Conexões · participação especial (aparece em uma placa dourada, abaixo de quem conduz)'), T('especialNota', '★ Participação especial · frase que aparece embaixo do nome')]],
     abertura: ['🎬 Vídeo de abertura', 'O vídeo toca em tela cheia no telão. O jeito mais seguro é arrastar o arquivo para a tela do telão (ele fica guardado no navegador do telão, mesmo fechando e abrindo de novo). O endereço abaixo é opcional: só para um arquivo de vídeo que esteja em um endereço direto (.mp4 ou .webm).',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título do cartão (antes de o vídeo tocar)'), T('sub', 'Subtítulo'), T('video', 'Endereço do vídeo (opcional: https://… ou caminho do site; vazio = arrastar o arquivo para o telão)'), CHECK('auto', 'Começar a tocar assim que o passo entrar no ar (senão, só no botão Tocar)')]],
@@ -1403,14 +1484,19 @@
         LINES('itens', 'Itens do ano, um por linha: mês | tipo (E entregue · M marco · R resultado · C contexto) | departamento (CD, DATA, SC, CO, CON ou -) | sub-categoria do Consumer (INS, MED, DCOM, COP, GEO, BT ou -) | benefício em € (0 se não tem) | não soma (RV, EX ou -) | data a confirmar (TBC ou -) | texto', ['m', 'k', 'd', 's', 'v', 'nb', 'tbc', 't'], { m: MONTH_MAP, k: TIPO_MAP, d: DEPTO_MAP, s: SUB_MAP, nb: NB_MAP, tbc: TBC_MAP }),
         LINES('indicadores', 'Indicadores do Consumer (o ano em uma página), um por linha: sub-categoria (INS, MED, DCOM, COP, GEO, BT) | valor | rótulo', ['s', 'v', 'l'], { s: SUB_MAP }),
         AREA('fonte', 'Fonte (rodapé)'), T('pagina.kicker', 'Uma página · linha de cima'), T('pagina.titulo', 'Uma página · título'), AREA('pagina.nota', 'Uma página · nota dos benefícios')]],
-    reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui. No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas e a do vencedor vira. Só o Painel do Doc vê os nomes antes.',
+    reconhecimento: ['🏆 Reconhecimento 2026', 'Os vencedores já ficam definidos aqui (dois por prêmio, um sorteio cada). No telão e nos celulares os indicados aparecem como cartas viradas, sem nome; na revelação, o holofote passa pelas cartas, o vídeo do vencedor toca e a carta vira com o bonequinho. Só o Painel do Doc vê os nomes antes. Depois do Hall da Fama vem The Hoverboard Award (estagiários) e, por fim, o recado dos stakeholders.',
       [T('kicker', 'Linha de cima'), LIST('abertura', 'Frases da abertura, uma por linha'), T('aberturaSub', 'Abertura · frase menor'), T('premiosTitulo', 'Prêmios · título'), T('hallTitulo', 'Hall da Fama · título'), T('hallSub', 'Hall da Fama · frase'),
         T('vozesTitulo', 'Recado dos stakeholders · título (o fim do bloco)'), T('vozesSub', 'Recado dos stakeholders · frase'),
         LINES('vozes', 'Stakeholders, um por linha: nome | cargo | área | vídeo (https://… ou /videos/…; vazio = arrastar o arquivo para a carta no telão) | foto (https://… ou /img/…; vazio = iniciais)', ['nome', 'cargo', 'area', 'video', 'foto']),
         SEL('carga', 'Antes de virar a carta…', [['nenhum', '🃏 Nada: das cartas viradas direto para a revelação (padrão, sem aplausos)'], ['mic', '🎤 Os aplausos da sala (o microfone do Painel do Doc ouve)'], ['ambos', '🎤 + 📱 Os aplausos e os toques nos celulares'], ['toques', '📱 Só os toques no botão dos celulares']]),
-        CHECK('exemplo', 'Os nomes ainda são de exemplo (mostra o aviso "NOMES DE EXEMPLO" no telão)')]],
+        CHECK('exemplo', 'Os nomes ainda são de exemplo (mostra o aviso "NOMES DE EXEMPLO" no telão)'),
+        T('estagiarios.titulo', '🛹 Estagiários (depois do Hall da Fama, antes dos stakeholders) · nome do prêmio'), T('estagiarios.kicker', '🛹 Estagiários · linha de cima'), T('estagiarios.sub', '🛹 Estagiários · frase da capa'),
+        T('estagiarios.turmaTitulo', '🛹 Estagiários · título da turma'), T('estagiarios.turmaSub', '🛹 Estagiários · frase da turma'), T('estagiarios.cargo', '🛹 Estagiários · o que aparece embaixo do nome'),
+        T('estagiarios.video', '🛹 Estagiários · vídeo da turma (https://… ou /videos/…)'), T('estagiarios.videoTitulo', '🛹 Estagiários · título no vídeo'), T('estagiarios.videoTag', '🛹 Estagiários · faixa no vídeo'), T('estagiarios.videoNome', '🛹 Estagiários · nome grande no vídeo'),
+        LINES('estagiarios.pessoas', '🛹 Estagiários, um por linha, na ordem em que chegam: nome | foto de corpo inteiro (https://… ou /img/…)', ['nome', 'foto'])]],
     intervalo: ['☕ Intervalo', 'Quando o cronômetro zera, o telão e os celulares mostram um alerta de volta, no estilo dos alertas de emergência da defesa civil.',
       [T('kicker', 'Linha de cima'), T('titulo', 'Título'), NUM('min', 'Duração (minutos)'), AREA('texto', 'Texto'), T('alertaTitulo', '🚨 Alerta de volta · título'), AREA('alertaTexto', '🚨 Alerta de volta · mensagem'), T('alertaOrigem', '🚨 Alerta de volta · quem assina')]],
+    encerramento: ['🤝 Encerramento', 'Depois da Visão 2027: a capa do capítulo que fecha o townhall (os nomes ficam em "Quem conduz cada bloco").', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('frase', 'Frase embaixo do título (o trecho entre *asteriscos* vem no estilo do logo do filme)')]],
     visao: ['🔭 Visão 2027 · Estratégia', 'O bloco começa por uma capa (o nome do bloco e quem conduz) e depois a estratégia abre em tela cheia. A página da estratégia é o arquivo original (public/estrategia-2027.html), sem alterações: aqui só mudam os textos da capa.', [T('kicker', 'Linha de cima'), T('titulo', 'Nome do bloco (título da capa)'), T('nota', 'Frase embaixo do título')]],
     ia26: ['🤖 How AI Helped Us', 'Configure os vídeos e a foto da apresentação ao vivo em AI in Action. Os apresentadores do bloco ficam em “Quem conduz cada bloco” → How AI Helped Us.',
       [T('videos.aura', 'Vídeo do caso AURA (https://… ou /videos/…)'), T('videos.comm', 'Vídeo do caso Community AI'), T('videos.radar', 'Vídeo do caso Radar OMO')]],
@@ -1423,8 +1509,9 @@
         T('pergunta', 'Slide 7 · pergunta (itálico)'), T('pergunta2', 'Slide 7 · pergunta (em amarelo)'), T('frase', 'Slide 8 · frase'), T('frase2', 'Slide 8 · frase em laranja'), T('obrigado', 'Slide 8 e tela final · "Obrigado(a)! Destino: 2027"'),
         T('videoAbertura', '🎬 Vídeo de abertura (https://… ou /videos/…)'), T('videoFinal', '🎬 Vídeo de encerramento (https://… ou /videos/…)'), T('nuvemTitulo', '☁️ Nuvem · título'), T('nuvemFaixa', '☁️ Nuvem · linha de cima')]],
     mph: ['🏎️ 88 MPH · Encerramento', '', [T('kicker', 'Linha de cima'), T('antes', 'Frase antes de acelerar'), T('chegada', 'Chegada (em letras do logo)'), T('depois', 'Frase da chegada'), T('quem', 'Quem conduz')]],
-    creditos: ['🏁 Créditos', 'O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
-      [LINES('blocos', 'Blocos, um por linha: TÍTULO | nome | nome…', ['h', 'l'], { l: BLOCO_MAP }), LINES('final', 'Frases finais (passam antes dos créditos), uma por linha: palavra | frase', ['0', '1']), T('fim', 'Última palavra'), T('fimSub', 'Última frase')]],
+    creditos: ['🏁 Créditos', 'Os créditos acontecem dentro do DeLorean: o vídeo toca na tela multimídia e os nomes rolam no holograma ao lado. O elenco (todos os nomes do check-in) entra sozinho depois destes blocos.',
+      [LINES('blocos', 'Blocos, um por linha: TÍTULO | nome | nome…', ['h', 'l'], { l: BLOCO_MAP }), LINES('final', 'Frases finais (passam no canto da cabine), uma por linha: palavra | frase', ['0', '1']), T('fim', 'Última palavra'), T('fimSub', 'Última frase'),
+        T('video', '🎬 Vídeo na tela multimídia do DeLorean (https://… ou /videos/…)'), T('videoTitulo', 'Nome do vídeo (aparece na tela enquanto liga)')]],
   };
   const cfGet = (o, k) => k.split('.').reduce((v, p) => (v == null ? v : v[p]), o);
   const cfSet = (o, k, v) => { const ps = k.split('.'); let t = o; ps.slice(0, -1).forEach(p => { t = t[p] = t[p] || {}; }); t[ps[ps.length - 1]] = v; };
@@ -1454,7 +1541,8 @@
     if (sec === 'nuvem') for (const k of ['perguntas', 'perguntasPt', 'perguntasEs']) if (out[k]) out[k] = [out[k][0] || '']; // a pergunta (em cada idioma) vai como lista
     if (sec === 'agenda') patch.atos = [0, 1, 2, 3].map(i => ($(`#cf-ato${i}`) || {}).value || '');
     if (sec === 'reconhecimento') out.premios = A.O.cenas.config.reconhecimento.premios.map((p, i) => { const g = k => ($(`#pf-${i}-${k}`) || {}).value ?? '';
-      return { ic: g('ic'), n: g('n'), k: g('k'), porque: g('porque'), criterios: g('criterios').split('\n').map(x => x.trim()).filter(Boolean), indicados: linesIn(g('indicados'), { cols: ['nome', 'projeto'] }), vencedor: +g('vencedor') || 1, citacao: g('citacao') }; });
+      const indicados = linesIn(g('indicados'), { cols: ['nome', 'projeto', 'boneco', 'video', 'lado'] }).map(x => ({ nome: x.nome === '-' ? '' : x.nome, projeto: x.projeto === '-' ? '' : x.projeto, boneco: x.boneco === '-' ? '' : x.boneco, video: x.video === '-' ? '' : x.video, lado: /^esq/i.test(x.lado) ? 'esq' : '' }));
+      return { ic: g('ic'), n: g('n'), k: g('k'), porque: g('porque'), criterios: g('criterios').split('\n').map(x => x.trim()).filter(Boolean), indicados, vencedores: String(g('vencedores')).split(/[^\d]+/).filter(Boolean).map(Number), citacao: g('citacao') }; });
     return patch;
   }
   function vCenasCfg() {
@@ -1467,9 +1555,9 @@
       return `<div class="card" style="margin-top:12px"><h2>Prêmio ${i + 1} · ${esc(p.n)}</h2><div class="form">
         <div class="grid" style="grid-template-columns:2fr 2fr 1fr;gap:10px">${f('n', 'Nome do prêmio')}${f('k', 'Categoria')}<label class="f">Ícone<select class="input" id="pf-${i}-ic">${[['i', '⚡ raio'], ['c', '👥 dupla'], ['b', '🔧 ferramenta'], ['f', '🕒 relógio']].map(([v, l]) => `<option value="${v}" ${p.ic === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
         ${f('porque', 'Por que este prêmio', 'area')}${f('criterios', 'Critérios, um por linha', 'area', p.criterios.join('\n'))}
-        ${f('indicados', 'Indicados, um por linha: nome | projeto', 'area', p.indicados.map(x => `${x.nome} | ${x.projeto}`).join('\n'))}
-        <label class="f">Vencedor: a posição na lista de indicados (1 = primeira linha)<input class="input" id="pf-${i}-vencedor" type="number" min="1" max="6" value="${p.vencedor}"><span class="small">Hoje: <b>${esc((p.indicados[p.vencedor - 1] || {}).nome || '?')}</b></span></label>
-        ${f('citacao', 'Citação lida na revelação', 'area')}</div></div>`; }).join('');
+        ${f('indicados', 'Cartas dos indicados, uma por linha: nome | projeto | bonequinho (/img/…) | vídeo (/videos/…) | lado do nome no vídeo (esq ou -) · uma carta sem nome = "-" (fica virada)', 'area', p.indicados.map(x => [x.nome || '-', x.projeto || '-', x.boneco || '-', x.video || '-', x.lado === 'esq' ? 'esq' : '-'].join(' | ')).join('\n'))}
+        <label class="f">Vencedores: as posições na lista de cartas, na ordem da revelação (ex.: 2, 4 · um sorteio para cada)<input class="input" id="pf-${i}-vencedores" value="${esc((p.vencedores || []).join(', '))}"><span class="small">Hoje: <b>${esc((p.vencedores || []).map(v => (p.indicados[v - 1] || {}).nome || '?').join(' e '))}</b></span></label>
+        ${f('citacao', 'Citação no cartaz do vencedor (opcional)', 'area', p.citacao || '')}</div></div>`; }).join('');
     return `<div class="card"><h2>Agenda e cenas</h2>
         <p class="small">O conteúdo do deck do townhall, <b>em inglês</b> (como no deck original; no celular, as dinâmicas Conexões e Sucesso seguem o idioma de cada pessoa). Cada seção é uma cena do roteiro; o que você salvar aqui vai para o telão e os celulares. <span class="mono">*Asteriscos*</span> marcam as palavras em destaque. Nas listas, uma linha por item, com as colunas separadas por <span class="mono"> | </span>.</p>
         <div class="subtabs" style="margin-top:10px;flex-wrap:wrap">${Object.keys(CENA_FORM).map(k => `<button class="${k === sec ? 'on' : ''}" data-act="cenaSec" data-sec="${k}">${esc(CENA_FORM[k][0])}</button>`).join('')}</div></div>
@@ -1797,6 +1885,8 @@
       case 'setBlock': return run(() => act('setBlock', { block: el.dataset.block }));
       case 'setScene': return run(() => act('setScene', { scene: el.dataset.scene }));
       case 'toggleMutual': return run(() => act('settings', { settings: { showMutualOnScreen: el.checked } }));
+      case 'ppFilter': A.ppF = el.value; return render(true);
+      case 'toggleCheckinCounts': return run(() => act('settings', { settings: { checkinCounts: el.checked } }));
       case 'resetConnections': return confirmRun('Reiniciar as Conexões? Apaga duplas, avaliações e resultados. Os check-ins ficam.', () => resetScope('connections'), 'Conexões reiniciadas');
       case 'resetOpen': return resetDialog();
       case 'resetOne': { // "Reiniciar este bloco", no passo aberto no Ao vivo
@@ -2032,6 +2122,7 @@
   document.addEventListener('pointerup', () => setTimeout(renderAudio, 300), true);
   document.addEventListener('input', e => {
     if (e.target.id === 'peopleQ') { A.peopleQ = e.target.value; render(true); }
+    if (e.target.id === 'ppQ') { A.ppQ = e.target.value; render(true); }
     const rs = e.target.closest('[data-rs]'); // rascunho do roteiro: nada se perde quando o painel atualiza
     if (rs) { const first = !A.stepsDraft; draftSteps()[+rs.dataset.rs][rs.dataset.f] = rs.value; if (first) render(true); }
     const ed = e.target.closest('[data-edit]'); if (ed && A.edit) A.edit[ed.dataset.edit] = ed.value;

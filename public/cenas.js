@@ -27,7 +27,8 @@ window.Cenas = (() => {
     <circle cx="80" cy="80" r="18" fill="#15181e"/><circle cx="80" cy="80" r="9" fill="#9aa2ad"/><circle cx="262" cy="80" r="19" fill="#15181e"/><circle cx="262" cy="80" r="9" fill="#9aa2ad"/></g>`;
   const FLUX = '<div class="flux"><i></i><i></i><i></i><b></b></div>';
   // rosto de quem aparece na cena: a foto de perfil (até duas, para duplas como "Giovana & Lucas") ou as iniciais
-  const faces = x => { const f = (x && x.fotos) || []; return f.length ? `<div class="avs">${f.map(u => `<div class="av foto">${f.length === 1 ? esc(ini(x.nome)) : ''}<img src="${esc(u)}" alt=""></div>`).join('')}</div>` : `<div class="av">${esc(ini(x && x.nome))}</div>`; };
+  const faces = x => x && x.boneco ? `<div class="bon"><img src="${esc(x.boneco)}" alt=""></div>` : facesApp(x);
+  const facesApp = x => { const f = (x && x.fotos) || []; return f.length ? `<div class="avs">${f.map(u => `<div class="av foto">${f.length === 1 ? esc(ini(x.nome)) : ''}<img src="${esc(u)}" alt=""></div>`).join('')}</div>` : `<div class="av">${esc(ini(x && x.nome))}</div>`; };
   document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList.contains('av')) { t.parentNode.classList.remove('foto'); t.remove(); } }, true);
 
   /* Vídeos (abertura, stakeholders, casos): o arquivo arrastado para a tela fica guardado NESTE navegador (IndexedDB). Recarregar a
@@ -123,9 +124,9 @@ window.Cenas = (() => {
   const hostsRow = (c, cls = '', label = 'WITH') => { const h = (c && c.hosts) || []; return h.length ? `<div class="hosts ${cls}">${label ? `<small>${label}</small>` : ''}${h.map(x => `<div class="host"><div class="av ${x.foto ? 'foto' : ''}">${esc(ini(x.nome))}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}</div><b>${esc(x.nome)}</b></div>`).join('')}</div>` : ''; };
   const who = c => `<div class="cn-chips">${c.quem ? chip(`With <b>${esc(c.quem)}</b>`, c.ato ? ACT_C[c.ato.k] : '') : ''}</div>`; // (sem os minutos do bloco)
   // Capa de bloco: o ato, o nome do bloco em letras do logo, a frase e quem conduz (placas com a foto), com a DeLorean na estrada
-  const cover = (c, { title, sub = '', label = 'WITH', note = '' }) => `<div class="cv"><div class="cv-txt">${head(c)}<i class="cv-arrow"></i>
+  const cover = (c, { title, sub = '', subHtml = '', label = 'WITH', note = '' }) => `<div class="cv"><div class="cv-txt">${head(c)}<i class="cv-arrow"></i>
       <h1 class="cv-title ${plain(title).length > 22 ? 'long' : ''}"><span class="bttf">${esc(plain(title))}</span></h1>
-      ${sub ? `<p class="cv-sub">${esc(sub)}</p>` : ''}${hostsRow(c, 'stack cv-hosts', label)}${note ? `<div class="cv-note">${note}</div>` : ''}</div>
+      ${sub ? `<p class="cv-sub">${esc(sub)}</p>` : ''}${subHtml}${hostsRow(c, 'stack cv-hosts', label)}${note ? `<div class="cv-note">${note}</div>` : ''}</div>
     <div class="carbox cv-car"><canvas class="car3d" data-car></canvas></div></div>`;
   function coverLive(first) { // a DeLorean da capa fica carregada e soltando faíscas
     if (!first) return;
@@ -247,7 +248,7 @@ window.Cenas = (() => {
       const html = `<span class="w ${on ? 'fire' : ''}" style="--i:${i++}">${esc(w.replace(/\*/g, ''))}</span>`; if (close) on = false; return html;
     }).join(' ');
     return `${head(c)}<div class="bv-quote">${words}</div>
-      <div class="bv-people">${(c.pessoas || []).map(p => `<div class="cn-person">${faces(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.papel)}</small></div></div>`).join('')}</div>
+      <div class="bv-people">${(c.pessoas || []).map(p => `<div class="cn-person">${faces(p)}<div><b>${esc(p.nome)}</b></div></div>`).join('')}</div>
       ${strip(c.faixa)}`;
   }
 
@@ -620,16 +621,18 @@ window.Cenas = (() => {
 
   /* ================= RECONHECIMENTO 2026 ================= */
   const winnerOf = p => (p.vencedor === undefined ? null : p.indicados[p.vencedor] || null);
+  const winnersOf = p => (p.vencedores || (p.vencedor === undefined ? [] : [p.vencedor])).map(j => p.indicados[j]).filter(x => x && x.nome);
   function vReconhecimento(c) {
     const l = c.live, n = c.premios.length, done = c.premios.filter(p => p.feito).length;
     if (l.fase === 'intro') return `<div class="rc-intro">${FLUX}${head(c)}<div class="rc-lines">${(c.abertura || []).map((t, i) => `<span style="--i:${i}">${fire(t)}</span>`).join('')}</div><p class="rc-sub" style="--i:${(c.abertura || []).length}">${esc(c.aberturaSub)}</p>${hostsRow(c, 'center')}</div>`;
     if (l.fase === 'vozes') return vRcVozes(c);
+    if (l.fase === 'estags') return vRcEstags(c);
     if (l.fase === 'premios') return `<div class="rc-board"><div class="cn-top"><div>${head(c, 'Live ceremony')}<h1 class="cn-h1">${fire(c.premiosTitulo)}</h1></div><div class="tcbox" style="--c:var(--yellow)"><b>${done} / ${n}</b><span>AWARDS REVEALED</span></div></div>
-        <div class="rc-env n${n}">${c.premios.map((p, i) => { const w = p.feito && winnerOf(p); return w ? `<div class="env done" style="--i:${i}"><div class="k">${esc(p.n.toUpperCase())}</div>${faces(w)}<b>${esc(w.nome)}</b><small>${esc(w.projeto)}</small><span class="tag">REVEALED</span></div>`
+        <div class="rc-env n${n}">${c.premios.map((p, i) => { const ws = p.feito ? winnersOf(p) : [], w = ws[0]; return w ? `<div class="env done${ws.length > 1 ? ' duo' : ''}" style="--i:${i}"><div class="k">${esc(p.n.toUpperCase())}</div><div class="ws">${ws.map(w => `<div class="w1"><div class="fx">${faces(w)}</div><b>${esc(w.nome)}</b>${w.projeto ? `<small>${esc(w.projeto)}</small>` : ''}</div>`).join('')}</div><span class="tag">REVEALED</span></div>`
           : `<div class="env" style="--i:${i}"><div class="seal"><svg viewBox="0 0 24 24">${ICO[p.ic] || ICO.i}</svg></div><div class="k">${esc(p.k)}</div><b>${esc(p.n)}</b><small>SEALED</small></div>`; }).join('')}</div>
         ${c.exemplo ? '<div class="rc-dummy">EXAMPLE NAMES · NOT FINAL NOMINATIONS</div>' : ''}</div>`;
     if (l.fase === 'hall') return `<div class="rc-hall">${head(c, `${c.kicker} · Grand finale`)}<div class="hof-t"><span class="bttf">${esc(c.hallTitulo)}</span></div><p class="cn-sub">${esc(c.hallSub)}</p>
-        <div class="rc-hof n${n}">${c.premios.map((p, i) => { const w = p.feito && winnerOf(p); return `<div class="hc ${w ? '' : 'pending'}" style="--i:${i}"><div class="k">${esc(p.k)}</div><h4>${esc(p.n)}</h4>${w ? faces(w) : '<div class="av">?</div>'}<b>${w ? esc(w.nome) : 'To be revealed'}</b><small>${w ? esc(w.projeto) : '&nbsp;'}</small></div>`; }).join('')}</div></div>`;
+        <div class="rc-hof n${n}">${c.premios.map((p, i) => { const ws = p.feito ? winnersOf(p) : []; return `<div class="hc ${ws.length ? '' : 'pending'}${ws.length > 1 ? ' duo' : ''}" style="--i:${i}"><div class="k">${esc(p.k)}</div><h4>${esc(p.n)}</h4>${ws.length ? `<div class="ws">${ws.map(w => `<div class="w1"><div class="fx">${faces(w)}</div><b>${esc(w.nome)}</b>${w.projeto ? `<small>${esc(w.projeto)}</small>` : ''}</div>`).join('')}</div>` : '<div class="av">?</div><b>To be revealed</b><small>&nbsp;</small>'}</div>`; }).join('')}</div></div>`;
     const p = c.premios[l.premio] || c.premios[0]; // cerimônia de um prêmio
     // como o Flux Capacitor carrega: pelos aplausos (o microfone do Painel do Doc ouve a sala), pelos toques nos celulares, ou pelos dois
     const mic = c.carga !== 'toques', tap = c.carga !== 'mic';
@@ -644,11 +647,90 @@ window.Cenas = (() => {
             ${mic ? `<div class="vu" id="rcVu" title="Room sound"><span>👏 APPLAUSE</span><div class="bars">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div></div>` : ''}</div>
           <div class="gbar"><i id="rcFill"></i><span>1.21 GW</span></div><div class="gnum"><b id="rcNum">0.00</b> GIGAWATTS</div></div>
         <svg class="rc-bolt" id="rcBolt"></svg>
-        <div class="rc-win" id="rcWin"><div class="wk" id="rcWk"></div><div class="wav" id="rcWav"></div><div class="wn"><span class="bttf" id="rcWn"></span></div><div class="wp" id="rcWp"></div><div class="wc" id="rcWc"></div></div>
+        <div class="ia-theater rc-th" id="rcVidTh"><div class="tv"><video playsinline preload="auto"></video><div class="cap"><b></b><span></span></div><div class="wtag"><small></small><div class="wtn"></div></div><button type="button" class="skip">Skip →</button></div></div><div class="rc-win" id="rcWin"><div class="wk" id="rcWk"></div><div class="wav" id="rcWav"></div><div class="wn"><span class="bttf" id="rcWn"></span></div><div class="wp" id="rcWp"></div><div class="wc" id="rcWc"></div></div>
       </div>`;
   }
   // o fim do bloco: o recado em vídeo dos stakeholders. Cada um é uma carta; abrir a carta toca o vídeo em tela cheia
   // (como os casos do How AI Helped Us) e, quando ele acaba, a carta fica marcada como vista
+  // ===== 5ª categoria (só neste arquivo): The Hoverboard Award, para os estagiários. Vem depois dos stakeholders.
+  // A capa do prêmio (raio) → o vídeo da turma → cada estagiário chega grande, de corpo inteiro, e desce para o hoverboard dele na foto da turma.
+  const HOVER = '<svg class="est-hb" viewBox="0 0 420 110" aria-hidden="true"><defs><linearGradient id="hbG" x1="0" x2="1"><stop offset="0" stop-color="#ff3fa4"/><stop offset=".55" stop-color="#ff6fc0"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient><radialGradient id="hbP"><stop offset="0" stop-color="#9ffcff"/><stop offset=".45" stop-color="#22e3ff" stop-opacity=".85"/><stop offset="1" stop-color="#22e3ff" stop-opacity="0"/></radialGradient></defs>'
+    + '<ellipse class="pad" cx="105" cy="86" rx="62" ry="16" fill="url(#hbP)"/><ellipse class="pad" cx="315" cy="86" rx="62" ry="16" fill="url(#hbP)"/>'
+    + '<rect x="10" y="30" width="400" height="42" rx="21" fill="url(#hbG)" stroke="#2a0b3d" stroke-width="5"/><rect x="38" y="38" width="344" height="9" rx="4.5" fill="#fff" opacity=".35"/>'
+    + '<path d="M150 66 L190 36 L206 52 L240 30" fill="none" stroke="#ffd21f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<rect x="66" y="72" width="78" height="10" rx="5" fill="#2a0b3d"/><rect x="276" y="72" width="78" height="10" rx="5" fill="#2a0b3d"/></svg>';
+  function vRcEstags(c) {
+    const e = c.estagiarios || {}, g = e.pessoas || [];
+    return `<div class="rc-est" id="rcEst" data-est="${esc(c.live.est || 'titulo')}">
+      <div class="est-cover">${head(c, e.kicker)}${e.pre ? `<div class="est-pre">${esc(e.pre)}</div>` : ''}${HOVER}
+        <div class="hof-t est-t"><span class="bttf">${esc(e.titulo)}</span></div><p class="rc-sub est-sub">${fire(e.sub)}</p></div>
+      <div class="est-turma"><div class="est-top">${head(c, `${e.kicker} · ${e.titulo}`)}<h1 class="cn-h1">${fire(e.turmaTitulo)}</h1><p class="cn-sub">${fire(e.turmaSub)}</p></div>
+        <div class="est-stage"><div class="est-line n${g.length}" id="estLine">${g.map((x, j) => `<div class="est-p" data-j="${j}" style="--j:${j}"><div class="est-fig"><img src="${esc(x.foto)}" alt=""></div><div class="est-board"></div><div class="est-name">${esc(x.nome)}</div></div>`).join('')}</div>
+          <div class="est-spot" id="estSpot"><div class="est-glow"></div><div class="est-trail"><i></i><i></i></div><div class="est-big"><img alt=""></div><div class="est-who"><div class="est-n"></div><div class="est-nm"><span class="bttf"></span></div><div class="est-k">${esc(e.cargo || 'INTERN · CLASS OF 2026')}</div></div></div></div></div>
+      <div class="ia-theater rc-th est-th" id="estTh"><div class="tv"><video playsinline preload="auto"></video><div class="cap"><b>${esc(e.videoTitulo || e.titulo)}</b><span>${esc(e.videoTag || 'INTERNS 2026')}</span></div>${e.videoNome ? `<div class="est-tag"><span class="bttf">${esc(e.videoNome)}</span></div>` : ''}<button type="button" class="skip">Skip →</button></div></div></div>`;
+  }
+  function rcEstags(c, first) {
+    const box = $('#rcEst'); if (!box) return;
+    const e = c.estagiarios || {}, est = c.live.est || 'titulo', th = $('#estTh'), tv = th.querySelector('video');
+    const go = to => hooks.emit && hooks.emit('cena:cmd', { kind: 'reconhecimento', action: 'estags', est: to });
+    if (first) {
+      L.est = null;
+      if (e.video) tv.src = e.video;
+      tv.addEventListener('play', () => hooks.duck && hooks.duck(true));
+      ['pause', 'ended'].forEach(t => tv.addEventListener(t, () => hooks.duck && hooks.duck(false)));
+      tv.addEventListener('ended', () => { if ((cena()?.live || {}).est === 'video') go('turma'); });
+      th.querySelector('.skip').addEventListener('click', () => go('turma'));
+    }
+    if (L.est === est) return;
+    L.est = est; box.dataset.est = est;
+    const tag = th.querySelector('.est-tag'); if (tag) tag.classList.remove('on');
+    if (est !== 'video') { th.classList.remove('on'); tv.pause(); }
+    if (est === 'titulo') { L.estTok = (L.estTok || 0) + 1; flash(); sfx('thunder'); later(900, () => sfx('hum', 3)); }
+    if (est === 'video') {
+      th.classList.add('on'); tv.currentTime = 0; tv.muted = false;
+      later(2600, () => { if (L.est === 'video' && tag) tag.classList.add('on'); }); // o nome entra quando a câmera já abriu, em cima, longe dos rostos
+      tv.play().catch(() => { tv.muted = true; tv.play().catch(() => {}); });
+    }
+    if (est !== 'turma' && est !== 'grupo') return;
+    const ps = $$('#estLine .est-p'), spot = $('#estSpot'), tok = (L.estTok = (L.estTok || 0) + 1), ok = () => L.estTok === tok && box.isConnected;
+    const dropFlyers = () => document.querySelectorAll('.est-fly').forEach(n => n.parentNode && n.parentNode.removeChild(n));
+    const land = (el, quiet) => {
+      el.classList.add('in'); if (quiet) return;
+      const r = el.querySelector('.est-board').getBoundingClientRect(); confetti(70, (r.left + r.width / 2) / innerWidth, r.top / innerHeight);
+    };
+    if (est === 'grupo') { // → durante as chegadas: todo mundo já no lugar
+      spot.classList.remove('on'); dropFlyers(); ps.forEach(el => land(el, true)); box.classList.add('done'); return;
+    }
+    ps.forEach(el => el.classList.remove('in')); box.classList.remove('done'); spot.classList.remove('on'); dropFlyers();
+    flash(); sfx('thunder');
+    const D = 2400, T0 = 1400;
+    ps.forEach((el, j) => {
+      const x = (e.pessoas || [])[j] || {}, t0 = T0 + j * D;
+      later(t0, () => { // chega grande no centro, com o nome
+        if (!ok()) return;
+        spot.querySelector('.est-big img').src = x.foto;
+        spot.querySelector('.est-nm .bttf').textContent = x.nome;
+        spot.querySelector('.est-n').textContent = `${String(j + 1).padStart(2, '0')} / ${String(ps.length).padStart(2, '0')}`;
+        spot.classList.remove('on'); void spot.offsetWidth; spot.classList.add('on'); flash(); sfx('blip');
+      });
+      later(t0 + 1650, () => { // desce para o hoverboard dele na foto da turma
+        if (!ok()) return;
+        const from = spot.querySelector('.est-big img').getBoundingClientRect(), to = el.querySelector('.est-fig img').getBoundingClientRect();
+        const fly = document.createElement('img'); fly.className = 'est-fly'; fly.src = x.foto;
+        Object.assign(fly.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+        document.body.appendChild(fly); spot.classList.remove('on');
+        const dx = to.left - from.left, dy = to.top - from.top, s = to.height / from.height;
+        const done = () => { if (fly.parentNode) fly.parentNode.removeChild(fly); };
+        fly.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }], { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' })
+          .finished.then(() => { done(); if (ok()) land(el); }, done);
+      });
+    });
+    later(T0 + ps.length * D + 400, () => {
+      if (!ok()) return;
+      box.classList.add('done'); flash(); sfx('thunder');
+      [.15, .5, .85].forEach((q, i) => later(i * 260, () => confetti(180, q, .5)));
+    });
+  }
   const vozKey = i => 'voz-' + i;
   function vRcVozes(c) {
     const v = c.vozes || [];
@@ -734,7 +816,7 @@ window.Cenas = (() => {
   // a carta vira e mostra quem foi reconhecido
   function rcFlip(el, w) {
     if (!el || !w || el.classList.contains('flip')) return;
-    const f = el.querySelector('.front'); f.querySelector('.ph').innerHTML = faces(w); f.querySelector('b').textContent = w.nome; f.querySelector('small').textContent = w.projeto;
+    const f = el.querySelector('.front'), ph = f.querySelector('.ph'); ph.innerHTML = faces(w); if (w.boneco) { ph.classList.add('boneco'); ph.innerHTML = `<img src="${esc(w.boneco)}" alt="">`; } else if (w.caric) { const cv = document.createElement('video'); cv.muted = true; cv.loop = true; cv.playsInline = true; cv.preload = 'auto'; cv.addEventListener('loadeddata', () => { ph.classList.add('caric'); ph.replaceChildren(cv); cv.play().catch(() => {}); }, { once: true }); cv.src = w.caric; } f.querySelector('b').textContent = w.nome; f.querySelector('small').textContent = w.projeto;
     el.classList.add('in', 'flip');
   }
   function rcCharge(v, nivel) {
@@ -757,24 +839,68 @@ window.Cenas = (() => {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = `<path d="${d}"/><path d="M${x + (Math.random() - .5) * 60} ${y * .35} L${x + W * .11} ${y * .55} L${x + W * .09} ${y * .7}" style="stroke-width:3"/>`;
     svg.style.opacity = 1; let f = 0; const fl = every(70, () => { svg.style.opacity = f % 2 ? 0 : 1; if (++f > 7) { clearInterval(fl); svg.style.opacity = 0; } });
     sfx('thunder'); later(120, () => sfx('thunder')); flash(); cer.classList.add('shake'); later(600, () => cer.classList.remove('shake'));
-    $$('#rcNoms .nom').forEach(el => { el.classList.remove('hot'); el.classList.add(el === card ? 'win' : 'out'); });
-    const c = cena(), p = c && c.premios[c.live.premio]; if (p) later(180, () => { rcFlip(card, winnerOf(p)); sfx('reveal'); });
+    $$('#rcNoms .nom').forEach(el => { el.classList.remove('hot'); el.classList.add(el === card ? 'win' : el.classList.contains('prev') ? 'prev' : 'out'); });
+    const c = cena(), p = c && c.premios[c.live.premio]; if (p && !(winnerOf(p) || {}).video) later(180, () => { rcFlip(card, winnerOf(p)); sfx('reveal'); });
   }
+  // (só neste arquivo) o vencedor com bonequinho e vídeo: o raio cai → o vídeo dele → a carta vira com o bonequinho → o cartaz com ele de corpo inteiro
   function rcWinner(c, p, fresh) {
     const w = winnerOf(p), o = $('#rcWin'); if (!w || !o) return;
-    $('#rcWk').textContent = `AND THE ${p.n.toUpperCase()} AWARD GOES TO…`; $('#rcWav').innerHTML = faces(w); $('#rcWn').textContent = w.nome; $('#rcWp').textContent = w.projeto.toUpperCase();
-    const cards = $$('#rcNoms .nom');
-    cards.forEach((el, j) => { el.classList.remove('hot'); el.classList.add(j === p.vencedor ? 'win' : 'out'); });
-    rcFlip(cards[p.vencedor], w); $('#rcCer').classList.remove('dim');
-    if (!fresh) { o.classList.add('on'); $('#rcLed').textContent = w.nome.toUpperCase(); $('#rcWc').textContent = `“${p.citacao}”`; return; }
-    scramble($('#rcLed'), w.nome.toUpperCase(), 900);
-    later(300, () => confetti(200, .5, .45));
-    later(2600, () => { // a carta virada já mostrou quem é: agora o cartaz grande, com a citação
-      if (!$('#rcCer') || $('#rcCer').dataset.passo !== 'vencedor') return;
-      o.classList.add('on'); sfx('fanfare'); confetti(160, .19, .78); later(500, () => confetti(160, .81, .78));
-      later(900, () => typeTo($('#rcWc'), `“${p.citacao}”`, 35));
+    $('#rcWk').textContent = `AND THE ${p.n.replace(/^the\s+/i, '').toUpperCase()} AWARD ${(p.ja || []).length ? 'ALSO ' : ''}GOES TO…`;
+    $('#rcWav').innerHTML = w.boneco ? `<img class="wb" src="${esc(w.boneco)}" alt="">` : faces(w); o.classList.toggle('boneco', !!w.boneco);
+    if (w.boneco) { const ws = String(w.nome).trim().split(/\s+/), cut = Math.max(1, Math.floor(ws.length / 2)); o.querySelector('.wn').innerHTML = [ws.slice(0, cut), ws.slice(cut)].filter(x => x.length).map((x, k) => `<span class="bttf"${k ? '' : ' id="rcWn"'}>${esc(x.join(' '))}</span>`).join(''); } else o.querySelector('.wn').innerHTML = `<span class="bttf" id="rcWn">${esc(w.nome)}</span>`; // o nome bem grande, em 2 linhas $('#rcWp').textContent = w.projeto.toUpperCase();
+    const cards = $$('#rcNoms .nom'), card = cards[p.vencedor];
+    cards.forEach((el, j) => { el.classList.remove('hot'); el.classList.add(j === p.vencedor ? 'win' : el.classList.contains('prev') ? 'prev' : 'out'); });
+    $('#rcCer').classList.remove('dim');
+    if (!fresh) { rcFlip(card, w); o.classList.add('on'); $('#rcLed').textContent = w.nome.toUpperCase(); $('#rcWc').textContent = p.citacao ? `“${p.citacao}”` : ''; return; }
+    const here = () => $('#rcCer') && $('#rcCer').dataset.passo === 'vencedor';
+    const th = $('#rcVidTh'), v = th && th.querySelector('video'), withVideo = !!(w.video && th);
+    const poster = () => { // o cartaz grande, com a citação
+      if (!here() || o.classList.contains('on')) return;
+      L.rcStage = 'poster';
+      o.classList.add('on'); sfx('reveal'); confetti(160, .19, .78); later(500, () => confetti(160, .81, .78));
+      if (p.citacao) later(900, () => typeTo($('#rcWc'), `“${p.citacao}”`, 35));
+    };
+    const flip = () => { // a carta vira: aqui aparece quem ganhou
+      if (!here() || L.rcStage === 'flip' || L.rcStage === 'poster') return;
+      L.rcStage = 'flip';
+      if (th) { th.classList.remove('on'); v.pause(); }
+      rcFlip(card, w); sfx('reveal'); flash();
+      scramble($('#rcLed'), w.nome.toUpperCase(), 900);
+      later(300, () => confetti(200, .5, .45));
+      later(2600, poster);
+    };
+    L.rcPoster = poster; L.rcFlipNow = flip; L.rcStage = withVideo ? 'video' : null;
+    if (!withVideo) return flip();
+    // o vídeo primeiro: a carta continua virada até ele acabar
+    if (v.getAttribute('src') !== w.video) v.src = w.video;
+    th.querySelector('.cap b').textContent = p.n; th.querySelector('.cap span').textContent = `THE 2026 AWARD FOR ${p.k}`;
+    const tag = th.querySelector('.wtag'); // o nome dele no canto, durante o vídeo
+    if (tag) { tag.classList.remove('on'); tag.classList.toggle('left', w.lado === 'esq'); tag.querySelector('small').textContent = `${p.n.toUpperCase()} · WINNER`; const ws = String(w.nome).trim().split(/\s+/), cut = Math.max(1, Math.floor(ws.length / 2)); tag.querySelector('.wtn').innerHTML = [ws.slice(0, cut), ws.slice(cut)].filter(x => x.length).map(x => `<span class="bttf">${esc(x.join(' '))}</span>`).join(''); }
+    v.onended = flip; th.querySelector('.skip').onclick = flip;
+    v.onplay = () => hooks.duck && hooks.duck(true); v.onpause = () => hooks.duck && hooks.duck(false);
+    later(700, () => {
+      if (!here() || L.rcStage !== 'video') return;
+      v.currentTime = 0; v.muted = false; th.classList.add('on');
+      later(1500, () => { if (L.rcStage === 'video' && tag) tag.classList.add('on'); });
+      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
     });
   }
+  // → no passador durante a revelação de um vencedor com vídeo: vídeo → carta → cartaz, um passo por vez
+  window.__rcSkip = () => {
+    const cer = $('#rcCer'), cc = cena(); if (!cer || cer.dataset.passo !== 'vencedor' || !cc) return false;
+    const p = cc.premios[cc.live.premio], w = p && winnerOf(p);
+    if (!w || !w.video || $('#rcWin').classList.contains('on')) return false;
+    if (L.rcStage === 'video' && L.rcFlipNow) L.rcFlipNow(); else if (L.rcPoster) L.rcPoster();
+    return true;
+  };
+  // → no passador durante o sorteio: o holofote para na carta do vencedor e o raio cai na hora
+  window.__rcStrikeNow = () => {
+    const cer = $('#rcCer'), cc = cena(); if (!cer || cer.dataset.passo !== 'sorteio' || !cc) return false;
+    const p = cc.premios[cc.live.premio], el = $$('#rcNoms .nom'); if (!p || p.vencedor === undefined || !el[p.vencedor]) return false;
+    cer.dataset.passo = 'strike'; // os passos do holofote e o raio agendado conferem isso e param
+    el.forEach(x => x.classList.remove('hot')); el[p.vencedor].classList.add('hot'); if ($('#rcLed')) $('#rcLed').textContent = `NOMINEE ${p.vencedor + 1} ?`;
+    rcStrike(el[p.vencedor]); return true;
+  };
   function rcPasso(c) {
     const l = c.live, p = c.premios[l.premio], cer = $('#rcCer'); if (!p || !cer) return;
     const el = $$('#rcNoms .nom'), since = now() - l.at, idx = PASSOS.indexOf(l.passo);
@@ -788,12 +914,13 @@ window.Cenas = (() => {
       return;
     }
     p.indicados.forEach((x, j) => rcShowNom(el[j], x, false));
+    (p.ja || []).forEach(j => { if (el[j]) { rcFlip(el[j], p.indicados[j]); el[j].classList.add('prev'); } }); // o 1º vencedor do prêmio continua à mostra
     if (l.passo === 'carga') { if (since < 800) sfx('hum', 6); return rcCharge(l.carga, l.nivel); }
     rcCharge(1);
     if (l.passo === 'sorteio') { // o holofote passa pelas cartas viradas cada vez mais devagar até parar na do vencedor; pausa; raio; a carta vira
       const n = el.length, win = p.vencedor, total = l.sorteioMs || 8600, strikeAt = total - 900, limit = strikeAt - 1300, seq = [];
       let t = 0, d = 55, k = Math.floor(l.at / 7) % n;
-      for (;;) { seq.push([t, k % n]); if (t >= limit * .78 && k % n === win) break; k++; d = Math.min(560, d * 1.075); t += d; }
+      for (;;) { if ((p.ja || []).includes(k % n)) { k++; continue; } seq.push([t, k % n]); if (t >= limit * .78 && k % n === win) break; k++; d = Math.min(560, d * 1.075); t += d; }
       const scale = Math.min(1, limit / Math.max(1, t));
       if (since < 400) { sfx('thunder'); flash(); sfx('roll', limit / 1000); }
       for (const [at, j] of seq) later(at * scale - since, () => { if (cer.dataset.passo !== 'sorteio') return; el.forEach(x => x.classList.remove('hot')); el[j].classList.add('hot'); $('#rcLed').textContent = `NOMINEE ${j + 1} ?`; sfx('key', j); });
@@ -804,6 +931,7 @@ window.Cenas = (() => {
   }
   function mReconhecimento(c, first) {
     const l = c.live, p = L.rc || {};
+    if (l.fase === 'estags') rcEstags(c, first);
     if (l.fase === 'vozes') { // o recado dos stakeholders: as cartas entram uma a uma; a carta aberta toca o vídeo
       if (first) { rcWireVozes(c); later(300, () => sfx('reveal')); rcVozes(c); }
       else if (p.voz !== l.voz || p.vozVistas !== (l.vozVistas || []).join()) { rcVozes(c); if (l.voz >= 0 && p.voz !== l.voz) sfx('blip'); }
@@ -813,7 +941,11 @@ window.Cenas = (() => {
     if (l.fase === 'intro' && first) later(700, () => sfx('hum', 3));
     if (l.fase === 'cerimonia' && (first || p.passo !== l.passo || p.at !== l.at)) rcPasso(c);
     else if (l.fase === 'cerimonia' && l.passo === 'carga') rcCharge(l.carga, l.nivel);
-    L.rc = { passo: l.passo, at: l.at, voz: l.voz, vozVistas: (l.vozVistas || []).join(), vozPaused: l.vozPaused };
+    // o Painel do Doc pediu "pular" (no HTML, a seta →): no sorteio o raio cai já; com o vídeo do vencedor tocando, vídeo → carta → cartaz
+    if (!first && l.pular && p.pular !== undefined && l.pular !== p.pular && l.fase === 'cerimonia') {
+      if (l.passo === 'sorteio') window.__rcStrikeNow && window.__rcStrikeNow(); else if (l.passo === 'vencedor') window.__rcSkip && window.__rcSkip();
+    }
+    L.rc = { passo: l.passo, at: l.at, voz: l.voz, vozVistas: (l.vozVistas || []).join(), vozPaused: l.vozPaused, pular: l.pular || 0 };
   }
 
   /* ================= INTERVALO ================= */
@@ -881,6 +1013,15 @@ window.Cenas = (() => {
       L.vsVideoAt = c.live.video?.at;
       playback();
     }
+  }
+
+  /* ================= ENCERRAMENTO =================
+   * Depois da Visão 2027: só a capa do capítulo que fecha o townhall, com quem conduz (Claudia, Fermín e Resck) e a frase final
+   * embaixo do título (o trecho entre *asteriscos* vem no estilo do logo do filme). */
+  function vEncerramento(c) {
+    const [a = '', hi = '', b = ''] = String(c.frase || '').split('*');
+    const frase = `${esc(a)}${hi ? `<span class="bttf">${esc(hi.trim())}</span>` : ''}${esc(b)}`;
+    return cover(c, { title: c.titulo, subHtml: c.frase ? `<p class="cv-sub en-frase">${frase}</p>` : '' });
   }
 
   /* ================= CAPA DO BLOCO JORNADA 2026 =================
@@ -1084,8 +1225,8 @@ window.Cenas = (() => {
         <div class="uv-gains"><div><strong>+14 pp</strong>BR</div><div><strong>+10 pp</strong>RP</div></div>
       </section>`;
   }
-  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
-  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
+  const VIEW = { abertura: vAbertura, agenda: vAgenda, boasvindas: vBoasvindas, encerramento: vEncerramento, nuvem: vNuvem, plano26: vPlano26, capajornada: vCapaJornada, sucessocapa: vSucessoCapa, capasucesso: vCapaSucesso, sucfim: vSucFim, almanaque: vAlmanaque, ia26: vIa26, univoice: vUniVoice, reconhecimento: vReconhecimento, intervalo: vIntervalo, visao: vVisao, mph: vMph };
+  const LIVE = { abertura: mAbertura, agenda: mAgenda, boasvindas: mBoasvindas, encerramento: (c, first) => coverLive(first), capasucesso: mCapaSucesso, nuvem: mNuvem, plano26: mPlano26, capajornada: (c, first) => coverLive(first), sucessocapa: (c, first) => coverLive(first), univoice: (c, first) => { coverLive(first && !c.live.resultados); if (first && c.live.resultados) { sfx('whoosh'); later(350, () => sfx('reveal')); } }, sucfim: mSucFim, almanaque: mAlmanaque, ia26: mIa26, reconhecimento: mReconhecimento, visao: mVisao, mph: mMph, intervalo: tIntervalo };
   // o que obriga a desenhar a cena de novo (o conteúdo, ou a fase do reconhecimento); o resto é atualização por cima
   function signature(c) {
     const { live, ...content } = c;
@@ -1136,10 +1277,10 @@ window.Cenas = (() => {
   // No vídeo de abertura o fundo fica bem escuro e sem raios (calm); nas cenas com texto, um pouco mais escuro (dim);
   // no intervalo, nas capas dos blocos e nos 88 MPH, com o céu vivo.
   const calm = state => { const c = state && state.cena; return !!c && c.kind === 'abertura'; };
-  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'capajornada', 'sucessocapa'].includes(c.kind); };
+  const dim = state => { const c = state && state.cena; return !!c && !['intervalo', 'mph', 'abertura', 'visao', 'encerramento', 'capajornada', 'sucessocapa'].includes(c.kind); };
   // nome para os circuitos de tempo da transição e a frase do deck
   const TR = { abertura: ['circuits', 'Roads? Where we\'re going, we don\'t need roads.'], agenda: ['circuits', 'Set the time circuits.'], boasvindas: ['clock', 'Doc gathers the crew.'], nuvem: ['circuits', 'The crew has something to say.'], plano26: ['clock', 'First, where we said we would go.'], capajornada: ['speed', 'Our year, month by month.'], ia26: ['fuel', 'Fasten your seatbelts.'], sucessocapa: ['speed', 'Your future is whatever you make it.'], capasucesso: ['speed', 'Set the time machine.'], sucfim: ['speed', 'Your future hasn\'t been written yet.'], almanaque: ['speed', 'Our year, month by month.'], reconhecimento: ['clock', 'The lightning is coming.'],
-    intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], mph: ['speed', 'Hold on…'] };
+    intervalo: ['fuel', 'Mr. Fusion recharging.'], visao: ['speed', 'Where we\'re going…'], encerramento: ['clock', 'To be continued…'], mph: ['speed', 'Hold on…'] };
   const info = state => { const c = state && state.cena; if (!c) return null; const t = TR[c.kind] || TR.agenda; return { id: 'cena:' + c.kind, type: 'cena', name: plain(c.name), tr: { kind: t[0], ms: 3600, quote: [t[1], `${c.ato ? c.ato.n + ' · ' + c.ato.nome : 'CDIO HC + BPC · 2026 Townhall'}`] } }; };
   return { html, mount, update, unmount, tick, pulse, calm, dim, info, confetti, prepareOpening,
     videos: () => ({ ...Vid.has, 'suc-abertura': !!opening?.local }) };

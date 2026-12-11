@@ -35,7 +35,9 @@
   const ledNow = (sec = false) => { const d = new Date(serverNow()); return `${MONTHS[d.getMonth()]} ${pad(d.getDate())} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}${sec ? ':' + pad(d.getSeconds()) : ''}`; };
   const ERA_EN = { presente: 'PRESENT', passado: 'PAST', futuro: 'FUTURE' };
   const roundEra = r => { const e = (S.state && S.state.conn.eras[ERA_KEYS[(Math.max(1, r) - 1) % 3]]) || { key: '', label: '', year: '', led: '' }; return { ...e, label: ERA_EN[e.key] || e.label }; };
-  const flash = () => { const f = $('#skyFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
+  // Algo em tela cheia por cima do cenário (a Estratégia 2027, um vídeo, a cabine dos créditos): sem raios, faíscas nem os sons deles
+  const covered = () => { const c = document.body.classList; return c.contains('vs-open') || c.contains('video-running') || c.contains('cab-on'); };
+  const flash = () => { if (covered()) return; const f = $('#skyFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
 
   // Spotify neste telão (ver "Spotify: este telão vira um aparelho" mais abaixo)
   const SPT = { tok: null, exp: 0, waiters: [], player: null, loading: false, id: null, err: '', vol: null, ducked: null, retry: null };
@@ -143,12 +145,25 @@
     { // cada raio no carro tem som: a carga (alguém fez o check-in, chegou uma resposta), as faíscas e a arrancada
       const car = S.car, fx = (n, a) => { if (window.Trilha) Trilha.sfx(n, a); };
       const charge = car.charge.bind(car), spark = car.spark.bind(car), warp = car.doWarp.bind(car);
-      car.charge = e => { charge(e); fx('zap', e); };
-      car.spark = () => { spark(); fx('crackle'); };
+      car.charge = e => { charge(e); if (!covered()) fx('zap', e); };
+      car.spark = () => { if (covered()) return; spark(); fx('crackle'); };
       car.doWarp = () => { const go = car.warp < 0; warp(); if (go) fx('warp', 1.3); };
     }
     if (key === 'welcome') setEnergy(S.state.counts.checkedIn / Math.max(1, S.state.counts.total), false);
     if (key === 'roundEnd') { setEnergy(1, false); setTimeout(() => S.car && S.car.doWarp(), 500); }
+  }
+  // O carro do check-in carrega até 100% (o número sobe até o total) em ~1,8 s; depois o telão segue para o passo que o Doc pôs no ar
+  function fillToEnd() {
+    S.filling = true;
+    const el = $('#count'), total = S.state.counts.total, from = Math.min(total, Number(el && el.textContent) || S.state.counts.checkedIn), n = Math.max(1, total - from);
+    const T = 1800, t0 = performance.now(); let last = from;
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - t0) / T), v = Math.round(from + (total - from) * (1 - Math.pow(1 - k, 2)));
+      if (v !== last) { last = v; const c = $('#count'); if (c) c.textContent = v; setEnergy(v / Math.max(1, total), true); }
+      if (k < 1) return requestAnimationFrame(tick);
+      setTimeout(() => { S.filling = false; S.filled = blockInfo(S.state).id !== 'welcome'; render(); }, n > 0 ? 900 : 0); // um instante com o tanque cheio
+    };
+    requestAnimationFrame(tick);
   }
   // faíscas contínuas no carro (mais energia, mais faíscas)
   setInterval(() => { if (S.car && !document.hidden && S.energy > 0 && Math.random() < S.energy * .7) S.car.spark(); }, 700);
@@ -405,16 +420,26 @@
     const now = Date.now(); if (now - (S.kbAt || 0) < 300) return; S.kbAt = now;            // passador com "repique" não pula dois passos
     if (S.blank) { setBlank(false); return kbHud('▶ Back on screen'); }                     // como no PowerPoint: com a tela apagada, a primeira tecla só acende
     if (!S.clicker) { S.clicker = true; kbHud('Clicker connected · ▶ next · ◀ back · B black screen', false, 3200); }
+    if (k === 'next' && rcPular()) return;
     if (S.socket && S.socket.connected) S.socket.emit('telao:key', { k }); else kbHud('No connection to the server', true);
   });
+  // Reconhecimento (como no HTML do bloco): o ▶ do passador durante o sorteio faz o raio cair já; com o vídeo do vencedor tocando,
+  // vai do vídeo para a carta virada e dela para o cartaz. Só depois o ▶ segue para o próximo passo do Painel do Doc.
+  function rcPular() {
+    const st = S.state, c = st && st.block === 'cena' && st.cena; if (!c || c.kind !== 'reconhecimento' || !S.socket || !S.socket.connected) return false;
+    const l = c.live || {}, p = l.fase === 'cerimonia' && c.premios && c.premios[l.premio]; if (!p) return false;
+    const w = p.vencedor !== undefined ? p.indicados[p.vencedor] : null, win = $('#rcWin');
+    if (l.passo !== 'sorteio' && !(l.passo === 'vencedor' && w && w.video && win && !win.classList.contains('on'))) return false;
+    S.socket.emit('cena:cmd', { kind: 'reconhecimento', action: 'pular' }); return true;
+  }
 
   /* ---------- dinâmicas no celular ----------
    * Conexões e Sucesso acontecem no app. Enquanto o celular é necessário, um selo animado (o celular vibrando) fica
-   * no canto do telão: entra grande, assenta no canto e de tempos em tempos dá uma chamada (nada em tela cheia). A nuvem de palavras e o feedback do encerramento têm o próprio chamado dentro da cena. */
+   * no canto do telão: entra grande, assenta no canto e de tempos em tempos dá uma chamada (nada em tela cheia). A nuvem de palavras tem o próprio chamado dentro da cena. */
   function phoneNeeded(st) {
     if (!st || ((st.screen && st.screen.scene) || 'auto') !== 'auto') return false;
     if (st.presentation) return sucPhase(st.presentation.live) !== 'done';               // depois de encerrar: nuvem e sorteio são no telão
-    return st.block === 'connections' || ['sucessocapa', 'capasucesso'].includes(st.cena?.kind);
+    return st.block === 'connections' || st.block === 'closing' || ['sucessocapa', 'capasucesso'].includes(st.cena?.kind);   // nos créditos: o feedback
   }
   // (o selo só entra depois que a transição do bloco termina, para a animação de entrada dele ser vista)
   function phoneTag() { const el = $('#phoneTag'), on = !!S.state && phoneNeeded(S.state) && !$('#tr').classList.contains('on'); if (el.hidden === on) el.hidden = !on; }
@@ -430,9 +455,9 @@
     const b = st.block;
     if (b === 'welcome') { // chegada: QR do app, o carro carregando a cada check-in e os circuitos de tempo do evento
       // cada pessoa escolhe o idioma, faz o login e já responde as duas perguntas da nuvem de palavras (as palavras só aparecem no passo da nuvem)
-      const w = st.words || {};
-      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE QUESTION' : '')}<div class="checkin-car">${carBox()}<div class="count"><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
-        ${w.open ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answers for the word cloud · it comes right after the welcome</div>` : ''}</div></div>`];
+      const w = st.words || {}, nums = !st.settings || st.settings.checkinCounts !== false; // os números (quantos entraram e responderam) podem ficar escondidos: Painel do Doc → Check-in
+      return ['welcome', `${logo()}<div class="rowx welcome-row">${qrBox(w.open ? 'SCAN · CHECK IN · ANSWER THE QUESTION' : '')}<div class="checkin-car">${carBox()}<div class="count"${nums ? '' : ' hidden'}><span id="count">${st.counts.checkedIn}</span><small> / ${st.counts.total} aboard</small></div>
+        ${w.open && nums ? `<div class="wcount">☁️ <b id="wAns">${w.count || 0}</b> answers for the word cloud · it comes right after the welcome</div>` : ''}</div></div>`];
     }
     if (b === 'standby') return ['logo', `${logo()}${flux()}`]; // olhos no telão: só o logo
     if (b === 'stage') { // bloco de fala: tela calma, com o título no estilo do logo do filme
@@ -447,7 +472,7 @@
         </div>`];
     }
     if (b === 'message') { const m = st.message; return ['message', `<div class="msg"><div class="e">${esc(m.emoji || '📣')}</div></div><div class="title">${esc(m.title)}</div><div class="msg"><p>${linkify(m.body)}</p></div>`]; }
-    if (b === 'closing') return ['closing', `<div class="fin" id="fin"><div class="a"><span class="bttf" id="finA">END OF THE JOURNEY</span></div><div class="b" id="finB"></div></div><div class="sub">${esc(st.event.closingText)}</div><div class="fbcall"><span>📱</span><b>ONE LAST THING: HOW WAS THE TOWNHALL?</b><i>Answer on your phone · <em id="fbCount">${(st.feedback || {}).count || 0}</em> answers so far</i></div>${credits()}`];
+    if (b === 'closing') return ['closing', window.Cabine ? Cabine.html(st) : ''];   // créditos e feedback: dentro do DeLorean (public/cabine.js)
     // conexões
     const r = c.round, era = roundEra(r), t = c.timer;
     if (c.phase === 'idle' || c.phase === 'ready') return ['prep', `<div class="kicker">CONNECTIONS</div><div class="title">TIME ROUTES</div>${flux()}${hosts()}${guests()}`];
@@ -460,17 +485,7 @@
     if (c.phase === 'results') return ['results', `<div class="kicker">THE MATCH</div><div class="title">CHECK YOUR PHONE</div><div class="sub"><b>${c.mutualCount}</b> mutual ${c.mutualCount === 1 ? 'connection' : 'connections'}</div>${c.mutualPairs && c.mutualPairs.length ? `<div class="mutual">${c.mutualPairs.map(p => `<span>${esc(p[0].split(' ')[0])} ⚡ ${esc(p[1].split(' ')[0])}</span>`).join('')}</div>` : ''}`];
     return ['logo', `${logo()}${flux()}`];
   }
-  // Créditos: os blocos do deck (produtores, frentes, local, agradecimentos) e, em seguida, o elenco: todos os nomes do check-in
-  function credits() {
-    if (!S.people) { loadPeople().then(render); return ''; }
-    const c = S.state.creditos || {}, blocos = c.blocos || [], names = S.people.map(p => p.name);
-    const dur = Math.max(40, (names.length + blocos.reduce((n, x) => n + 1 + x.l.length, 0)) * 2.2);
-    return `<div class="credits"><div class="roll" style="--dur:${dur}s">${c.titulo ? `<div class="t">${esc(c.titulo)}</div><div class="s">${esc(c.sub || '')}</div>` : ''}
-      ${blocos.map(x => `<div class="h">${esc(x.h)}</div>${x.l.map(n => `<div>${esc(n)}</div>`).join('')}`).join('')}
-      <div class="h">CAST · TIME TRAVELERS</div>${names.map(n => `<div>${esc(n)}</div>`).join('')}<div class="h">DIRECTED BY · DOC BROWN</div><div>Hill Valley, 1985</div>
-      ${c.fim ? `<div class="end">${esc(c.fim)}</div><div class="s">${esc(c.fimSub || '')}</div>` : ''}</div></div>`;
-  }
-  // O final do deck: as frases passam uma a uma por cima dos créditos e param no agradecimento
+  // O final do deck: as frases passam uma a uma no canto da cabine (os créditos rolam no holograma) e param no agradecimento
   function startFinale() {
     clearInterval(S.finT);
     const c = (S.state && S.state.creditos) || {}, lines = [...(c.final || []), [c.fim || 'THE END', c.fimSub || '']];
@@ -495,30 +510,34 @@
     const info = blockInfo(S.state), auto = ((S.state.screen && S.state.screen.scene) || 'auto') === 'auto';
     const stepTr = !S.state.step || S.state.step.transition !== false || info.type === 'message' || info.type === 'standby'; // Preparar → Roteiro: cada passo diz se entra com a transição
     const changed = !!S.blk && S.blk.id !== info.id, plays = changed && auto && stepTr && !!S.state.settings && S.state.settings.transitions !== false;
+    // Saindo do check-in sem todo mundo a bordo: o carro carrega até o fim (como se todos tivessem entrado) e só então o próximo passo entra
+    if (changed && S.blk.type === 'checkin' && !S.filled && $('#count') && S.state.counts.checkedIn < S.state.counts.total) { if (!S.filling) fillToEnd(); return; }
     if (plays) playTransition(S.blk, info);
     else if (changed) stopTransition(); // entrou direto: uma transição que ainda estivesse passando sai da frente
     S.blk = info;
     const [key, html] = sceneFor();
     const pr = S.state.presentation;
     const dk = key === 'doc' && S.state.doc ? `${S.state.doc.rev}:${S.state.doc.message ? 1 : 0}:${S.state.settings.docImageUrl || ''}:${S.state.settings.docIdleVideoUrl || ''}:${S.state.settings.docTalkVideoUrl || ''}` : ''; // nova mensagem (ou a cena começou): monta de novo
-    const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') : ''; // cena do deck no ar / conteúdo do evento
-    const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
+    const ck = key === 'cena' ? S.state.cena.kind : key === 'closing' ? JSON.stringify(S.state.creditos || '').length : key === 'welcome' || key === 'logo' ? JSON.stringify(S.state.evento || '') + (key === 'welcome' && S.state.words && S.state.words.open ? '|perguntas' : '') + (key === 'welcome' && S.state.settings && S.state.settings.checkinCounts === false ? '|semnumeros' : '') : ''; // cena do deck no ar / conteúdo do evento
+    const k = key === 'cena' ? `cena|${ck}` : `${key}|${dk}|${ck}|${pr ? pr.roomId + pr.activityId : ''}|${key === 'stage' ? JSON.stringify(S.state.stage) : ''}|${S.state.conn.round}|${S.state.conn.timer ? S.state.conn.timer.kind : ''}|${JSON.stringify(S.state.message)}|${S.state.conn.mutualCount}|${(S.state.conn.mutualPairs || []).length}|${key === 'closing' ? '' : S.people ? S.people.length : -1}|${(S.state.hosts || []).map(h => h.nome + (h.foto || '')).join() + JSON.stringify(S.state.especial || '')}`;
     if (k !== S.key) {
       if (key === 'projection' || $('#pStage')) resetProjection();
       if (window.DocCena) DocCena.unmount();
       if (window.Cenas) Cenas.unmount();
+      if (window.Cabine) Cabine.unmount();
       clearInterval(S.finT);
       S.key = k; $('#scene').innerHTML = key === 'cena' ? Cenas.html(S.state) : html;
       $('#scene').classList.toggle('projection-scene', key === 'projection' || key === 'cena');
       $('#scene').dataset.key = key;
       mountCar(key);
+      if (key === 'welcome') S.filled = false; // de volta ao check-in: na próxima saída, o carro carrega de novo
       if (key === 'doc') DocCena.mount($('#scene'), S.state);
       if (key === 'howto' && window.MatchDemo) MatchDemo.mount($('#scene'));
       if (key === 'cena') Cenas.mount($('#scene'), S.state, { car: () => S.car, remount: () => mountCar('cena'), flash, duck: on => { S.duck = !!on; applyAudio(); }, emit: (ev, data) => { if (S.socket) S.socket.emit(ev, data); }, report: () => setTimeout(report, 300) });
-      if (key === 'closing' && S.people) startFinale();
+      if (key === 'closing' && window.Cabine) Cabine.mount($('#scene'), S.state, { people: () => loadPeople().then(() => (S.people || []).map(p => p.name)), onLines: startFinale, duck: on => { S.duck = !!on; applyAudio(); }, offset: () => S.offset || 0, hold: () => $('#tr').classList.contains('on') });
       if (key === 'roundEnd' || key === 'results') flash();
       if (window.Trilha && key !== S.fxKey) { // Conexões, créditos e avisos: cada etapa com o seu som (uma vez por etapa)
-        const fx = { matching: ['whoosh', 'reveal'], talk: ['blip'], roundEnd: ['reveal'], results: ['fanfare'], ranking: ['whoosh', 'blip'], closing: ['whoosh', 'fanfare'], message: ['blip'], stage: ['whoosh'] }[key];
+        const fx = { matching: ['whoosh', 'reveal'], talk: ['blip'], roundEnd: ['reveal'], results: ['fanfare'], ranking: ['whoosh', 'blip'], message: ['blip'], stage: ['whoosh'] }[key];
         if (fx) fx.forEach((n, i) => Trilha.sfx(n, 0, i * .35));
       }
       S.fxKey = key;

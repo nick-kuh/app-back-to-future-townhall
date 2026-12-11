@@ -23,7 +23,7 @@ const AI_VIDEOS = {
 const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* espera o relógio andar 1 ms */ } };
 {
   const c = createCenas();
-  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'sucessocapa', 'capasucesso', 'sucfim', 'mph']);
+  assert.deepEqual(KINDS, ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'encerramento', 'sucessocapa', 'capasucesso', 'sucfim', 'mph']);
   for (const k of KINDS) { assert.ok(META[k].name); assert.ok(META[k].label, 'cada cena tem o nome em inglês (telas) e em português (painel)'); assert.equal(c.publicState(k).kind, k); assert.equal(c.publicState(k).name, META[k].name); }
   assert.equal(c.publicState('nao-existe'), null);
   assert.equal(c.evento().titulo, 'CDIO HC + BPC'); assert.equal(c.evento().destino, 'DEC 11 2027'); assert.equal(c.evento().sub, '2026 Townhall');
@@ -73,60 +73,63 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(c.publicState('almanaque').live.tocando, true, 'a reprodução começa ao entrar');
   c.sync('univoice');
 
-  // reconhecimento: o vencedor só vai para os aparelhos quando o sorteio do prêmio começa
+  // reconhecimento: cada vencedor só vai para os aparelhos quando o sorteio dele começa (dois vencedores por prêmio, um sorteio cada)
   let rc = c.publicState('reconhecimento');
   assert.equal(rc.premios.length, 4); assert.deepEqual(rc.premios.map(p => p.n), ['Flux Capacitor', 'Marty & Doc', 'The Garage', 'Great Scott!']);
+  assert.deepEqual(rc.premios.map(p => p.k), ['IMPACT', 'COLLABORATION', 'CONTRIBUTION', 'VISION']);
   assert.ok(rc.premios.every(p => p.vencedor === undefined && p.citacao === undefined && !p.feito), 'envelopes lacrados');
-  assert.equal(rc.exemplo, true); assert.ok(!/confirm/.test(rc.fala), 'o "(to confirm)" fica só no painel');
+  assert.equal(rc.exemplo, false); assert.ok(!/confirm/.test(rc.fala), 'o "(to confirm)" fica só no painel');
+  assert.equal(rc.estagiarios.titulo, 'The Hoverboard Award'); assert.equal(rc.estagiarios.pessoas.length, 10); assert.equal(rc.estagiarios.video, '/videos/reconhecimento/estagiarios.mp4');
   assert.throws(() => c.command('reconhecimento', { action: 'indicados' }), /Abra a cerimônia/);
   c.command('reconhecimento', { action: 'fase', fase: 'premios' }); c.command('reconhecimento', { action: 'abrir', premio: 1 });
   rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'cerimonia'); assert.equal(rc.live.premio, 1); assert.equal(rc.live.passo, 'categoria'); assert.equal(rc.premios[1].vencedor, undefined);
   assert.equal(c.tap(1, 47), false, 'toque fora da hora da carga não conta'); assert.equal(c.mic(.1, .5), false, 'aplauso fora da hora da carga não conta');
   c.command('reconhecimento', { action: 'indicados' }); assert.throws(() => c.command('reconhecimento', { action: 'indicados' }), /já passou/);
   // os indicados são cartas viradas: os aparelhos só sabem quantos são (nem nome, nem projeto, nem foto)
-  rc = c.publicState('reconhecimento'); assert.equal(rc.premios[1].indicados.length, 4); assert.ok(rc.premios.every(p => p.indicados.every(x => !x.nome && !x.projeto)), 'cartas viradas: sem nomes');
-  assert.ok(!JSON.stringify(rc).includes('Giovana & Lucas'), 'nenhum nome de indicado sai do servidor antes da revelação');
-  assert.equal(c.adminState().config.reconhecimento.premios[1].indicados[1].nome, 'Giovana & Lucas', 'o painel vê os nomes');
-  // padrão: sem a etapa dos aplausos (o Doc vira a carta direto); nem microfone nem toques contam
-  assert.equal(rc.carga, 'nenhum'); assert.equal(c.adminState().config.reconhecimento.carga, 'nenhum');
-  c.command('reconhecimento', { action: 'carregar' }); assert.equal(c.mic(.1, .5), false, 'sem aplausos: o microfone não conta'); assert.equal(c.tap(1, 47), false, 'sem aplausos: o toque não conta');
-  c.command('reconhecimento', { action: 'abrir', premio: 1 }); c.command('reconhecimento', { action: 'indicados' });
-  // a etapa dos aplausos continua guardada de lado: com o modo microfone ligado, ela volta
-  c.setConfig({ reconhecimento: { carga: 'mic' } });
-  c.command('reconhecimento', { action: 'carregar' }); assert.equal(c.publicState('reconhecimento').live.passo, 'carga');
-  let pulses = 0, last = null; c.onPulse(p => { pulses++; last = p; });
-  // modo microfone: os aplausos carregam (o microfone do Painel do Doc manda quanto a carga anda e o nível do som); os toques não contam
-  assert.equal(c.publicState('reconhecimento').carga, 'mic'); assert.equal(c.tap(7, 47), false, 'no modo microfone, o toque no celular não soma');
-  assert.equal(c.mic(.05, .7), true); assert.ok(Math.abs(c.publicState('reconhecimento').live.carga - .05) < 1e-9); assert.equal(c.publicState('reconhecimento').live.nivel, .7);
-  assert.deepEqual(last, { kind: 'reconhecimento', carga: .05, nivel: .7 }, 'o telão recebe a carga e o nível do som');
-  c.mic(9, 5); assert.ok(Math.abs(c.publicState('reconhecimento').live.carga - .25) < 1e-9, 'cada aviso do microfone soma no máximo 20%'); assert.equal(c.publicState('reconhecimento').live.nivel, 1);
-  c.mic(-.03, 0); assert.ok(Math.abs(c.publicState('reconhecimento').live.carga - .22) < 1e-9, 'no silêncio a carga escorre devagar'); c.mic(-5, 0); c.mic(-5, 0); c.mic(-5, 0); assert.equal(c.publicState('reconhecimento').live.carga, 0, 'nunca abaixo de zero');
-  c.setConfig({ reconhecimento: { carga: 'xyz' } }); assert.equal(c.adminState().config.reconhecimento.carga, 'mic', 'modo desconhecido é ignorado');
-  c.setConfig({ reconhecimento: { carga: 'ambos' } }); assert.equal(c.tap(8, 47), true); assert.equal(c.mic(.01, .2), true, 'nos dois modos juntos, aplausos e toques somam');
-  c.setConfig({ reconhecimento: { carga: 'toques' } }); assert.equal(c.mic(.1, .5), false, 'só toques: o microfone não conta'); assert.equal(c.publicState('reconhecimento').carga, 'toques');
-  const base = c.publicState('reconhecimento').live.carga;
-  for (let i = 0; i < 12; i++) assert.equal(c.tap(7, 47), true);
-  assert.equal(c.tap(7, 47), false, 'no máximo 12 toques por segundo por pessoa');
-  const carga = c.publicState('reconhecimento').live.carga; assert.ok(Math.abs(carga - base - 12 / (47 * 6)) < 1e-9, 'cada toque soma 1/(pessoas × 6)');
-  c.command('reconhecimento', { action: 'carga', v: .5 }); assert.ok(c.publicState('reconhecimento').live.carga > .5);
-  assert.equal(c.publicState('reconhecimento').premios[1].vencedor, undefined, 'ainda sem vencedor durante a carga');
-  c.command('reconhecimento', { action: 'carga', v: 1 }); // encheu: o raio cai sozinho
-  rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.premios[1].vencedor, 1); assert.equal(rc.premios[1].indicados[1].nome, 'Giovana & Lucas'); assert.equal(rc.premios[1].feito, false);
-  assert.ok(rc.premios[1].indicados.every((x, j) => j === 1 || !x.nome), 'na revelação só a carta do vencedor tem nome');
-  assert.equal(rc.premios[0].vencedor, undefined, 'os outros prêmios continuam lacrados');
+  rc = c.publicState('reconhecimento'); assert.equal(rc.premios[1].indicados.length, 4); assert.ok(rc.premios.every(p => p.indicados.every(x => !x.nome && !x.projeto && !x.video)), 'cartas viradas: sem nomes');
+  assert.ok(!JSON.stringify(rc).includes('William Manganeli'), 'nenhum nome de indicado sai do servidor antes da revelação');
+  assert.equal(c.adminState().config.reconhecimento.premios[1].indicados[0].nome, 'William Manganeli', 'o painel vê os nomes');
+  assert.deepEqual(c.adminState().config.reconhecimento.premios.map(p => p.vencedores), [[2, 4], [1, 3], [3, 1], [4, 2]]);
+  // padrão: sem a etapa dos aplausos (o Doc vira a carta direto)
+  assert.equal(rc.carga, 'nenhum');
+  c.command('reconhecimento', { action: 'raio' });
+  rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.rodada, 0); assert.equal(rc.premios[1].vencedor, 0); assert.equal(rc.premios[1].indicados[0].nome, 'William Manganeli');
+  assert.equal(rc.premios[1].indicados[0].video, '/videos/reconhecimento/will.mp4'); assert.equal(rc.premios[1].indicados[0].boneco, '/img/reconhecimento/will.webp');
+  assert.ok(rc.premios[1].indicados.every((x, j) => j === 0 || !x.nome), 'no 1º sorteio só a carta do 1º vencedor tem nome');
+  assert.throws(() => c.command('reconhecimento', { action: 'proximo' }), /já passou/);
+  c.command('reconhecimento', { action: 'pular' }); assert.equal(c.publicState('reconhecimento').live.pular, 1, 'o ▶ do telão no sorteio: o raio cai já');
   c.command('reconhecimento', { action: 'vencedor' });
-  rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'vencedor'); assert.deepEqual(rc.live.feitos, [1]); assert.equal(rc.premios[1].feito, true); assert.ok(rc.premios[1].citacao);
-  c.command('reconhecimento', { action: 'fase', fase: 'hall' }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'hall'); assert.equal(rc.premios[1].vencedor, 1, 'revelado continua revelado');
-  c.enter('reconhecimento'); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'intro'); assert.deepEqual(rc.live.feitos, [1], 'voltar à cena mantém os prêmios revelados');
+  rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'vencedor'); assert.deepEqual(rc.live.feitos, [], 'o prêmio só fica revelado com o último vencedor'); assert.equal(rc.premios[1].feito, false);
+  c.command('reconhecimento', { action: 'proximo' });
+  rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.rodada, 1); assert.equal(rc.premios[1].vencedor, 2); assert.deepEqual(rc.premios[1].ja, [0], 'a carta do 1º vencedor continua à mostra');
+  assert.equal(rc.premios[1].indicados[2].nome, 'Horacio Mendez'); assert.deepEqual(rc.premios[1].indicados[1], {});
+  c.sync('intervalo'); rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'vencedor'); assert.equal(rc.live.rodada, 0, 'sair no meio do 2º sorteio volta para o 1º vencedor');
+  c.command('reconhecimento', { action: 'proximo' }); c.command('reconhecimento', { action: 'vencedor' });
+  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.live.feitos, [1]); assert.equal(rc.premios[1].feito, true); assert.deepEqual(rc.premios[1].vencedores, [0, 2]);
+  assert.throws(() => c.command('reconhecimento', { action: 'proximo' }), /não tem mais vencedores/);
+  c.command('reconhecimento', { action: 'fase', fase: 'hall' }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'hall'); assert.deepEqual(rc.premios[1].vencedores, [0, 2], 'revelado continua revelado');
+  // The Hoverboard Award: entre o Hall da Fama e os stakeholders
+  c.command('reconhecimento', { action: 'fase', fase: 'estags' }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'estags'); assert.equal(rc.live.est, 'titulo');
+  for (const est of ['video', 'turma', 'grupo']) { c.command('reconhecimento', { action: 'estags', est }); assert.equal(c.publicState('reconhecimento').live.est, est); }
+  assert.throws(() => c.command('reconhecimento', { action: 'estags', est: 'xyz' }), /inválido/);
+  c.enter('reconhecimento'); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'intro'); assert.equal(rc.live.est, 'titulo'); assert.deepEqual(rc.live.feitos, [1], 'voltar à cena mantém os prêmios revelados');
   c.command('reconhecimento', { action: 'abrir', premio: 1 }); assert.deepEqual(c.publicState('reconhecimento').live.feitos, [], 'abrir de novo refaz a cerimônia');
   c.command('reconhecimento', { action: 'indicados' }); c.command('reconhecimento', { action: 'raio' }); assert.equal(c.publicState('reconhecimento').live.passo, 'sorteio');
   c.sync('intervalo'); assert.equal(c.publicState('reconhecimento').live.passo, 'indicados', 'sair da cena no meio do sorteio cancela o sorteio');
-  // os aplausos enchem o capacitor: com 100% o raio cai sozinho
-  c.setConfig({ reconhecimento: { carga: 'mic' } }); c.command('reconhecimento', { action: 'abrir', premio: 0 }); c.command('reconhecimento', { action: 'indicados' }); c.command('reconhecimento', { action: 'carregar' });
-  for (let i = 0; i < 5; i++) c.mic(.2, 1); rc = c.publicState('reconhecimento'); assert.equal(rc.live.passo, 'sorteio'); assert.equal(rc.live.carga, 1); assert.equal(rc.live.nivel, 0);
+  // guardados de lado: os aplausos (microfone) e os toques nos celulares carregam o Flux Capacitor
+  c.command('reconhecimento', { action: 'abrir', premio: 1 }); c.command('reconhecimento', { action: 'indicados' });
+  let last = null; c.onPulse(p => { last = p; });
+  c.setConfig({ reconhecimento: { carga: 'mic' } });
+  c.command('reconhecimento', { action: 'carregar' }); assert.equal(c.publicState('reconhecimento').live.passo, 'carga');
+  assert.equal(c.publicState('reconhecimento').carga, 'mic'); assert.equal(c.tap(7, 47), false, 'no modo microfone, o toque no celular não soma');
+  assert.equal(c.mic(.05, .7), true); assert.deepEqual(last, { kind: 'reconhecimento', carga: .05, nivel: .7 }, 'o telão recebe a carga e o nível do som');
+  c.setConfig({ reconhecimento: { carga: 'ambos' } }); assert.equal(c.tap(8, 47), true); assert.equal(c.mic(.01, .2), true, 'nos dois modos juntos, aplausos e toques somam');
+  c.command('reconhecimento', { action: 'carga', v: 1 }); assert.equal(c.publicState('reconhecimento').live.passo, 'sorteio', 'encheu: o raio cai sozinho');
+  c.sync('intervalo'); c.setConfig({ reconhecimento: { carga: 'nenhum' } });
   // o fim do bloco: o recado em vídeo dos stakeholders (cartas como os casos do How AI Helped Us)
   assert.throws(() => c.command('reconhecimento', { action: 'fase', fase: 'tributo' }), /Fase inválida/, 'o tributo saiu');
-  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC']]);
+  rc = c.publicState('reconhecimento'); assert.deepEqual(rc.vozes.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Director', 'Tax Reform'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics'], ['Gabriela Umada', 'Manager', 'CMI'], ['Marcos Alves', 'Manager', 'Ecommerce']]);
+  assert.equal(rc.vozes[3].video, '/videos/stakeholder-gabriela.mp4'); assert.equal(rc.vozes[3].foto, '/img/stakeholders/gabriela.jpg'); assert.equal(rc.vozes[4].video, '/videos/stakeholder-marcos.mp4'); assert.equal(rc.vozes[4].foto, '/img/stakeholders/marcos.jpg');
   assert.equal(rc.tributo, undefined); assert.equal(rc.video, undefined);
   assert.throws(() => c.command('reconhecimento', { action: 'vozVideo', on: false }), /Abra a carta/);
   c.command('reconhecimento', { action: 'voz', n: 1 }); rc = c.publicState('reconhecimento'); assert.equal(rc.live.fase, 'vozes'); assert.equal(rc.live.voz, 1); assert.equal(rc.live.vozPaused, false);
@@ -140,7 +143,7 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   c.sync('intervalo'); c.command('reconhecimento', { action: 'reset' }); c.resetConfig('reconhecimento');
 
   // quem conduz cada bloco (aparece no telão com a foto de perfil)
-  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']);
+  assert.deepEqual(HOST_KEYS, ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'encerramento', 'sucesso']);
   assert.deepEqual(c.hosts('univoice'), ['Luciano Barbosa']);
   assert.deepEqual(c.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
   assert.deepEqual(c.hosts('sucesso'), ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda']); assert.deepEqual(c.hosts('ia26'), ['Felipe Resck']); assert.deepEqual(c.hosts('reconhecimento'), ['Fermín Grandas']); assert.deepEqual(c.hosts('agenda'), []); assert.deepEqual(c.hosts('xyz'), []);
@@ -171,6 +174,15 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(c.publicState('visao').live.aberta, false); assert.equal(c.publicState('visao').titulo, '2027 Vision');
   c.command('visao', { action: 'abrir' }); assert.equal(c.publicState('visao').live.aberta, true); c.command('visao', { action: 'abrir', on: false }); assert.equal(c.publicState('visao').live.aberta, false);
   c.command('visao', { action: 'abrir', on: true }); c.enter('visao'); assert.equal(c.publicState('visao').live.aberta, false, 'entrar no bloco começa pela capa');
+  // o encerramento (depois da Visão 2027): a capa com quem fecha o townhall e, ao comando do Doc, a frase de impacto
+  // o encerramento (depois da Visão 2027): só a capa do capítulo, com quem conduz e a frase final; não tem comandos
+  { const en = c.publicState('encerramento'); assert.equal(en.titulo, 'Closing'); assert.equal(en.frase, 'Let\'s keep going *back to the future* together.'); assert.deepEqual(en.live, {});
+    assert.deepEqual(c.hosts('encerramento'), ['Claudia Meira', 'Fermín Grandas', 'Felipe Resck']); assert.equal(en.quem, 'Claudia Meira, Fermín Grandas & Felipe Resck'); assert.equal(en.ato.n, 'ACT IV');
+    assert.throws(() => c.command('encerramento', { action: 'frase', on: true }), /comandos/);
+    c.setConfig({ encerramento: { frase: 'Juntos, *de volta ao futuro*.' } }); assert.equal(c.publicState('encerramento').frase, 'Juntos, *de volta ao futuro*.'); c.setConfig({ encerramento: { frase: 'Let\'s keep going *back to the future* together.' } }); }
+  // os créditos: o vídeo da tela multimídia do DeLorean só aceita um endereço de verdade (https://… ou /videos/…)
+  { assert.equal(c.creditos().video, '/videos/wrapped.mp4'); assert.throws(() => c.setConfig({ creditos: { video: 'javascript:alert(1)' } }), /vídeo/);
+    c.setConfig({ creditos: { video: '', videoTitulo: 'Wrapped' } }); assert.equal(c.creditos().video, ''); assert.equal(c.creditos().videoTitulo, 'Wrapped'); c.setConfig({ creditos: { video: '/videos/wrapped.mp4', videoTitulo: 'CDIO Wrapped 2026' } }); }
   assert.throws(() => c.command('visao', { action: 'xyz' }), /inválido/);
   assert.throws(() => c.command('agenda', { action: 'x' }), /não tem comandos/);
 
@@ -180,10 +192,21 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ag.itens[0].estado, 'agora', 'o item de mesmo título continua ligado ao passo do roteiro');
   assert.throws(() => c.setConfig({ agenda: { itens: [] } }), /pelo menos um item/); assert.throws(() => c.setConfig({ xyz: {} }), /desconhecida/);
   const premios = JSON.parse(JSON.stringify(c.adminState().config.reconhecimento.premios));
-  assert.throws(() => c.setConfig({ reconhecimento: { premios: [{ ...premios[0], indicados: [{ nome: 'Só um' }] }] } }), /pelo menos 2 indicados/);
-  premios[0].indicados = [{ nome: 'Ana', projeto: 'P1' }, { nome: 'Bia', projeto: 'P2' }, { nome: 'Caio', projeto: 'P3' }]; premios[0].vencedor = 9;
+  assert.throws(() => c.setConfig({ reconhecimento: { premios: [{ ...premios[0], indicados: [{ nome: 'Só um' }] }] } }), /pelo menos 2 cartas/);
+  assert.throws(() => c.setConfig({ reconhecimento: { premios: [{ ...premios[0], indicados: [{ nome: '' }, { nome: '' }] }] } }), /indicado com nome/);
+  premios[0].indicados = [{ nome: 'Ana', projeto: 'P1' }, { nome: '', projeto: '' }, { nome: 'Caio', projeto: 'P3', boneco: '/img/x.webp', video: 'javascript:x' }]; premios[0].vencedores = [9, 2, 3, 1];
+  premios[1].indicados = premios[1].indicados.map(({ boneco, video, lado, ...x }) => x); // sem os campos: ficam o bonequinho e o vídeo de antes (pelo nome)
   c.setConfig({ reconhecimento: { premios } });
-  let cfg = c.adminState().config.reconhecimento; assert.equal(cfg.premios[0].vencedor, 3, 'vencedor limitado ao tamanho da lista'); assert.equal(cfg.exemplo, false, 'indicados editados deixam de ser "de exemplo"');
+  let cfg = c.adminState().config.reconhecimento; assert.deepEqual(cfg.premios[0].vencedores, [3, 1], 'só posições da lista e cartas com nome');
+  assert.equal(cfg.premios[0].indicados[1].nome, '', 'a carta sem nome fica na lista'); assert.equal(cfg.premios[0].indicados[2].boneco, '/img/x.webp'); assert.equal(cfg.premios[0].indicados[2].video, undefined, 'endereço inválido sai');
+  assert.equal(cfg.premios[1].indicados[0].video, '/videos/reconhecimento/will.mp4'); assert.equal(cfg.premios[1].indicados[0].lado, 'esq');
+  assert.deepEqual(c.adminState().config.reconhecimento.premios[2].vencedores, [3, 1]);
+  c.setConfig({ reconhecimento: { premios: [{ ...premios[3], vencedor: 2, vencedores: undefined }] } }); assert.deepEqual(c.adminState().config.reconhecimento.premios[0].vencedores, [2], 'o formato antigo (um vencedor) ainda vale');
+  c.setConfig({ reconhecimento: { estagiarios: { titulo: 'Outro', pessoas: [{ nome: 'Lucas Barbosa' }, { nome: 'Nova', foto: '/img/n.webp' }] } } });
+  cfg = c.adminState().config.reconhecimento; assert.equal(cfg.estagiarios.titulo, 'Outro'); assert.equal(cfg.estagiarios.turmaSub, 'Light as a hoverboard. Powerful as 1.21 gigawatts.');
+  assert.deepEqual(cfg.estagiarios.pessoas, [{ nome: 'Lucas Barbosa', foto: '/img/reconhecimento/estagiario-05.webp' }, { nome: 'Nova', foto: '/img/n.webp' }]);
+  c.resetConfig('reconhecimento'); premios.splice(0, premios.length, ...JSON.parse(JSON.stringify(c.adminState().config.reconhecimento.premios))); premios[0].indicados[0].nome = 'Ana';
+  c.setConfig({ reconhecimento: { premios } }); cfg = c.adminState().config.reconhecimento; assert.equal(cfg.exemplo, false, 'indicados editados deixam de ser "de exemplo"');
   c.setConfig({ reconhecimento: { vozes: [{ nome: 'Ana', cargo: 'Dir', area: 'X', video: 'https://exemplo.com/v.mp4' }] } }); assert.equal(c.adminState().config.reconhecimento.vozes[0].video, 'https://exemplo.com/v.mp4');
   c.setConfig({ almanaque: { itens: [{ m: 2, k: 'E', d: 'SC', s: 'INS', v: 1500000, t: 'Entrega A' }, { m: 0, k: 'M', d: '', v: 0, t: 'Marco B' }, { m: 2, k: 'ZZ', d: 'QQ', v: -5, t: 'Item C' }, { m: 3, k: 'E', d: 'CON', s: 'GEO', v: 9e6, nb: 'ex', tbc: true, t: 'Item D' }],
     indicadores: [{ s: 'INS', v: '10×', l: 'faster' }, { s: 'ZZ', v: '1', l: 'x' }] } });
@@ -191,10 +214,10 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(a2.stats.entregues, 2); assert.equal(a2.stats.beneficiosTxt, '€1.5M', 'o esperado não soma'); assert.deepEqual(a2.indicadores, [{ s: 'INS', v: '10×', l: 'faster' }]);
   const again = createCenas(); assert.equal(again.adminState().config.agenda.inicio, '15:30', 'o conteúdo fica guardado no banco');
   c.resetConfig('agenda'); assert.equal(c.adminState().config.agenda.inicio, '14:00'); assert.equal(c.adminState().config.almanaque.itens.length, 4, 'restaurar uma seção não mexe nas outras');
-  c.resetConfig(); assert.equal(c.adminState().config.almanaque.itens.length, 93); assert.equal(c.adminState().config.reconhecimento.exemplo, true);
+  c.resetConfig(); assert.equal(c.adminState().config.almanaque.itens.length, 93); assert.equal(c.adminState().config.reconhecimento.exemplo, false);
   c.resetState({ silent: true });
   // vídeo de abertura: entra tocando (se o conteúdo pedir), pausa, recomeça do começo e termina; sair da cena para o vídeo
-  let ab = c.publicState('abertura'); assert.equal(ab.name, 'Opening video'); assert.equal(ab.video, ''); assert.deepEqual(ab.live, { play: false, at: 0, fim: false });
+  let ab = c.publicState('abertura'); assert.equal(ab.name, 'Opening video'); assert.equal(ab.video, '/videos/abertura.mp4', 'o vídeo de abertura vem com o app'); assert.deepEqual(ab.live, { play: false, at: 0, fim: false });
   c.enter('abertura'); ab = c.publicState('abertura').live; assert.equal(ab.play, true, 'por padrão o vídeo começa quando o passo entra no ar'); assert.ok(ab.at > 0);
   c.command('abertura', { action: 'play', on: false }); assert.equal(c.publicState('abertura').live.play, false);
   const at0 = c.publicState('abertura').live.at; c.command('abertura', { action: 'play', on: true }); assert.equal(c.publicState('abertura').live.at, at0, 'retomar não volta o vídeo para o começo');
@@ -272,7 +295,27 @@ const await0 = () => { const t = Date.now(); while (Date.now() === t) { /* esper
   assert.equal(ucfg.agenda.itens.length, 11); assert.equal(ucfg.agenda.itens[4].t, 'How AI Helped Us'); assert.equal(ucfg.agenda.inicio, '09:00', 'o início da agenda fica'); assert.equal(ucfg.visao.titulo, '2027 Vision'); assert.equal(ucfg.nuvem.perguntas.length, 1); assert.equal(ucfg.plano26.p3.t, 'Net Productivity'); assert.match(ucfg.boasvindas.frase, /^Close 2026/);
   assert.equal(ucfg.intervalo.min, 22, 'a duração do intervalo fica'); assert.equal(ucfg.reconhecimento.carga, 'nenhum', 'v5: a etapa dos aplausos sai da cerimônia'); assert.deepEqual(up.hosts('visao'), ['Pessoa Um', 'Pessoa Dois'], 'quem conduz cada bloco fica');
   assert.deepEqual(up.hosts('connections'), ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 22, 'depois de atualizado, não volta a mexer');
+  up.setConfig({ intervalo: { min: 15 } }); assert.equal(kvGet('cenas').v, 26, 'depois de atualizado, não volta a mexer');
+  // v23 e v25: o conteúdo salvo com dois stakeholders ganha o terceiro (Renato), a quarta (Gabriela) e o quinto (Marcos); quem já está, e o que foi editado, fica
+  { const o = kvGet('cenas'); o.v = 22; o.config.reconhecimento.vozes = [{ nome: 'Gustavo Niemxeski', cargo: 'Diretor', area: 'Tax', video: '/videos/stakeholder-gustavo.mp4', foto: '' }, { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '' }]; kvSet('cenas', o);
+    const V = createCenas().adminState().config.reconhecimento.vozes;
+    assert.deepEqual(V.map(x => [x.nome, x.cargo, x.area]), [['Gustavo Niemxeski', 'Diretor', 'Tax'], ['Betania Gattai', 'Manager', 'Consumer SAC'], ['Renato Shayeb', 'Director', 'Logistics'], ['Gabriela Umada', 'Manager', 'CMI'], ['Marcos Alves', 'Manager', 'Ecommerce']]);
+    assert.equal(V[2].video, '/videos/stakeholder-renato.mp4'); assert.equal(V[2].foto, '/img/stakeholders/renato.jpg'); assert.equal(V[3].video, '/videos/stakeholder-gabriela.mp4'); assert.equal(V[3].foto, '/img/stakeholders/gabriela.jpg');
+    const o2 = kvGet('cenas'); o2.v = 22; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.reconhecimento.vozes.length, 5, 'não entram duas vezes');
+    // quem já tinha o Renato (v24) ganha a Gabriela e o Marcos
+    const o3 = kvGet('cenas'); o3.v = 24; o3.config.reconhecimento.vozes = V.slice(0, 3); kvSet('cenas', o3);
+    assert.deepEqual(createCenas().adminState().config.reconhecimento.vozes.map(x => x.nome), ['Gustavo Niemxeski', 'Betania Gattai', 'Renato Shayeb', 'Gabriela Umada', 'Marcos Alves']); }
+  { // v26: os prêmios do HTML "reconhecimento-2026" (dois vencedores, bonequinhos e vídeos) e os estagiários; os stakeholders guardados ficam
+    const o = kvGet('cenas'); o.v = 25; o.config.reconhecimento.premios = [{ ic: 'i', n: 'Velho', k: 'X', porque: '', criterios: [], indicados: [{ nome: 'A', projeto: '' }, { nome: 'B', projeto: '' }], vencedor: 2, citacao: 'c' }];
+    delete o.config.reconhecimento.estagiarios; o.config.reconhecimento.exemplo = true; o.config.reconhecimento.vozes = [{ nome: 'Só eu', cargo: 'X', area: 'Y', video: '', foto: '' }];
+    o.state.reconhecimento = { ...o.state.reconhecimento, fase: 'cerimonia', premio: 0, passo: 'vencedor', feitos: [0] }; kvSet('cenas', o);
+    const R = createCenas(), cfg = R.adminState().config.reconhecimento;
+    assert.deepEqual(cfg.premios.map(p => p.vencedores), [[2, 4], [1, 3], [3, 1], [4, 2]]); assert.equal(cfg.exemplo, false); assert.equal(cfg.estagiarios.pessoas.length, 10);
+    assert.deepEqual(cfg.vozes.map(x => x.nome), ['Só eu'], 'os stakeholders guardados no app ficam'); assert.equal(R.publicState('reconhecimento').live.fase, 'intro', 'a cerimônia recomeça'); assert.deepEqual(R.adminState().state.reconhecimento.feitos, []); }
+  // v25: os créditos guardados ganham o vídeo da tela multimídia do DeLorean; o resto dos créditos fica como estava
+  { const o = kvGet('cenas'); o.v = 24; delete o.config.creditos.video; delete o.config.creditos.videoTitulo; o.config.creditos.fim = 'Valeu'; kvSet('cenas', o);
+    const cr = createCenas().adminState().config.creditos; assert.equal(cr.video, '/videos/wrapped.mp4'); assert.equal(cr.videoTitulo, 'CDIO Wrapped 2026'); assert.equal(cr.fim, 'Valeu');
+    const o2 = kvGet('cenas'); o2.v = 24; o2.config.creditos.video = ''; o2.config.creditos.fim = 'Thank you'; kvSet('cenas', o2); assert.equal(createCenas().adminState().config.creditos.video, '', 'quem tirou o vídeo de propósito continua sem'); createCenas().setConfig({ creditos: { video: '/videos/wrapped.mp4' } }); }
   // v17: o almanaque guardado no formato antigo (por BU) dá lugar ao bloco v4 (por departamento); os filtros por BU saem
   { const o = kvGet('cenas'); o.v = 17; o.config.almanaque = { titulo: 'Antigo', itens: [{ m: 0, k: 'E', bu: 'HC', v: 0, t: 'Davos' }] }; o.state.almanaque.off = ['HC']; kvSet('cenas', o);
     const u17 = createCenas(), a17 = u17.publicState('almanaque'); assert.equal(a17.itens.length, 93); assert.equal(a17.titulo, 'Our 2026 *almanac*'); assert.deepEqual(a17.live.off, []); }
@@ -417,7 +460,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     assert.equal(st.step.transition, true, 'o plano de voo entra com a transição do filme'); assert.deepEqual(st.hosts, [], 'a agenda não tem anfitrião'); assert.deepEqual(st.cena.hosts, []);
     // roteiro padrão (* = entra com a transição do filme): a capa da Jornada 2026 abre o bloco; a Estratégia 2026 e o almanaque entram direto; a Visão 2027 e a
     // capa do Sucesso entram com transição (o roteiro da viagem vem logo depois, direto); boas-vindas, nuvem de palavras, reconhecimento, intervalo, as dinâmicas do Sucesso, o Doc, 88 MPH e os créditos entram direto
-    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'nuvem', 'abertura', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'closing']);
+    assert.deepEqual(steps.map(x => (x.cena || x.activity || x.type) + (x.transition === false ? '' : '*')), ['checkin*', 'abertura', 'nuvem', 'boasvindas', 'agenda*', 'connections*', 'capajornada*', 'plano26', 'almanaque', 'ia26*', 'univoice', 'reconhecimento', 'intervalo', 'sucessocapa*', 'capasucesso', 'd1', 'd2', 'd3', 'd4', 'sucfim', 'visao*', 'encerramento*', 'closing']);
     // vídeo de abertura: entra direto e já tocando; os comandos são do Doc
     r = await go('abertura'); st = await state(); assert.equal(st.cena.kind, 'abertura'); assert.equal(st.step.transition, false); assert.equal(st.cena.live.play, true); assert.equal(st.cena.name, 'Opening video');
     r = await cena('abertura', { action: 'play', on: false }); assert.equal((await state()).cena.live.play, false); r = await cena('abertura', { action: 'fim' }); assert.equal((await state()).cena.live.fim, true);
@@ -539,14 +582,16 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
     }
     let nv = await call('GET', '/api/cena/sucfim/nuvem', undefined, false); assert.equal(nv.status, 200); assert.equal(nv.json.authenticated, false); assert.deepEqual(nv.json.answers, [], 'as respostas só vão para o telão logado');
     nv = await call('GET', '/api/cena/sucfim/nuvem'); assert.equal(nv.json.authenticated, true); assert.ok(Array.isArray(nv.json.answers));
-    for (const v of ['/videos/sucesso-abertura.mp4', '/videos/sucesso-encerramento.mp4', '/img/sucesso/refletir.png']) { const rv = await fetch(B + v, { headers: { range: 'bytes=0-99' } }); assert.ok([200, 206].includes(rv.status), v); }
+    for (const v of ['/videos/abertura.mp4', '/videos/sucesso-abertura.mp4', '/videos/sucesso-encerramento.mp4', '/img/sucesso/refletir.png']) { const rv = await fetch(B + v, { headers: { range: 'bytes=0-99' } }); assert.ok([200, 206].includes(rv.status), v); }
     r = await go('agenda'); r = await go('sucfim'); st = await state(); assert.equal(st.cena.live.fase, 'slide7', 'voltar ao passo recomeça pelo slide 7');
 
     // reconhecimento pelo servidor: o estado público não entrega o vencedor antes da hora
     r = await go('reconhecimento'); await cena('reconhecimento', { action: 'fase', fase: 'premios' }); await cena('reconhecimento', { action: 'abrir', premio: 0 });
-    st = await state(); assert.equal(st.cena.premios[0].vencedor, undefined); assert.ok(!JSON.stringify(st.cena).includes('For moving Phoenix'), 'a citação do vencedor não vaza');
-    const ov = (await call('GET', '/api/admin/overview')).json; assert.equal(ov.cenas.config.reconhecimento.premios[0].vencedor, 1, 'o Painel do Doc sabe o vencedor'); assert.equal(ov.cenas.kinds.length, 16); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim']);
+    st = await state(); assert.equal(st.cena.premios[0].vencedor, undefined); assert.ok(!JSON.stringify(st.cena).includes('Carolina'), 'o nome do vencedor não vaza');
+    const ov = (await call('GET', '/api/admin/overview')).json; assert.deepEqual(ov.cenas.config.reconhecimento.premios[0].vencedores, [2, 4], 'o Painel do Doc sabe os vencedores'); assert.equal(ov.cenas.kinds.length, 17); assert.deepEqual(ov.cenas.open, ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim']);
     await cena('reconhecimento', { action: 'indicados' }); await cena('reconhecimento', { action: 'raio' }); await cena('reconhecimento', { action: 'vencedor' });
+    st = await state(); assert.equal(st.cena.premios[0].feito, false); assert.equal(st.cena.premios[0].indicados[st.cena.premios[0].vencedor].nome, 'Carolina Pasqualin');
+    await cena('reconhecimento', { action: 'proximo' }); await cena('reconhecimento', { action: 'vencedor' });
     st = await state(); assert.equal(st.cena.premios[0].feito, true); assert.equal(st.cena.premios[0].indicados[st.cena.premios[0].vencedor].nome, 'Caio Souza');
 
     // conteúdo pelo painel
@@ -561,6 +606,7 @@ const waitUp = async () => { for (let i = 0; i < 50; i++) { try { await fetch(B 
 
     // créditos e reset do evento
     r = await go('closing'); st = await state(); assert.equal(st.block, 'closing'); assert.equal(st.creditos.blocos[0].h, 'EXECUTIVE PRODUCERS'); assert.equal(st.creditos.final.length, 5); assert.equal(st.cena, null);
+    assert.equal(st.creditos.video, '/videos/wrapped.mp4', 'o vídeo da tela multimídia do DeLorean'); assert.equal(st.creditos.videoTitulo, 'CDIO Wrapped 2026');
     r = await call('POST', '/api/admin/action', { type: 'resetEvent' }); assert.equal(r.status, 200);
     const after = (await call('GET', '/api/admin/overview')).json.cenas.state; assert.deepEqual(after.reconhecimento.feitos, []); assert.equal(after.intervalo.phase, 'idle'); assert.equal(after.mph.at, null);
     // um roteiro editado aceita cada cena uma vez só e ignora cenas desconhecidas

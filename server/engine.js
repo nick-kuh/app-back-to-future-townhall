@@ -54,8 +54,8 @@ function defaultSteps() {
   const cena = k => ({ type: 'cena', cena: k });
   return [
     { type: 'checkin' },                // a porta de entrada: é por aqui que todo mundo faz o login
-    cena('nuvem'),                      // a pergunta respondida no check-in vira a nuvem de palavras
     cena('abertura'),                   // quando o evento começa: o vídeo de abertura
+    cena('nuvem'),                      // a pergunta respondida no check-in vira a nuvem de palavras
     cena('boasvindas'),                 // boas-vindas
     cena('agenda'),                     // o plano de voo do dia
     { type: 'connections' },
@@ -69,6 +69,7 @@ function defaultSteps() {
     { type: 'sucesso', activity: 'd1' }, { type: 'sucesso', activity: 'd2' }, { type: 'sucesso', activity: 'd3' }, { type: 'sucesso', activity: 'd4' },
     cena('sucfim'),                     // encerramento do Sucesso: slides 7 e 8 → vídeo de abertura → nuvem com avanço manual → vídeo de encerramento
     cena('visao'),                      // depois do Sucesso: a capa do bloco e a Estratégia 2027 em tela cheia
+    cena('encerramento'),               // a capa do capítulo que fecha o townhall (Claudia, Fermín e Resck)
     { type: 'closing' },                // créditos e o formulário de feedback nos celulares
   ].map((x, i) => ({ id: 'p' + (i + 1), ...x, ...(noTransition(x) ? { transition: false } : {}) }));
 }
@@ -123,6 +124,7 @@ const DEFAULT_SETTINGS = {
   stageText: 'All eyes on the stage.',
   stageMutes: true,       // exibir um bloco de fala desliga o som do telão
   transitions: true,      // transição do filme no telão e nos celulares ao trocar de bloco
+  checkinCounts: true,    // check-in: o telão mostra quantos já entraram e quantos já responderam (o Painel do Doc vê sempre)
   transitionSeconds: 1.5, // quanto dura a transição entre blocos: até 2,5 s = o salto relâmpago (padrão); 3 a 6 s = circuitos, 88 MPH e o raio; 7 s ou mais = a sequência completa
   // Modo confidencial: o conteúdo do townhall (cenas do deck, blocos de fala, créditos e a estratégia 2027) só aparece para
   // quem entrou com a senha mestra (Painel do Doc e o telão aberto nesse navegador). Os celulares e os outros telões veem
@@ -349,6 +351,24 @@ class Engine {
     if (!this.settings.semMphV1) {
       if (Array.isArray(this.settings.steps)) this.settings.steps = this.settings.steps.filter(x => !(x && x.type === 'cena' && x.cena === 'mph'));
       this.settings.semMphV1 = true;
+    }
+    // O vídeo de abertura passou para antes da nuvem de palavras (check-in → vídeo → nuvem → boas-vindas). Vale uma vez.
+    if (!this.settings.aberturaAntesV1) {
+      const st = this.settings.steps;
+      if (Array.isArray(st)) {
+        const n = st.findIndex(x => x && x.type === 'cena' && x.cena === 'nuvem'), a = st.findIndex(x => x && x.type === 'cena' && x.cena === 'abertura');
+        if (n >= 0 && a > n) st.splice(n, 0, st.splice(a, 1)[0]);
+      }
+      this.settings.aberturaAntesV1 = true;
+    }
+    // A capa do encerramento (Claudia, Fermín e Resck) entra depois da Visão 2027, antes dos créditos. Vale uma vez.
+    if (!this.settings.encerramentoV1) {
+      const st = this.settings.steps;
+      if (Array.isArray(st) && st.length && !st.some(x => x && x.type === 'cena' && x.cena === 'encerramento')) {
+        const v = st.findIndex(x => x && x.type === 'cena' && x.cena === 'visao'), c = st.findIndex(x => x && x.type === 'closing'), at = v >= 0 ? v + 1 : c;
+        if (at >= 0) { const ids = new Set(st.map(x => x && x.id)); let n = st.length + 1; while (ids.has('p' + n)) n++; st.splice(at, 0, { id: 'p' + n, type: 'cena', cena: 'encerramento' }); }
+      }
+      this.settings.encerramentoV1 = true;
     }
     // Roteiro guardado (Preparar → Roteiro): passos de blocos que saíram do app são descartados; vazio = o roteiro padrão
     const steps = cleanSteps(this.settings.steps);
@@ -1204,6 +1224,7 @@ class Engine {
     if (partial.confidencial !== undefined) s.confidencial = !!partial.confidencial; // modo confidencial (só a senha mestra muda)
     if (partial.appLang !== undefined) s.appLang = partial.appLang === 'en' ? 'en' : 'pessoa';
     if (partial.transitions !== undefined) s.transitions = !!partial.transitions;
+    if (partial.checkinCounts !== undefined) s.checkinCounts = !!partial.checkinCounts;
     if (partial.transitionSeconds !== undefined) s.transitionSeconds = Math.max(1, Math.min(30, Math.round((Number(partial.transitionSeconds) || 1.5) * 2) / 2)); // de meio em meio segundo
     if (partial.skip !== undefined) s.skip = this.cleanSkip({ ...s.skip, ...(partial.skip && typeof partial.skip === 'object' ? partial.skip : {}) });
     if (partial.online !== undefined) s.online = this.cleanIds(partial.online);                 // Conexões: quem participa online
@@ -1529,7 +1550,7 @@ class Engine {
       epoch: this.epoch,
       step: { index: Math.max(0, this.settings.steps.findIndex(x => x.id === this.state.step)), count: this.settings.steps.length, type: this.currentStep().type, cena: this.currentStep().cena || null, transition: this.currentStep().transition !== false },
       audio: { mode: this.state.audio.mode, volume: this.state.audio.volume, out: this.state.audio.out || 'telao', beeps: this.state.audio.beeps !== false, sfx: this.state.audio.sfx === undefined ? 100 : this.state.audio.sfx },
-      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
+      settings: { roundSeconds: this.settings.roundSeconds, findSeconds: this.settings.findSeconds, questionMode: this.settings.questionMode, breakSeconds: this.settings.breakSeconds, rankingSeconds: this.settings.rankingSeconds, autoFlow: !!this.settings.autoFlow, showFormHints: this.settings.showFormHints, transitions: this.settings.transitions !== false, checkinCounts: this.settings.checkinCounts !== false, transitionSeconds: this.settings.transitionSeconds || 1.5, appLang: this.settings.appLang === 'en' ? 'en' : 'pessoa',
         docVoice: this.settings.docVoice !== false, docVoiceName: this.settings.docVoiceName || '', docRate: this.settings.docRate || 1, docVideoUrl: this.settings.docVideoUrl || '', docVideoFull: !!this.settings.docVideoFull, docImageUrl: this.settings.docImageUrl || '', docIdleVideoUrl: this.settings.docIdleVideoUrl || '', docTalkVideoUrl: this.settings.docTalkVideoUrl || '',
         docOpenText: this.settings.docOpenText || '', docOpenVideo: this.settings.docOpenVideo || '', docCloseText: this.settings.docCloseText || '', docCloseVideo: this.settings.docCloseVideo || '' },
       now: now(),

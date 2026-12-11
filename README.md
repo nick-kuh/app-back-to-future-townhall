@@ -61,6 +61,22 @@ Painel do Doc e ao **telão aberto no navegador logado com a senha mestra**. Os 
 - **O Painel do Doc é em português.** Os textos das cenas ficam em Preparar → Agenda e cenas (em inglês; edite à vontade).
   Cada pergunta das Conexões tem o campo "em espanhol" (Preparar → Perguntas); sem ele, a pergunta aparece em português.
 
+## 🚪 Check-in: os números no telão
+
+- No passo **Chegada · Check-in**, o Painel do Doc tem a chave **"Mostrar no telão os números"** (quantos entraram e quantos
+  responderam). Desligada, o telão mostra só o QR e o carro carregando; o painel mostra os números sempre. Só a senha mestra muda.
+- O painel lista **quem já entrou** (com o horário), **quem ainda não entrou**, **quem já respondeu** e **quem entrou e ainda não respondeu**.
+- Ao passar para o próximo passo sem todo mundo a bordo, o carro do telão **carrega até o fim** (o número sobe até o total)
+  e só então o próximo passo entra, como se todos tivessem embarcado.
+
+## 👥 Participantes: tudo de cada pessoa numa tabela
+
+- No Painel do Doc, a aba **👥 Participantes** (ao lado de Preparar) mostra **uma linha por pessoa**: presença (✅ com o
+  horário, ⏳ ainda não entrou, 🚫 ausente), a resposta da **nuvem**, o par de cada **viagem** das Conexões, se **votou**,
+  o **match** (⚡ quando é mútuo), as respostas de cada **Sucesso** e o **feedback** (estrelas, o que gostou, o que melhorar).
+- Em cima, os totais de cada bloco. Dá para **buscar** por nome, área ou WL e **filtrar** (a bordo, fora, sem nuvem, sem voto, ausentes).
+- A tabela **atualiza sozinha** enquanto a aba está aberta. Nuvem e feedback só aparecem para a senha mestra.
+
 ## ☁️ Nuvem de palavras: uma pergunta logo depois do login
 
 1. **No login:** depois de escolher o idioma e o nome, a primeira tela do celular é **uma pergunta** ("Como você está
@@ -132,9 +148,9 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | Ato | Passo do roteiro | O que é |
 |---|---|---|
 | I · Reconectar | 🚪 Chegada · Check-in 📱 | QR do app e o carro carregando a cada check-in; no celular: idioma, nome e a pergunta da nuvem de palavras |
-| | ☁️ Nuvem de palavras 📱 | o telão mostra a nuvem com as respostas dadas no check-in e recebe novas respostas enquanto está no ar |
 | | 🎬 Vídeo de abertura | o vídeo que abre o evento, em tela cheia (veja abaixo) |
-| | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e quem fala |
+| | ☁️ Nuvem de palavras 📱 | o telão mostra a nuvem com as respostas dadas no check-in e recebe novas respostas enquanto está no ar |
+| | 👋 Boas-vindas e jornada | "Close 2026 with pride. Leave with a clear 2027 destination." e os nomes de quem fala |
 | | 🗺️ Plano de voo | a sequência do dia em 4 atos. No telão, um destaque suave passeia pelos itens |
 | | ⚡ Conexões 📱 | bloco interativo (em português/espanhol) |
 | II · Rebobinar 2026 | 📅 Jornada 2026 · capa do bloco | o nome do bloco e quem conduz (Claudia Meira e Fermín Grandas), com a DeLorean na estrada |
@@ -142,15 +158,16 @@ e Sucesso continuam em português**. O "Manifesto 2027" é o próprio bloco **Su
 | | 🚗 Jornada 2026 · dezembro a janeiro | o **almanaque** (bloco v5): 12 meses, 93 itens em 5 departamentos (Customer Development, Data, Supply Chain, Customer Operations e Consumer), 73 entregas, €51,0M, **de dezembro para janeiro** (a DeLorean vai de ré), e o ano em uma página por departamento (o Consumer com os indicadores das 6 frentes) |
 | | 🤖 How AI Helped Us | Quatro paradas na trilha da DeLorean: The Question → Our AI Journey (com o **AI Framework**) → Daily Habit → AI in Action. Os casos aparecem na ordem AURA, Community AI, Radar OMO e Da Raiz ao Share. |
 | | 📊 UniVoice 2026 CDIO++ LATAM | capa com Luciano Barbosa. Use **Mostrar resultados** ou o passador para exibir os avanços, as prioridades e os resultados de Tools & Technology |
-| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio → Hall da Fama → **recado dos stakeholders** (vídeos) |
+| III · Reconhecer | 🏆 Reconhecimento 2026 | abertura → **Prêmios Torre do Relógio** → cerimônia de cada prêmio (dois vencedores) → Hall da Fama → **The Hoverboard Award** (estagiários) → **recado dos stakeholders** (vídeos) |
 | | ☕ Intervalo | cronômetro de 15 min no telão e nos celulares; a música entra; no fim, o **alerta de volta** |
 | IV · Avançar para 2027 | 🚀 Sucesso · capa do bloco | "Back to Success": só o título e quem apresenta, com a transição do filme |
 | | 🗺️ Sucesso · roteiro da viagem | o **slide 2** do deck, em inglês: "The journey plan", com as 5 paradas (Define, Look Back, Share, Look Ahead, Reflect) e quem conduz (entra direto) |
 | | 🚀 Sucesso 01 a 04 📱 | bloco interativo: as quatro dinâmicas, do jeito que já eram |
 | | 🏁 Sucesso · encerramento 📱 | fecha a dinâmica 4 e a apresentação: **slide 7** ("De volta ao presente") → **slide 8** ("Your future hasn't been written yet") → **vídeo de abertura** → **nuvem** com as respostas da pergunta 4, até o apresentador avançar → **vídeo de encerramento**; quando ele acaba, o roteiro vai sozinho para a **Visão 2027** |
 | | 🔭 Visão 2027 · Estratégia | a **capa do bloco** (nome e quem conduz) e, em seguida, a **Estratégia CDIO LATAM 2027** em **tela cheia**, interativa (arquivo original, sem alterações) |
+| | 🤝 Encerramento · Claudia, Fermín e Resck | só a **capa** do capítulo que fecha o townhall: o nome, quem conduz e a frase **"Let's keep going back to the future together."** |
 | | 🏎️ 88 MPH · Encerramento | saiu do roteiro padrão (continua disponível em Preparar → Roteiro): o velocímetro vai a 88 (telão e celulares) e "Bem-vindos a 2027" |
-| | 🏁 Encerramento 📱 | as frases finais do deck, os créditos e o elenco (todos os nomes do check-in); nos celulares, o **formulário de feedback** |
+| | 🏁 Créditos 📱 | **dentro do DeLorean** (`public/cabine.js`): a porta abre, o painel liga, a **tela multimídia** sobe do console e, aos 88 MPH, toca o vídeo **Wrapped** (`public/videos/wrapped.mp4`, em loop); os créditos e o elenco (todos os nomes do check-in) rolam no holograma ao lado e as frases finais passam no canto; nos celulares, o **formulário de feedback** |
 
 **Quem conduz cada bloco.** O telão mostra o nome e a foto de perfil de quem conduz (placas como as das boas-vindas):
 Conexões (tela de preparação), Jornada 2026, Reconhecimento (abertura), Visão 2027 e
@@ -161,11 +178,12 @@ conduz, para quem ajudou a organizar e merece o crédito mesmo sem estar na sala
 
 Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 
-- **Vídeo de abertura:** o jeito mais seguro é **arrastar o arquivo do vídeo para a tela do telão** (ou clicar na tela do
-  telão para escolher o arquivo). Ele fica **guardado no navegador do telão**: pode carregar dias antes, fechar e abrir de
-  novo, que continua lá (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
+- **Vídeo de abertura:** o vídeo já vem com o app (`public/videos/abertura.mp4`, a montagem v11) e o telão o toca pelo site.
+  Para trocar, informe outro endereço em Preparar → Agenda e cenas → Vídeo de abertura, ou deixe o endereço vazio e
+  **arraste o arquivo do vídeo para a tela do telão** (ou clique na tela do telão para escolher o arquivo): ele fica
+  **guardado no navegador do telão** (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
   padrão o vídeo começa quando o passo entra no ar; os botões são `▶ Tocar`, `⏸ Pausar`, `↺ Tocar do começo` e
-  `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
+  `⏹ Encerrar`. Quando o vídeo chega ao fim, o roteiro vai **direto para a ☁️ Nuvem de palavras** (o telão do Doc avisa o fim; `⏹ Encerrar` não avança). O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
 - **How AI Helped Us.** O botão principal percorre os cinco slides (incluindo Value Creation, com a foto e o nome de quem fez cada projeto), o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel.
@@ -197,14 +215,23 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   isso o almanaque já abre em dezembro e não repete as placas de quem conduz. Na linha do tempo, quem anda de mês em mês é o **modelo 3D de verdade**
   (de frente para o futuro, andando de ré, com as rodas girando para trás e o rastro de fogo a cada mês). O céu e a estrada continuam rodando no fundo em todas as cenas.
 - **Reconhecimento 2026:** `Abrir os Prêmios` → para cada prêmio: `🃏 Mostrar as cartas dos indicados` →
-  `🃏 Virar a carta do vencedor`. Os indicados aparecem como **cartas viradas, sem nome** (no telão e nos celulares,
-  "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai e **a carta
-  vira** mostrando a foto, o nome e o projeto; as outras continuam viradas. Depois entra o cartaz grande com a citação.
-  Não há mais a etapa dos aplausos. Os vencedores são definidos antes (Preparar → Agenda e cenas) e só o Painel do Doc
-  vê os nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor.
-  - Os indicados do deck são **nomes de exemplo**: o telão mostra o aviso "NOMES DE EXEMPLO" até eles serem editados.
-  - **Recado dos stakeholders** (o fim do bloco, depois do Hall da Fama): duas cartas no telão, uma para cada stakeholder,
-    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform e Betania Gattai · Manager · Consumer SAC;
+  `🃏 Virar a carta do vencedor` → `🃏 Próximo vencedor` → `🃏 Virar…`. O bloco é o do HTML `reconhecimento-2026`:
+  **dois vencedores por prêmio**, um sorteio para cada. Os indicados aparecem como **cartas viradas, sem nome** (no telão e
+  nos celulares, "4 indicados · em segredo"); na revelação o holofote passa pelas cartas, para na do vencedor, o raio cai,
+  **o vídeo do vencedor** toca em tela cheia (com o nome no canto) e, quando ele acaba, **a carta vira** com o bonequinho
+  de corpo inteiro; depois entra o cartaz grande. No 2º sorteio a carta do 1º vencedor continua à mostra.
+  O ▶ do passador no telão faz o raio cair já no sorteio e, na revelação, vai do vídeo para a carta e dela para o cartaz;
+  no painel, o mesmo pelos botões `⚡ O raio cai já` e `⏭ Pular`. Não há mais a etapa dos aplausos.
+  Os vencedores são definidos antes (Preparar → Agenda e cenas: as cartas, os vencedores na ordem da revelação, o
+  bonequinho em `public/img/reconhecimento/` e o vídeo em `public/videos/reconhecimento/`) e só o Painel do Doc vê os
+  nomes: os aparelhos recebem só quantos são os indicados e, na revelação, apenas o vencedor da vez.
+  - **The Hoverboard Award** (depois do Hall da Fama, antes dos stakeholders): a capa do prêmio dos estagiários →
+    o vídeo da turma (quando acaba, segue sozinho) → cada estagiário chega grande e desce para o hoverboard dele →
+    a turma toda. Textos, vídeo e a lista (nome | foto) em Agenda e cenas → Reconhecimento.
+  - **Recado dos stakeholders** (o fim do bloco, depois dos estagiários): uma carta no telão para cada stakeholder (hoje são cinco; cabem até seis),
+    com a foto, o nome, o cargo e a área (Gustavo Niemxeski · Director · Tax Reform, Betania Gattai · Manager · Consumer SAC,
+    Renato Shayeb · Director · Logistics, Gabriela Umada · Manager · CMI
+    e Marcos Alves · Manager · Ecommerce;
     as fotos ficam em `public/img/stakeholders/`).
     Funciona como os casos do How AI Helped Us: `▶ Abrir vídeo` (ou clicar na carta no telão) toca o vídeo em tela
     cheia; quando ele acaba, a carta fecha e fica marcada como vista. Dá para pausar, terminar ou fechar pelo painel.
@@ -215,6 +242,8 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
 - **Visão 2027 · Estratégia:** a página é clicada **direto na tela do telão** (filtros, pilares). Por padrão ela abre
   no mapa da estratégia, como no deck; há uma opção para começar pela abertura em vídeo da própria página.
 - **88 MPH:** `🏎️ Acelerar até 2027`.
+- **Encerramento (Claudia, Fermín e Resck):** é só a capa; o passador segue para os créditos. A frase e os nomes ficam em Agenda e cenas.
+- **Créditos no DeLorean:** o vídeo da tela multimídia é um endereço em Agenda e cenas → 🏁 Créditos (padrão: `/videos/wrapped.mp4`; vazio = só a tela ligada). Um clique na tela multimídia pausa e continua o vídeo. Enquanto ele toca, a música do Spotify fica baixa.
 
 **Preparar → Agenda e cenas** permite editar os itens da agenda, os textos, os itens do almanaque
 (`mês | tipo | departamento | sub-categoria do Consumer | benefício | não soma (RV/EX) | DATE TBC | texto`) e os indicadores do Consumer (`sub-categoria | valor | rótulo`), prêmios (indicados, vencedor, citação), créditos.
@@ -800,7 +829,7 @@ O painel tem duas áreas.
 
 **▶ Ao vivo** (é onde você fica durante o evento)
 
-- À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
+- À esquerda, o **roteiro** em 4 atos: Chegada → Vídeo de abertura → Nuvem de palavras → Boas-vindas → Plano de voo → Conexões → Jornada 2026 →
   How AI Helped Us → UniVoice 2026 → Reconhecimento → Intervalo → capa do Sucesso → roteiro da viagem → Sucesso 01 a 04 → encerramento do Sucesso → Visão 2027 → Créditos.
   O passo que está no ar fica marcado como **NO AR**.
 - À direita, **só o passo atual**: o que os celulares e o telão estão mostrando, os números do momento

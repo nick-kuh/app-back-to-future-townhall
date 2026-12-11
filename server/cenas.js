@@ -11,7 +11,7 @@
 // As dinâmicas (Conexões e Sucesso) continuam em português e não ficam neste arquivo.
 const { kvGet, kvSet } = require('./db');
 
-const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'sucessocapa', 'capasucesso', 'sucfim', 'mph'];
+const KINDS = ['abertura', 'boasvindas', 'nuvem', 'agenda', 'capajornada', 'plano26', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'intervalo', 'visao', 'encerramento', 'sucessocapa', 'capasucesso', 'sucfim', 'mph'];
 // Cenas que não são conteúdo confidencial do townhall: a nuvem de palavras (precisa dos celulares), o intervalo e as telas do
 // bloco Sucesso (a capa, o roteiro da viagem e o encerramento; as respostas da nuvem do Look Ahead continuam só no telão do Doc)
 const OPEN_KINDS = ['nuvem', 'intervalo', 'sucessocapa', 'capasucesso', 'sucfim'];
@@ -27,9 +27,10 @@ const META = {
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
   ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Daily Habit, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO++ LATAM', label: 'UniVoice 2026 CDIO++ LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO++ LATAM' },
-  reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio, Hall da Fama e o recado dos stakeholders', tr: 'The lightning is coming' },
+  reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio (dois vencedores cada), Hall da Fama, The Hoverboard Award (estagiários) e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
   visao: { name: '2027 Vision', label: 'Visão 2027 · Estratégia', icon: '🔭', act: 3, hint: 'a capa do bloco e, em seguida, a Estratégia CDIO LATAM 2027 (arquivo original) em tela cheia', tr: 'Where we\'re going…' },
+  encerramento: { name: 'Closing', label: 'Encerramento · Claudia, Fermín e Resck', icon: '🤝', act: 3, hint: 'depois da Visão 2027: a capa do capítulo que fecha o townhall, com quem conduz e a frase final', tr: 'To be continued…' },
   sucessocapa: { name: 'Back to Success', label: 'Sucesso · capa do bloco', icon: '🚀', act: 3, hint: 'abre o bloco Sucesso: só o título e quem apresenta (antes do roteiro da viagem)', tr: 'Your future is whatever you make it' },
   capasucesso: { name: 'Back to Success', label: 'Sucesso · roteiro da viagem', icon: '🗺️', act: 3, hint: 'o slide 2 do PPT: o roteiro da viagem em 5 paradas, com quem conduz (depois da capa do bloco)', tr: 'Set the time machine' },
   sucfim: { name: 'Back to Success', label: 'Sucesso · encerramento', icon: '🏁', act: 3, hint: 'depois da dinâmica 4: os slides 7 e 8, o vídeo de abertura, a nuvem do Look Ahead e o vídeo de encerramento', tr: 'Your future hasn\'t been written yet' },
@@ -55,7 +56,7 @@ const UNIVOICE = {
 };
 const AGENDA_UNIVOICE = { ato: 2, t: 'UniVoice', d: '2026 CDIO++ LATAM · Employee survey results', min: 10, ref: 'univoice' };
 const AGENDA_AI_DETAIL = 'From our 2026 AI portfolio to the AI-powered CDIO';
-const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'sucesso']; // blocos com anfitriões
+const HOST_KEYS = ['connections', 'almanaque', 'ia26', 'univoice', 'reconhecimento', 'visao', 'encerramento', 'sucesso']; // blocos com anfitriões
 const PHONE_REFS = ['connections', 'sucesso', 'closing'];                             // itens da agenda que usam o celular
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // Jornada 2026 (v4): cada item é de um departamento; os do Consumer têm uma sub-categoria e o Consumer mostra indicadores
@@ -191,13 +192,17 @@ const INDICADORES = [
   { s: 'BT', v: '120 h/mo', l: 'manual reading saved · ANVISA' },
 ];
 
+// o terceiro e a quarta stakeholders (v23 e v25 os acrescentam também ao conteúdo já salvo)
+const GABRIELA = { nome: 'Gabriela Umada', cargo: 'Manager', area: 'CMI', video: '/videos/stakeholder-gabriela.mp4', foto: '/img/stakeholders/gabriela.jpg' };
+const MARCOS = { nome: 'Marcos Alves', cargo: 'Manager', area: 'Ecommerce', video: '/videos/stakeholder-marcos.mp4', foto: '/img/stakeholders/marcos.jpg' };
+const RENATO = { nome: 'Renato Shayeb', cargo: 'Director', area: 'Logistics', video: '/videos/stakeholder-renato.mp4', foto: '/img/stakeholders/renato.jpg' };
 // Nos textos, *asteriscos* marcam as palavras em destaque (as que no deck aparecem "em chamas").
 const DEFAULT_CONFIG = () => ({
   evento: { titulo: 'CDIO HC + BPC', sub: '2026 Townhall', sobre: 'YEAR-END TOWNHALL', data: 'DEC 11 2026', local: 'The Garage', destino: 'DEC 11 2027', presente: 'DEC 11 2026', partida: 'JAN 01 2026' },
   atos: ['Reconnect', 'Rewind 2026', 'Recognize', 'Fast-forward 2027'],
   // Vídeo de abertura: o endereço do arquivo (https://… ou caminho do site). Vazio = o arquivo é arrastado para a tela do telão
   // (ele fica guardado no navegador do telão). auto: começa a tocar assim que o passo entra no ar.
-  abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '', auto: true },
+  abertura: { kicker: 'Opening', titulo: 'Back to the *Future*', sub: 'CDIO HC + BPC · 2026 Townhall', video: '/videos/abertura.mp4', auto: true },
   agenda: {
     kicker: 'Run of show · The Garage', titulo: 'Today\'s *flight plan*', inicio: '14:00',
     // ato (1 a 4) · título · detalhe · minutos · passo do roteiro
@@ -380,37 +385,62 @@ const DEFAULT_CONFIG = () => ({
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
       { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
+      RENATO, GABRIELA, MARCOS,
     ],
-    exemplo: true, // os nomes do deck são de exemplo: o aviso sai quando os indicados forem editados
+    exemplo: false,
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
     // 'nenhum' (padrão) = sem a etapa dos aplausos: do "conhecer os indicados" o Doc vai direto para "virar a carta".
     // Guardados de lado, caso voltem: 'mic' = o microfone ouve os aplausos da sala e carrega o Flux Capacitor antes da revelação;
     // 'toques' = cada toque no botão dos celulares soma energia; 'ambos' = as duas coisas
     carga: 'nenhum',
-    // ic: ícone (i raio · c dupla · b ferramenta · f relógio) · n: prêmio · k: categoria · indicados: nome e projeto · vencedor: posição na lista (1 a 4)
+    // ic: ícone (i raio · c dupla · b ferramenta · f relógio) · n: prêmio · k: categoria · indicados: nome e projeto (uma carta sem nome
+    // continua virada) · vencedores: as posições na lista (1 a 4), na ordem da revelação: dois vencedores por prêmio, um sorteio cada.
+    // boneco: o bonequinho de corpo inteiro (na carta virada e no cartaz) · video: toca antes de a carta virar · lado: 'esq' = o nome à esquerda no vídeo
     premios: [
       { ic: 'i', n: 'Flux Capacitor', k: 'IMPACT', porque: 'The power source of the year. Recognizes delivery of measurable business value in 2026.',
         criterios: ['Measurable value (savings, growth, productivity)', 'Delivered on commitments', 'Visible to the business'],
-        indicados: [{ nome: 'Caio Souza', projeto: 'Phoenix BR' }, { nome: 'William Manganeli', projeto: 'Portfolio' }, { nome: 'Fernando Bolivar', projeto: 'AI Democratization' }, { nome: 'Thaiz Cabral', projeto: 'Delivery' }],
-        vencedor: 1, citacao: 'For moving Phoenix forward and turning data foundation work into business value.' },
+        indicados: [{ nome: '', projeto: '' }, { nome: 'Carolina Pasqualin', projeto: '', lado: 'esq', boneco: '/img/reconhecimento/carol.webp', video: '/videos/reconhecimento/carol.mp4' }, { nome: '', projeto: '' }, { nome: 'Caio Souza', projeto: '', lado: 'esq', boneco: '/img/reconhecimento/caio.webp', video: '/videos/reconhecimento/caio.mp4' }],
+        vencedores: [2, 4] },
       { ic: 'c', n: 'Marty & Doc', k: 'COLLABORATION', porque: 'No time travel without the duo. Recognizes bridges built across business, markets, BU and CDIO.',
         criterios: ['Cross-team or cross-market work', 'Shared ownership', 'Made others successful'],
-        indicados: [{ nome: 'Vinicius & Nicolas', projeto: 'Townhall Connection' }, { nome: 'Giovana & Lucas', projeto: 'Success 2027 app' }, { nome: 'Felipe & Pedro', projeto: 'Reconnect 2026' }, { nome: 'Nicolas Kuhnast', projeto: 'Copilot Adoption' }],
-        vencedor: 2, citacao: 'For building together, across teams, an experience the whole organization will use.' },
-      { ic: 'b', n: 'The Garage', k: 'BEHIND THE SCENES', porque: 'Where the machine gets built. Recognizes invisible work that keeps everything running.',
+        indicados: [{ nome: 'William Manganeli', projeto: '', lado: 'esq', boneco: '/img/reconhecimento/will.webp', video: '/videos/reconhecimento/will.mp4' }, { nome: '', projeto: '' }, { nome: 'Horacio Mendez', projeto: '', lado: 'esq', boneco: '/img/reconhecimento/horacio.webp', video: '/videos/reconhecimento/horacio.mp4' }, { nome: '', projeto: '' }],
+        vencedores: [1, 3] },
+      { ic: 'b', n: 'The Garage', k: 'CONTRIBUTION', porque: 'Where the machine gets built. Recognizes invisible work that keeps everything running.',
         criterios: ['Governance, data, reporting, rituals', 'Consistency and reliability', 'Low visibility, high dependency'],
-        indicados: [{ nome: 'Nicolas Kuhnast', projeto: 'Reporting' }, { nome: 'Thaiz Cabral', projeto: 'Operations' }, { nome: 'Monserrat Diaz', projeto: 'Governance & AURA' }, { nome: 'William Manganeli', projeto: 'Portfolio rituals' }],
-        vencedor: 1, citacao: 'For keeping the numbers, rituals and reports right, every single month.' },
-      { ic: 'f', n: 'Great Scott!', k: 'FUTURE READY', porque: 'The breakthrough that changes the timeline. Recognizes those preparing us for 2027.',
+        indicados: [{ nome: 'Amanda Papucci', projeto: '', boneco: '/img/reconhecimento/amanda.webp', video: '/videos/reconhecimento/amanda.mp4' }, { nome: '', projeto: '' }, { nome: 'Gabriel Candido', projeto: '', boneco: '/img/reconhecimento/gabriel.webp', video: '/videos/reconhecimento/gabriel.mp4' }, { nome: '', projeto: '' }],
+        vencedores: [3, 1] },
+      { ic: 'f', n: 'Great Scott!', k: 'VISION', porque: 'The breakthrough that changes the timeline. Recognizes those preparing us for 2027.',
         criterios: ['AI and new capabilities', 'Learning and adoption', 'Unlocks 2027 priorities'],
-        indicados: [{ nome: 'Fernando Bolivar', projeto: 'AI Democratization' }, { nome: 'Monserrat Diaz', projeto: 'AURA agent' }, { nome: 'Caio Souza', projeto: 'Hermes AI' }, { nome: 'Lucas', projeto: 'DeLorean app' }],
-        vencedor: 2, citacao: 'For building an AI agent that changes how leadership tracks and decides.' },
+        indicados: [{ nome: '', projeto: '' }, { nome: 'Fernando Bolivar', projeto: '', boneco: '/img/reconhecimento/fernando.webp', video: '/videos/reconhecimento/fer.mp4' }, { nome: '', projeto: '' }, { nome: 'Jesus Regajo', projeto: '', boneco: '/img/reconhecimento/jesus.webp', video: '/videos/reconhecimento/jesus.mp4' }],
+        vencedores: [4, 2] },
     ],
+    // a 5ª categoria, depois do Hall da Fama e antes dos stakeholders: The Hoverboard Award, para os estagiários.
+    // A capa do prêmio (raio) → o vídeo da turma → cada estagiário chega grande, de corpo inteiro, e desce para o hoverboard dele.
+    estagiarios: {
+      kicker: 'Recognition 2026 · One more thing…', titulo: 'The Hoverboard Award',
+      sub: 'For our 2026 interns, who brought *creativity* and made the whole team feel lighter.',
+      turmaTitulo: 'The *Class of 2026*', turmaSub: 'Light as a hoverboard. Powerful as 1.21 gigawatts.', cargo: 'INTERN · CLASS OF 2026',
+      videoTitulo: 'The Class of 2026', videoTag: 'THE HOVERBOARD AWARD', videoNome: 'Estags 2026', video: '/videos/reconhecimento/estagiarios.mp4',
+      pessoas: [
+        { nome: 'Giovana Romão', foto: '/img/reconhecimento/estagiario-04.webp' },
+        { nome: 'Lucas Barbosa', foto: '/img/reconhecimento/estagiario-05.webp' },
+        { nome: 'Nicolas Kuhnast', foto: '/img/reconhecimento/estagiario-07.webp' },
+        { nome: 'Geovanna Moreira', foto: '/img/reconhecimento/estagiario-09.webp' },
+        { nome: 'Pedro Teixeira', foto: '/img/reconhecimento/estagiario-08.webp' },
+        { nome: 'Vinicius Santos', foto: '/img/reconhecimento/estagiario-10.webp' },
+        { nome: 'Felipe Zompero', foto: '/img/reconhecimento/estagiario-03.webp' },
+        { nome: 'Douglas Hamasaki', foto: '/img/reconhecimento/estagiario-01.webp' },
+        { nome: 'Maria Eduarda Oliveira', foto: '/img/reconhecimento/estagiario-02.webp' },
+        { nome: 'Mayara Gomes', foto: '/img/reconhecimento/estagiario-06.webp' },
+      ],
+    },
   },
   intervalo: { kicker: 'Break', titulo: 'Refueling the *DeLorean*', min: 15, texto: 'Mr. Fusion is recharging. Grab a coffee, meet someone new, and be back before the clock hits zero.',
     // quando o cronômetro zera, o telão e os celulares mostram um "alerta de emergência" (no estilo da defesa civil) chamando todo mundo de volta
     alertaTitulo: 'Emergency alert', alertaTexto: 'The break is over. The DeLorean leaves for 2027 in a moment: return to your seat now.', alertaOrigem: 'Hill Valley Civil Defense · Time Travel Division' },
   // Visão 2027: a capa do bloco (o nome do bloco, a frase e quem conduz) e, em seguida, a estratégia em tela cheia
+  // Encerramento (depois da Visão 2027): a capa com quem fecha o townhall e, quando o Doc pede, a frase de impacto em tela cheia
+  encerramento: { kicker: 'To be continued', titulo: 'Closing', frase: 'Let\'s keep going *back to the future* together.' }, // a capa do capítulo; o trecho entre *asteriscos* vem no estilo do logo
   visao: { kicker: 'Fast-forward to 2027', titulo: '2027 Vision', nota: 'Where we\'re going… the CDIO LATAM 2027 Strategy.', quem: 'Claudia Meira & Fermín Grandas' },
   // A capa que abre o bloco Sucesso: só o título e quem apresenta (Quem conduz cada bloco → Sucesso)
   sucessocapa: { kicker: '', titulo: 'Back to *Success*' },
@@ -445,6 +475,7 @@ const DEFAULT_CONFIG = () => ({
     univoice: ['Luciano Barbosa'],
     reconhecimento: ['Fermín Grandas'],
     visao: ['Claudia Meira', 'Fermín Grandas'],
+    encerramento: ['Claudia Meira', 'Fermín Grandas', 'Felipe Resck'],
     sucesso: ['Lucas Barbosa', 'Giovana Romão', 'Maria Eduarda'],
     // participação especial nas Conexões: quem ajudou a organizar e merece o crédito, mesmo sem estar na sala
     especial: ['Vinicius Santos'], especialNota: 'Helped organize the whole event.',
@@ -466,6 +497,8 @@ const DEFAULT_CONFIG = () => ({
     // frases que passam antes dos créditos (o final estendido do deck)
     final: [['2026', 'The year we delivered'], ['Thank you', 'To every member of CDIO HC + BPC LATAM'], ['Together', 'Brazil · Mexico · River Plate · Andina'], ['Every go-live', 'Every ritual · every report · every story'], ['2027', 'Where we\'re going, we build the road together']],
     fim: 'Thank you', fimSub: 'See you in the future.',
+    // o vídeo que toca na tela multimídia do DeLorean enquanto os créditos rolam (vazio = só a tela ligada)
+    video: '/videos/wrapped.mp4', videoTitulo: 'CDIO Wrapped 2026',
   },
 });
 
@@ -554,7 +587,7 @@ function cleanSection(key, cur, p) {
     case 'reconhecimento':
       txt('kicker', 80); txt('aberturaSub', 200); txt('premiosTitulo', 100); txt('hallTitulo', 80); txt('hallSub', 160); txt('vozesTitulo', 100); txt('vozesSub', 200);
       if (Array.isArray(p.vozes)) {
-        const vozes = p.vozes.slice(0, 4).map(x => {
+        const vozes = p.vozes.slice(0, 6).map(x => {
           const v = String((x && x.video) || '').trim(), u = url(v);
           if (v && !u) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400);
           // a foto: o endereço dado; sem o campo, fica a que a pessoa já tinha (pelo nome)
@@ -568,24 +601,53 @@ function cleanSection(key, cur, p) {
       if (Array.isArray(p.abertura)) out.abertura = p.abertura.slice(0, 3).map(x => clip(x, 120)).filter(Boolean);
       if (Array.isArray(p.premios)) {
         const premios = p.premios.slice(0, 8).map((x, i) => {
-          const old = cur.premios[i] || {}, indicados = (Array.isArray(x && x.indicados) ? x.indicados : []).slice(0, 6).map(y => ({ nome: clip(y && y.nome, 60), projeto: clip(y && y.projeto, 80) })).filter(y => y.nome);
-          return { ic: ['i', 'c', 'b', 'f'].includes(x && x.ic) ? x.ic : old.ic || 'i', n: clip(x && x.n, 40), k: clip(x && x.k, 40), porque: clip(x && x.porque, 240),
-            criterios: (Array.isArray(x && x.criterios) ? x.criterios : []).slice(0, 5).map(y => clip(y, 100)).filter(Boolean), indicados, vencedor: int(x && x.vencedor, 1, Math.max(1, indicados.length), 1), citacao: clip(x && x.citacao, 240) };
+          const old = cur.premios[i] || {};
+          // uma carta sem nome continua na lista (fica virada até o fim); o bonequinho, o vídeo e o lado vêm junto (sem o campo, ficam os de antes, pelo nome)
+          const indicados = (Array.isArray(x && x.indicados) ? x.indicados : []).slice(0, 6).map(y => {
+            const nome = clip(y && y.nome, 60), was = (old.indicados || []).find(z => z.nome && z.nome === nome) || {}, o = { nome, projeto: clip(y && y.projeto, 80) };
+            for (const k of ['boneco', 'video']) { const u = y && y[k] !== undefined ? url(y[k]) : nome ? was[k] || '' : ''; if (u) o[k] = u; }
+            const lado = y && y.lado !== undefined ? y.lado : nome ? was.lado : ''; if (lado === 'esq') o.lado = 'esq';
+            const cit = clip(y && y.citacao, 240); if (cit) o.citacao = cit;
+            return o;
+          });
+          while (indicados.length && !indicados[indicados.length - 1].nome) indicados.pop();
+          // os vencedores: as posições na lista (1 a 6), na ordem da revelação; só cartas com nome. (vencedor: o formato antigo, um só)
+          const raw = Array.isArray(x && x.vencedores) ? x.vencedores : [x && x.vencedor];
+          const vencedores = [...new Set(raw.map(v => int(v, 1, Math.max(1, indicados.length), 0)).filter(v => v && indicados[v - 1] && indicados[v - 1].nome))].slice(0, 4);
+          if (!vencedores.length) { const f = indicados.findIndex(y => y.nome); vencedores.push(f >= 0 ? f + 1 : 1); }
+          const out = { ic: ['i', 'c', 'b', 'f'].includes(x && x.ic) ? x.ic : old.ic || 'i', n: clip(x && x.n, 40), k: clip(x && x.k, 40), porque: clip(x && x.porque, 240),
+            criterios: (Array.isArray(x && x.criterios) ? x.criterios : []).slice(0, 5).map(y => clip(y, 100)).filter(Boolean), indicados, vencedores };
+          const cit = clip(x && x.citacao, 240); if (cit) out.citacao = cit; // a citação do cartaz (uma para o prêmio; cada indicado também pode ter a sua)
+          return out;
         }).filter(x => x.n);
-        if (!premios.length || premios.some(x => x.indicados.length < 2)) fail('Cada prêmio precisa de um nome e de pelo menos 2 indicados.', 400);
+        if (!premios.length || premios.some(x => x.indicados.length < 2 || !x.indicados.some(y => y.nome))) fail('Cada prêmio precisa de um nome, de pelo menos 2 cartas e de um indicado com nome.', 400);
         out.premios = premios;
         if (p.exemplo === undefined && JSON.stringify(premios.map(x => x.indicados)) !== JSON.stringify(cur.premios.map(x => x.indicados))) out.exemplo = false; // indicados editados: deixam de ser "de exemplo"
+      }
+      if (p.estagiarios === null) out.estagiarios = null;
+      else if (p.estagiarios && typeof p.estagiarios === 'object') { // The Hoverboard Award (a turma de estagiários)
+        const e = p.estagiarios, c0 = cur.estagiarios || {}, t = (k, n) => clip(e[k] !== undefined ? e[k] : c0[k], n);
+        const pessoas = Array.isArray(e.pessoas) ? e.pessoas.slice(0, 12).map(x => {
+          const nome = clip(x && x.nome, 60), was = (c0.pessoas || []).find(z => z.nome === nome) || {};
+          return { nome, foto: x && x.foto !== undefined ? url(x.foto) : was.foto || '' };
+        }).filter(x => x.nome) : (c0.pessoas || []);
+        const v = e.video !== undefined ? String(e.video || '').trim() : c0.video || '';
+        if (v && !url(v)) fail('O endereço do vídeo precisa começar com https:// (ou /videos/…).', 400);
+        out.estagiarios = { kicker: t('kicker', 80), titulo: t('titulo', 60), sub: t('sub', 200), turmaTitulo: t('turmaTitulo', 80), turmaSub: t('turmaSub', 160), cargo: t('cargo', 60),
+          videoTitulo: t('videoTitulo', 60), videoTag: t('videoTag', 60), videoNome: t('videoNome', 60), video: url(v), pessoas };
       }
       break;
     case 'intervalo': txt('kicker', 80); txt('titulo', 100); txt('texto', 300); txt('alertaTitulo', 40); txt('alertaTexto', 200); txt('alertaOrigem', 80); if (p.min !== undefined) out.min = int(p.min, 1, 120, cur.min); break;
     case 'visao': txt('kicker', 100); txt('titulo', 80); txt('nota', 100); txt('quem', 80); break;
+    case 'encerramento': txt('kicker', 100); txt('titulo', 80); txt('frase', 160); break;
     case 'mph': txt('kicker', 80); txt('antes', 160); txt('chegada', 60); txt('depois', 160); txt('quem', 80); break;
     case 'anfitrioes':
       for (const k of [...HOST_KEYS, 'especial']) if (Array.isArray(p[k])) out[k] = p[k].slice(0, 6).map(x => clip(x, 60)).filter(Boolean);
       txt('especialNota', 120);
       break;
     case 'creditos':
-      txt('fim', 40); txt('fimSub', 80);
+      txt('fim', 40); txt('fimSub', 80); txt('videoTitulo', 40);
+      if (p.video !== undefined) { const u = url(p.video); if (String(p.video || '').trim() && !u) fail('O endereço do vídeo precisa começar com https:// ou /videos/.', 400); out.video = u; }
       if (Array.isArray(p.blocos)) out.blocos = p.blocos.slice(0, 20).map(x => ({ h: clip(x && x.h, 60), l: (Array.isArray(x && x.l) ? x.l : []).slice(0, 12).map(y => clip(y, 100)).filter(Boolean) })).filter(x => x.h && x.l.length);
       if (Array.isArray(p.final)) out.final = p.final.slice(0, 8).map(x => [clip(x && x[0], 40), clip(x && x[1], 100)]).filter(x => x[0]);
       break;
@@ -613,7 +675,7 @@ const defaultState = () => ({
   univoice: { resultados: false },
   plano26: { foco: 0 },                                                                         // Estratégia 2026: 0 = tudo · 1 a 5 = uma parte em destaque
   almanaque: { mes: 11, tocando: false, pagina: false, fim: 0, off: [] },                       // começa em dezembro (a capa do bloco é um passo próprio do roteiro)
-  reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], voz: -1, vozVistas: [], vozPaused: false }, // voz: a carta do stakeholder aberta (vídeo no telão)
+  reconhecimento: { fase: 'intro', premio: null, passo: 'categoria', at: 0, carga: 0, feitos: [], voz: -1, vozVistas: [], vozPaused: false, est: 'titulo', rodada: 0, pular: 0 }, // voz: a carta do stakeholder aberta (vídeo no telão) · est: o passo dos estagiários · rodada: qual dos vencedores do prêmio está sendo revelado · pular: o "→" do telão (conta os pedidos)
   intervalo: { phase: 'idle', endsAt: null, remaining: null, alerta: null },                 // alerta: quando o "alerta de emergência" de volta do intervalo foi disparado
   visao: { intro: false, aberta: false, video: null },                                                     // aberta: false = a capa do bloco · true = a estratégia em tela cheia
   sucfim: { fase: 'slide7', at: 0, paused: false },                                  // encerramento do Sucesso: a fase (slide7 → slide8 → video1 → nuvem → video2), desde quando e se o vídeo está pausado
@@ -636,8 +698,19 @@ const defaultState = () => ({
 // v19: How AI Helped Us ganha de volta o slide Value Creation, com quem fez cada caso
 // v20: Value Creation passa para depois do Daily Habit (4º slide) · v21: novos minutos de cada bloco da agenda
 // v22: a página 88 MPH saiu (o item da agenda vira "Closing", ligado aos créditos) · UniVoice 2026 CDIO++ LATAM
-const CONFIG_VERSION = 22;
+// v23: Renato Shayeb, o terceiro stakeholder · v24: o vídeo de abertura vem com o app (/videos/abertura.mp4)
+// v25: Gabriela Umada e Marcos Alves, a quarta e o quinto stakeholders · a capa do encerramento (Claudia, Fermín e Resck) · o vídeo Wrapped nos créditos
+// v26: o Reconhecimento do HTML "reconhecimento-2026": dois vencedores por prêmio (com bonequinho e vídeo), os indicados de verdade
+//      e a 5ª categoria, The Hoverboard Award (estagiários), entre o Hall da Fama e os stakeholders
+const CONFIG_VERSION = 26;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
+// a revelação foi interrompida (o servidor reiniciou, o telão saiu da cena) no meio da carga ou do sorteio: volta para o passo
+// anterior (as cartas dos indicados; no 2º vencedor de um prêmio, o 1º vencedor revelado)
+function rcInterrompido(s) {
+  if (!['carga', 'sorteio'].includes(s.passo)) return;
+  s.carga = 0; s.rapido = false;
+  if (s.rodada > 0) { s.rodada--; s.passo = 'vencedor'; } else s.passo = 'indicados';
+}
 function createCenas() {
   const saved = kvGet('cenas', {}) || {}, savedV = saved.v || 1;
   if (saved.config && savedV === 3 && saved.config.plano26 && Array.isArray(saved.config.plano26.lideres)) saved.config.plano26.lideres = saved.config.plano26.lideres.filter(x => !/^aldo medina$/i.test(String((x && x.nome) || '').trim()));
@@ -694,6 +767,12 @@ function createCenas() {
   if (savedV < 18 && saved.config) delete saved.config.almanaque;
   let config = cleanConfig(saved.config);
   if (savedV < 21) for (const it of config.agenda.itens) if (AGENDA_MIN[it.ref] != null) it.min = AGENDA_MIN[it.ref];
+  if (savedV < 24 && config.abertura && !config.abertura.video) config.abertura.video = '/videos/abertura.mp4'; // quem ainda não tinha posto um vídeo
+  if (savedV < 23) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 4 && !V.some(v => v && /Renato/i.test(v.nome || ''))) V.push({ ...RENATO }); }
+  if (savedV < 25 && config.creditos && config.creditos.video === undefined) { config.creditos.video = DEFAULT_CONFIG.creditos.video; config.creditos.videoTitulo = DEFAULT_CONFIG.creditos.videoTitulo; } // os créditos agora são dentro do DeLorean, com o vídeo Wrapped
+  if (savedV < 25) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 5 && !V.some(v => v && /Gabriela/i.test(v.nome || ''))) V.push({ ...GABRIELA });
+    if (Array.isArray(V) && V.length < 6 && !V.some(v => v && /Marcos Alves/i.test(v.nome || ''))) V.push({ ...MARCOS }); }
+  if (savedV < 26) { const d = DEFAULT_CONFIG().reconhecimento; Object.assign(config.reconhecimento, { premios: d.premios, estagiarios: d.estagiarios, exemplo: false }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }
     if (it.ref === 'univoice' && it.d === '2026 CDIO LATAM · Employee survey results') it.d = '2026 CDIO++ LATAM · Employee survey results';
@@ -741,8 +820,12 @@ function createCenas() {
   if (savedV < 12) state.ia26.vistos = state.ia26.vistos.filter(i => !['comm', 'radar'].includes(config.ia26.casos[i].id));
   state.almanaque.off = (Array.isArray(state.almanaque.off) ? state.almanaque.off : []).filter(k => DEPTOS[k] || TIPOS[k]); // filtros de BU antigos saem
   state.almanaque.tocando = false;                                                                   // o servidor reiniciou: nada fica "tocando"
-  if (['carga', 'sorteio'].includes(state.reconhecimento.passo)) state.reconhecimento.passo = 'indicados';
+  if (savedV < 26) Object.assign(state.reconhecimento, defaultState().reconhecimento); // os prêmios mudaram: a cerimônia recomeça
+  rcInterrompido(state.reconhecimento);
   { const r = state.reconhecimento, nv = config.reconhecimento.vozes.length;
+    const P = config.reconhecimento.premios; r.rodada = r.premio !== null && P[r.premio] ? int(r.rodada, 0, P[r.premio].vencedores.length - 1, 0) : 0;
+    if (!['titulo', 'video', 'turma', 'grupo'].includes(r.est)) r.est = 'titulo'; if (r.fase === 'estags' && !config.reconhecimento.estagiarios) r.fase = 'hall';
+    r.rapido = false; r.pular = 0;
     if (r.fase === 'tributo') r.fase = 'intro';
     delete r.video; r.voz = -1; r.vozPaused = false;
     r.vozVistas = (Array.isArray(r.vozVistas) ? r.vozVistas : []).filter(i => Number.isInteger(i) && i >= 0 && i < nv); }
@@ -773,7 +856,7 @@ function createCenas() {
     // posição de cada item no roteiro (pelo passo a que ele corresponde), para marcar o que já passou e o que está no ar
     const steps = (ctx && ctx.steps) || [], cur = ctx ? ctx.index : -1;
     // (o item "2026 Journey" começa na capa do bloco; o "Success", na capa do Sucesso)
-    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['sucessocapa', 'capasucesso', 'sucesso'] };
+    const ALIAS = { almanaque: ['capajornada', 'plano26', 'almanaque'], sucesso: ['sucessocapa', 'capasucesso', 'sucesso'], closing: ['encerramento', 'closing'] }; // (e o "Closing", na página de encerramento)
     const at = ref => steps.findIndex(s => (ALIAS[ref] || [ref]).includes(s.type === 'cena' ? s.cena : s.type));
     const itens = a.itens.map((x, i) => { const start = t; t += x.min; const pos = x.ref ? at(x.ref) : -1; return { ...x, i, hora: f(start), fim: f(t), pos }; });
     // o item "no ar" é o último cujo passo já chegou (os passos entre dois itens, como as dinâmicas do Sucesso, contam para o anterior)
@@ -804,16 +887,20 @@ function createCenas() {
       case 'univoice': return { ...base, ...UNIVOICE, quem: names(hosts('univoice')), live: { ...state.univoice } };
       case 'reconhecimento': {
         const c = config.reconhecimento, s = state.reconhecimento, feitos = new Set(s.feitos);
-        // os indicados são cartas viradas: os aparelhos só sabem quantos são. O vencedor (e só ele) vai para os aparelhos quando a
-        // revelação dele começa (o telão precisa saber em que carta o holofote para e o que aparece quando ela vira)
-        const aberto = i => feitos.has(i) || (s.fase === 'cerimonia' && s.premio === i && ['sorteio', 'vencedor'].includes(s.passo));
-        const cartas = (p, i) => p.indicados.map((x, j) => (aberto(i) && j === p.vencedor - 1 ? x : {}));
+        // os indicados são cartas viradas: os aparelhos só sabem quantos são. Cada vencedor (e só ele) vai para os aparelhos quando a
+        // revelação dele começa (o telão precisa saber em que carta o holofote para e o que aparece quando ela vira). Dois vencedores por
+        // prêmio: um sorteio para cada (rodada 0, rodada 1…); as cartas dos que já saíram continuam à mostra.
+        const reveladas = (p, i) => { const W = p.vencedores.map(x => x - 1); if (feitos.has(i)) return W; if (s.fase !== 'cerimonia' || s.premio !== i) return []; return W.slice(0, s.rodada + (['sorteio', 'vencedor'].includes(s.passo) ? 1 : 0)); };
+        const abertos = (p, i) => { const rv = reveladas(p, i); if (!rv.length) return {}; const cur = rv[rv.length - 1]; return { vencedores: rv, vencedor: cur, ja: rv.slice(0, -1), citacao: p.indicados[cur].citacao || p.citacao || '' }; };
+        const e = c.estagiarios;
         return { ...base, kicker: c.kicker, abertura: c.abertura, aberturaSub: c.aberturaSub, vozesTitulo: c.vozesTitulo, vozesSub: c.vozesSub, vozes: c.vozes, premiosTitulo: c.premiosTitulo, hallTitulo: c.hallTitulo, hallSub: c.hallSub, exemplo: !!c.exemplo,
-          premios: c.premios.map((p, i) => ({ ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: cartas(p, i), feito: feitos.has(i), ...(aberto(i) ? { vencedor: p.vencedor - 1, citacao: p.citacao } : {}) })),
+          premios: c.premios.map((p, i) => { const rv = reveladas(p, i); return { ic: p.ic, n: p.n, k: p.k, porque: p.porque, criterios: p.criterios, indicados: p.indicados.map((x, j) => (rv.includes(j) ? x : {})), feito: feitos.has(i), ...abertos(p, i) }; }),
+          estagiarios: e && (e.pessoas || []).length ? { ...e, pessoas: e.pessoas.map(x => ({ ...x, fotos: [] })) } : null,
           carga: c.carga || 'nenhum', quem: names(hosts('reconhecimento')),
-          live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, voz: s.voz, vozVistas: s.vozVistas, vozPaused: !!s.vozPaused, sorteioMs: DRAW_MS } };
+          live: { fase: s.fase, premio: s.premio, passo: s.passo, at: s.at, carga: s.carga, nivel: s.passo === 'carga' ? s.nivel || 0 : 0, feitos: s.feitos, voz: s.voz, vozVistas: s.vozVistas, vozPaused: !!s.vozPaused, sorteioMs: DRAW_MS, est: s.est, rodada: s.rodada, pular: s.pular || 0 } };
       }
       case 'intervalo': { const c = config.intervalo, s = state.intervalo; return { ...base, ...c, live: { phase: s.phase, endsAt: s.endsAt, remaining: s.remaining === null ? c.min * 60 : s.remaining, duration: s.duration || c.min * 60, alerta: s.alerta || null } }; }
+      case 'encerramento': return { ...base, ...config.encerramento, quem: names(hosts('encerramento')), live: {} };
       case 'visao': return { ...base, ...config.visao, quem: names(hosts('visao')) || config.visao.quem, src: '/estrategia-2027.html', live: { ...state.visao } };
       case 'mph': return { ...base, ...config.mph, live: { ...state.mph } };
       default: return base;
@@ -866,14 +953,15 @@ function createCenas() {
   function winner() {
     const s = state.reconhecimento; clearTimeout(drawT); drawT = null;
     if (s.fase !== 'cerimonia' || s.premio === null) return;
-    s.passo = 'vencedor'; s.at = now(); s.carga = 1;
-    if (!s.feitos.includes(s.premio)) s.feitos.push(s.premio);
-    const p = config.reconhecimento.premios[s.premio], w = p && p.indicados[p.vencedor - 1];
+    s.passo = 'vencedor'; s.at = now(); s.carga = 1; s.rapido = false;
+    if (ultima() && !s.feitos.includes(s.premio)) s.feitos.push(s.premio); // o prêmio só fica "revelado" com o último vencedor dele
+    const p = config.reconhecimento.premios[s.premio], w = p && p.indicados[p.vencedores[s.rodada] - 1];
     emit(w ? { title: `🏆 ${p.n}`, body: w.nome } : null);
   }
+  const ultima = () => { const s = state.reconhecimento, p = s.premio !== null && config.reconhecimento.premios[s.premio]; return !p || s.rodada >= p.vencedores.length - 1; };
   function draw() {
     const s = state.reconhecimento;
-    s.passo = 'sorteio'; s.at = now(); s.carga = 1;
+    s.rapido = false; s.passo = 'sorteio'; s.at = now(); s.carga = 1;
     clearTimeout(drawT); drawT = setTimeout(winner, DRAW_MS);
     emit();
   }
@@ -881,10 +969,17 @@ function createCenas() {
     const s = state.reconhecimento, c = config.reconhecimento, inCeremony = passo => { if (s.fase !== 'cerimonia' || s.premio === null) fail('Abra a cerimônia de um prêmio antes.'); if (passo && !passo.includes(s.passo)) fail('Esse passo da cerimônia já passou.'); };
     switch (a.action) {
       case 'fase': {
-        if (!['intro', 'premios', 'hall', 'vozes'].includes(a.fase)) fail('Fase inválida.', 400);
+        if (!['intro', 'premios', 'hall', 'estags', 'vozes'].includes(a.fase)) fail('Fase inválida.', 400);
+        if (a.fase === 'estags' && !c.estagiarios) fail('O bloco não tem a categoria dos estagiários.', 400);
         clearTimeout(drawT); drawT = null;
-        s.fase = a.fase; s.premio = null; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.voz = -1; s.vozPaused = false;
+        s.fase = a.fase; s.premio = null; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.voz = -1; s.vozPaused = false; s.est = 'titulo'; s.rodada = 0;
         break;
+      }
+      // The Hoverboard Award (estagiários): a capa (raio) → o vídeo da turma → as chegadas, um por um → todo mundo no lugar
+      case 'estags': {
+        if (!c.estagiarios || !['titulo', 'video', 'turma', 'grupo'].includes(a.est)) fail('Passo inválido.', 400);
+        if (s.fase !== 'estags') { clearTimeout(drawT); drawT = null; s.fase = 'estags'; s.premio = null; s.voz = -1; s.vozPaused = false; }
+        s.est = a.est; break;
       }
       // o recado dos stakeholders: abrir a carta toca o vídeo; ele acabar (ou "terminar") marca como visto e fecha
       case 'voz': {
@@ -900,7 +995,7 @@ function createCenas() {
       case 'abrir': {
         const i = int(a.premio, 0, c.premios.length - 1, -1); if (i < 0) fail('Prêmio inválido.', 400);
         clearTimeout(drawT); drawT = null;
-        s.fase = 'cerimonia'; s.premio = i; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.feitos = s.feitos.filter(x => x !== i); // abrir de novo refaz a cerimônia
+        s.fase = 'cerimonia'; s.premio = i; s.passo = 'categoria'; s.carga = 0; s.at = now(); s.rodada = 0; s.feitos = s.feitos.filter(x => x !== i); // abrir de novo refaz a cerimônia
         break;
       }
       case 'indicados': inCeremony(['categoria']); s.passo = 'indicados'; s.at = now(); break;
@@ -908,6 +1003,13 @@ function createCenas() {
       case 'carga': inCeremony(['carga']); s.carga = clamp(s.carga + clamp(Number(a.v) || .15, .01, 1), 0, 1); if (s.carga >= 1) return draw(); break;
       case 'raio': inCeremony(['indicados', 'carga']); return draw();
       case 'vencedor': inCeremony(['sorteio']); return winner(); // pular o suspense
+      // o próximo vencedor do mesmo prêmio: outro sorteio (a carta de quem já ganhou continua à mostra)
+      case 'proximo': inCeremony(['vencedor']); if (ultima()) fail('Este prêmio não tem mais vencedores.'); s.rodada++; return draw();
+      // o "→" do telão: no sorteio, o raio cai já (a revelação vem 1 s depois); com o vídeo do vencedor, vídeo → carta → cartaz
+      case 'pular':
+        inCeremony(['sorteio', 'vencedor']); s.pular = (s.pular || 0) + 1;
+        if (s.passo === 'sorteio' && !s.rapido) { s.rapido = true; clearTimeout(drawT); drawT = setTimeout(winner, 1000); }
+        break;
       case 'reset': clearTimeout(drawT); drawT = null; Object.assign(s, defaultState().reconhecimento); break;
       default: fail('Comando inválido.', 400);
     }
@@ -1046,6 +1148,7 @@ function createCenas() {
         else if (a.action === 'video' && state.visao.aberta && state.visao.intro) state.visao.video = { play: !!a.on, at: Math.max(now(), (state.visao.video?.at || 0) + 1) };
         else fail('Comando inválido.', 400);
         return emit();
+      case 'encerramento': fail('Esta cena não tem comandos: é só a capa.', 400); // (a capa do capítulo; o passador segue para os créditos)
       case 'mph': if (a.action === 'go') state.mph.at = now(); else if (a.action === 'reset') state.mph.at = null; else fail('Comando inválido.', 400); return emit(a.action === 'go' ? { title: '88 MPH!', body: config.mph.chegada } : null);
       default: fail('Esta cena não tem comandos.', 400);
     }
@@ -1061,7 +1164,7 @@ function createCenas() {
     if (kind === 'visao') Object.assign(state.visao, { aberta: false, video: null });                                                // o bloco começa pela capa
     if (kind === 'intervalo') state.intervalo.alerta = null;                                         // um alerta antigo não volta para a tela
     if (kind === 'almanaque') { state.almanaque.mes = 11; startPlay(); }
-    if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), voz: -1, vozPaused: false }); }
+    if (kind === 'reconhecimento') { clearTimeout(drawT); drawT = null; Object.assign(state.reconhecimento, { est: 'titulo', rodada: 0, fase: 'intro', premio: null, passo: 'categoria', carga: 0, at: now(), voz: -1, vozPaused: false }); }
     if (kind === 'mph') state.mph.at = null;
     if (kind === 'sucfim') sucGo('slide7'); // começa pelo slide 7
     save();
@@ -1071,7 +1174,7 @@ function createCenas() {
     if (onAir !== 'abertura' && state.abertura.play) { state.abertura.play = false; save(); }
     if (onAir !== 'almanaque' && (playT || pageT)) { stopPlay(); save(); }
     const s = state.reconhecimento;
-    if (onAir !== 'reconhecimento' && (s.passo === 'carga' || s.passo === 'sorteio') && s.fase === 'cerimonia') { clearTimeout(drawT); drawT = null; s.passo = 'indicados'; s.carga = 0; save(); }
+    if (onAir !== 'reconhecimento' && (s.passo === 'carga' || s.passo === 'sorteio') && s.fase === 'cerimonia') { clearTimeout(drawT); drawT = null; rcInterrompido(s); save(); }
   }
 
   /* ---------- conteúdo (Preparar → Agenda e cenas) ---------- */
@@ -1088,6 +1191,8 @@ function createCenas() {
     const s = state.reconhecimento, n = config.reconhecimento.premios.length;
     s.feitos = s.feitos.filter(i => i < n); if (s.premio !== null && s.premio >= n) { s.premio = null; s.fase = 'premios'; }
     const nv = config.reconhecimento.vozes.length; s.vozVistas = s.vozVistas.filter(i => i < nv); if (s.voz >= nv) { s.voz = -1; s.vozPaused = false; }
+    if (s.premio !== null && config.reconhecimento.premios[s.premio]) s.rodada = Math.min(s.rodada || 0, config.reconhecimento.premios[s.premio].vencedores.length - 1);
+    if (s.fase === 'estags' && !config.reconhecimento.estagiarios) { s.fase = 'hall'; s.est = 'titulo'; }
     emit();
   }
   function resetConfig(key) {
