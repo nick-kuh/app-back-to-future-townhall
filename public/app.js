@@ -291,7 +291,7 @@
     try {
       const r = await api('/api/checkin', { personId: pid, name, token: S.token, answer: cachedWords()?.[0] });
       saveToken(r.token); if (r.epoch) store.set('bttf.epoch', r.epoch); S.restored = true;
-    } catch (e) { if (e.status) { dropLogin(); maybeRender(true); } } // recusado pelo servidor: volta para o login · sem rede: tenta de novo no próximo ciclo
+    } catch (e) { if (e.status && e.status < 500) { dropLogin(); maybeRender(true); } } // recusado pelo servidor: volta para o login · sem rede ou servidor fora: tenta de novo no próximo ciclo
     finally { S.restoring = false; }
     if (S.restored) hello();
   }
@@ -347,7 +347,8 @@
     // espera enquanto houver algo começado na tela (texto, estrelas, nome escolhido, ordem do voto); no máximo 10 min
     const t0 = Date.now(), go = () => {
       const a = document.activeElement, fb = S.fbDraft || {}, fbOpen = S.state && S.state.block === 'closing' && S.me && (!S.me.feedback || S.fbEdit);
-      const typing = (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending || S.checkingIn || S.fbSending
+      // (campo de texto em foco com algo escrito; a caixinha escondida da vibração do iPhone não conta)
+      const typing = (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/checkbox|radio/.test(a.type))) && a.value) || S.answerDraft || S.sending || S.rfSending || S.wordsSending || S.checkingIn || S.fbSending
         || S.pick || ((S.wordsDraft || '').trim() && (S.wordsEdit || needWords())) || (S.draft && S.draft.length) || S.editing
         || (fbOpen && (fb.rating || (fb.liked || '').trim() || (fb.improve || '').trim()));
       if (typing && Date.now() - t0 < 600000) return setTimeout(go, 3000);
@@ -356,17 +357,70 @@
     };
     setTimeout(go, 500 + Math.random() * 2500); // os celulares não recarregam todos no mesmo instante
   }
-  // Sem resposta em 15 s (conexão "morta" depois de o celular trocar de rede ou dormir), desiste e avisa no idioma da pessoa,
-  // sem status: quem chamou guarda o que foi escrito e a pessoa envia de novo (check-in, nuvem, Sucesso e feedback não duplicam).
+  // Pedidos com prazo. Os envios (check-in, nuvem, Sucesso, feedback, checkout) não duplicam no servidor, então, quando a rede
+  // falha, tentam de novo sozinhos: até 6 vezes (uns 45 s no pior caso), cada uma desistindo em 6 s (cada tentativa abortada
+  // descarta uma conexão "morta": roteador que reiniciou, troca de ponto de acesso), com pausas crescentes entre elas (0,4 s
+  // até 3 s: cobrem a troca de Wi-Fi para 4G, quando o erro é imediato). Enquanto tenta, avisa "Conexão instável". A lista de
+  // nomes (GET) tenta uma vez, em até 15 s, e tem a sua própria repetição. Resposta do servidor com erro não repete, menos 502,
+  // 503 e 504 (o Render reiniciando). Sem rede de vez: avisa no idioma da pessoa, sem status, e quem chamou guarda o que foi escrito.
   const offMsg = () => L('No connection. Try again.', 'Sem conexão. Tente de novo.', 'Sin conexión. Inténtalo de nuevo.');
-  async function api(path, body) {
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 15000) : 0;
+  // Os avisos do servidor que podem chegar ao celular vêm numa língua só (português ou inglês): aqui saem na língua da pessoa.
+  // Aviso que não estiver na lista aparece como veio.
+  const SRV_MSG = {
+    'Pessoa não encontrada.': ['Person not found.', 'Pessoa não encontrada.', 'Persona no encontrada.'],
+    'Essa pessoa está marcada como ausente. Fale com o apresentador.': ['This person is marked as absent. Talk to the presenter.', 'Essa pessoa está marcada como ausente. Fale com o apresentador.', 'Esta persona está marcada como ausente. Habla con el presentador.'],
+    'Write your answer.': ['Write your answer.', 'Escreva a sua resposta.', 'Escribe tu respuesta.'],
+    'Your check-in is no longer active. Pick your name again.': ['Your check-in is no longer active. Pick your name again.', 'O seu check-in não está mais ativo. Escolha o seu nome de novo.', 'Tu check-in ya no está activo. Elige tu nombre de nuevo.'],
+    'Seu check-in não está mais ativo. Escolha seu nome de novo.': ['Your check-in is no longer active. Pick your name again.', 'O seu check-in não está mais ativo. Escolha o seu nome de novo.', 'Tu check-in ya no está activo. Elige tu nombre de nuevo.'],
+    'The word cloud is already closed.': ['The word cloud is already closed.', 'A nuvem de palavras já foi fechada.', 'La nube de palabras ya está cerrada.'],
+    'The feedback form opens at the end of the Townhall.': ['The feedback form opens at the end of the Townhall.', 'O feedback abre no fim do Townhall.', 'El feedback se abre al final del Townhall.'],
+    'Pick a rating from 1 to 5.': ['Pick a rating from 1 to 5.', 'Escolha uma nota de 1 a 5.', 'Elige una nota del 1 al 5.'],
+    'Answer both feedback questions.': ['Answer both feedback questions.', 'Responda as duas perguntas do feedback.', 'Responde las dos preguntas del feedback.'],
+    'Escreva uma resposta de até 50 caracteres.': ['Write an answer of up to 50 characters.', 'Escreva uma resposta de até 50 caracteres.', 'Escribe una respuesta de hasta 50 caracteres.'],
+    'Recebimento pausado pelo apresentador.': ['The presenter paused the answers.', 'Recebimento pausado pelo apresentador.', 'El presentador pausó las respuestas.'],
+    'O recebimento desta dinâmica foi encerrado.': ['This activity is no longer taking answers.', 'O recebimento desta dinâmica foi encerrado.', 'Esta dinámica ya no recibe respuestas.'],
+    'Aguarde o apresentador iniciar esta dinâmica.': ['Wait for the presenter to start this activity.', 'Aguarde o apresentador iniciar esta dinâmica.', 'Espera a que el presentador inicie esta dinámica.'],
+    'Sala não encontrada. Confira o QR code.': ['Room not found. Check the QR code.', 'Sala não encontrada. Confira o QR code.', 'Sala no encontrada. Revisa el código QR.'],
+    'Você está na coordenação deste bloco e não participa das respostas.': ['You are coordinating this block, so you do not answer.', 'Você está na coordenação deste bloco e não participa das respostas.', 'Coordinas este bloque, así que no participas de las respuestas.'],
+    'Nenhuma dinâmica está aberta agora.': ['No activity is open right now.', 'Nenhuma dinâmica está aberta agora.', 'Ninguna dinámica está abierta ahora.'],
+    'As dinâmicas do Sucesso ainda estão carregando. Tente de novo em instantes.': ['The activities are still loading. Try again in a moment.', 'As dinâmicas do Sucesso ainda estão carregando. Tente de novo em instantes.', 'Las dinámicas todavía están cargando. Inténtalo de nuevo en un momento.'],
+    'Mensagem muito longa.': ['Message too long.', 'Mensagem muito longa.', 'Mensaje demasiado largo.'],
+    'Você não está em nenhuma dupla nesta viagem.': ['You are not in a pair on this trip.', 'Você não está em nenhuma dupla nesta viagem.', 'No estás en ninguna pareja en este viaje.'],
+    'Nenhuma viagem foi realizada ainda.': ['No trip has happened yet.', 'Nenhuma viagem foi realizada ainda.', 'Todavía no se hizo ningún viaje.'],
+    'A votação não está aberta.': ['Voting is not open.', 'A votação não está aberta.', 'La votación no está abierta.'],
+    'Você não participou de nenhuma viagem.': ['You did not take part in any trip.', 'Você não participou de nenhuma viagem.', 'No participaste en ningún viaje.'],
+    'Coloque todas as pessoas em ordem (1º, 2º, 3º…) sem repetir posições.': ['Put everyone in order (1st, 2nd, 3rd…) without repeating places.', 'Coloque todas as pessoas em ordem (1º, 2º, 3º…) sem repetir posições.', 'Ordena a todas las personas (1.º, 2.º, 3.º…) sin repetir posiciones.'],
+  };
+  const srvMsg = m => (m && SRV_MSG[m] ? L(...SRV_MSG[m]) : m);
+  const RETRY_WAIT = [400, 800, 1500, 2500, 3000];
+  // done (opcional): diz se o servidor já tem o envio. Quando a resposta HTTP se perde mas o socket já trouxe o "me" novo,
+  // o envio está feito: para de tentar e segue como sucesso (sem aviso de erro com a resposta já na tela).
+  async function api(path, body, done) {
+    const tries = body ? RETRY_WAIT.length + 1 : 1;
+    for (let i = 1; ; i++) {
+      try { return await apiOnce(path, body, body ? 6000 : 15000); }
+      catch (e) {
+        if (done && done()) return { ok: true, me: S.me };
+        if ((e.status && (e.status < 502 || e.status > 504)) || i >= tries) throw e;
+        toast(L('Unstable connection · retrying…', 'Conexão instável · tentando de novo…', 'Conexión inestable · reintentando…'));
+        await new Promise(r => setTimeout(r, RETRY_WAIT[i - 1] + Math.random() * 300));
+        if (done && done()) return { ok: true, me: S.me };
+      }
+    }
+  }
+  // mesmo texto, sem contar espaços, pontuação e maiúsculas (o servidor limpa o que recebe); só emoji: compara inteiro
+  const sameText = (a, b) => {
+    const n = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), x = n(a), y = n(b);
+    return x || y ? x === y : String(a ?? '').trim() === String(b ?? '').trim() && !!String(a ?? '').trim();
+  };
+  async function apiOnce(path, body, ms) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
     try {
       let r;
       try { r = await fetch(path, { ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), ...(ctl ? { signal: ctl.signal } : {}) }); }
       catch { throw new Error(offMsg()); }
       let j; try { j = await r.json(); } catch { if (r.ok) throw new Error(offMsg()); j = {}; }
-      if (!r.ok) throw Object.assign(new Error(j.error || L('Network error', 'Erro de rede', 'Error de red')), { status: r.status });
+      if (!r.ok) throw Object.assign(new Error(srvMsg(j.error) || L('Network error', 'Erro de rede', 'Error de red')), { status: r.status });
       return j;
     } finally { clearTimeout(tm); }
   }
@@ -1319,7 +1373,7 @@
           if (!S.pendingAnswer || S.pendingAnswer.answer !== text) S.pendingAnswer = { answer: text, roundId, clientRequestId: uuid() };
           S.sending = true; maybeRender(true);
           try {
-            const r = await api('/api/sucesso/answer', { token, ...S.pendingAnswer });
+            const r = await api('/api/sucesso/answer', { token, ...S.pendingAnswer }, () => (S.me?.sucesso?.answers || []).some(a => sameText(a.answer, text)));
             if (S.token !== token || currentPresentation()?.live?.roundId !== roundId) break;
             S.pendingAnswer = null; S.answerDraft = ''; if (r.me) S.me = r.me;
             toast(r.duplicate ? t('tDup') : t('tSent')); buzz(60); beep('ok');
@@ -1342,7 +1396,7 @@
           if (S.wordsSending || !word) break;
           S.wordsSending = true; maybeRender(true);
           try {
-            const r = await api('/api/words', { token: S.token, words: [word] });
+            const r = await api('/api/words', { token: S.token, words: [word] }, () => sameText(S.me?.words?.[0], word));
             S.wordsSending = false; S.wordsEdit = false; if (r.me) S.me = r.me;
             store.set('bttf.words', JSON.stringify(r.me?.words || [word]));
             buzz([40, 30, 90]); beep('result'); flashSky();
@@ -1367,7 +1421,8 @@
           if (S.fbSending || !feedbackComplete()) break;
           S.fbSending = true; maybeRender(true);
           try {
-            const r = await api('/api/feedback', { token: S.token, ...S.fbDraft });
+            const d = { ...S.fbDraft };
+            const r = await api('/api/feedback', { token: S.token, ...d }, () => { const f = S.me?.feedback; return !!f && f.rating === d.rating && sameText(f.liked, d.liked) && sameText(f.improve, d.improve); });
             S.fbSending = false; S.fbEdit = false; if (r.me) S.me = r.me;
             buzz([40, 30, 90]); beep('result'); flashSky(); toast(L('Thank you! ⚡', 'Obrigado! ⚡', '¡Gracias! ⚡')); maybeRender(true);
           } catch (e) { S.fbSending = false; toast(e.status ? e.message : L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); maybeRender(true); }
@@ -1417,7 +1472,7 @@
           // sem resposta em 8 s (conexão "zumbi" de quem estava com a tela apagada): avisa, refaz a conexão e libera o botão
           S.socket.timeout(8000).emit('group:step', { dir: action === 'next' ? 1 : -1, from: g ? g.position : null, token: S.token }, (err, res) => {
             if (err) { toast(t('noServer'), true); el.disabled = false; if (S.socket.connected) { S.socket.disconnect(); S.socket.connect(); } return; }
-            if (!res || !res.ok) { toast((res && res.error) || t('noServer'), true); el.disabled = false; return; }
+            if (!res || !res.ok) { toast(srvMsg(res && res.error) || t('noServer'), true); el.disabled = false; return; }
             if (S.me && S.me.group && S.me.group.id === res.groupId && S.me.group.position !== res.position) { S.me.group.position = res.position; patchQuestion(true); }
             else if (S.me && S.me.group) patchQuestion(false), (el.disabled = false);
           });
@@ -1441,7 +1496,7 @@
               if (left > 0) return setTimeout(() => send(left - 1), 1500);
               toast(L('No connection. Tap send again.', 'Sem conexão. Toque em enviar de novo.', 'Sin conexión. Toca enviar de nuevo.'), true); el.disabled = false; return;
             }
-            if (!res || !res.ok) { toast((res && res.error) || t('noServer'), true); el.disabled = false; return; }
+            if (!res || !res.ok) { toast(srvMsg(res && res.error) || t('noServer'), true); el.disabled = false; return; }
             S.editing = false; S.draft = []; toast(t('tRanked')); buzz(60); maybeRender(true);
           });
           send(1);
