@@ -167,7 +167,7 @@ Como conduzir cada cena (no **Ao vivo**, um botão principal por vez):
   **arraste o arquivo do vídeo para a tela do telão** (ou clique na tela do telão para escolher o arquivo): ele fica
   **guardado no navegador do telão** (use no dia o mesmo computador e navegador). O painel mostra "✔ vídeo carregado no telão". Por
   padrão o vídeo começa quando o passo entra no ar; os botões são `▶ Tocar`, `⏸ Pausar`, `↺ Tocar do começo` e
-  `⏹ Encerrar`. No fim, o telão volta para o cartão do evento e o painel oferece o próximo passo. O vídeo toca com som
+  `⏹ Encerrar`. Quando o vídeo chega ao fim, o roteiro vai **direto para a ☁️ Nuvem de palavras** (o telão do Doc avisa o fim; `⏹ Encerrar` não avança). O vídeo toca com som
   depois de um clique na tela do telão (o mesmo que libera o som). Também dá para informar um endereço direto do arquivo
   (.mp4/.webm) em Preparar → Agenda e cenas → Vídeo de abertura.
 - **How AI Helped Us.** O botão principal percorre os cinco slides (incluindo Value Creation, com a foto e o nome de quem fez cada projeto), o AI Framework e os casos de AI in Action. Cada vídeo abre em tela grande e, ao terminar, o telão volta aos cartões com os indicadores. O painel marca o caso como visto e oferece o próximo. Configure os links em Preparar → Agenda e cenas → How AI Helped Us, ou arraste o vídeo para o cartão no telão. As notas de apresentação aparecem no painel.

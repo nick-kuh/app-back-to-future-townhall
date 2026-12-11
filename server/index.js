@@ -748,7 +748,13 @@ io.on('connection', socket => {
   // Vídeo de abertura: o telão do Doc avisa quando o vídeo chega ao fim (o painel mostra "terminou" e oferece o próximo passo)
   socket.on('cena:fim', payload => {
     try {
-      if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura') cenas.command('abertura', { action: 'fim' });
+      // Vídeo de abertura: quando ele acaba, o roteiro vai direto para a nuvem de palavras (o primeiro telão que avisar decide)
+      if (master() && payload && payload.kind === 'abertura' && cenaOnAir() === 'abertura' && !cenas.publicState('abertura').live.fim) {
+        cenas.command('abertura', { action: 'fim' });
+        const steps = engine.settings.steps, at = steps.findIndex(x => x.id === engine.state.step);
+        const to = steps.find((x, i) => i > at && x.type === 'cena' && x.cena === 'nuvem') || steps[at + 1];
+        if (to) goStep(to.id).catch(e => console.error('[abertura → nuvem]', e.message));
+      }
       // Encerramento do Sucesso: o vídeo de abertura acabou → a nuvem; o de encerramento acabou → o próximo passo do roteiro (a Visão 2027)
       if (master() && payload && payload.kind === 'sucfim' && cenaOnAir() === 'sucfim' && cenas.command('sucfim', { action: 'videoFim', fase: String(payload.fase || ''), at: payload.at }) === true) {
         const steps = engine.settings.steps, to = steps[steps.findIndex(x => x.id === engine.state.step) + 1];
