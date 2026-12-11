@@ -229,6 +229,7 @@
     const answered = A.O.people.filter(p => p.active && p.hasForm).length;
     const sideTxt = g => g.sideA ? ` · <b>${esc(g.sideAName)}</b> nunca faz dupla entre si (${esc(g.sideA.map(nm).filter(Boolean).join(', '))})` : '';
     return `<div class="skipline"><span class="small">🌐 ${og ? `Mais alguém online (entra no grupo <b>${esc(og.name)}</b>${og.sideA ? `, nas salinhas da ${esc(og.sideAName)}` : ''})` : 'Participam online (fora das duplas)'}: ${on.length ? `<b>${esc(on.join(', '))}</b>` : 'ninguém'}</span>${btn(on.length ? 'Editar' : 'Escolher', 'onlineEdit', { cls: 'ghost xs' })}</div>`
+      + (og && og.sideA ? `<div class="skipline"><span class="small">🔁 <b>A ${esc(og.sideAName)} nunca fica sem dupla:</b> se faltar alguém do Brasil no online, o app puxa gente do presencial para o online (só o necessário). Reservas, nesta ordem: ${(S.onlineReserves || []).map(nm).filter(Boolean).length ? `<b>${esc((S.onlineReserves || []).map(nm).filter(Boolean).map((n, k) => `${k + 1}º ${n}`).join(', '))}</b> (depois, o app escolhe)` : 'nenhuma (o app escolhe quem tem mais afinidade com a ' + esc(og.sideAName) + ', sem desmontar o presencial)'}</span>${btn((S.onlineReserves || []).length ? 'Editar' : 'Escolher reservas', 'reservesEdit', { cls: 'ghost xs' })}</div>` : '')
       + gs.map((g, i) => `<div class="skipline"><span class="small">🗺️ Grupo <b>${esc(g.name)}</b>${planTxt(g)}${sideTxt(g)}${g.online ? ' · 🌐 recebe quem mais estiver online' : ''} · só fazem duplas entre si: ${esc(g.ids.map(nm).filter(Boolean).join(', '))}</span>${btn('Editar', 'connGroupEdit', { cls: 'ghost xs', data: { i } })}</div>`).join('')
       + `<div class="skipline"><span class="small">👀 ${S.connPlan ? `<b>Plano fixado</b> para o grupo geral (${esc(new Date(S.connPlan.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}): o sorteio usa essas duplas e só encaixa quem faltar ou chegar.` : 'Prévia das 3 viagens com a lista toda, antes do check-in.'} 📝 ${answered} com respostas do questionário (afinidade).</span>${btn('👀 Prévia das duplas', 'connPreview', { cls: 'ghost xs' })}${S.connPlan ? btn('Descartar o plano', 'connPlanClear', { cls: 'ghost xs' }) : ''}</div>`
       + (gs.length < 10 ? `<div class="skipline"><span class="small">${gs.length ? 'Outro lugar com gente reunida?' : '🗺️ Gente reunida em outro lugar (ex.: outro país)? Ela pode fazer as duplas só entre si.'}</span>${btn('＋ Grupo à parte', 'connGroupEdit', { cls: 'ghost xs', data: { i: gs.length } })}</div>` : '');
@@ -240,16 +241,17 @@
     if (!R || !R.rounds || !R.rounds.length) return '';
     const n = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
     if (!n) return '';
-    const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="a mais online">🌐</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
+    const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="a mais online">🌐</span>' : ''}${g.reforco ? ' <span title="do presencial, cobrindo quem faltou">🔁</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
     const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } return 'sem ' + (R.sideAName || 'anfitrião'); };
     const alone = R.rounds.filter(r => r.alone.length).map(r => `Viagem ${r.round}: ${esc(r.alone.join(', '))}`);
-    const text = R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name)].join(' + ')}`).join('\n') + (r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
+    const text = R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name + (g.reforco ? ' (reforço)' : ''))].join(' + ')}`).join('\n') + (r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
     return `<div class="skipline" style="display:block">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${R.source === 'sorteio' ? '<span class="ok">do sorteio</span>' : 'prévia com a lista toda (no sorteio, entra só quem fez check-in)'} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; quem está online do Brasil troca de sala` : 'uma sala por dupla'}</span>
         ${btn('📋 Copiar as salinhas', 'copy', { cls: 'ghost xs', data: { text, ok: 'Salinhas copiadas' } })}</div>
       <div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Sala</th>${R.rounds.map(r => `<th>Viagem ${r.round}</th>`).join('')}</tr>
         ${Array.from({ length: n }, (_, i) => i + 1).map(k => `<tr><td><b>Sala ${k}</b><br><span class="small">${esc(hostOf(k))}</span></td>${R.rounds.map(r => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')}</table></div>
-      ${alone.length ? `<p class="warn" style="margin-top:6px">⚠ Sem dupla (a dupla faltou e não sobrou ninguém online): ${alone.join(' · ')}. Para cobrir, marque mais alguém como online e sorteie de novo.</p>` : ''}
+      ${R.reforco && R.reforco.length ? `<p class="small" style="margin-top:6px">🔁 <b>Reforço do presencial:</b> ${esc(R.reforco.join(', '))} ${R.reforco.length === 1 ? 'vai' : 'vão'} para o online cobrir quem faltou do Brasil (o celular avisa). Avise para ${R.reforco.length === 1 ? 'ela entrar' : 'entrarem'} na chamada.</p>` : ''}
+      ${alone.length ? `<p class="warn" style="margin-top:6px">⚠ Sem dupla (não havia ninguém no presencial para cobrir): ${alone.join(' · ')}.</p>` : ''}
     </div>`;
   }
   function skipLine(block) {
@@ -949,7 +951,7 @@
     }
     const repIn = c.repeatsIn || [''], repGroups = repIn.filter(Boolean), alone = O.people.filter(p => p.alone && p.active && p.checkedInAt);
     const aloneNow = Object.entries(c.aloneBy || {}).filter(([r, ids]) => +r >= (c.round || 1) && ids.length).map(([r, ids]) => `viagem ${r}: ${ids.map(id => (O.people.find(p => p.id === id) || {}).name).filter(Boolean).join(', ')}`);
-    const warn = [aloneNow.length ? `⚠ Sem dupla (a dupla faltou e não sobrou ninguém online): ${esc(aloneNow.join(' · '))}. Para cobrir, marque mais alguém como online e ${ph === 'idle' || ph === 'ready' ? 'sorteie de novo' : 'recalcule as viagens que faltam'}.` : '',
+    const warn = [aloneNow.length ? `⚠ Sem dupla (não havia ninguém para cobrir): ${esc(aloneNow.join(' · '))}. Para cobrir, marque mais alguém como online e ${ph === 'idle' || ph === 'ready' ? 'sorteie de novo' : 'recalcule as viagens que faltam'}.` : '',
       c.repeats && repIn.includes('') ? '⚠ Com menos de 6 pessoas algumas duplas se repetem (modo ensaio).' : '',
       c.repeats && repGroups.length ? `ℹ️ Grupo ${esc(repGroups.join(', '))}: com poucas pessoas, alguma dupla se repete nas 3 viagens (o app escolhe a combinação em que cada um conversa com o máximo de gente).` : '',
       alone.length ? `⚠ Sem ninguém do mesmo grupo a bordo, fica sem dupla: ${esc(alone.map(p => p.name + (p.connGroup ? ` (${p.connGroup})` : '')).join(', '))}.` : '',
@@ -1182,8 +1184,9 @@
     });
   }
   // Escolher pessoas (Conexões: quem participa online e cada grupo à parte). groupName !== undefined = pede também o nome do grupo.
-  function pickPeopleDialog({ title, desc, selected, groupName, save }) {
-    const O = A.O, S = O.settings, on = new Set(selected), people = O.people.filter(p => p.active).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  // ordered: a ordem em que as pessoas são marcadas vale (ex.: reservas do online: 1º, 2º, …)
+  function pickPeopleDialog({ title, desc, selected, groupName, save, ordered = false }) {
+    const O = A.O, S = O.settings, on = new Set(selected), order = selected.slice(), people = O.people.filter(p => p.active).slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     const tag = p => [p.area, p.wl, (S.online || []).includes(p.id) ? 'online' : '', p.connGroup ? `grupo ${p.connGroup}` : ''].filter(Boolean).join(' · ');
     dialog(`<h3>${title}</h3><p class="small">${desc}</p>
       ${O.state.conn.generatedAt && !(O.state.conn.played >= 1) ? '<p class="warn" style="margin-top:6px">⚠ As duplas já foram sorteadas. Para valer agora, sorteie as duplas de novo depois de salvar.</p>' : O.state.conn.played >= 1 ? '<p class="warn" style="margin-top:6px">⚠ As viagens já começaram: a mudança vale ao recalcular as viagens que faltam.</p>' : ''}
@@ -1191,16 +1194,23 @@
       <input class="input" id="skQ" placeholder="🔎 Buscar pelo nome…" style="margin-top:10px">
       <div class="sklist" id="skList">${people.map(p => `<label class="sk" data-n="${esc(p.name.toLowerCase())}"><input type="checkbox" value="${p.id}" ${on.has(p.id) ? 'checked' : ''}> <span>${esc(p.name)} <small>${esc(tag(p))}</small></span></label>`).join('')}</div>
       <div class="actions" style="margin-top:12px"><button class="btn" id="skSave">Salvar</button><button class="btn ghost" data-close>Cancelar</button><span class="small" id="skCount"></span></div>`, () => {
-      const count = () => { const n = document.querySelectorAll('#skList input:checked').length; $('#skCount').textContent = `${n} ${n === 1 ? 'pessoa marcada' : 'pessoas marcadas'}`; };
-      count(); $('#skList').addEventListener('change', count);
+      const nmOf = id => (people.find(p => p.id === id) || {}).name || '';
+      const count = () => { const n = document.querySelectorAll('#skList input:checked').length; $('#skCount').textContent = ordered && n ? order.map((id, k) => `${k + 1}º ${nmOf(id)}`).join(' · ') : `${n} ${n === 1 ? 'pessoa marcada' : 'pessoas marcadas'}`; };
+      count(); $('#skList').addEventListener('change', ev => { const id = +ev.target.value; const k = order.indexOf(id); if (ev.target.checked && k < 0) order.push(id); if (!ev.target.checked && k >= 0) order.splice(k, 1); count(); });
       $('#skQ').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#skList .sk').forEach(l => { l.hidden = !!q && !l.dataset.n.includes(q); }); });
-      $('#skSave').onclick = () => run(async () => { await save([...document.querySelectorAll('#skList input:checked')].map(i => +i.value), groupName !== undefined ? $('#pkName').value.trim() : undefined); closeDialog(); }, 'Lista salva');
+      $('#skSave').onclick = () => run(async () => { await save(ordered ? order.slice() : [...document.querySelectorAll('#skList input:checked')].map(i => +i.value), groupName !== undefined ? $('#pkName').value.trim() : undefined); closeDialog(); }, 'Lista salva');
     });
+  }
+  function reservesDialog() {
+    const og = (A.O.settings.connGroups || []).find(g => g.online) || {};
+    pickPeopleDialog({ title: '🔁 Reservas do grupo online · Conexões', ordered: true,
+      desc: `Cada pessoa da ${esc(og.sideAName || 'Argentina')} precisa de alguém do Brasil em toda viagem. Se faltar alguém do grupo online (sem check-in ou marcado ausente), o app puxa gente do presencial para o online, só o necessário: primeiro estas reservas, <b>na ordem em que você marcar</b> (1º, 2º, …), e depois quem tem mais afinidade com a ${esc(og.sideAName || 'Argentina')}. Vale no sorteio e ao recalcular as viagens que faltam.`,
+      selected: A.O.settings.onlineReserves || [], save: ids => act('settings', { settings: { onlineReserves: ids } }) });
   }
   function onlineDialog() {
     pickPeopleDialog({ title: '🌐 Quem participa online · Conexões',
       desc: (A.O.settings.connGroups || []).some(g => g.online)
-        ? `Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (as conversas por vídeo). As duplas definidas continuam as mesmas: quem está a mais online entra numa salinha${(A.O.settings.connGroups || []).find(g => g.online).sideA ? ` da ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName)} (sempre com alguém de lá, uma salinha diferente a cada viagem)` : ''}; se alguém do grupo faltar, quem está a mais online cobre a falta. Marque antes do sorteio (ou sorteie de novo).`
+        ? `Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (as conversas por vídeo). As duplas definidas continuam as mesmas: quem está a mais online entra numa salinha${(A.O.settings.connGroups || []).find(g => g.online).sideA ? ` da ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName)} (sempre com alguém de lá, uma salinha diferente a cada viagem)` : ''}; se alguém do grupo faltar, quem está a mais online cobre a falta (e, se ainda faltar, o app puxa alguém do presencial: as reservas primeiro). Marque antes do sorteio (ou sorteie de novo).`
         : 'As duplas das Conexões são presenciais. Quem está marcado aqui faz o login e participa das outras dinâmicas pelo celular, mas não entra no sorteio das duplas; no celular, vê que está online e pode acompanhar como funciona o match.',
       selected: A.O.settings.online || [], save: ids => act('settings', { settings: { online: ids } }) });
   }
@@ -1221,7 +1231,7 @@
     const tabs = pv.rounds.map(r => `<button data-pvr="${r.round}" class="${r.round === 1 ? 'on' : ''}">Viagem ${r.round}</button>`).join('');
     const body = pv.rounds.map(r => `<div data-pvbody="${r.round}" ${r.round === 1 ? '' : 'hidden'}>${r.alone && r.alone.length ? `<p class="warn">⚠ Sem dupla nesta viagem: ${esc(r.alone.join(', '))}</p>` : ''}${r.groups.map((g, n) => `<div class="grp"><span class="code">${String(n + 1).padStart(2, '0')}</span>${g.pool ? `<span class="small" style="margin-right:6px">🗺️ ${esc(g.pool)}${g.room ? ` · 🎥 Sala ${g.room}` : ''}</span>` : ''}${g.members.map((m, k) => `${k ? '<span class="x">⇄</span>' : ''}<span class="m">${av(m)}<b>${esc(m.name)}</b><span class="meta">(${esc(m.area)} · ${esc(m.wl)})</span></span>`).join('')}<span style="margin-left:auto;display:flex;gap:10px;align-items:center">${affTxt(g)}${flag(g)}</span></div>`).join('')}</div>`).join('');
     dialog(`<h3>👀 Prévia das duplas · Conexões</h3>
-      <p class="small">${pv.people} pessoas da lista (com ou sem check-in) · ${pv.answered} com respostas do questionário · ${esc(pv.worstLabel)}${pv.fora.length ? ` · 🚫 fora das duplas: ${esc(pv.fora.join(', '))}` : ''}${pv.online.length ? ` · 🌐 online: ${esc(pv.online.join(', '))}` : ''}.</p>
+      <p class="small">${pv.people} pessoas da lista (com ou sem check-in) · ${pv.answered} com respostas do questionário · ${esc(pv.worstLabel)}${pv.fora.length ? ` · 🚫 fora das duplas: ${esc(pv.fora.join(', '))}` : ''}${pv.online.length ? ` · 🌐 online: ${esc(pv.online.join(', '))}` : ''}${pv.reforco && pv.reforco.length ? ` · 🔁 do presencial para o online (cobrindo quem está fora): ${esc(pv.reforco.join(', '))}` : ''}.</p>
       <p class="small">Regras: área e WL diferentes, nunca com o próprio gestor e nunca a mesma dupla duas vezes. Dentro das regras, o app escolhe as duplas com mais interesses em comum (💬 afinidade pelo questionário). Os grupos à parte usam as duplas definidas (📌).</p>
       <div class="subtabs" style="margin-top:8px">${tabs}</div><div style="max-height:52vh;overflow:auto">${body}</div>
       <div class="actions" style="margin-top:12px">
@@ -1858,6 +1868,7 @@
       }
       case 'skipEdit': return skipDialog(el.dataset.block);
       case 'onlineEdit': return onlineDialog();
+      case 'reservesEdit': return reservesDialog();
       case 'connPreview': return previewDialog();
       case 'connPlanClear': return confirmRun('Descartar o plano fixado? No dia, o app sorteia as duplas do grupo geral na hora (com as mesmas regras).', () => act('connPlan', { rounds: null }));
       case 'connGroupEdit': return connGroupDialog(+el.dataset.i || 0);

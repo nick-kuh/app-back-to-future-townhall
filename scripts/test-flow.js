@@ -366,15 +366,26 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   }
   assert.strictEqual(ov.rounds[0].groups.filter(g => g.fixed).length, 5, 'e as duplas definidas');
   assert(ov.rounds[0].groups.some(g => g.pool === null && !g.fixed));
-  // a dupla do Brasil faltou e não há ninguém a mais online: a pessoa da Argentina fica sem dupla naquela viagem (nunca com outra
-  // pessoa da Argentina); com gente a mais online, essa pessoa cobre a falta
+  // a dupla do Brasil faltou e não há ninguém a mais online: o app puxa alguém do presencial para o online (reforço; primeiro as
+  // reservas) e a Argentina nunca fica sem dupla (nem com outra pessoa da Argentina); com gente a mais online, essa pessoa cobre
   {
     const side = new Set(CONN_LOCAIS.connGroups[0].sideA), bruno = idOf('Bruno Theodoro'), caio = idOf('Caio Sousa');
     const noArgPair = () => { for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) assert(g.members.filter(id => side.has(id)).length <= 1, `viagem ${r}: a Argentina nunca faz dupla entre si`); };
     e.resetConnections(); e.updateSettings({ online: [] }); e.updatePerson(bruno, { active: false });
     e.generate(); noArgPair();
-    assert.deepStrictEqual([1, 2, 3].map(r => (e.state.conn.aloneBy[r] || []).map(nameOf)), [['Estela Tiscornia'], ['Fermin Grandas'], ['Maximiliano Lalla']], 'quem perdeu a dupla fica sem dupla só naquela viagem');
-    assert.deepStrictEqual(e.onlineRooms().rounds[0].alone, ['Estela Tiscornia']);
+    assert.deepStrictEqual([1, 2, 3].map(r => e.state.conn.aloneBy[r]), [[], [], []], 'a Argentina nunca fica sem dupla');
+    assert.strictEqual(e.state.conn.reforco.length, 1, 'uma pessoa do presencial vai para o online');
+    const rf = e.state.conn.reforco[0];
+    for (let r = 1; r <= 3; r++) { const g = e.groupsOfRound(r).find(x => x.members.includes(rf)); assert(g.members.some(id => side.has(id)) && g.members.length === 2, `viagem ${r}: o reforço conversa com alguém da Argentina`); }
+    assert.deepStrictEqual(e.meState(rf).connSide, { side: 'B', name: 'Argentina', reforco: true }, 'o celular de quem foi puxado sabe que é reforço');
+    assert.strictEqual(e.meState(rf).connGroup, 'Online');
+    assert.deepStrictEqual(e.onlineRooms().reforco, [nameOf(rf)], 'o painel mostra o reforço nas salinhas');
+    assert(e.onlineRooms().rounds[0].rooms.some(x => x.guests.some(g => g.reforco && g.name === nameOf(rf))));
+    // reservas: na ordem da lista
+    const liza = idOf('Liza Bornia');
+    e.resetConnections(); e.updateSettings({ online: [], onlineReserves: [liza, caio] }); e.generate(); noArgPair();
+    assert.deepStrictEqual(e.state.conn.reforco, [liza], 'a 1ª reserva cobre a falta');
+    e.updateSettings({ onlineReserves: [] });
     e.resetConnections(); e.updateSettings({ online: [fran, caio] }); e.generate(); noArgPair();
     assert.deepStrictEqual([1, 2, 3].map(r => e.state.conn.aloneBy[r]), [[], [], []], 'com gente a mais online, ninguém fica sem dupla');
     const met = {}; for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) for (const x of [fran, caio]) if (g.members.includes(x)) { assert(g.members.some(id => side.has(id)), 'quem está online conversa com alguém da Argentina'); for (const id of g.members) if (side.has(id)) (met[x] = met[x] || new Set()).add(id); }

@@ -308,11 +308,14 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   salinha da Argentina (como terceira pessoa), com uma pessoa diferente da Argentina a cada viagem. As duplas definidas
   continuam as mesmas. Se alguém do Brasil faltar, quem está a mais online cobre a falta. Marque **antes** do sorteio
   (se já sorteou, sorteie de novo; se as viagens já começaram, recalcule as que faltam).
-- **Se alguém do grupo faltar** (não fez check-in): sem ninguém a mais online para cobrir, a pessoa da Argentina que
-  perdeu a dupla fica **sem dupla só naquela viagem** (o celular dela mostra "Sem dupla nesta viagem" e o painel avisa,
-  sugerindo marcar mais alguém como online). Nunca com outra pessoa da Argentina. Para evitar que alguém fique sem
-  dupla ou repita alguém, o app pode trocar uma dupla definida, mas só quando alguém do grupo Online faltou. Com todo
-  mundo presente, as duplas são exatamente as definidas.
+- **A Argentina nunca fica sem dupla.** Se alguém do Brasil do grupo Online faltar (não fez check-in ou foi marcado
+  ausente) e não houver ninguém a mais online para cobrir, o app puxa gente do presencial para o online (🔁 reforço), só o
+  necessário: primeiro as **reservas**, na ordem (Conexões → `🔁 Escolher reservas`; marque na ordem 1º, 2º, …), e depois
+  quem tem mais afinidade com a Argentina, sem desmontar as regras do presencial. O quadro das salinhas mostra quem é
+  reforço (🔁) e o celular dessa pessoa avisa que ela vai para a chamada de vídeo, com a salinha de cada viagem. Se alguém
+  for embora no meio do evento, marque como ausente e recalcule as viagens que faltam: quem já era reforço continua e o
+  app puxa mais alguém se precisar. Para nunca repetir ninguém, uma dupla definida pode mudar, mas só quando alguém do grupo
+  Online faltou. Com todo mundo presente, as duplas são exatamente as definidas.
 - **Muita gente a mais online** (mais de 2 do Brasil por pessoa da Argentina presente): as salinhas da Argentina passam a
   ter 4 pessoas e, se ainda sobrar gente, 2 pessoas do Brasil formam uma sala sem a Argentina.
 - **🚫 Quem não participa:** Nicolas Kuhnast, Douglas Hamasaki e Mayara Gomes já vêm na lista
@@ -668,8 +671,8 @@ Variáveis de ambiente:
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + 71 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
-gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
+Testes (algoritmo de duplas + fluxo completo do evento + 77 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
+reforço do presencial e reservas, gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
 si e sempre com o grupo online; `node scripts/test-cenarios.js --relatorio` mostra as salinhas de cada cenário) + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 
 ```bash
