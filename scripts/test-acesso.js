@@ -211,6 +211,11 @@ function sock({ cookie } = {}) {
     r = await call('POST', '/api/admin/action', { type: 'settings', settings: { confidencial: false, steps: [{ type: 'checkin' }], eventName: 'Hackeado', roundSeconds: 95, skip: { sucesso: [3] } } }, T); assert.equal(r.status, 200);
     let s2 = (await call('GET', '/api/admin/overview', undefined, M)).json.settings;
     assert.equal(s2.confidencial, true); assert.equal(s2.steps.length, steps.length); assert.notEqual(s2.eventName, 'Hackeado'); assert.equal(s2.roundSeconds, 95); assert.deepEqual(s2.skip.sucesso, [3]);
+    // os números do check-in no telão: ligados por padrão; só a senha mestra desliga (o painel vê sempre)
+    assert.equal((await call('GET', '/api/state')).json.settings.checkinCounts, true);
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { checkinCounts: false } }, T); assert.equal((await call('GET', '/api/state')).json.settings.checkinCounts, true, 'a senha das dinâmicas não mexe nos números');
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { checkinCounts: false } }, M); assert.equal((await call('GET', '/api/state')).json.settings.checkinCounts, false);
+    r = await call('POST', '/api/admin/action', { type: 'settings', settings: { checkinCounts: true } }, M); assert.equal((await call('GET', '/api/state')).json.settings.checkinCounts, true);
     // o que é das dinâmicas funciona: pôr no ar, conduzir, reiniciar, extrair os dados, pessoas e perguntas
     r = await call('POST', '/api/admin/action', { type: 'testCheckinAll' }, T); assert.equal(r.status, 200);
     r = await call('POST', '/api/admin/step', { id: id('connections') }, T); assert.equal(r.status, 200);
