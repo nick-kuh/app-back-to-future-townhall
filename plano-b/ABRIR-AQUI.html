@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plano B · telão offline</title>
+<link rel="stylesheet" href="telao/fonts.css">
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#07040f;color:#e9e4ff;font:16px/1.5 Inter,system-ui,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:36px 24px 60px}
+  h1{font:900 38px Orbitron,Inter,sans-serif;color:#ffd21f;margin:0 0 4px;letter-spacing:.04em}
+  h2{font:800 18px Orbitron,Inter,sans-serif;color:#7fe7ff;margin:30px 0 10px;letter-spacing:.04em}
+  p,li{color:#cdc5ee} small{color:#8d83b8}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
+  .grid a{display:block;padding:11px 14px;border:1px solid #2c2452;border-radius:11px;background:#120c2a;color:#fff;text-decoration:none;font-weight:600}
+  .grid a:hover{border-color:#ffd21f;background:#1c1440}
+  .grid a b{color:#ffd21f;margin-right:6px}
+  .start{display:inline-block;margin:14px 0 4px;padding:14px 26px;border-radius:999px;background:#ffd21f;color:#150e00;font:800 18px Inter,sans-serif;text-decoration:none}
+  kbd{display:inline-block;min-width:20px;padding:1px 7px;border:1px solid #5b4d97;border-bottom-width:3px;border-radius:6px;background:#1a1438;font:700 13px 'Share Tech Mono',monospace;color:#fff}
+  .box{border:1px solid #2c2452;background:#0e0a22;border-radius:14px;padding:16px 18px}
+  input{width:min(420px,100%);padding:10px 12px;border-radius:9px;border:1px solid #4a3d85;background:#120c2a;color:#fff;font:15px Inter,sans-serif}
+  button{padding:10px 18px;border-radius:9px;border:0;background:#7fe7ff;color:#03131a;font:800 15px Inter,sans-serif;cursor:pointer}
+  button.sec{background:#2c2452;color:#e9e4ff}
+  #fmsg{margin-top:8px;font-weight:600}
+  .ok{color:#7dffa8}.err{color:#ff8f8f}
+</style></head><body><main>
+<h1>PLANO B · TELÃO OFFLINE</h1>
+<p>O mesmo telão do evento, sem internet e sem servidor: as telas foram gravadas do sistema de verdade e passam com o passador (ou o teclado). Abra no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</p>
+<a class="start" href="01-chegada-check-in.html">▶ Começar do início (Chegada · Check-in)</a>
+<h2>TECLAS</h2>
+<div class="box">
+<p><kbd>→</kbd> <kbd>PgDn</kbd> <kbd>espaço</kbd> próximo &nbsp;·&nbsp; <kbd>←</kbd> <kbd>PgUp</kbd> voltar (trocar de bloco pede dois toques, como no evento) &nbsp;·&nbsp; <kbd>End</kbd> próximo bloco &nbsp;·&nbsp; <kbd>Home</kbd> começo do bloco &nbsp;·&nbsp; <kbd>M</kbd> lista dos blocos</p>
+<p><kbd>F</kbd> tela cheia &nbsp;·&nbsp; <kbd>B</kbd> tela preta &nbsp;·&nbsp; <kbd>Esc</kbd> pula a transição. Vídeos, cronômetros (Conexões e intervalo) e o almanaque andam sozinhos, como no evento; ▶ duas vezes pula um vídeo.</p>
+<p><small>Ao abrir cada página, o primeiro clique ou tecla só libera o som e os vídeos (não avança). Sem internet não há check-in, nuvem de palavras, votos nem respostas do Sucesso: essas telas aparecem como no telão, vazias.</small></p>
+</div>
+<h2>FOTOS DAS PESSOAS (OPCIONAL)</h2>
+<div class="box">
+<p>As fotos vão criptografadas (o mesmo pacote do servidor). Com a chave <b>FOTOS_KEY</b> (a mesma das variáveis do Render), elas aparecem como no telão; sem a chave, o telão usa as iniciais. A chave fica guardada só neste navegador.</p>
+<input id="fkey" type="password" placeholder="FOTOS_KEY" autocomplete="off"> <button id="fbtn">Abrir as fotos</button> <button class="sec" id="fdel">Esquecer a chave</button>
+<div id="fmsg"></div>
+</div>
+<h2>COMEÇAR EM UM BLOCO</h2>
+<div class="grid"><a href="01-chegada-check-in.html"><b>1.</b>Chegada · Check-in</a><a href="02-video-de-abertura.html"><b>2.</b>Vídeo de abertura</a><a href="03-nuvem-de-palavras.html"><b>3.</b>Nuvem de palavras</a><a href="04-boas-vindas-e-jornada.html"><b>4.</b>Boas-vindas e jornada</a><a href="05-plano-de-voo-agenda.html"><b>5.</b>Plano de voo (agenda)</a><a href="06-conexoes.html"><b>6.</b>Conexões</a><a href="07-jornada-2026-capa-do-bloco.html"><b>7.</b>Jornada 2026 · capa do bloco</a><a href="08-estrategia-2026.html"><b>8.</b>Estratégia 2026</a><a href="09-jornada-2026-dezembro-a-janeiro.html"><b>9.</b>Jornada 2026 · dezembro a janeiro</a><a href="10-how-ai-helped-us.html"><b>10.</b>How AI Helped Us</a><a href="11-univoice-2026-cdio-latam.html"><b>11.</b>UniVoice 2026 CDIO++ LATAM</a><a href="12-reconhecimento-2026.html"><b>12.</b>Reconhecimento 2026</a><a href="13-intervalo.html"><b>13.</b>Intervalo</a><a href="14-sucesso-capa-do-bloco.html"><b>14.</b>Sucesso · capa do bloco</a><a href="15-sucesso-roteiro-da-viagem.html"><b>15.</b>Sucesso · roteiro da viagem</a><a href="16-sucesso-01-antes-de-partir.html"><b>16.</b>Sucesso 01 · Antes de Partir</a><a href="17-sucesso-02-look-back.html"><b>17.</b>Sucesso 02 · Look Back</a><a href="18-sucesso-03-uso-de-ia.html"><b>18.</b>Sucesso 03 · Uso de IA</a><a href="19-sucesso-04-look-ahead.html"><b>19.</b>Sucesso 04 · Look Ahead</a><a href="20-sucesso-encerramento.html"><b>20.</b>Sucesso · encerramento</a><a href="21-visao-2027-estrategia.html"><b>21.</b>Visão 2027 · Estratégia</a><a href="22-encerramento-claudia-fermin-e-resck.html"><b>22.</b>Encerramento · Claudia, Fermín e Resck</a><a href="23-encerramento-creditos-e-feedback.html"><b>23.</b>Encerramento · créditos e feedback</a></div>
+<p style="margin-top:26px"><small>A pasta <b>plano-b</b> precisa ficar ao lado da pasta <b>public</b> do projeto (os vídeos e as imagens vêm de lá). Gravado em 11/12/2026, 01:36:32 a partir do código deste repositório.</small></p>
+</main>
+<script src="dados/gravacao.js"></script>
+<script src="dados/fotos.js"></script>
+<script src="telao/plano-b-fotos.js"></script>
+<script>
+(function(){
+  var msg=document.getElementById('fmsg'), key=document.getElementById('fkey');
+  function say(t,ok){msg.textContent=t;msg.className=ok===true?'ok':ok===false?'err':'';}
+  var saved=null; try{saved=localStorage.getItem('planoB.fotosKey');}catch(e){}
+  if(saved){say('Chave guardada neste navegador: as fotos abrem em cada página.',true);}
+  document.getElementById('fbtn').onclick=async function(){
+    var k=key.value.trim(); if(!k){say('Cole a chave FOTOS_KEY.',false);return;}
+    say('Abrindo… (leva uns segundos)');
+    try{ var m=await PlanoBFotos.abrir(k,window.PLANO_B.pessoas,window.PLANO_B_FOTOS);
+      try{localStorage.setItem('planoB.fotosKey',k);}catch(e){}
+      say('✔ '+m.size+' fotos abertas de '+m.arquivos+' no pacote. A chave ficou guardada neste navegador.',true);
+    }catch(e){say('✖ '+e.message,false);}
+  };
+  document.getElementById('fdel').onclick=function(){try{localStorage.removeItem('planoB.fotosKey');}catch(e){} key.value=''; say('Chave apagada deste navegador.');};
+})();
+</script>
+</body></html>
