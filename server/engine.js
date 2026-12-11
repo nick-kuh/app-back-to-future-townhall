@@ -512,7 +512,7 @@ class Engine {
     const og = this.onlineGroup(), taken = new Set(), refSet = new Set(ref), backSet = new Set(back), onl = id => !backSet.has(id) && (this.isOnline(id) || refSet.has(id));
     const pools = this.settings.connGroups.map(g => {
       const ids = new Set(g === og ? g.ids.filter(id => !backSet.has(id)) : g.ids), ps = people.filter(p => (ids.has(p.id) && !(og && og !== g && onl(p.id)) || (g === og && onl(p.id))) && !taken.has(p.id));
-      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps, plan: g.plan || null, sideA: g.sideA || null };
+      ps.forEach(p => taken.add(p.id)); return { name: g.name, people: ps, plan: g.plan || null, sideA: g.sideA || null, online: g === og };
     });
     return [{ name: '', people: people.filter(p => !taken.has(p.id)), plan: this.settings.connPlan ? this.settings.connPlan.rounds : null }, ...pools];
   }
@@ -825,12 +825,15 @@ class Engine {
   // Monta as rodadas fromRound..3 (sem gravar): cada piscina com as suas regras (duplas definidas → planRounds; senão, o sorteio).
   // ref: quem do presencial vai para o grupo online cobrir quem faltou (ver reforcoFor); recalcular as viagens que faltam
   // mantém quem já foi puxado antes.
-  buildRounds(people, fromRound, kept = []) {
+  // only (opcional): sorteia só os grupos que passam no filtro (a colinha das salinhas só mostra o grupo online: sem isso, cada
+  // check-in com o painel aberto refazia também o sorteio do grupo geral com a afinidade, ~2 s de servidor parado no plano gratuito)
+  buildRounds(people, fromRound, kept = [], only = null) {
     const back = this.voltaFor(people, fromRound > 1 ? (this.state.conn.voltou || []) : []);
     const ref = this.reforcoFor(people, fromRound > 1 ? (this.state.conn.reforco || []) : [], back);
     // cada grupo à parte (ex.: Argentina) é sorteado só entre si; quem fica sozinho no seu grupo não tem dupla
-    const pools = this.connPools(people, ref, back).filter(p => p.people.length >= 2);
-    if (!pools.length) throw new Error('É preciso ter pelo menos 2 viajantes com check-in no mesmo grupo.');
+    const all = this.connPools(people, ref, back).filter(p => p.people.length >= 2);
+    if (!all.length) throw new Error('É preciso ter pelo menos 2 viajantes com check-in no mesmo grupo.');
+    const pools = only ? all.filter(only) : all;
     const used = new Set(), trios = new Set();
     for (const g of kept) {
       for (let i = 0; i < g.members.length; i++) for (let j = i + 1; j < g.members.length; j++) used.add(pairKey(g.members[i], g.members[j]));
@@ -1006,7 +1009,7 @@ class Engine {
     const cache = this._roomsCache instanceof Map ? this._roomsCache : (this._roomsCache = new Map());
     if (!cache.has(key)) {
       let res = null;
-      try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
+      try { res = this.buildRounds(people, 1, [], p => p.online).res; } catch { /* sem gente suficiente */ }
       if (cache.size > 24) cache.clear();
       cache.set(key, { ref: res ? res.reforco : [], back: res ? res.voltou : [], hosts: this.roomHosts(people), rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] });
     }
