@@ -6,7 +6,7 @@
  *   01-….html … 23-….html           o telão começando em cada passo do roteiro (todas as telas seguem até o fim)
  *   telao/                          os arquivos do telão (cópias do public/, só com os endereços trocados) + o player
  *   dados/                          os estados gravados, a Estratégia 2027 e o pacote criptografado das fotos
- * Os vídeos, imagens e fontes vêm direto de ../public (a pasta plano-b precisa ficar ao lado da pasta public).
+ * Os vídeos e as imagens vêm direto de ../public e a foto da raiz de ../server/seed (a pasta plano-b fica dentro do projeto).
  *
  *   node scripts/plano-b/montar.js
  *
@@ -286,7 +286,7 @@ write(path.join(OUT, 'ABRIR-AQUI.html'), `<!doctype html>
 </div>
 <h2>COMEÇAR EM UM BLOCO</h2>
 <div class="grid">${pages.map(p => `<a href="${esc(p.file)}"><b>${p.n}.</b>${esc(p.titulo)}</a>`).join('')}</div>
-<p style="margin-top:26px"><small>A pasta <b>plano-b</b> precisa ficar ao lado da pasta <b>public</b> do projeto (os vídeos e as imagens vêm de lá). Gravado em ${esc(new Date(t0).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))} a partir do código deste repositório.</small></p>
+<p style="margin-top:26px"><small>A pasta <b>plano-b</b> precisa ficar dentro do projeto, ao lado das pastas <b>public</b> e <b>server</b> (os vídeos, as imagens e a foto da raiz vêm de lá): baixe o projeto inteiro e abra <b>plano-b/ABRIR-AQUI.html</b>. Teste antes no computador do telão. Gravado em ${esc(new Date(t0).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))} a partir do código deste repositório.</small></p>
 </main>
 <script src="dados/gravacao.js"></script>
 <script src="dados/fotos.js"></script>
@@ -326,7 +326,8 @@ Se a internet cair (ou o servidor), abra ABRIR-AQUI.html no Google Chrome ou no 
 - Vídeos, cronômetros das Conexões e do intervalo e o almanaque andam sozinhos; ▶ duas vezes pula um vídeo.
 - Sem internet não há check-in, nuvem, votos nem respostas do Sucesso: essas telas aparecem vazias.
 - Fotos: opcional, com a chave FOTOS_KEY (ABRIR-AQUI.html). Sem a chave, o telão usa as iniciais.
-- A pasta plano-b precisa ficar ao lado da pasta public do projeto (vídeos e imagens vêm de lá).
+- A pasta plano-b precisa ficar dentro do projeto, ao lado das pastas public e server (vídeos, imagens e a foto da raiz
+  vêm de lá): baixe o projeto inteiro e abra plano-b/ABRIR-AQUI.html. Teste antes no computador do telão.
 
 Para gravar de novo (depois de mudar o conteúdo):
   node scripts/plano-b/gravar.js     (precisa do Playwright)
