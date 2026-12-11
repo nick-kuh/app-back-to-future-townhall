@@ -107,6 +107,8 @@
     if (!A.O) return;
     if (SP) spConfigure();
     renderStatus(); renderAudio(); micAuto();
+    const rb = $('#roomsTab'); if (rb) rb.hidden = !A.O.rooms;
+    const rd = $('#roomsDlgBody'); if (rd && $('#dlg').open) { const h = roomsCard(true) || '<p class="muted">Sem grupo online.</p>'; if (rd.dataset.h !== h) { rd.innerHTML = h; rd.dataset.h = h; } }
     if (A.pressing) { clearTimeout(A.renderLater); A.renderLater = setTimeout(() => render(force), 250); return; }
     const view = A.tab === 'live' ? 'live' : 'prep-' + A.prep;
     if (!force && ['prep-config', 'prep-tests', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
@@ -236,20 +238,30 @@
   }
   // 🎥 Salinhas do grupo online: cada pessoa do lado A (Argentina) fica sempre na mesma sala; quem está online do Brasil troca
   // de sala a cada viagem. Antes do sorteio é a prévia (lista toda); depois, as do sorteio. Dá para copiar e montar as salas.
-  function roomsCard() {
+  // inDialog: a colinha aberta pelo botão 🎥 Salinhas do topo (de qualquer passo, sem colocar as Conexões no ar)
+  function roomsCard(inDialog = false) {
     const R = A.O.rooms;
     if (!R || !R.rounds || !R.rounds.length) return '';
     const n = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
     if (!n) return '';
     const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="a mais online">🌐</span>' : ''}${g.reforco ? ' <span title="do presencial, cobrindo quem faltou">🔁</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
-    const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } return 'sem ' + (R.sideAName || 'anfitrião'); };
+    const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } const h = (R.hosts || [])[k - 1]; if (h) { const ab = (R.absent || []).some(x => x.name === h); return `${h} · ${ab ? 'falta' : 'sem check-in'}: sala vazia`; } return 'sem ' + (R.sideAName || 'anfitrião'); };
     const alone = R.rounds.filter(r => r.alone.length).map(r => `Viagem ${r.round}: ${esc(r.alone.join(', '))}`);
     const text = R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name + (g.reforco ? ' (reforço)' : ''))].join(' + ')}`).join('\n') + (r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
+    const src = R.source === 'sorteio' ? '<span class="ok">do sorteio</span>'
+      : R.source === 'checkin' ? '<span class="ok">pelos check-ins de agora</span> (é exatamente o que o sorteio vai dar, se ninguém mais entrar ou sair)'
+      : 'prévia com a lista toda (o check-in ainda não começou; depois, a colinha segue quem fez check-in)';
+    const P = A.O.people, inP = P.filter(p => p.active && p.checkedInAt).length, out = P.filter(p => !p.active), wait = P.filter(p => p.active && !p.checkedInAt);
+    const who = x => `${esc(x.name)}${x.argentina ? ` (${esc(R.sideAName || 'lado A')})` : ''}`;
+    const tally = `<p class="small" style="margin-top:6px">👥 <b>${inP}</b> a bordo · ${wait.length} sem check-in · ${out.length} ${out.length === 1 ? 'falta' : 'faltas'}${out.length ? ` (${esc(out.map(p => p.name).join(', '))})` : ''}
+      ${R.absent && R.absent.length ? `<br>🚫 Do grupo ${esc(R.name)}, falta: <b>${R.absent.map(who).join(', ')}</b> (fora das salinhas)` : ''}
+      ${R.noCheckin && R.noCheckin.length ? `<br>⏳ Do grupo ${esc(R.name)}, ainda sem check-in (fora das salinhas até entrar): ${R.noCheckin.map(x => `<b>${who(x)}</b> ${btn('✔ check-in manual', 'toggleCheckin', { cls: 'ghost xs', data: { id: x.id, v: 1 } })}`).join(' ')}` : ''}</p>`;
     return `<div class="skipline" style="display:block">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${R.source === 'sorteio' ? '<span class="ok">do sorteio</span>' : 'prévia com a lista toda (no sorteio, entra só quem fez check-in)'} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; quem está online do Brasil troca de sala` : 'uma sala por dupla'}</span>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${src} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; quem está online do Brasil troca de sala` : 'uma sala por dupla'}</span>
         ${btn('📋 Copiar as salinhas', 'copy', { cls: 'ghost xs', data: { text, ok: 'Salinhas copiadas' } })}</div>
       <div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Sala</th>${R.rounds.map(r => `<th>Viagem ${r.round}</th>`).join('')}</tr>
         ${Array.from({ length: n }, (_, i) => i + 1).map(k => `<tr><td><b>Sala ${k}</b><br><span class="small">${esc(hostOf(k))}</span></td>${R.rounds.map(r => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${tally}
       ${R.reforco && R.reforco.length ? `<p class="small" style="margin-top:6px">🔁 <b>Reforço do presencial:</b> ${esc(R.reforco.join(', '))} ${R.reforco.length === 1 ? 'vai' : 'vão'} para o online cobrir quem faltou do Brasil (o celular avisa). Avise para ${R.reforco.length === 1 ? 'ela entrar' : 'entrarem'} na chamada.</p>` : ''}
       ${alone.length ? `<p class="warn" style="margin-top:6px">⚠ Sem dupla (não havia ninguém no presencial para cobrir): ${alone.join(' · ')}.</p>` : ''}
     </div>`;
@@ -1869,6 +1881,7 @@
       case 'skipEdit': return skipDialog(el.dataset.block);
       case 'onlineEdit': return onlineDialog();
       case 'reservesEdit': return reservesDialog();
+      case 'roomsOpen': { dialog(`<h3>🎥 Colinha das salinhas</h3><p class="small">Só aqui no painel: o telão e os celulares não mudam. Atualiza sozinha a cada check-in.</p><div id="roomsDlgBody"></div><div class="actions" style="margin-top:12px"><button class="btn ghost" data-close>Fechar</button></div>`); $('#dlg').classList.add('wide'); render(); return; }
       case 'connPreview': return previewDialog();
       case 'connPlanClear': return confirmRun('Descartar o plano fixado? No dia, o app sorteia as duplas do grupo geral na hora (com as mesmas regras).', () => act('connPlan', { rounds: null }));
       case 'connGroupEdit': return connGroupDialog(+el.dataset.i || 0);

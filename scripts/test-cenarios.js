@@ -26,7 +26,9 @@ const byId = Object.fromEntries(P.map(p => [p.id, p]));
 const BASE = JSON.parse(JSON.stringify({ connGroups: e.settings.connGroups, skip: e.settings.skip }));
 const OG = BASE.connGroups.find(g => g.online), AR = new Set(OG.sideA), BR = OG.ids.filter(id => !AR.has(id)), PLAN = OG.plan;
 const FORA = new Set(BASE.skip.connections);
-const PRESENCIAL = P.filter(p => !OG.ids.includes(p.id) && !FORA.has(p.id)).map(p => p.id);
+const AUSENTES = P.filter(p => !p.active).map(p => p.id); // quem já se sabe que falta (Jesus): ausente desde o início
+assert.deepStrictEqual(AUSENTES.map(id => nameOf(id)), ['Jesus Regajo'], 'o Jesus já vem marcado como falta');
+const PRESENCIAL = P.filter(p => p.active && !OG.ids.includes(p.id) && !FORA.has(p.id)).map(p => p.id);
 const short = id => nameOf(id).split(' ')[0];
 
 let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }; // sorteio repetível
@@ -35,10 +37,11 @@ const pick = (arr, n) => { const a = arr.slice(); for (let i = a.length - 1; i >
 function setup({ faltam = [], online = [], checkinFora = false, plan = false, reservas = [] }) {
   e.resetConnections();
   db.prepare('UPDATE people SET checked_in_at = NULL, token = NULL, active = 1').run();
+  for (const id of AUSENTES) db.prepare('UPDATE people SET active = 0 WHERE id = ?').run(id);
   e.updateSettings({ connGroups: BASE.connGroups, skip: BASE.skip, online, connPlan: null, onlineReserves: reservas });
   if (plan) e.setConnPlan(e.previewRounds().rounds.map(r => r.groups.map(g => g.ids)));
   const out = new Set(faltam);
-  for (const p of P) if (!out.has(p.id) && (checkinFora || !FORA.has(p.id))) e.checkin(p.id);
+  for (const p of P) if (!out.has(p.id) && !AUSENTES.includes(p.id) && (checkinFora || !FORA.has(p.id))) e.checkin(p.id);
 }
 
 function check(label, { faltam = [], online = [], onlineFrom = 1, reservas = [], refFrom = 1, refAntes = [] }) {
@@ -141,21 +144,32 @@ cenario('22 · Bruno faltou, com reservas (Liza, depois Caio)', { faltam: [N('Br
 cenario('23 · Bruno e Carol faltaram e a 1ª reserva também', { faltam: [N('Bruno Theodoro'), N('Carolina Pasqualin'), N('Liza Bornia')], reservas: [N('Liza Bornia'), N('Caio Sousa'), N('Ana Cardoso')] });
 cenario('24 · 3 do Brasil faltaram, plano fixado no presencial', { plan: true, faltam: [N('Bruno Theodoro'), N('Fabio Mariani'), N('Alexandre Soares')] });
 cenario('25 · Bruno faltou, mas Fermin também (sem reforço: 4 × 4)', { faltam: [N('Bruno Theodoro'), N('Fermin Grandas')] });
+cenario('26 · Liliana não veio (e o Jesus é falta)', { faltam: [N('Liliana Marchueta')] });
+cenario('27 · Liliana não veio e o Bruno também', { faltam: [N('Liliana Marchueta'), N('Bruno Theodoro')] });
+cenario('28 · Liliana não veio, +1 online', { faltam: [N('Liliana Marchueta')], online: [N('Thaiz Cabral')] });
 
 const report = [];
 for (const t of T) {
   setup(t.opts);
   const fails = t.opts.faltam && t.opts.faltam.length;
 
+  const colinha = JSON.stringify(e.onlineRooms().rounds); // a colinha vista antes do sorteio (pelos check-ins)
   e.generate();
+  assert.strictEqual(JSON.stringify(e.onlineRooms().rounds), colinha, `${t.label}: o sorteio saiu diferente da colinha`);
+  for (let r = 1; r <= 3; r++) for (const g of e.groupsOfRound(r)) assert(!g.members.some(id => AUSENTES.includes(id)), `${t.label}: o Jesus (falta) numa dupla`);
   const lines = check(t.label, t.opts);
   if (t.label.startsWith('07') || t.label.startsWith('09') || t.label.startsWith('21')) assert(e.state.conn.reforco.length, `${t.label}: sem reforço`);
+  if (t.label.startsWith('26')) { // sem a Liliana: as duplas definidas dela viram trio na sala de outra pessoa da Argentina; as outras ficam iguais
+    assert.strictEqual(e.state.conn.reforco.length, 0, 'sem a Liliana, não precisa de reforço');
+    for (let r = 1; r <= 3; r++) for (const pair of PLAN[r - 1]) if (!pair.includes(N('Liliana Marchueta'))) assert(e.groupsOfRound(r).some(g => pair.every(id => g.members.includes(id))), `26 · viagem ${r}: a dupla definida ${pair.map(nameOf).join(' + ')} mudou`);
+    assert(e.onlineRooms().rounds.every(r => !r.rooms.some(x => x.n === 3)), '26: a Sala 3 (Liliana) fica vazia');
+  }
   report.push(`✔ ${t.label}${fails ? ` (faltaram: ${t.opts.faltam.map(short).join(', ')})` : ''}\n    ${lines.join('\n    ')}`);
 }
 
-// 26 · alguém do grupo online sumiu no meio do evento: a viagem 1 já foi; marcado ausente, as viagens 2 e 3 são recalculadas
+// 29 · alguém do grupo online sumiu no meio do evento: a viagem 1 já foi; marcado ausente, as viagens 2 e 3 são recalculadas
 {
-  const label = '26 · Fabio foi embora depois da viagem 1 (marcado ausente): alguém do presencial cobre as viagens 2 e 3';
+  const label = '29 · Fabio foi embora depois da viagem 1 (marcado ausente): alguém do presencial cobre as viagens 2 e 3';
   setup({});
   e.generate();
   const v1 = e.groupsOfRound(1).map(g => g.members.slice());
@@ -167,9 +181,9 @@ for (const t of T) {
   const lines = checkMid(label, v1);
   report.push(`✔ ${label}\n    ${lines.join('\n    ')}`);
 }
-// 27 · Bruno faltou desde o início (reforço na viagem 1) e a Carol foi embora depois da viagem 1: o reforço continua e chega mais um
+// 30 · Bruno faltou desde o início (reforço na viagem 1) e a Carol foi embora depois da viagem 1: o reforço continua e chega mais um
 {
-  const label = '27 · Bruno faltou (reforço desde a viagem 1) e a Carol foi embora depois da viagem 1';
+  const label = '30 · Bruno faltou (reforço desde a viagem 1) e a Carol foi embora depois da viagem 1';
   setup({ faltam: [N('Bruno Theodoro')] });
   e.generate();
   const antes = e.state.conn.reforco.slice(), v1 = e.groupsOfRound(1).map(g => g.members.slice());
@@ -207,7 +221,7 @@ function checkMid(label, v1, refAntes = []) {
     .concat(`(🔁 reforço do presencial no online: ${ref.map(nameOf).join(', ')})`);
 }
 
-// 28-77 · 50 sorteios aleatórios: faltas no online e no presencial, gente indo para o online
+// 31-80 · 50 sorteios aleatórios: faltas no online e no presencial, gente indo para o online
 let randomOk = 0, refTotal = 0, relaxed = 0;
 for (let k = 0; k < 50; k++) {
   const faltam = [...pick([...AR], Math.floor(rnd() * 3)), ...pick(BR, Math.floor(rnd() * 6)), ...pick(PRESENCIAL, Math.floor(rnd() * 10))];

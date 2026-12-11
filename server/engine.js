@@ -29,6 +29,8 @@ const CONN_FORA = ['Nicolas Kuhnast'];
 // nesse grupo, nas salinhas da Argentina. Ficam fora das duplas: Nicolas Kuhnast, Douglas Hamasaki e Mayara Gomes.
 const CONN_ONLINE_GROUP = 'Online', CONN_ARG_SIDE = 'Argentina';
 const CONN_FORA_V3 = ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'];
+// quem já se sabe que não vai ao townhall: entra como ausente (falta) — não faz check-in e fica fora de tudo; "reativar" no painel desfaz
+const AUSENTES_V1 = ['Jesus Regajo'];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
 const AUDIO_MODES = ['off', 'spotify']; // a música vem só do Spotify de quem está no Painel do Doc (a música e a trilha geradas pelo app saíram)
 
@@ -313,6 +315,11 @@ class Engine {
       const fora = CONN_FORA_V3.map(idOf).filter(Boolean);
       if (fora.length) this.settings.skip = this.cleanSkip({ ...this.settings.skip, connections: [...this.settings.skip.connections, ...fora] });
       this.settings.connLocaisV3 = true;
+    }
+    if (!this.settings.ausentesV1) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      for (const p of this.listPeople()) if (AUSENTES_V1.some(n => key(n) === key(p.name))) db.prepare('UPDATE people SET active = 0, checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+      this.settings.ausentesV1 = true;
     }
     this.settings.connPlan = this.cleanConnPlan(this.settings.connPlan);
     if (!QUESTION_MODES.includes(this.settings.questionMode)) this.settings.questionMode = 'rodada';
@@ -887,8 +894,11 @@ class Engine {
       source = 'sorteio';
       rounds = [1, 2, 3].map(r => ({ round: r, groups: this.groupsOfRound(r).map(g => g.members), alone: ((c.aloneBy || {})[r] || []) }));
     } else {
-      source = 'previa';
-      const people = this.participants({ all: true }), key = JSON.stringify([people.map(p => p.id), og, this.settings.online, this.settings.onlineReserves]);
+      // a colinha: com o check-in começado, é exatamente o que o sorteio faria agora com quem está a bordo (o sorteio do grupo
+      // online é repetível); antes disso, a lista toda
+      const checked = this.participants();
+      source = checked.length >= 2 ? 'checkin' : 'previa';
+      const people = source === 'checkin' ? checked : this.participants({ all: true }), key = JSON.stringify([people.map(p => p.id), og, this.settings.online, this.settings.onlineReserves, this.settings.connPlan]);
       if (!this._roomsCache || this._roomsCache.key !== key) {
         let res = null;
         try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
@@ -904,7 +914,12 @@ class Engine {
       return { round: r.round, rooms, alone: r.alone.filter(id => inOg.has(id)).map(nm) };
     });
     const reserves = (this.settings.onlineReserves || []).map(nm);
-    return { name: og.name, sideAName: og.sideAName || '', source, hosts: (og.sideA || []).map(nm), rounds: out, reforco: ref.map(nm), reserves };
+    // quem é do grupo online e não está nas salinhas: ausente (falta) ou ainda sem check-in (com o check-in começado)
+    const skip = new Set(this.settings.skip.connections), started = source !== 'previa';
+    const members = [...new Set([...og.ids, ...this.settings.online])].filter(id => byId[id] && !skip.has(id));
+    const absent = members.filter(id => !byId[id].active).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) }));
+    const noCheckin = started ? members.filter(id => byId[id].active && !byId[id].checkedInAt).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) })) : [];
+    return { name: og.name, sideAName: og.sideAName || '', source, hosts: (og.sideA || []).map(nm), rounds: out, reforco: ref.map(nm), reserves, absent, noCheckin };
   }
 
   assignQueues(round) {

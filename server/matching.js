@@ -32,12 +32,19 @@ function feasible(people, L) {
   return L.needs.every(k => maxClass(people, k) <= half);
 }
 
+// sorteio repetível (mulberry32): a mesma entrada dá sempre o mesmo resultado
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  let a = h >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-function shuffle(arr) {
+function shuffle(arr, rnd = Math.random) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0;
+    const j = (rnd() * (i + 1)) | 0;
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -265,7 +272,8 @@ function placeFloaters(floaters, groups, used, trios, byId, sideA = null, reserv
 // Em cada viagem: cada pessoa do lado A recebe uma pessoa do outro lado (melhor combinação: as duplas definidas primeiro,
 // depois gente nova, guardando as duplas definidas das próximas viagens) e quem sobra do outro lado entra nas salas
 // (placeFloaters). Com todo mundo presente, a primeira tentativa já é perfeita: são exatamente as duplas definidas.
-function sideRounds({ people, plan, sideA, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set(), timeLimitMs = 400, maxTries = 400 }) {
+// Repetível: com as mesmas pessoas a bordo, o resultado é sempre o mesmo (a colinha das salinhas, vista antes, é o sorteio).
+function sideRounds({ people, plan, sideA, totalRounds = 3, fromRound = 1, usedPairs = new Set(), trioHistory = new Set(), timeLimitMs = 5000, maxTries = 400 }) {
   const t0 = Date.now(), byId = Object.fromEntries(people.map(p => [p.id, p]));
   const side = new Set([...sideA].map(Number)), As = people.map(p => p.id).filter(id => side.has(id)), Bs = people.map(p => p.id).filter(id => !side.has(id));
   const pairsOf = g => g.flatMap((x, i) => g.slice(i + 1).map(y => pairKey(x, y)));
@@ -273,16 +281,17 @@ function sideRounds({ people, plan, sideA, totalRounds = 3, fromRound = 1, usedP
   const plannedOf = r => new Set(((Array.isArray(plan) && plan[r - 1]) || []).map(g => (g || []).map(Number).filter(id => present.has(id))).filter(g => g.length >= 2).flatMap(pairsOf));
   const planned = {}; for (let r = fromRound; r <= totalRounds; r++) planned[r] = plannedOf(r);
   const lbAlone = Math.max(0, As.length - Bs.length) * (totalRounds - fromRound + 1);
+  const rnd = seeded(JSON.stringify([people.map(p => p.id).sort((a, b) => a - b), [...side].sort((a, b) => a - b), plan || [], fromRound, totalRounds, [...usedPairs].sort(), [...trioHistory].sort()]));
   let best = null, tries = 0;
-  while (tries < maxTries && (tries < 3 || Date.now() - t0 < timeLimitMs)) {
+  while (tries < maxTries && (tries < 3 || Date.now() - t0 < timeLimitMs)) { // o limite de tempo é só uma trava de segurança
     const noise = tries === 0 ? 0 : 1.5; // a 1ª tentativa é a "certinha"; as outras exploram
     const used = new Set(usedPairs), trios = new Set(trioHistory), rounds = [];
     let alone = 0, repeats = 0, broken = 0, affSum = 0, noA = 0;
     for (let r = fromRound; r <= totalRounds; r++) {
       const reserved = new Set(); for (let q = r + 1; q <= totalRounds; q++) planned[q].forEach(k => reserved.add(k));
-      const cost = (a, b) => { const k = pairKey(a, b); return planned[r].has(k) && !used.has(k) ? 0 : used.has(k) ? 100 : 2 + (reserved.has(k) ? 1.5 : 0) - 0.5 * aff(byId[a], byId[b]) + noise * Math.random(); };
+      const cost = (a, b) => { const k = pairKey(a, b); return planned[r].has(k) && !used.has(k) ? 0 : used.has(k) ? 100 : 2 + (reserved.has(k) ? 1.5 : 0) - 0.5 * aff(byId[a], byId[b]) + noise * rnd(); };
       // melhor combinação lado A × outro lado (busca completa com corte; são poucas pessoas)
-      const order = shuffle(As).sort((a, b) => [...planned[r]].some(k => k.split('|').includes(String(b))) - [...planned[r]].some(k => k.split('|').includes(String(a))));
+      const order = shuffle(As, rnd).sort((a, b) => [...planned[r]].some(k => k.split('|').includes(String(b))) - [...planned[r]].some(k => k.split('|').includes(String(a))));
       let bm = null, budget = 60000;
       const takenB = new Set(), m = [];
       const walk = (i, c) => {
@@ -296,7 +305,7 @@ function sideRounds({ people, plan, sideA, totalRounds = 3, fromRound = 1, usedP
       walk(0, 0);
       const groups = bm.m.filter(([, b]) => b !== null && cost(...[bm.m.find(x => x[1] === b)[0], b]) < 100).map(([a, b]) => [a, b]);
       const inG = new Set(groups.flat()), floaters = [...As, ...Bs].filter(id => !inG.has(id));
-      const placed = floaters.length ? placeFloaters(shuffle(floaters).sort((a, b) => side.has(b) - side.has(a)), groups, used, trios, byId, side, reserved) : { groups, alone: [] };
+      const placed = floaters.length ? placeFloaters(shuffle(floaters, rnd).sort((a, b) => side.has(b) - side.has(a)), groups, used, trios, byId, side, reserved) : { groups, alone: [] };
       for (const g of placed.groups) {
         for (const k of pairsOf(g)) { if (used.has(k)) repeats++; used.add(k); }
         if (g.length >= 3) g.forEach(id => trios.add(id));

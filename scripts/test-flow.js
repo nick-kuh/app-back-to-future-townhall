@@ -4,6 +4,10 @@ const assert = require('assert');
 const { Engine } = require('../server/engine');
 
 const e = new Engine();
+// quem já se sabe que falta: o Jesus Regajo vem como ausente (não faz check-in, fica fora de tudo); "reativar" desfaz
+assert.deepStrictEqual(e.listPeople().filter(p => !p.active).map(p => p.name), ['Jesus Regajo'], 'o Jesus já vem como falta');
+assert.throws(() => e.checkin(e.listPeople().find(p => p.name === 'Jesus Regajo').id), /ausente/, 'falta: não faz check-in');
+require('../server/db').db.prepare('UPDATE people SET active = 1').run(); // o resto deste teste usa a lista toda
 e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel no modo manual)
 const people = e.listPeople();
 // Conexões: a organização pediu o grupo Online de 10 (5 da Argentina × 5 do Brasil) com as duplas das 3 viagens já
@@ -405,7 +409,7 @@ assert.strictEqual(e.publicPerson(pedro, true).hints, undefined, 'dicas podem se
   const pv = e.previewRounds();
   assert.strictEqual(pv.people, e.listPeople().filter(p => p.active).length - 3, 'prévia: a lista toda menos quem não participa');
   assert.deepStrictEqual(pv.fora, ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes']);
-  assert.strictEqual(e.onlineRooms().source, 'previa', 'antes do sorteio, as salinhas são a prévia');
+  assert.strictEqual(e.onlineRooms().source, 'checkin', 'antes do sorteio, com o check-in começado, a colinha segue quem está a bordo');
   assert(pv.rounds[0].groups.filter(g => g.room).map(g => g.room).sort().join() === '1,2,3,4,5', 'a prévia mostra as salinhas');
   assert.strictEqual(e.allGroups().length, 0, 'a prévia não grava nada');
   const geral = pv.rounds.map(r => r.groups.filter(g => !g.pool).map(g => g.ids));

@@ -43,6 +43,7 @@ const png = () => 'data:image/png;base64,' + PNG;
 /* ---------------- 2) no motor ---------------- */
 {
   const e = new Engine(), id = name => e.listPeople().find(p => p.name === name).id;
+  require('../server/db').db.prepare('UPDATE people SET active = 1').run(); // a lista toda (o Jesus vem como falta)
   assert.ok(e.listPeople().every(p => p.photo === null), 'sem pasta de fotos, ninguém começa com foto');
   const r = e.importPhotos([{ name: 'will.png', data: png() }, { name: 'claudia guid.png', data: PNG }, { name: 'zeca pagodinho.png', data: png() }, { name: 'monse.png', data: 'data:image/png;base64,' + Buffer.from('não é imagem').toString('base64') },
     { name: 'will (2).png', data: png() }, { name: 'bolivar.png', data: 'data:image/png;base64,' + Buffer.alloc(500 * 1024, 1).toString('base64') }]);
