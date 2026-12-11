@@ -384,8 +384,8 @@ const DEFAULT_CONFIG = () => ({
     vozesTitulo: 'Voices from our *stakeholders*', vozesSub: 'What the business says about our 2026.',
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
+      MARCOS, RENATO, GABRIELA,
       { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
-      RENATO, GABRIELA, MARCOS,
     ],
     exemplo: false,
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -702,7 +702,8 @@ const defaultState = () => ({
 // v25: Gabriela Umada e Marcos Alves, a quarta e o quinto stakeholders · a capa do encerramento (Claudia, Fermín e Resck) · o vídeo Wrapped nos créditos
 // v26: o Reconhecimento do HTML "reconhecimento-2026": dois vencedores por prêmio (com bonequinho e vídeo), os indicados de verdade
 //      e a 5ª categoria, The Hoverboard Award (estagiários), entre o Hall da Fama e os stakeholders
-const CONFIG_VERSION = 26;
+// v27: a ordem dos stakeholders: Gustavo, Marcos Alves, Renato, Gabriela e Betania
+const CONFIG_VERSION = 27;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 // a revelação foi interrompida (o servidor reiniciou, o telão saiu da cena) no meio da carga ou do sorteio: volta para o passo
 // anterior (as cartas dos indicados; no 2º vencedor de um prêmio, o 1º vencedor revelado)
@@ -772,6 +773,10 @@ function createCenas() {
   if (savedV < 25 && config.creditos && config.creditos.video === undefined) { config.creditos.video = DEFAULT_CONFIG.creditos.video; config.creditos.videoTitulo = DEFAULT_CONFIG.creditos.videoTitulo; } // os créditos agora são dentro do DeLorean, com o vídeo Wrapped
   if (savedV < 25) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 5 && !V.some(v => v && /Gabriela/i.test(v.nome || ''))) V.push({ ...GABRIELA });
     if (Array.isArray(V) && V.length < 6 && !V.some(v => v && /Marcos Alves/i.test(v.nome || ''))) V.push({ ...MARCOS }); }
+  if (savedV < 27 && Array.isArray(config.reconhecimento.vozes)) { // a nova ordem dos stakeholders (quem não está na lista vai para o fim)
+    const ORDEM = [/Gustavo/i, /Marcos Alves/i, /Renato/i, /Gabriela/i, /Betania|Bettania/i], pos = v => { const i = ORDEM.findIndex(r => r.test((v && v.nome) || '')); return i < 0 ? ORDEM.length : i; };
+    config.reconhecimento.vozes = config.reconhecimento.vozes.map((v, i) => [v, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(x => x[0]);
+  }
   if (savedV < 26) { const d = DEFAULT_CONFIG().reconhecimento; Object.assign(config.reconhecimento, { premios: d.premios, estagiarios: d.estagiarios, exemplo: false }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }

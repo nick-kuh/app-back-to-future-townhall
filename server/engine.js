@@ -19,9 +19,9 @@ const CONN_ONLINE = [];
 // com as duplas das 3 viagens já definidas. Quem participar online entra nesse grupo (e é encaixado sem quebrar as duplas
 // definidas). O Nicolas Kuhnast organiza: fica fora das duplas.
 const CONN_ARG_PLAN = [
-  [['Fermin Grandas', 'Alexandre Soares'], ['Estela Tiscornia', 'Bruno Theodoro'], ['Liliana Marchueta', 'Carolina Pasqualin'], ['Horacio Mendez', 'Fabio Mariani'], ['Maximiliano Lalla', 'Francisco Navarrete']],
-  [['Fermin Grandas', 'Bruno Theodoro'], ['Estela Tiscornia', 'Fabio Mariani'], ['Liliana Marchueta', 'Alexandre Soares'], ['Horacio Mendez', 'Francisco Navarrete'], ['Maximiliano Lalla', 'Carolina Pasqualin']],
-  [['Fermin Grandas', 'Fabio Mariani'], ['Estela Tiscornia', 'Alexandre Soares'], ['Liliana Marchueta', 'Francisco Navarrete'], ['Horacio Mendez', 'Carolina Pasqualin'], ['Maximiliano Lalla', 'Bruno Theodoro']],
+  [['Fermin Grandas', 'Alexandre Soares'], ['Estela Tiscornia', 'Monserrat Diaz'], ['Liliana Marchueta', 'Carolina Pasqualin'], ['Horacio Mendez', 'Fabio Mariani'], ['Maximiliano Lalla', 'Francisco Navarrete']],
+  [['Fermin Grandas', 'Monserrat Diaz'], ['Estela Tiscornia', 'Fabio Mariani'], ['Liliana Marchueta', 'Alexandre Soares'], ['Horacio Mendez', 'Francisco Navarrete'], ['Maximiliano Lalla', 'Carolina Pasqualin']],
+  [['Fermin Grandas', 'Fabio Mariani'], ['Estela Tiscornia', 'Alexandre Soares'], ['Liliana Marchueta', 'Francisco Navarrete'], ['Horacio Mendez', 'Carolina Pasqualin'], ['Maximiliano Lalla', 'Monserrat Diaz']],
 ];
 const CONN_FORA = ['Nicolas Kuhnast'];
 // Conexões v3 (pedido da organização, vale uma vez): o grupo de 10 é o grupo "Online" (as conversas são por vídeo). A Argentina
@@ -31,6 +31,9 @@ const CONN_ONLINE_GROUP = 'Online', CONN_ARG_SIDE = 'Argentina';
 const CONN_FORA_V3 = ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'];
 // quem já se sabe que não vai ao townhall: entra como ausente (falta) — não faz check-in e fica fora de tudo; "reativar" no painel desfaz
 const AUSENTES_V1 = ['Jesus Regajo'];
+// v2 (pedido da organização): o Bruno Theodoro e o Vinicius Santos também não vão; no grupo Online, a Monserrat Diaz fica no lugar do Bruno
+const AUSENTES_V2 = ['Bruno Theodoro', 'Vinicius Santos'];
+const CONN_TROCA_V1 = ['Bruno Theodoro', 'Monserrat Diaz'];
 // participam de fora (online) desde o começo, além da Argentina
 const ONLINE_DEFAULT = ['Francisco Navarrete'];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
@@ -352,6 +355,25 @@ class Engine {
       const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       for (const p of this.listPeople()) if (AUSENTES_V1.some(n => key(n) === key(p.name))) db.prepare('UPDATE people SET active = 0, checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
       this.settings.ausentesV1 = true;
+    }
+    if (!this.settings.ausentesV2) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      for (const p of this.listPeople()) if (AUSENTES_V2.some(n => key(n) === key(p.name))) db.prepare('UPDATE people SET active = 0, checked_in_at = NULL, token = NULL WHERE id = ?').run(p.id);
+      this.settings.ausentesV2 = true;
+    }
+    // no grupo Online (e nas duplas definidas dele), a Monserrat entra no lugar do Bruno (bancos que já tinham o plano antigo)
+    if (!this.settings.connTrocaV1) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const people = this.listPeople(), idOf = n => { const p = people.find(x => key(x.name) === key(n)); return p ? p.id : null; };
+      const [de, para] = CONN_TROCA_V1.map(idOf);
+      if (de && para && !this.settings.connGroups.some(g => g.ids.includes(para))) {
+        const sw = id => (id === de ? para : id);
+        this.settings.connGroups = this.cleanConnGroups(this.settings.connGroups.map(g => (g.ids.includes(de)
+          ? { ...g, ids: g.ids.map(sw), sideA: g.sideA && g.sideA.map(sw), plan: g.plan && g.plan.map(r => r.map(pair => pair.map(sw))) } : g)));
+        for (const k of ['online', 'onlineReserves', 'onlineToPresencial']) if (Array.isArray(this.settings[k])) this.settings[k] = this.settings[k].filter(id => id !== para || k === 'online');
+        this.settings.skip = this.cleanSkip({ ...this.settings.skip, connections: this.settings.skip.connections.filter(id => id !== para) });
+      }
+      this.settings.connTrocaV1 = true;
     }
     this.settings.connPlan = this.cleanConnPlan(this.settings.connPlan);
     if (!QUESTION_MODES.includes(this.settings.questionMode)) this.settings.questionMode = 'rodada';
