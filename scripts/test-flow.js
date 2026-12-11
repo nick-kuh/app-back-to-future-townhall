@@ -12,9 +12,9 @@ e.updateSettings({ autoFlow: false }); // primeira parte: fluxo manual (o painel
 const people = e.listPeople();
 // Conexões: a organização pediu o grupo Online de 10 (5 da Argentina × 5 do Brasil) com as duplas das 3 viagens já
 // definidas; a Argentina nunca faz dupla entre si; quem mais estiver online entra nesse grupo; Nicolas Kuhnast, Douglas
-// Hamasaki e Mayara Gomes ficam fora das duplas. Ninguém a mais online no começo.
+// Hamasaki e Mayara Gomes ficam fora das duplas. Já vêm como online (de fora) a Argentina e o Francisco; o resto, presencial.
 const nameOf = id => e.personById(id).name;
-assert.deepStrictEqual(e.settings.online, [], 'a lista de quem participa online começa vazia');
+assert.deepStrictEqual(e.settings.online.map(nameOf).sort(), ['Estela Tiscornia', 'Fermin Grandas', 'Francisco Navarrete', 'Horacio Mendez', 'Liliana Marchueta', 'Maximiliano Lalla'], 'online por padrão: a Argentina e o Francisco (o resto é presencial)');
 assert.deepStrictEqual(e.settings.connGroups.map(g => [g.name, g.online, g.ids.map(nameOf)]), [['Online', true, ['Fermin Grandas', 'Alexandre Soares', 'Estela Tiscornia', 'Bruno Theodoro', 'Liliana Marchueta', 'Carolina Pasqualin', 'Horacio Mendez', 'Fabio Mariani', 'Maximiliano Lalla', 'Francisco Navarrete']]], 'grupo Online de 10, que recebe quem mais estiver online');
 assert.deepStrictEqual([e.settings.connGroups[0].sideAName, e.settings.connGroups[0].sideA.map(nameOf)], ['Argentina', ['Fermin Grandas', 'Estela Tiscornia', 'Liliana Marchueta', 'Horacio Mendez', 'Maximiliano Lalla']], 'a Argentina é o lado que nunca conversa entre si');
 assert.deepStrictEqual(e.settings.connGroups[0].plan.map(r => r.map(g => g.map(id => nameOf(id).split(' ')[0]).join(' x '))), [

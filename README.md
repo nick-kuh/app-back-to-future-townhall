@@ -335,6 +335,14 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   não entrou no app) e o reforço do presencial (🔁). Se alguém da Argentina não vier, as salas são renumeradas sem buraco
   (ex.: sem a Liliana, Sala 1 Fermin, 2 Estela, 3 Horacio, 4 Max) e quem faria dupla com ela entra como terceira pessoa
   na sala de outra pessoa da Argentina. Se alguém sair no meio do evento, os números não mudam (a sala dela fica vazia).
+- **🧪 Cenários de 5, 4 e 3 salas (para montar as salas do Teams antes do bloco).** Na colinha (🎥 Salinhas), as abas
+  `Agora`, `5 salas`, `4 salas · sem …`, `3 salas · sem … e …` e `✏️ Outro cenário`. Cada cenário é exatamente o que o
+  sorteio daria se, do grupo online, viessem aquelas pessoas (testado: cenário = sorteio). Quem sai primeiro: quem da
+  Argentina ainda não fez check-in, depois quem talvez falte (a Liliana), depois de trás para frente. Quem está online a
+  mais (🌐, fora dos 10) já aparece nas salinhas de cada cenário. Em `✏️ Outro cenário`, marque quem vem (✔) e quem não
+  vem (✖) do grupo online. Cada aba tem `📋 Copiar este cenário`. Nada disso muda as duplas nem o telão.
+- **🌐 Quem está online** (na colinha ou no passo Conexões): marque quem participa de fora, pela chamada; quem não está
+  marcado é presencial. A Argentina e o Francisco já vêm marcados como online; o resto a organização define.
 - **↩ Se faltar alguém da Argentina:** sobra gente do Brasil no grupo online. Em vez de virar trio, quem está na lista
   `↩ Se faltar alguém da Argentina` (na ordem; já vem com o **Alexandre Soares**) sai do online e faz as duplas no
   presencial, só o necessário (faltou 1, volta 1), e a Argentina segue em duplas. Ex.: sem a Liliana, 4 salas em dupla e o
@@ -347,7 +355,7 @@ A estratégia é `public/estrategia-2027.html`, cópia byte a byte do arquivo en
   Conexões do painel (mesmo antes de ir ao ar): antes do sorteio é a prévia com a lista toda; depois do sorteio
   (`⚡ Sortear as duplas agora (sem começar)` ou `▶ Iniciar viagens`), as salinhas de verdade. `📋 Copiar as salinhas`
   copia a lista em texto para montar as salas da chamada. O celular de cada pessoa do grupo mostra **🎥 SALINHA N**.
-- **🌐 Mais alguém online** (Conexões → `🌐 Mais alguém online` → Escolher): a pessoa entra no grupo Online, numa
+- **🌐 Mais alguém online** (Conexões → `🌐 Quem está online` → Editar): a pessoa entra no grupo Online, numa
   salinha da Argentina (como terceira pessoa), com uma pessoa diferente da Argentina a cada viagem. As duplas definidas
   continuam as mesmas. Se alguém do Brasil faltar, quem está a mais online cobre a falta. Marque **antes** do sorteio
   (se já sorteou, sorteie de novo; se as viagens já começaram, recalcule as que faltam).
@@ -714,7 +722,7 @@ Variáveis de ambiente:
 | `DATA_DIR`       | `./data`   | pasta do banco SQLite                     |
 | `FOTOS_KEY`      | (vazio)    | chave que abre o pacote de fotos de perfil (`server/seed/fotos.enc`) |
 
-Testes (algoritmo de duplas + fluxo completo do evento + 83 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
+Testes (algoritmo de duplas + fluxo completo do evento + 97 cenários das Conexões (`scripts/test-cenarios.js`: faltas,
 reforço do presencial e reservas, gente a mais online, quem não participa, sorteio refeito no meio do evento e 50 sorteios ao acaso; a Argentina nunca entre
 si e sempre com o grupo online; `node scripts/test-cenarios.js --relatorio` mostra as salinhas de cada cenário) + sorteio das perguntas + integração com o Sucesso + cenas do deck + os dois níveis de acesso, o modo confidencial, a nuvem de palavras, o feedback e o alerta do intervalo + testes originais do Lucas):
 

@@ -49,7 +49,7 @@ function setup({ faltam = [], online = [], checkinFora = false, plan = false, re
 
 function check(label, { faltam = [], online = [], onlineFrom = 1, reservas = [], refFrom = 1, refAntes = [] }) {
   const present = new Set(e.listPeople().filter(p => p.active && p.checkedInAt && !FORA.has(p.id)).map(p => p.id)); // lido agora (depois dos check-ins)
-  const absent = new Set([...faltam, ...P.filter(p => !present.has(p.id)).map(p => p.id)]), extras = online.filter(id => !absent.has(id) && !FORA.has(id));
+  const absent = new Set([...faltam, ...P.filter(p => !present.has(p.id)).map(p => p.id)]), extras = online.filter(id => !absent.has(id) && !FORA.has(id) && !OG.ids.includes(id)); // a mais: fora do grupo dos 10
   const presentAR = [...AR].filter(id => !absent.has(id));
   // reforço: quem do presencial foi para o online cobrir quem faltou (refAntes: puxado num sorteio anterior, vale desde a viagem 1)
   const ref = e.state.conn.reforco || [], voltou = e.state.conn.voltou || [];
@@ -128,6 +128,8 @@ const cenario = (label, opts, extra) => T.push({ label, opts, extra });
 const N = byName;
 // 1-20: os casos do dia
 cenario('01 · todos presentes, ninguém a mais online', {});
+cenario('01b · padrão do painel: a Argentina e o Francisco marcados como online (as duplas definidas não mudam)', { online: [...OG.sideA, N('Francisco Navarrete')] });
+cenario('01c · padrão do painel, sem a Liliana', { online: [...OG.sideA, N('Francisco Navarrete')], faltam: [N('Liliana Marchueta')] });
 cenario('02 · +1 online (Thaiz)', { online: [N('Thaiz Cabral')] });
 cenario('03 · +2 online', { online: [N('Thaiz Cabral'), N('Caio Sousa')] });
 cenario('04 · +3 online', { online: [N('Thaiz Cabral'), N('Caio Sousa'), N('Ana Cardoso')] });
@@ -269,6 +271,30 @@ for (let k = 0; k < 50; k++) {
 }
 report.push(`✔ 50 sorteios aleatórios (faltas de 0 a 2 na Argentina, 0 a 5 do Brasil, 0 a 9 no presencial; 0 a 5 a mais online; 30% com plano fixado; 40% com reservas): todas as garantias ok (ninguém da Argentina ficou sem dupla em nenhuma viagem; ${refTotal} pessoas do presencial foram para o online como reforço, sempre na medida da falta; ${relaxed} viagens do presencial precisaram liberar o WL, por falta de gente de outros WL; ${brokenTotal} duplas definidas trocadas no total, sempre com alguém do grupo online faltando; ${fewer} vezes alguém a mais online repetiu uma pessoa da Argentina porque as salas estavam cheias, com mais de 2 pessoas do Brasil por pessoa da Argentina)`);
 
+// Cenários de 5, 4 e 3 salas (a colinha antes do bloco, para montar as salas do Teams): cada cenário tem que dar exatamente o
+// que o sorteio daria com aquelas pessoas; com gente a mais online, ela aparece no cenário (numa salinha da Argentina).
+let scenOk = 0;
+for (const sc0 of [{ faltam: [] }, { faltam: [N('Liliana Marchueta')] }, { faltam: [], online: [N('Thaiz Cabral')] }, { faltam: [N('Bruno Theodoro')], online: [N('Thaiz Cabral'), N('Caio Sousa')] }]) {
+  setup(sc0);
+  const S = e.roomScenarios();
+  assert.deepStrictEqual(S.map(x => x.k), [5, 4, 3], 'cenários de 5, 4 e 3 salas');
+  if (sc0.faltam.includes(N('Liliana Marchueta'))) assert.deepStrictEqual(S.map(x => x.fora), [[], ['Liliana Marchueta'], ['Liliana Marchueta', 'Maximiliano Lalla']], 'quem não fez check-in sai primeiro');
+  else assert.deepStrictEqual(S[1].fora, ['Liliana Marchueta'], 'a Liliana (talvez falte) sai primeiro no cenário de 4');
+  for (const x of S) {
+    const sim = e.simulateRooms(x.present);
+    for (const id of sc0.online || []) if (!(sc0.faltam || []).includes(id)) assert(sim.rounds.every(r => r.rooms.some(y => y.guests.some(g => g.name === nameOf(id) && g.online))), `${x.label}: quem está online a mais aparece nas salinhas`);
+    const nRooms = Math.max(...sim.rounds.flatMap(r => r.rooms.map(y => y.n)));
+    assert.strictEqual(nRooms, x.k, `${x.label}: ${x.k} salas`);
+    assert(sim.rounds.every(r => !r.alone.length), `${x.label}: ninguém da Argentina sem dupla`);
+    // o sorteio com exatamente essas pessoas do grupo online dá o mesmo
+    { const mem = e.ogMembers(); setup({ ...sc0, faltam: [...(sc0.faltam || []).filter(id => !mem.includes(id)), ...mem.filter(id => !x.present.includes(id))] }); }
+    e.generate();
+    assert.strictEqual(JSON.stringify(e.onlineRooms().rounds), JSON.stringify(sim.rounds), `${x.label}: o cenário saiu diferente do sorteio`);
+    setup(sc0); scenOk++;
+  }
+}
+report.push(`✔ ${scenOk} cenários de 5, 4 e 3 salas (lista completa, sem a Liliana, +1 online, sem o Bruno e +2 online): cada um igual ao sorteio com aquelas pessoas`);
+
 e.clearTimer();
 if (process.argv.includes('--relatorio')) console.log(report.join('\n'));
-console.log(`OK · ${T.length + 3 + randomOk} cenários das Conexões: a Argentina nunca entre si e sempre com o grupo online, faltas, online a mais e quem não participa`);
+console.log(`OK · ${T.length + 3 + randomOk + scenOk} cenários das Conexões: a Argentina nunca entre si e sempre com o grupo online, faltas, online a mais e quem não participa`);

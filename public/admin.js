@@ -108,7 +108,7 @@
     if (SP) spConfigure();
     renderStatus(); renderAudio(); micAuto();
     const rb = $('#roomsTab'); if (rb) rb.hidden = !A.O.rooms;
-    const rd = $('#roomsDlgBody'); if (rd && $('#dlg').open) { const h = roomsCard(true) || '<p class="muted">Sem grupo online.</p>'; if (rd.dataset.h !== h) { rd.innerHTML = h; rd.dataset.h = h; } }
+    const rd = $('#roomsDlgBody'); if (rd && $('#dlg').open) { const h = roomsDialogHtml(); if (rd.dataset.h !== h) { rd.innerHTML = h; rd.dataset.h = h; } }
     if (A.pressing) { clearTimeout(A.renderLater); A.renderLater = setTimeout(() => render(force), 250); return; }
     const view = A.tab === 'live' ? 'live' : A.tab === 'people' ? 'people' : 'prep-' + A.prep;
     if (!force && ['prep-config', 'prep-tests', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
@@ -232,7 +232,7 @@
     const planTxt = g => g.plan ? ` · 📌 duplas definidas nas ${g.plan.filter(r => r.length).length} viagens` : '';
     const answered = A.O.people.filter(p => p.active && p.hasForm).length;
     const sideTxt = g => g.sideA ? ` · <b>${esc(g.sideAName)}</b> nunca faz dupla entre si (${esc(g.sideA.map(nm).filter(Boolean).join(', '))})` : '';
-    return `<div class="skipline"><span class="small">🌐 ${og ? `Mais alguém online (entra no grupo <b>${esc(og.name)}</b>${og.sideA ? `, nas salinhas da ${esc(og.sideAName)}` : ''})` : 'Participam online (fora das duplas)'}: ${on.length ? `<b>${esc(on.join(', '))}</b>` : 'ninguém'}</span>${btn(on.length ? 'Editar' : 'Escolher', 'onlineEdit', { cls: 'ghost xs' })}</div>`
+    return `<div class="skipline"><span class="small">🌐 ${og ? `Quem está online (de fora; o resto é presencial · quem está a mais entra no grupo <b>${esc(og.name)}</b>${og.sideA ? `, nas salinhas da ${esc(og.sideAName)}` : ''})` : 'Participam online (fora das duplas)'}: ${on.length ? `<b>${esc(on.join(', '))}</b>` : 'ninguém'}</span>${btn(on.length ? 'Editar' : 'Escolher', 'onlineEdit', { cls: 'ghost xs' })}</div>`
       + (og && og.sideA ? `<div class="skipline"><span class="small">🔁 <b>A ${esc(og.sideAName)} nunca fica sem dupla:</b> se faltar alguém do Brasil no online, o app puxa gente do presencial para o online (só o necessário). Reservas, nesta ordem: ${(S.onlineReserves || []).map(nm).filter(Boolean).length ? `<b>${esc((S.onlineReserves || []).map(nm).filter(Boolean).map((n, k) => `${k + 1}º ${n}`).join(', '))}</b> (depois, o app escolhe)` : 'nenhuma (o app escolhe quem tem mais afinidade com a ' + esc(og.sideAName) + ', sem desmontar o presencial)'}</span>${btn((S.onlineReserves || []).length ? 'Editar' : 'Escolher reservas', 'reservesEdit', { cls: 'ghost xs' })}</div>`
         + `<div class="skipline"><span class="small">↩ <b>Se faltar alguém da ${esc(og.sideAName)}:</b> em vez de trio, volta para o presencial (só o necessário), nesta ordem: ${(S.onlineToPresencial || []).map(nm).filter(Boolean).length ? `<b>${esc((S.onlineToPresencial || []).map(nm).filter(Boolean).map((n, k) => `${k + 1}º ${n}`).join(', '))}</b>` : 'ninguém (quem sobra do Brasil entra como terceira pessoa numa sala)'}</span>${btn((S.onlineToPresencial || []).length ? 'Editar' : 'Escolher', 'voltaEdit', { cls: 'ghost xs' })}</div>` : '')
       + gs.map((g, i) => `<div class="skipline"><span class="small">🗺️ Grupo <b>${esc(g.name)}</b>${planTxt(g)}${sideTxt(g)}${g.online ? ' · 🌐 recebe quem mais estiver online' : ''} · só fazem duplas entre si: ${esc(g.ids.map(nm).filter(Boolean).join(', '))}</span>${btn('Editar', 'connGroupEdit', { cls: 'ghost xs', data: { i } })}</div>`).join('')
@@ -241,16 +241,26 @@
   }
   // 🎥 Salinhas do grupo online: cada pessoa do lado A (Argentina) fica sempre na mesma sala; quem está online do Brasil troca
   // de sala a cada viagem. Antes do sorteio é a prévia (lista toda); depois, as do sorteio. Dá para copiar e montar as salas.
+  // A tabela das salinhas (a colinha de agora, do sorteio ou de um cenário): uma linha por sala, uma coluna por viagem.
+  function roomsTable(R, { hostsNote } = {}) {
+    const n = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
+    if (!n) return '<p class="muted small">Sem salinhas neste cenário.</p>';
+    const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="participa de fora (online)">🌐</span>' : ''}${g.reforco ? ' <span title="do presencial, cobrindo quem faltou">🔁</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
+    const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } const h = (R.hosts || [])[k - 1]; if (h) return hostsNote ? hostsNote(h) : `${h} · sala vazia`; return 'sem ' + (R.sideAName || 'anfitrião'); };
+    return `<div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Sala</th>${R.rounds.map(r => `<th>Viagem ${r.round}</th>`).join('')}</tr>
+        ${Array.from({ length: n }, (_, i) => i + 1).map(k => `<tr><td><b>Sala ${k}</b><br><span class="small">${esc(hostOf(k))}</span></td>${R.rounds.map(r => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  }
+  const roomsText = (R, title) => (title ? title + '\n\n' : '') + R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name + (g.online ? ' (online)' : '') + (g.reforco ? ' (reforço)' : ''))].join(' + ')}`).join('\n') + (r.alone && r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
+  const roomsNotes = R => `${R.voltou && R.voltou.length ? `<p class="small" style="margin-top:6px">↩ <b>Volta para o presencial:</b> ${esc(R.voltou.join(', '))} (faltou alguém da ${esc(R.sideAName || 'Argentina')}; assim a ${esc(R.sideAName || 'Argentina')} segue em duplas). ${R.voltou.length === 1 ? 'Faz' : 'Fazem'} as duplas no presencial: avise.</p>` : ''}
+      ${R.reforco && R.reforco.length ? `<p class="small" style="margin-top:6px">🔁 <b>Reforço do presencial:</b> ${esc(R.reforco.join(', '))} ${R.reforco.length === 1 ? 'vai' : 'vão'} para o online cobrir quem faltou do Brasil (o celular avisa). Avise para ${R.reforco.length === 1 ? 'entrar' : 'entrarem'} na chamada.</p>` : ''}`;
   // inDialog: a colinha aberta pelo botão 🎥 Salinhas do topo (de qualquer passo, sem colocar as Conexões no ar)
   function roomsCard(inDialog = false) {
     const R = A.O.rooms;
     if (!R || !R.rounds || !R.rounds.length) return '';
     const n = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
     if (!n) return '';
-    const cell = (r, k) => { const x = r.rooms.find(y => y.n === k); return x ? x.guests.map(g => `${esc(g.name)}${g.online ? ' <span title="a mais online">🌐</span>' : ''}${g.reforco ? ' <span title="do presencial, cobrindo quem faltou">🔁</span>' : ''}`).join('<br>') : '<span class="x">—</span>'; };
-    const hostOf = k => { for (const r of R.rounds) { const x = r.rooms.find(y => y.n === k); if (x && x.host.length) return x.host.join(' + '); } const h = (R.hosts || [])[k - 1]; if (h) { const ab = (R.absent || []).some(x => x.name === h); return `${h} · ${ab ? 'falta' : 'sem check-in'}: sala vazia`; } return 'sem ' + (R.sideAName || 'anfitrião'); };
+    const hostsNote = h => { const ab = (R.absent || []).some(x => x.name === h); return `${h} · ${ab ? 'falta' : 'sem check-in'}: sala vazia`; };
     const alone = R.rounds.filter(r => r.alone.length).map(r => `Viagem ${r.round}: ${esc(r.alone.join(', '))}`);
-    const text = R.rounds.map(r => `Viagem ${r.round}\n` + r.rooms.map(x => `  Sala ${x.n}: ${[...x.host, ...x.guests.map(g => g.name + (g.reforco ? ' (reforço)' : ''))].join(' + ')}`).join('\n') + (r.alone.length ? `\n  Sem dupla nesta viagem: ${r.alone.join(', ')}` : '')).join('\n\n');
     const src = R.source === 'sorteio' ? '<span class="ok">do sorteio</span>'
       : R.source === 'checkin' ? '<span class="ok">pelos check-ins de agora</span> (é exatamente o que o sorteio vai dar, se ninguém mais entrar ou sair)'
       : 'prévia com a lista toda (o check-in ainda não começou; depois, a colinha segue quem fez check-in)';
@@ -260,15 +270,55 @@
       ${R.absent && R.absent.length ? `<br>🚫 Do grupo ${esc(R.name)}, falta: <b>${R.absent.map(who).join(', ')}</b> (fora das salinhas)` : ''}
       ${R.noCheckin && R.noCheckin.length ? `<br>⏳ Do grupo ${esc(R.name)}, ainda sem check-in (fora das salinhas até entrar): ${R.noCheckin.map(x => `<b>${who(x)}</b> ${btn('✔ check-in manual', 'toggleCheckin', { cls: 'ghost xs', data: { id: x.id, v: 1 } })}`).join(' ')}` : ''}</p>`;
     return `<div class="skipline" style="display:block">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${src} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; quem está online do Brasil troca de sala` : 'uma sala por dupla'}</span>
-        ${btn('📋 Copiar as salinhas', 'copy', { cls: 'ghost xs', data: { text, ok: 'Salinhas copiadas' } })}</div>
-      <div class="tblwrap" style="margin-top:8px"><table class="tbl"><tr><th>Sala</th>${R.rounds.map(r => `<th>Viagem ${r.round}</th>`).join('')}</tr>
-        ${Array.from({ length: n }, (_, i) => i + 1).map(k => `<tr><td><b>Sala ${k}</b><br><span class="small">${esc(hostOf(k))}</span></td>${R.rounds.map(r => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')}</table></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small">🎥 <b>Salinhas do grupo ${esc(R.name)}</b> · ${src} · ${R.sideAName ? `cada pessoa da ${esc(R.sideAName)} fica sempre na mesma sala; o pessoal do Brasil troca de sala` : 'uma sala por dupla'}</span>
+        ${btn('📋 Copiar as salinhas', 'copy', { cls: 'ghost xs', data: { text: roomsText(R), ok: 'Salinhas copiadas' } })}${inDialog ? '' : btn('🎥 Cenários de 5, 4 e 3 salas', 'roomsOpen', { cls: 'ghost xs' })}</div>
+      ${roomsTable(R, { hostsNote })}
       ${tally}
-      ${R.voltou && R.voltou.length ? `<p class="small" style="margin-top:6px">↩ <b>Volta para o presencial:</b> ${esc(R.voltou.join(', '))} (faltou alguém da ${esc(R.sideAName || 'Argentina')}; assim a ${esc(R.sideAName || 'Argentina')} segue em duplas). ${R.voltou.length === 1 ? 'Faz' : 'Fazem'} as duplas no presencial: avise.</p>` : ''}
-      ${R.reforco && R.reforco.length ? `<p class="small" style="margin-top:6px">🔁 <b>Reforço do presencial:</b> ${esc(R.reforco.join(', '))} ${R.reforco.length === 1 ? 'vai' : 'vão'} para o online cobrir quem faltou do Brasil (o celular avisa). Avise para ${R.reforco.length === 1 ? 'ela entrar' : 'entrarem'} na chamada.</p>` : ''}
+      ${roomsNotes(R)}
       ${alone.length ? `<p class="warn" style="margin-top:6px">⚠ Sem dupla (não havia ninguém no presencial para cobrir): ${alone.join(' · ')}.</p>` : ''}
     </div>`;
+  }
+  // A colinha (botão 🎥 Salinhas do topo): a de agora + os cenários de 5, 4 e 3 salas e um cenário montado à mão, para deixar as
+  // salas do Teams prontas antes do bloco. Os cenários são calculados no servidor (o mesmo que o sorteio daria), sem gravar nada.
+  const simStamp = () => { const S = A.O.settings; return [A.O.counts.checkedIn, (S.online || []).join(), (S.onlineToPresencial || []).join(), (S.onlineReserves || []).join(), (S.skip.connections || []).join(), A.O.people.filter(p => !p.active).map(p => p.id).join()].join('|'); };
+  function simGet(present) {
+    const key = present.slice().sort((a, b) => a - b).join(',') + '#' + simStamp();
+    A.sims = A.sims || {};
+    if (A.sims[key]) return A.sims[key] === 'loading' ? null : A.sims[key];
+    A.sims[key] = 'loading';
+    act('roomsSim', { present }).then(r => { A.sims[key] = r.rooms; render(); }).catch(() => { delete A.sims[key]; });
+    return null;
+  }
+  function roomsDialogHtml() {
+    const R = A.O.rooms;
+    if (!R) return '<p class="muted">Sem grupo online.</p>';
+    const scen = R.scenarios || [], members = R.members || [];
+    const tab = A.roomsTab || 'agora';
+    if (!A.roomsCustom) A.roomsCustom = members.map(m => m.id);
+    for (const sc of scen) simGet(sc.present); // já calcula todos os cenários (5, 4, 3)
+    const now = Math.max(0, ...R.rounds.flatMap(r => r.rooms.map(x => x.n)));
+    const tabs = [['agora', `Agora · ${now} ${now === 1 ? 'sala' : 'salas'}`], ...scen.map(sc => ['k' + sc.k, sc.label]), ['custom', '✏️ Outro cenário']];
+    const simView = (present, title) => {
+      const X = simGet(present);
+      if (!X) return '<p class="muted" style="margin-top:10px">Calculando…</p>';
+      return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="small">🧪 <b>${esc(title)}</b> · cenário (não muda nada): o sorteio daria isto se, do grupo online, estiverem estas pessoas; o resto como está agora.${X.fora.length ? ` Fora: ${esc(X.fora.join(', '))}.` : ''}</span>
+        ${btn('📋 Copiar este cenário', 'copy', { cls: 'ghost xs', data: { text: roomsText(X, title), ok: 'Cenário copiado' } })}</div>
+        ${roomsTable(X)}${roomsNotes(X)}`;
+    };
+    let body;
+    if (tab === 'agora' || R.source === 'sorteio') body = roomsCard(true);
+    else if (tab === 'custom') {
+      const on = new Set(A.roomsCustom), chip = m => `<button class="btn xs ${on.has(m.id) ? '' : 'ghost'}" data-act="roomsPick" data-id="${m.id}" title="${on.has(m.id) ? 'vem (clique para tirar)' : 'não vem (clique para pôr)'}">${on.has(m.id) ? '✔' : '✖'} ${esc(m.name)}${m.online ? ' 🌐' : ''}</button>`;
+      body = `<p class="small" style="margin-top:8px">Marque quem do grupo online vem (✔) e quem não vem (✖):</p>
+        <div class="actions" style="flex-wrap:wrap;margin-top:6px"><span class="small"><b>${esc(R.sideAName || 'Argentina')}:</b></span>${members.filter(m => m.argentina).map(chip).join('')}</div>
+        <div class="actions" style="flex-wrap:wrap;margin-top:6px"><span class="small"><b>Brasil:</b></span>${members.filter(m => !m.argentina).map(chip).join('')}</div>
+        ${simView(A.roomsCustom, `${members.filter(m => m.argentina && on.has(m.id)).length} salas · cenário montado`)}`;
+    } else {
+      const sc = scen.find(x => 'k' + x.k === tab);
+      body = sc ? simView(sc.present, sc.label) : roomsCard(true);
+    }
+    return `<div class="actions" style="flex-wrap:wrap">${R.source === 'sorteio' ? '<span class="small ok">As duplas já foram sorteadas: esta é a colinha do sorteio.</span>' : tabs.map(([k, l]) => `<button class="btn xs ${tab === k ? '' : 'ghost'}" data-act="roomsTabGo" data-t="${k}">${esc(l)}</button>`).join('')}
+      <span style="margin-left:auto"></span>${btn('🌐 Quem está online', 'onlineEdit', { cls: 'ghost xs' })}</div>${body}`;
   }
   function skipLine(block) {
     const ids = new Set(skipIds(block)), names = A.O.people.filter(p => ids.has(p.id)).map(p => p.name);
@@ -1309,9 +1359,9 @@
       selected: A.O.settings.onlineReserves || [], save: ids => act('settings', { settings: { onlineReserves: ids } }) });
   }
   function onlineDialog() {
-    pickPeopleDialog({ title: '🌐 Quem participa online · Conexões',
+    pickPeopleDialog({ title: '🌐 Quem está online (de fora) · o resto é presencial',
       desc: (A.O.settings.connGroups || []).some(g => g.online)
-        ? `Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (as conversas por vídeo). As duplas definidas continuam as mesmas: quem está a mais online entra numa salinha${(A.O.settings.connGroups || []).find(g => g.online).sideA ? ` da ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName)} (sempre com alguém de lá, uma salinha diferente a cada viagem)` : ''}; se alguém do grupo faltar, quem está a mais online cobre a falta (e, se ainda faltar, o app puxa alguém do presencial: as reservas primeiro). Marque antes do sorteio (ou sorteie de novo).`
+        ? `Marque quem participa de fora, pela chamada (🌐 online). Quem não está marcado é presencial. A ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName || 'Argentina')} e o Francisco já vêm marcados. Quem está marcado aqui faz o login e participa pelo celular, e nas Conexões entra no grupo <b>${esc((A.O.settings.connGroups || []).find(g => g.online).name)}</b> (as conversas por vídeo). As duplas definidas continuam as mesmas: quem está a mais online entra numa salinha${(A.O.settings.connGroups || []).find(g => g.online).sideA ? ` da ${esc((A.O.settings.connGroups || []).find(g => g.online).sideAName)} (sempre com alguém de lá, uma salinha diferente a cada viagem)` : ''}; se alguém do grupo faltar, quem está a mais online cobre a falta (e, se ainda faltar, o app puxa alguém do presencial: as reservas primeiro). Marque antes do sorteio (ou sorteie de novo).`
         : 'As duplas das Conexões são presenciais. Quem está marcado aqui faz o login e participa das outras dinâmicas pelo celular, mas não entra no sorteio das duplas; no celular, vê que está online e pode acompanhar como funciona o match.',
       selected: A.O.settings.online || [], save: ids => act('settings', { settings: { online: ids } }) });
   }
@@ -1980,7 +2030,9 @@
       case 'onlineEdit': return onlineDialog();
       case 'reservesEdit': return reservesDialog();
       case 'voltaEdit': return voltaDialog();
-      case 'roomsOpen': { dialog(`<h3>🎥 Colinha das salinhas</h3><p class="small">Só aqui no painel: o telão e os celulares não mudam. Atualiza sozinha a cada check-in.</p><div id="roomsDlgBody"></div><div class="actions" style="margin-top:12px"><button class="btn ghost" data-close>Fechar</button></div>`); $('#dlg').classList.add('wide'); render(); return; }
+      case 'roomsTabGo': { A.roomsTab = el.dataset.t; render(); return; }
+      case 'roomsPick': { const id = +el.dataset.id; A.roomsCustom = (A.roomsCustom || []).includes(id) ? A.roomsCustom.filter(x => x !== id) : [...(A.roomsCustom || []), id]; render(); return; }
+      case 'roomsOpen': { dialog(`<h3>🎥 Colinha das salinhas</h3><p class="small">Só aqui no painel: o telão e os celulares não mudam. Atualiza sozinha a cada check-in. Os cenários de 5, 4 e 3 salas são para deixar as salas do Teams prontas antes do bloco.</p><div id="roomsDlgBody"></div><div class="actions" style="margin-top:12px"><button class="btn ghost" data-close>Fechar</button></div>`); $('#dlg').classList.add('wide'); render(); return; }
       case 'connPreview': return previewDialog();
       case 'connPlanClear': return confirmRun('Descartar o plano fixado? No dia, o app sorteia as duplas do grupo geral na hora (com as mesmas regras).', () => act('connPlan', { rounds: null }));
       case 'connGroupEdit': return connGroupDialog(+el.dataset.i || 0);

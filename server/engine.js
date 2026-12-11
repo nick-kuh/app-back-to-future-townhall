@@ -31,6 +31,8 @@ const CONN_ONLINE_GROUP = 'Online', CONN_ARG_SIDE = 'Argentina';
 const CONN_FORA_V3 = ['Nicolas Kuhnast', 'Douglas Hamasaki', 'Mayara Gomes'];
 // quem já se sabe que não vai ao townhall: entra como ausente (falta) — não faz check-in e fica fora de tudo; "reativar" no painel desfaz
 const AUSENTES_V1 = ['Jesus Regajo'];
+// participam de fora (online) desde o começo, além da Argentina
+const ONLINE_DEFAULT = ['Francisco Navarrete'];
 const BLOCKS = ['standby', 'welcome', 'message', 'connections', 'closing', 'stage', 'doc', 'cena'];
 const AUDIO_MODES = ['off', 'spotify']; // a música vem só do Spotify de quem está no Painel do Doc (a música e a trilha geradas pelo app saíram)
 
@@ -141,6 +143,8 @@ const DEFAULT_SETTINGS = {
   onlineReserves: [],
   // se faltar alguém da Argentina, quem do Brasil do grupo online volta para o presencial (na ordem), para a Argentina seguir em duplas
   onlineToPresencial: [],
+  // quem talvez falte: a colinha já mostra o plano B (as salinhas sem essa pessoa)
+  connMaybe: [],
   connGroups: [],         // [{ name: 'Online', ids, plan?: [viagem 1, 2, 3: [[id, id], …]], online?: true, sideA?: [ids que nunca conversam entre si], sideAName?: 'Argentina' }]
   connPlan: null,         // plano fixado para o grupo geral (Prévia das duplas → Fixar): { at, rounds: [viagem 1, 2, 3: [[id, id], …]] }
   musicUrl: '',           // opcional: arquivo de áudio próprio para "Música" (senão, toca a trilha gerada no navegador)
@@ -288,6 +292,7 @@ class Engine {
     this.settings.online = this.cleanIds(this.settings.online);
     this.settings.onlineReserves = this.cleanIds(this.settings.onlineReserves);
     this.settings.onlineToPresencial = this.cleanIds(this.settings.onlineToPresencial);
+    this.settings.connMaybe = this.cleanIds(this.settings.connMaybe);
     this.settings.connGroups = this.cleanConnGroups(this.settings.connGroups);
     // Conexões (vale uma vez): o grupo da Argentina e quem participa online, achados pelo nome na lista de pessoas.
     if (!this.settings.connLocaisV1) {
@@ -322,6 +327,21 @@ class Engine {
       this.settings.connLocaisV3 = true;
     }
     // se faltar alguém da Argentina, o Alexandre Soares sai do grupo online e vai para o presencial (pedido da organização)
+    // quem participa de fora (online): a Argentina e o Francisco Navarrete; o resto é presencial (o painel muda)
+    if (!this.settings.onlineDefaultsV1) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const people = this.listPeople(), og = this.onlineGroup();
+      const ids = [...((og && og.sideA) || []), ...people.filter(p => ONLINE_DEFAULT.some(n => key(n) === key(p.name))).map(p => p.id)];
+      this.settings.online = this.cleanIds([...this.settings.online, ...ids]);
+      this.settings.onlineDefaultsV1 = true;
+    }
+    // a Liliana talvez não venha: a colinha já mostra as salinhas sem ela (plano B)
+    if (!this.settings.talvezV1) {
+      const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const lili = this.listPeople().find(p => key(p.name) === key('Liliana Marchueta'));
+      if (lili && !(this.settings.connMaybe || []).length) this.settings.connMaybe = [lili.id];
+      this.settings.talvezV1 = true;
+    }
     if (!this.settings.voltaV1) {
       const key = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
       const ale = this.listPeople().find(p => key(p.name) === key('Alexandre Soares'));
@@ -951,12 +971,13 @@ class Engine {
     return og.sideA.filter(id => ids.has(id));
   }
   // As salinhas das 3 viagens: do sorteio, se já houve; senão, a prévia com a lista toda (com ou sem check-in).
-  onlineRooms() {
+  // without: o plano B (as salinhas se essas pessoas não vierem), calculado com quem está contando agora menos elas
+  onlineRooms(without = []) {
     const og = this.onlineGroup();
     if (!og) return null;
-    const c = this.state.conn, byId = Object.fromEntries(this.listPeople().map(p => [p.id, p])), nm = id => (byId[id] ? byId[id].name : '?');
+    const c = this.state.conn, planB = without.length > 0, byId = Object.fromEntries(this.listPeople().map(p => [p.id, p])), nm = id => (byId[id] ? byId[id].name : '?');
     let rounds, source, ref = c.reforco || [], hosts = this.roomHosts(), back = c.voltou || [];
-    if (c.generatedAt) {
+    if (c.generatedAt && !planB) {
       source = 'sorteio';
       rounds = [1, 2, 3].map(r => ({ round: r, groups: this.groupsOfRound(r).map(g => g.members), alone: ((c.aloneBy || {})[r] || []) }));
     } else {
@@ -964,28 +985,77 @@ class Engine {
       // online é repetível); antes disso, a lista toda
       const checked = this.participants();
       source = checked.length >= 2 ? 'checkin' : 'previa';
-      const people = source === 'checkin' ? checked : this.participants({ all: true }), key = JSON.stringify([people.map(p => p.id), og, this.settings.online, this.settings.onlineReserves, this.settings.onlineToPresencial, this.settings.connPlan]);
-      if (!this._roomsCache || this._roomsCache.key !== key) {
-        let res = null;
-        try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
-        this._roomsCache = { key, ref: res ? res.reforco : [], back: res ? res.voltou : [], hosts: this.roomHosts(people), rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] };
-      }
-      rounds = this._roomsCache.rounds; ref = this._roomsCache.ref; hosts = this._roomsCache.hosts; back = this._roomsCache.back;
+      const people = (source === 'checkin' ? checked : this.participants({ all: true })).filter(p => !without.includes(p.id));
+      ({ rounds, ref, hosts, back } = this.roomsCalc(people));
+      if (planB) return { without: without.map(nm), hosts: hosts.map(nm), reforco: ref.map(nm), voltou: back.map(nm), rounds: this.roomsOut(rounds, og, ref, hosts, back, nm) };
     }
-    const sideSet = new Set(og.sideA || []), inOg = new Set([...og.ids, ...this.settings.online, ...ref].filter(id => !back.includes(id))), refSet = new Set(ref);
-    const out = rounds.map(r => {
-      const nums = this.roomNumbers(r.groups, ref, hosts, back);
-      const rooms = r.groups.filter(g => nums.has(g)).map(g => ({ n: nums.get(g), host: g.filter(id => sideSet.has(id)).map(nm), guests: g.filter(id => !sideSet.has(id)).map(id => ({ name: nm(id), online: this.isOnline(id), reforco: refSet.has(id) })) }))
-        .sort((a, b) => a.n - b.n);
-      return { round: r.round, rooms, alone: r.alone.filter(id => inOg.has(id)).map(nm) };
-    });
+    const sideSet = new Set(og.sideA || []), out = this.roomsOut(rounds, og, ref, hosts, back, nm);
     const reserves = (this.settings.onlineReserves || []).map(nm);
     // quem é do grupo online e não está nas salinhas: ausente (falta) ou ainda sem check-in (com o check-in começado)
     const skip = new Set(this.settings.skip.connections), started = source !== 'previa';
     const members = [...new Set([...og.ids, ...this.settings.online])].filter(id => byId[id] && !skip.has(id) && !back.includes(id));
     const absent = members.filter(id => !byId[id].active).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) }));
     const noCheckin = started ? members.filter(id => byId[id].active && !byId[id].checkedInAt).map(id => ({ id, name: nm(id), argentina: sideSet.has(id) })) : [];
-    return { name: og.name, sideAName: og.sideAName || '', source, hosts: hosts.map(nm), rounds: out, reforco: ref.map(nm), reserves, absent, noCheckin, voltou: back.map(nm), voltaList: (this.settings.onlineToPresencial || []).map(nm) };
+    return { name: og.name, sideAName: og.sideAName || '', source, hosts: hosts.map(nm), rounds: out, reforco: ref.map(nm), reserves, absent, noCheckin, voltou: back.map(nm), voltaList: (this.settings.onlineToPresencial || []).map(nm),
+      scenarios: source === 'sorteio' ? [] : this.roomScenarios(), members: this.ogMembers().map(id => ({ id, name: nm(id), argentina: sideSet.has(id), online: this.isOnline(id) })) };
+  }
+  // o sorteio das salinhas para estas pessoas (sem gravar; o mesmo que o sorteio daria): guardado por um tempo
+  roomsCalc(people) {
+    const og = this.onlineGroup();
+    const key = JSON.stringify([people.map(p => p.id), og, this.settings.online, this.settings.onlineReserves, this.settings.onlineToPresencial, this.settings.connPlan]);
+    const cache = this._roomsCache instanceof Map ? this._roomsCache : (this._roomsCache = new Map());
+    if (!cache.has(key)) {
+      let res = null;
+      try { res = this.buildRounds(people, 1, []).res; } catch { /* sem gente suficiente */ }
+      if (cache.size > 24) cache.clear();
+      cache.set(key, { ref: res ? res.reforco : [], back: res ? res.voltou : [], hosts: this.roomHosts(people), rounds: res ? res.rounds.map(r => ({ round: r.round, groups: r.groups, alone: r.alone || [] })) : [] });
+    }
+    return cache.get(key);
+  }
+  // quem é do grupo online (os 10 + quem está marcado online), sem quem não participa nem quem é falta
+  ogMembers() {
+    const og = this.onlineGroup(); if (!og) return [];
+    const skip = new Set(this.settings.skip.connections), byId = Object.fromEntries(this.listPeople().map(p => [p.id, p]));
+    return [...new Set([...og.ids, ...this.settings.online])].filter(id => byId[id] && byId[id].active && !skip.has(id));
+  }
+  // Cenários prontos para montar as salas do Teams antes do bloco: 5, 4 e 3 salas (quantas pessoas da Argentina vierem).
+  // Quem sai primeiro: quem da Argentina ainda não fez check-in (com o check-in começado), depois a lista "talvez falte"
+  // (a Liliana), depois de trás para frente na lista. O resto do grupo online: como está agora (check-ins, ou todos antes deles).
+  roomScenarios() {
+    const og = this.onlineGroup();
+    if (!og || !og.sideA || !og.sideA.length) return [];
+    const byId = Object.fromEntries(this.listPeople().map(p => [p.id, p])), nm = id => (byId[id] ? byId[id].name : '?');
+    const started = this.participants().length >= 2, members = this.ogMembers(), side = new Set(og.sideA);
+    const ar = og.sideA.filter(id => members.includes(id));
+    const base = members.filter(id => !side.has(id) && (!started || byId[id].checkedInAt));
+    const order = [...ar.filter(id => started && !byId[id].checkedInAt), ...(this.settings.connMaybe || []).filter(id => ar.includes(id)), ...ar.slice().reverse()].filter((id, i, a) => a.indexOf(id) === i);
+    const out = [];
+    for (const k of [5, 4, 3]) {
+      if (k > ar.length || k < 1) continue;
+      const fora = order.slice(0, ar.length - k), present = [...ar.filter(id => !fora.includes(id)), ...base];
+      out.push({ k, label: `${k} salas${fora.length ? ` · sem ${fora.map(id => nm(id).split(' ')[0]).join(' e ')}` : ''}`, present, fora: fora.map(nm) });
+    }
+    return out;
+  }
+  // Simulação (não grava nada): as salinhas se, do grupo online, estiverem exatamente estas pessoas; o resto como está agora
+  simulateRooms(present) {
+    const og = this.onlineGroup();
+    if (!og) return null;
+    const want = new Set((Array.isArray(present) ? present : []).map(Number)), members = new Set(this.ogMembers());
+    const checked = this.participants(), base = checked.length >= 2 ? checked : this.participants({ all: true });
+    const people = [...base.filter(p => !members.has(p.id)), ...this.participants({ all: true }).filter(p => members.has(p.id) && want.has(p.id))];
+    const byId = Object.fromEntries(this.listPeople().map(p => [p.id, p])), nm = id => (byId[id] ? byId[id].name : '?');
+    const { rounds, ref, hosts, back } = this.roomsCalc(people);
+    return { present: [...want].filter(id => members.has(id)).map(nm), fora: [...members].filter(id => !want.has(id)).map(nm), hosts: hosts.map(nm), reforco: ref.map(nm), voltou: back.map(nm), sideAName: og.sideAName || '', rounds: this.roomsOut(rounds, og, ref, hosts, back, nm) };
+  }
+  roomsOut(rounds, og, ref, hosts, back, nm) {
+    const sideSet = new Set(og.sideA || []), inOg = new Set([...og.ids, ...this.settings.online, ...ref].filter(id => !back.includes(id))), refSet = new Set(ref);
+    return rounds.map(r => {
+      const nums = this.roomNumbers(r.groups, ref, hosts, back);
+      const rooms = r.groups.filter(g => nums.has(g)).map(g => ({ n: nums.get(g), host: g.filter(id => sideSet.has(id)).map(nm), guests: g.filter(id => !sideSet.has(id)).map(id => ({ name: nm(id), online: this.isOnline(id), reforco: refSet.has(id) })) }))
+        .sort((a, b) => a.n - b.n);
+      return { round: r.round, rooms, alone: r.alone.filter(id => inOg.has(id)).map(nm) };
+    });
   }
 
   assignQueues(round) {
@@ -1276,6 +1346,7 @@ class Engine {
     if (partial.online !== undefined) s.online = this.cleanIds(partial.online);                 // Conexões: quem participa online
     if (partial.onlineReserves !== undefined) s.onlineReserves = this.cleanIds(partial.onlineReserves); // Conexões: reservas do grupo online
     if (partial.onlineToPresencial !== undefined) s.onlineToPresencial = this.cleanIds(partial.onlineToPresencial); // Conexões: quem volta para o presencial
+    if (partial.connMaybe !== undefined) s.connMaybe = this.cleanIds(partial.connMaybe); // Conexões: quem talvez falte (plano B na colinha)
     if (partial.connGroups !== undefined) s.connGroups = this.cleanConnGroups(partial.connGroups); // Conexões: grupos à parte (ex.: Argentina)
     if (partial.connPlan !== undefined) s.connPlan = this.cleanConnPlan(partial.connPlan);          // Conexões: plano fixado do grupo geral
     // áudio próprio: só endereços http(s) ou caminhos do próprio site
