@@ -108,18 +108,20 @@
     if (SP) spConfigure();
     renderStatus(); renderAudio(); micAuto();
     if (A.pressing) { clearTimeout(A.renderLater); A.renderLater = setTimeout(() => render(force), 250); return; }
-    const view = A.tab === 'live' ? 'live' : 'prep-' + A.prep;
+    const view = A.tab === 'live' ? 'live' : A.tab === 'people' ? 'people' : 'prep-' + A.prep;
     if (!force && ['prep-config', 'prep-tests', 'prep-cenas'].includes(view) && $('#main').dataset.view === view) return;
-    const html = A.tab === 'live' ? vLive()
+    const html = A.tab === 'live' ? vLive() : A.tab === 'people' ? vParticipantes()
       : `<div class="subtabs prepnav">${(team() ? PREP_TEAM : PREP).map(([k, l]) => `<button class="${A.prep === k ? 'on' : ''}" data-prep="${k}">${l}</button>`).join('')}<a class="datalink" href="/dados.html" target="_blank" title="Página de extração: Conexões e Sucesso, com download em .csv">📊 Dados do evento ↗</a></div>` + ({ roteiro: vRoteiro, cenas: vCenasCfg, people: vPeople, questions: vQuestions, config: vConfig, tests: vTests })[A.prep]();
     if (!force && $('#main').dataset.view === view && html === A.lastHtml) return;
     A.lastHtml = html;
     const y = window.scrollY;
     const ae = document.activeElement, focusId = ae && ae.id && $('#main').contains(ae) ? ae.id : null;
     const caret = focusId && typeof ae.selectionStart === 'number' ? ae.selectionStart : null;
+    const tw = $('#main .pptbl'), ts = tw && [tw.scrollTop, tw.scrollLeft]; // a tabela de Participantes rola por dentro: a posição fica
     $('#main').dataset.view = view;
     $('#main').innerHTML = html;
     window.scrollTo(0, y);
+    if (ts) { const t2 = $('#main .pptbl'); if (t2) [t2.scrollTop, t2.scrollLeft] = ts; }
     if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); if (caret !== null && el.setSelectionRange) el.setSelectionRange(caret, caret); } }
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === A.tab));
     tickLive();
@@ -396,6 +398,53 @@
     return det('words', `Ver e moderar as respostas (${W.length})`, `<div class="tblwrap" style="margin-top:8px;max-height:44vh;overflow:auto"><table class="tbl"><tr><th>Pessoa</th><th>${esc(q[0])}</th><th></th></tr>
       ${W.map(w => `<tr><td>${esc(w.name)}</td><td><b>${esc(w.words[0] || '')}</b></td><td class="r"><button class="btn xs ghost" data-act="wordsRemove" data-id="${w.id}" title="Tira a resposta desta pessoa da nuvem. Ela pode responder de novo até o passo da nuvem.">remover</button></td></tr>`).join('')}</table></div>
       <div class="actions" style="margin-top:8px">${btn('🗑 Apagar todas as respostas', 'wordsClear', { cls: 'red sm' })}</div>`);
+  }
+  /* ===== 👥 Participantes: uma linha por pessoa, com tudo o que ela fez em cada bloco (acompanha ao vivo) =====
+   * Presença (check-in), a resposta da nuvem de palavras, as duplas de cada viagem das Conexões, se votou e o match, as respostas
+   * de cada dinâmica do Sucesso e o feedback do encerramento. Os dados vêm de /api/admin/export (o mesmo da página Dados), a cada
+   * atualização do painel (no máximo a cada 3 s). Com a senha das dinâmicas, a nuvem e o feedback não aparecem. */
+  function ppLoad() {
+    if (A.ppLoading || (A.ppAt && Date.now() - A.ppAt < 3000)) { if (!A.ppT) A.ppT = setTimeout(() => { A.ppT = null; if (A.tab === 'people') render(); }, 3100); return; }
+    A.ppLoading = true; A.ppAt = Date.now();
+    fetch('/api/admin/export', { headers: { 'x-admin-key': A.key } }).then(r => r.json()).then(x => { A.X = x; }).catch(() => {}).finally(() => { A.ppLoading = false; if (A.tab === 'people') render(); });
+  }
+  function vParticipantes() {
+    const O = A.O, X = A.X; ppLoad();
+    if (!X) return '<div class="card"><h2>👥 Participantes</h2><p class="small">Carregando…</p></div>';
+    const norm = s => String(s || '').trim().toLowerCase(), hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const cx = X.conexoes || { rounds: [], people: [] }, played = cx.played || 0, cxp = Object.fromEntries((cx.people || []).map(p => [p.id, p]));
+    const pairs = {}; for (const r of cx.rounds || []) for (const g of r.groups || []) for (const m of g.members) (pairs[m.id] = pairs[m.id] || {})[r.round] = g.members.filter(x => x.id !== m.id).map(x => x.name);
+    const words = Object.fromEntries(((X.nuvem && X.nuvem.respostas) || []).map(w => [w.id, w.words[0] || '']));
+    const acts = ((X.sucesso && X.sucesso.acts) || []), suc = acts.map(a => { const m = {}; for (const r of a.responses || []) (m[norm(r.name)] = m[norm(r.name)] || []).push(r.answer); return m; });
+    const fb = Object.fromEntries((((X.feedback && X.feedback.list) || [])).map(f => [norm(f.name), f]));
+    const master = !!X.nuvem, R = (cx.rounds || []).map(r => r.round);
+    const rows = O.people.map(p => {
+      const cp = cxp[p.id] || {}, w = words[p.id], f = fb[norm(p.name)];
+      return { p, in: !!p.checkedInAt, w, cp, sucs: suc.map(m => m[norm(p.name)] || []), f };
+    });
+    const q = norm(A.ppQ), F = A.ppF || 'todos';
+    const keep = r => (!q || norm([r.p.name, r.p.area, r.p.wl].join(' ')).includes(q)) && (F === 'todos' || (F === 'bordo' && r.in) || (F === 'fora' && r.p.active && !r.in)
+      || (F === 'semnuvem' && r.in && !r.w) || (F === 'semvoto' && r.in && played && !r.cp.ranked) || (F === 'ausente' && !r.p.active));
+    const list = rows.filter(keep);
+    const nIn = rows.filter(r => r.in).length, nW = rows.filter(r => r.w).length, nV = rows.filter(r => r.cp.ranked).length, nF = rows.filter(r => r.f).length;
+    const cell = (v, cls = '') => `<td class="${cls}">${v || '<span class="muted">—</span>'}</td>`;
+    const stat = (b, l) => `<div class="ppstat"><b>${b}</b><span>${l}</span></div>`;
+    const sel = [['todos', 'Todos'], ['bordo', 'A bordo'], ['fora', 'Ainda não entrou'], ...(master ? [['semnuvem', 'A bordo, sem resposta na nuvem']] : []), ['semvoto', 'A bordo, sem voto nas Conexões'], ['ausente', 'Marcados como ausentes']];
+    return `<div class="card"><h2>👥 Participantes</h2>
+        <p class="small">Uma linha por pessoa, com tudo o que ela fez em cada bloco. Atualiza sozinho enquanto esta aba está aberta. Para baixar em Excel, use a página <a href="/dados.html" target="_blank">📊 Dados</a>.</p>
+        <div class="ppstats">${stat(`${nIn}/${O.counts.total}`, 'a bordo')}${master ? stat(nW, 'responderam a nuvem') : ''}${stat(played ? `${played}/${cx.totalRounds || 3}` : '—', 'viagens feitas')}${stat(nV, 'votaram nas Conexões')}${acts.map((a, i) => stat((a.responses || []).length, `respostas · Sucesso ${String(i + 1).padStart(2, '0')}`)).join('')}${master ? stat(nF, 'feedbacks') : ''}</div>
+        <div class="actions" style="margin:10px 0"><input class="input search" id="ppQ" placeholder="Buscar nome, área, WL…" value="${esc(A.ppQ || '')}" style="max-width:320px">
+          <select class="input" data-act="ppFilter" style="max-width:300px">${sel.map(([k, l]) => `<option value="${k}" ${F === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small">${list.length} de ${rows.length}</span></div>
+        <div class="tblwrap pptbl"><table class="tbl"><tr><th>Pessoa</th><th>Presença</th>${master ? '<th>☁️ Nuvem</th>' : ''}${R.map(r => `<th>⚡ Viagem ${r}</th>`).join('')}<th>Votou</th><th>Match</th>
+          ${acts.map((a, i) => `<th title="${esc(a.question || '')}">🚀 ${String(i + 1).padStart(2, '0')} · ${esc(a.title || '')}</th>`).join('')}${master ? '<th>📝 Feedback</th>' : ''}</tr>
+          ${list.map(r => `<tr class="${r.p.active ? '' : 'off'}"><td class="who"><b>${esc(r.p.name)}</b><div class="small">${esc([r.p.area, r.p.wl].filter(Boolean).join(' · '))}</div></td>
+            ${cell(!r.p.active ? '🚫 ausente' : r.in ? `✅ ${hhmm(r.p.checkedInAt)}` : '⏳ não entrou')}
+            ${master ? cell(r.w ? `“${esc(r.w)}”` : '') : ''}
+            ${R.map(n => { const ps = (pairs[r.p.id] || {})[n]; return cell(ps ? `${n <= played ? '' : '<span class="muted" title="ainda não aconteceu">'}${esc(ps.join(' & '))}${n <= played ? '' : '</span>'}` : ''); }).join('')}
+            ${cell(r.cp.ranked ? '✅' : '')}${cell(r.cp.match ? `${esc(r.cp.match.name)}${r.cp.mutual ? ' ⚡' : ''}` : '')}
+            ${r.sucs.map(a => cell(a.map(x => esc(x)).join('<br>'), 'ans')).join('')}
+            ${master ? cell(r.f ? `${'★'.repeat(r.f.rating || 0)}${r.f.liked ? `<div class="small">👍 ${esc(r.f.liked)}</div>` : ''}${r.f.improve ? `<div class="small">🔧 ${esc(r.f.improve)}</div>` : ''}` : '', 'ans') : ''}</tr>`).join('')}
+        </table></div></div>`;
   }
   function pCheckin() {
     const O = A.O, active = O.people.filter(p => p.active), missing = active.filter(p => !p.checkedInAt);
@@ -1758,6 +1807,7 @@
       case 'setBlock': return run(() => act('setBlock', { block: el.dataset.block }));
       case 'setScene': return run(() => act('setScene', { scene: el.dataset.scene }));
       case 'toggleMutual': return run(() => act('settings', { settings: { showMutualOnScreen: el.checked } }));
+      case 'ppFilter': A.ppF = el.value; return render(true);
       case 'toggleCheckinCounts': return run(() => act('settings', { settings: { checkinCounts: el.checked } }));
       case 'resetConnections': return confirmRun('Reiniciar as Conexões? Apaga duplas, avaliações e resultados. Os check-ins ficam.', () => resetScope('connections'), 'Conexões reiniciadas');
       case 'resetOpen': return resetDialog();
@@ -1990,6 +2040,7 @@
   document.addEventListener('pointerup', () => setTimeout(renderAudio, 300), true);
   document.addEventListener('input', e => {
     if (e.target.id === 'peopleQ') { A.peopleQ = e.target.value; render(true); }
+    if (e.target.id === 'ppQ') { A.ppQ = e.target.value; render(true); }
     const rs = e.target.closest('[data-rs]'); // rascunho do roteiro: nada se perde quando o painel atualiza
     if (rs) { const first = !A.stepsDraft; draftSteps()[+rs.dataset.rs][rs.dataset.f] = rs.value; if (first) render(true); }
     const ed = e.target.closest('[data-edit]'); if (ed && A.edit) A.edit[ed.dataset.edit] = ed.value;
