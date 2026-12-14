@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/* Plano B · páginas separadas: cada HTML num arquivo só, que abre sozinho (sem as pastas telao/ e dados/, sem o projeto).
+ *
+ * Usa a pasta plano-b/ já montada (gravar.js → montar.js) e escreve em plano-b/separados/:
+ *   NN-….html            um bloco do roteiro por arquivo (começa e termina nele)
+ *   JUNTOS (abaixo)       alguns blocos seguidos num arquivo só
+ * Cada arquivo leva dentro o CSS, as fontes, o JS do telão, as imagens e só a parte da gravação dos seus blocos.
+ * Os VÍDEOS não vão dentro: apontam para o app no ar e tocam se houver internet (sem internet, ▶ duas vezes pula o vídeo).
+ * As fotos das pessoas também não vão (o telão usa as iniciais).
+ *
+ *   node scripts/plano-b/separar.js */
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..', '..'), PB = path.join(ROOT, 'plano-b');
+const OUT = path.resolve(process.env.SAIDA || path.join(PB, 'separados'));
+const ORIGEM = process.env.ORIGEM || 'https://townhall-de-volta-ao-futuro.onrender.com';
+const JUNTOS = [
+  { arquivo: 'JORNADA-2026-completa.html', titulo: 'Jornada 2026 · capa, Estratégia 2026 e o ano', passos: ['p7', 'p8', 'p9'] },
+];
+
+const read = p => fs.readFileSync(path.join(PB, p), 'utf8');
+const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif' };
+const cache = new Map();
+function dataUri(rel) {
+  if (cache.has(rel)) return cache.get(rel);
+  const file = path.join(PB, rel), mime = MIME[path.extname(rel).toLowerCase()];
+  if (!mime) throw new Error('tipo desconhecido: ' + rel);
+  if (!fs.existsSync(file)) throw new Error('arquivo que falta: ' + rel);
+  const u = `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`;
+  cache.set(rel, u); return u;
+}
+function asset(rel) { // "../public/…" ou "../server/seed/…"
+  if (/\.(mp4|webm|mov|m4v|mp3|wav|ogg|m4a)$/i.test(rel)) {
+    const m = rel.match(/^\.\.\/public(\/.+)$/);
+    return m ? ORIGEM + m[1] : '';
+  }
+  return dataUri(rel);
+}
+const fixAssets = txt => txt.replace(/\.\.\/(?:public|server\/seed)\/[A-Za-z0-9_\/.-]+\.[A-Za-z0-9]+/g, asset);
+
+// os ícones do Sucesso têm o nome montado na hora: vão num mapa
+const SUC_DIR = path.join(ROOT, 'public', 'img', 'sucesso');
+const sucIcons = () => Object.fromEntries(fs.readdirSync(SUC_DIR).filter(f => f.endsWith('.png')).map(f => [f.slice(0, -4), dataUri('../public/img/sucesso/' + f)]));
+function fixCenas(js) {
+  const dyn = '../public/img/sucesso/${esc(p.ic)}.png';
+  if (!js.includes(dyn)) throw new Error('cenas.js mudou: o ícone do Sucesso não foi achado');
+  js = js.replace(dyn, '${(window.PLANO_B_ICONES || {})[p.ic] || ""}');
+  return `window.PLANO_B_ICONES=${JSON.stringify(sucIcons())};\n` + fixAssets(js);
+}
+
+// a gravação inteira
+const win = {}; new Function('window', read('dados/gravacao.js'))(win);
+const G = win.PLANO_B;
+const est = read('dados/estrategia.js');
+const paginas = fs.readdirSync(PB).filter(f => /^\d\d-.+\.html$/.test(f)).sort();
+const modelo = read(paginas[0]);
+const scriptTag = js => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`;
+const JS = {}; // o JS do telão, já com as imagens dentro (igual para todas as páginas)
+for (const m of modelo.matchAll(/<script src="(telao\/[^"]+)"><\/script>/g)) {
+  const f = m[1];
+  JS[f] = f === 'telao/cenas.js' ? fixCenas(read(f)) : f === 'telao/plano-b-fotos.js' ? '' : fixAssets(read(f));
+}
+const CSS = {};
+for (const m of modelo.matchAll(/<link rel="stylesheet" href="(telao\/[^"]+)">/g)) CSS[m[1]] = fixAssets(read(m[1]));
+
+// a gravação repete as mesmas imagens em cada tela: cada imagem vai uma vez só, numa tabela, e volta para o lugar ao abrir
+function dadosJs(dados) {
+  const tab = [], idx = new Map();
+  const json = JSON.stringify(dados).replace(/\.\.\/(?:public|server\/seed)\/[A-Za-z0-9_\/.-]+\.[A-Za-z0-9]+/g, rel => {
+    const u = asset(rel); if (!u.startsWith('data:')) return u;
+    if (!idx.has(u)) { idx.set(u, tab.length); tab.push(u); }
+    return `@@PBA${idx.get(u)}@@`;
+  });
+  return `(function(){var A=${JSON.stringify(tab)};var D=${json};
+function f(x){if(typeof x==='string')return x.indexOf('@@PBA')<0?x:x.replace(/@@PBA(\\d+)@@/g,function(_,i){return A[+i];});
+if(Array.isArray(x)){for(var i=0;i<x.length;i++)x[i]=f(x[i]);return x;}
+if(x&&typeof x==='object'){for(var k in x)x[k]=f(x[k]);return x;}return x;}
+window.PLANO_B=f(D);})();`;
+}
+
+function montar(ids, titulo) {
+  const frames = G.frames.filter(f => ids.includes(f.step));
+  if (!frames.length) throw new Error('sem telas: ' + ids.join(','));
+  const dados = { ...G, passos: G.passos.filter(p => ids.includes(p.id)), frames, inicio: ids[0], origem: ORIGEM };
+  let html = modelo;
+  html = html.replace(/<link rel="stylesheet" href="(telao\/[^"]+)">/g, (_, f) => `<style>${CSS[f]}</style>`);
+  html = html.replace(/<script src="dados\/gravacao\.js"><\/script>/, () => scriptTag(dadosJs(dados)));
+  html = html.replace(/<script src="dados\/estrategia\.js"><\/script>/, () => (frames.some(f => /estrategia-2027/.test(JSON.stringify(f.s))) ? scriptTag(est) : ''));
+  html = html.replace(/<script src="dados\/fotos\.js"><\/script>\n?/, '');
+  html = html.replace(/<script>window\.PLANO_B_ORIGEM=[^<]*<\/script>/, () => scriptTag(`window.PLANO_B_ORIGEM=${JSON.stringify(ORIGEM)};`));
+  html = html.replace(/<script src="(telao\/[^"]+)"><\/script>\n?/g, (_, f) => (JS[f] ? scriptTag(JS[f]) + '\n' : ''));
+  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${titulo} · Townhall 2026</title>`);
+  if (/(?:src|href)="(?:telao|dados)\//.test(html) || /\.\.\/(public|server)\//.test(html)) throw new Error('ficou referência a arquivo de fora: ' + titulo);
+  return { html, telas: frames.length };
+}
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+const feitos = [];
+const salvar = (arquivo, ids, titulo) => {
+  const { html, telas } = montar(ids, titulo);
+  fs.writeFileSync(path.join(OUT, arquivo), html);
+  feitos.push({ arquivo, titulo, telas, mb: html.length / 1048576 });
+};
+for (const p of G.passos) {
+  const arquivo = paginas.find(f => f.startsWith(String(p.n).padStart(2, '0') + '-'));
+  if (!arquivo || !G.frames.some(f => f.step === p.id)) { console.log('pulei', p.id, p.titulo); continue; }
+  salvar(arquivo, [p.id], p.titulo);
+}
+for (const j of JUNTOS) salvar(j.arquivo, j.passos, j.titulo);
+fs.writeFileSync(path.join(OUT, 'LEIA-ME.txt'), `PLANO B · PÁGINAS SEPARADAS
+==============================
+
+Cada arquivo .html daqui abre sozinho no Google Chrome ou no Microsoft Edge (dois cliques). Não precisa de pasta,
+de projeto nem de servidor: pode mandar um arquivo só por e-mail, WhatsApp, pendrive.
+
+  Clique uma vez na tela   libera o som (o primeiro clique não avança)
+  → / PageDown / espaço    próximo          ← / PageUp   voltar
+  F  tela cheia            B  tela preta    Esc  pula a transição
+
+- Cada arquivo começa e termina no seu bloco. ${JUNTOS.map(j => `${j.arquivo} junta: ${j.titulo}.`).join(' ')}
+- Os vídeos não vão dentro dos arquivos: tocam do app no ar quando há internet. Sem internet, aperte → duas vezes para pular.
+- Sem as fotos das pessoas (aparecem as iniciais). Sem check-in, nuvem, votos nem respostas (telas vazias, como no Plano B).
+
+${feitos.map(f => `  ${f.arquivo.padEnd(48)} ${f.mb.toFixed(1).padStart(5)} MB  ${f.telas} telas`).join('\n')}
+`);
+for (const f of feitos) console.log(`${f.arquivo.padEnd(48)} ${f.mb.toFixed(1).padStart(5)} MB  ${String(f.telas).padStart(3)} telas  ${f.titulo}`);
