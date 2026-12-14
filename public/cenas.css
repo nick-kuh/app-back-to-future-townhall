@@ -1005,3 +1005,28 @@ body:has(.uv-heading) .crt{opacity:.35;animation:none}
 /* (guardado do HTML) uma caricatura em vídeo na carta virada, se um indicado tiver "caric" */
 .nom .front .ph.caric{height:34vh;padding:0;overflow:hidden}
 .nom .front .ph.caric video{width:100%;height:100%;object-fit:contain;display:block}
+
+/* ===== How AI Helped Us · AI spectrum (os seis memes, em tela cheia) ===== */
+/* Added AI spectrum slide: full-frame faithful reference, no duplicate navigation chrome */
+#scene:has(.ia-spectrum) .ia-rail,#scene:has(.ia-spectrum) .ia-foot{display:none!important}
+.ia-spectrum{position:fixed;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#090511;z-index:5}
+.ia-spectrum img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* Bigger meme layout, scoped to the inserted slide */
+.ia-spectrum{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:2.4vh 2.9vw 1.7vh;background:radial-gradient(ellipse at 50% 100%,#1b0b22 0%,#090613 65%);color:#f5f1f5;font-family:Inter,Arial,sans-serif;overflow:hidden}
+.ia-spectrum *{box-sizing:border-box}
+.ia-spectrum .sp-top{display:flex;align-items:center;justify-content:space-between;gap:1vw;flex:0 0 auto;font-family:monospace;letter-spacing:.19em;font-size:clamp(11px,1.05vw,21px)}
+.ia-spectrum .sp-top>div{display:flex;align-items:center;gap:1.2vw}
+.ia-spectrum .sp-act{background:#d47719;color:#130c12;padding:.35em 1.4em;font-weight:900;white-space:nowrap}
+.ia-spectrum .sp-kicker,.ia-spectrum .sp-bottom span:first-child{color:#25d6d7;font-weight:800}
+.ia-spectrum .sp-date{color:#aaa4ba;white-space:nowrap}
+.ia-spectrum h1{font-size:clamp(25px,3.15vw,64px);font-style:italic;font-weight:900;letter-spacing:-.025em;line-height:1.05;color:#ffd45b;margin:2.3vh 0 1vh;flex:0 0 auto}
+.ia-spectrum p{font-size:clamp(14px,1.55vw,29px);color:#c7bdd5;margin:0 0 1.8vh;flex:0 0 auto}
+.ia-spectrum .sp-grid{min-height:0;flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.25vh 1.1vw}
+.ia-spectrum .sp-card{min-height:0;min-width:0;border:2px solid var(--sp-color);border-radius:12px;background:rgba(13,9,23,.78);display:flex;flex-direction:column;align-items:center;padding:.7vh .8vw .6vh;overflow:hidden}
+.ia-spectrum .sp-card header{display:flex;align-items:baseline;gap:1vw;width:100%;flex:0 0 auto;margin-bottom:.45vh;white-space:nowrap}
+.ia-spectrum .sp-card header span{font:bold clamp(13px,1.2vw,23px) monospace;color:var(--sp-color)}
+.ia-spectrum .sp-card header strong{font-size:clamp(15px,1.45vw,29px);letter-spacing:-.02em;font-weight:850}
+.ia-spectrum .sp-card img{display:block;max-width:100%;width:auto;min-height:0;height:100%;object-fit:contain;flex:1}
+.ia-spectrum .sp-bottom{display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;margin-top:1.2vh;padding-top:.7vh;border-top:1px solid #53445e;font:700 clamp(9px,.8vw,15px) monospace;letter-spacing:.16em;color:#aaa4ba}
+@media(max-width:700px){.ia-spectrum{padding:1.6vh 2vw}.ia-spectrum .sp-kicker{font-size:9px}.ia-spectrum .sp-date{display:none}.ia-spectrum h1{font-size:clamp(18px,4vw,30px)}.ia-spectrum p{font-size:12px}.ia-spectrum .sp-card{padding:3px}.ia-spectrum .sp-card header{gap:3px;white-space:normal}.ia-spectrum .sp-card header span{font-size:10px}.ia-spectrum .sp-card header strong{font-size:clamp(10px,2vw,16px)}}

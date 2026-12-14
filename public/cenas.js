@@ -415,7 +415,7 @@ window.Cenas = (() => {
   /* ================= HOW AI HELPED US =================
    * A DeLorean percorre cinco paradas. O AI Framework abre sobre a jornada, e cada vídeo de AI in Action
    * toca em tela grande sobre os cartões com os indicadores. */
-  const IA_C = ['var(--cyan)', 'var(--orange)', 'var(--green)', 'var(--yellow)', '#b08cff'];
+  const IA_C = ['var(--cyan)', 'var(--magenta)', 'var(--orange)', 'var(--green)', 'var(--yellow)', '#b08cff'];
   const IA_O = { w: '#ffd34d', g: '#b48cff', l: '#4ce0a3' };                       // origem do marco: público · Unilever global · CDIO LATAM
   const IA_CC = { cyan: 'var(--cyan)', orange: 'var(--orange)', purple: '#b875ff', green: 'var(--green)', pro: '#a9bdd0', blue: '#3d8bff' };
   const iaCmd = (action, extra) => { if (hooks.emit) hooks.emit('cena:cmd', { kind: 'ia26', action, ...(extra || {}) }); };
@@ -474,8 +474,14 @@ window.Cenas = (() => {
           <div class="act">${h.ativos.map(([b, v], i) => `<div style="--w:${v}%;--d:${i}"><b>${esc(b)}</b><span><i></i></span><strong>${v}%</strong></div>`).join('')}</div>
           <h3>${esc(h.promptsTitulo)}</h3><div class="pr">${h.prompts.map(([b, v, d], i) => `<div style="--d:${i}"><small>${esc(b)}</small><strong${kpi(v)}>${esc(v)}</strong><em>${esc(d)}</em></div>`).join('')}</div></section></div></div>`;
   }
+  // AI spectrum: "onde você está no espectro da IA hoje?", seis memes (imagens em /img/ia26)
+  const IA_MEMES = [['#ff8b23', 'DROWNING IN AI'], ['#ffdb52', 'JUST ADD AI'], ['#27d7d4', 'AUTOMATING MYSELF'], ['#ff8b23', 'STILL WAITING...'], ['#ffdb52', 'AI IS MY TEAM'], ['#27d7d4', 'HYPE OR FEAR?']];
+  function iaSpectrum(x) {
+    return `<div class="ia-spectrum"><div class="sp-top"><div><span class="sp-act">ACT I</span><span class="sp-kicker">${esc((x.kicker || '').replace(' · ', ' / '))}</span></div><span class="sp-date">DEC 11 2026</span></div><h1>${esc(String(x.titulo || '').toUpperCase())}</h1><p>Pick the meme that best describes you.</p><div class="sp-grid">${IA_MEMES.map(([cor, t], i) => `<article class="sp-card" style="--sp-color:${cor}"><header><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(t)}</strong></header><img src="/img/ia26/meme-${String(i + 1).padStart(2, '0')}.png" alt="${esc(t)}"></article>`).join('')}</div><div class="sp-bottom"><span>THE QUESTION</span><span>CDIO LATAM &nbsp; | &nbsp; TOWNHALL 2026</span></div></div>`;
+  }
   function iaSlideHtml(c, i) {
     const x = c.slides[i] || {};
+    if (x.tipo === 'spectrum') return iaSpectrum(x); // os memes do AI spectrum, em tela cheia (sem a estrada e o rodapé)
     if (x.tipo === 'pergunta') return `<div class="ia-q"><h1 id="iaQ" data-t="${esc(x.titulo)}">${esc(x.titulo)}</h1>${hostsRow(c, 'center ia-hosts')}</div>`;
     const body = { jornada: iaJornada, cadeia: iaCadeia, habito: iaHabito, casos: iaCasos }[x.tipo];
     return `${iaHead(c, x)}<div class="ia-body t-${x.tipo}">${body ? body(c) : ''}</div>`;

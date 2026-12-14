@@ -25,7 +25,7 @@ const META = {
   capajornada: { name: '2026 Journey', label: 'Jornada 2026 · capa do bloco', icon: '📅', act: 1, hint: 'a capa do bloco Jornada 2026: o nome e quem conduz (antes da Estratégia 2026)', tr: 'Our year, month by month' },
   plano26: { name: '2026 Strategy', label: 'Estratégia 2026', icon: '🧭', act: 1, hint: 'o plano estratégico LATAM GDT 2026, no visual do filme (entre a capa da Jornada 2026 e o almanaque)', tr: 'First, where we said we would go' },
   almanaque: { name: '2026 Journey', label: 'Jornada 2026 · dezembro a janeiro', icon: '🚗', act: 1, hint: 'o almanaque do ano, de dezembro para janeiro (o carro vai de ré), e o resumo em uma página', tr: 'Our year, month by month' },
-  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'cinco slides com a DeLorean na estrada, o AI Framework, o Daily Habit, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
+  ia26: { name: 'How AI Helped Us', label: 'How AI Helped Us', icon: '🤖', act: 1, hint: 'seis slides com a DeLorean na estrada, os memes do AI spectrum, o AI Framework, o Daily Habit, o Value Creation (quem fez cada caso) e os casos com vídeo', tr: 'Fasten your seatbelts' },
   univoice: { name: 'UniVoice 2026 CDIO++ LATAM', label: 'UniVoice 2026 CDIO++ LATAM', icon: '📊', act: 1, hint: 'capa com os apresentadores e resultados da pesquisa UniVoice', tr: 'UniVoice 2026 CDIO++ LATAM' },
   reconhecimento: { name: 'Recognition 2026', label: 'Reconhecimento 2026', icon: '🏆', act: 2, hint: 'Prêmios Torre do Relógio (dois vencedores cada), Hall da Fama, The Hoverboard Award (estagiários) e o recado dos stakeholders', tr: 'The lightning is coming' },
   intervalo: { name: 'Break', label: 'Intervalo', icon: '☕', act: 2, hint: 'cronômetro: reabastecendo a DeLorean', tr: 'Mr. Fusion recharging' },
@@ -283,7 +283,7 @@ const DEFAULT_CONFIG = () => ({
       nota: 'Benefits = delivered savings & value reported per project. Not summed: €104M risk avoided (CAE Argentina) · €10.4M expected from Q4\'27 (Inbound WMS). Consumer shows business indicators, not € benefits. Values pending owner validation.',
     },
   },
-  // How AI Helped Us: cinco slides com a DeLorean 3D. "nota" é o roteiro de quem apresenta (só no Painel do Doc).
+  // How AI Helped Us: seis slides com a DeLorean 3D (o 2º, AI spectrum, são os seis memes em tela cheia). "nota" é o roteiro de quem apresenta (só no Painel do Doc).
   // Origem de cada marco da jornada: w = público · g = Unilever global · l = CDIO LATAM.
   ia26: {
     marca: 'CDIO LATAM | TOWNHALL 2026',
@@ -295,6 +295,7 @@ const DEFAULT_CONFIG = () => ({
     },
     slides: [
       { tipo: 'pergunta', parada: 'The question', titulo: 'How AI Helped Us in 2026?', nota: 'Pause on the question, then move to the journey.' },
+      { tipo: 'spectrum', parada: 'AI spectrum', kicker: 'TIME CIRCUITS · THE QUESTION', titulo: 'Where are you on the AI spectrum today?', nota: 'Six memes: ask the room which one describes them best, then move to the journey.' },
       { tipo: 'jornada', parada: 'Our AI journey', kicker: 'TIME CIRCUITS · OUR 2026 AI JOURNEY', titulo: 'How AI went from Experimentation to Value', sub: 'Four chapters, one direction: every quarter moved AI closer to the way we deliver.',
         nota: 'Tell the year as four chapters. Q1: funding was cut, so we invested in skills. Q2: guardrails and governance came before speed. Q3: Copilot for All and the MAKE agents proved scale (11 solutions vs 5 target). Q4: AI became a governed portfolio of 45 initiatives, 15 already Live or Scaled. Sources: Unilever.com, Microsoft UK Stories, PCHC AI 2026 emails, Copilot for All note, AI Governance updates, Viva Engage, MAKE Copilot Agents Journey, DevOps AI export 25 Nov 2026.' },
       { tipo: 'habito', parada: 'Daily habit', kicker: 'AI ENABLEMENT · CONSUMER LATAM', titulo: 'From training to daily habit: *AI capability at scale*',
@@ -384,8 +385,8 @@ const DEFAULT_CONFIG = () => ({
     vozesTitulo: 'Voices from our *stakeholders*', vozesSub: 'What the business says about our 2026.',
     vozes: [
       { nome: 'Gustavo Niemxeski', cargo: 'Director', area: 'Tax Reform', video: '/videos/stakeholder-gustavo.mp4', foto: '/img/stakeholders/gustavo.jpg' },
+      MARCOS, RENATO, GABRIELA,
       { nome: 'Betania Gattai', cargo: 'Manager', area: 'Consumer SAC', video: '/videos/stakeholder-bettania.mp4', foto: '/img/stakeholders/bettania.jpg' },
-      RENATO, GABRIELA, MARCOS,
     ],
     exemplo: false,
     // a cerimônia de cada prêmio: os indicados aparecem como cartas viradas (anônimas) e, na revelação, a carta do vencedor vira.
@@ -702,7 +703,9 @@ const defaultState = () => ({
 // v25: Gabriela Umada e Marcos Alves, a quarta e o quinto stakeholders · a capa do encerramento (Claudia, Fermín e Resck) · o vídeo Wrapped nos créditos
 // v26: o Reconhecimento do HTML "reconhecimento-2026": dois vencedores por prêmio (com bonequinho e vídeo), os indicados de verdade
 //      e a 5ª categoria, The Hoverboard Award (estagiários), entre o Hall da Fama e os stakeholders
-const CONFIG_VERSION = 26;
+// v27: a ordem dos stakeholders: Gustavo, Marcos Alves, Renato, Gabriela e Betania
+// v28: How AI Helped Us ganha o 2º slide, AI spectrum (os seis memes)
+const CONFIG_VERSION = 28;
 const AGENDA_MIN = { checkin: 5, boasvindas: 5, connections: 20, almanaque: 20, ia26: 20, univoice: 10, reconhecimento: 10, intervalo: 10, sucesso: 20, visao: 20, mph: 10, closing: 10 }; // v21: minutos de cada bloco da agenda
 // a revelação foi interrompida (o servidor reiniciou, o telão saiu da cena) no meio da carga ou do sorteio: volta para o passo
 // anterior (as cartas dos indicados; no 2º vencedor de um prêmio, o 1º vencedor revelado)
@@ -772,6 +775,10 @@ function createCenas() {
   if (savedV < 25 && config.creditos && config.creditos.video === undefined) { config.creditos.video = DEFAULT_CONFIG.creditos.video; config.creditos.videoTitulo = DEFAULT_CONFIG.creditos.videoTitulo; } // os créditos agora são dentro do DeLorean, com o vídeo Wrapped
   if (savedV < 25) { const V = config.reconhecimento.vozes; if (Array.isArray(V) && V.length < 5 && !V.some(v => v && /Gabriela/i.test(v.nome || ''))) V.push({ ...GABRIELA });
     if (Array.isArray(V) && V.length < 6 && !V.some(v => v && /Marcos Alves/i.test(v.nome || ''))) V.push({ ...MARCOS }); }
+  if (savedV < 27 && Array.isArray(config.reconhecimento.vozes)) { // a nova ordem dos stakeholders (quem não está na lista vai para o fim)
+    const ORDEM = [/Gustavo/i, /Marcos Alves/i, /Renato/i, /Gabriela/i, /Betania|Bettania/i], pos = v => { const i = ORDEM.findIndex(r => r.test((v && v.nome) || '')); return i < 0 ? ORDEM.length : i; };
+    config.reconhecimento.vozes = config.reconhecimento.vozes.map((v, i) => [v, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(x => x[0]);
+  }
   if (savedV < 26) { const d = DEFAULT_CONFIG().reconhecimento; Object.assign(config.reconhecimento, { premios: d.premios, estagiarios: d.estagiarios, exemplo: false }); }
   if (savedV < 22) for (const it of config.agenda.itens) {
     if (it.ref === 'mph') { it.ref = 'closing'; if (it.t === '88 MPH · Closing') it.t = 'Closing'; }
@@ -812,6 +819,7 @@ function createCenas() {
   }
   if (savedV < 19 && savedV >= 13 && Number.isInteger(ai.slide) && ai.slide >= 3) ai.slide += 1; // Value Creation entra como 4º slide
   if (savedV === 19 && (ai.slide === 2 || ai.slide === 3)) ai.slide = 5 - ai.slide; // v20: Daily Habit e Value Creation trocam de lugar
+  if (savedV < 28 && Number.isInteger(ai.slide) && ai.slide >= 1) ai.slide += 1; // v28: o AI spectrum (memes) entra como 2º slide
   ai.slide = int(ai.slide, 0, slides.length - 1, 0);
   ai.fw = !!ai.fw && slides[ai.slide].tipo === 'jornada'; ai.fwVisto = !!ai.fwVisto;
   ai.caso = -1; ai.paused = false;
