@@ -45,7 +45,14 @@ function fixCenas(js) {
   const dyn = '../public/img/sucesso/${esc(p.ic)}.png';
   if (!js.includes(dyn)) throw new Error('cenas.js mudou: o ícone do Sucesso não foi achado');
   js = js.replace(dyn, '${(window.PLANO_B_ICONES || {})[p.ic] || ""}');
-  return `window.PLANO_B_ICONES=${JSON.stringify(sucIcons())};\n` + fixAssets(js);
+  // os memes do AI spectrum (How AI Helped Us): meme-01.png … meme-06.png
+  const meme = '../public/img/ia26/meme-${String(i + 1).padStart(2, \'0\')}.png';
+  let memes = {};
+  if (js.includes(meme)) {
+    js = js.replace(meme, '${(window.PLANO_B_MEMES || [])[i] || ""}');
+    memes = fs.readdirSync(path.join(ROOT, 'public', 'img', 'ia26')).filter(f => /^meme-\d\d\.png$/.test(f)).sort().map(f => dataUri('../public/img/ia26/' + f));
+  }
+  return `window.PLANO_B_ICONES=${JSON.stringify(sucIcons())};\nwindow.PLANO_B_MEMES=${JSON.stringify(memes)};\n` + fixAssets(js);
 }
 
 // a gravação inteira

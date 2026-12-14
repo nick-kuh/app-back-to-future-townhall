@@ -1,0 +1,38 @@
+PLANO B · PÁGINAS SEPARADAS
+==============================
+
+Cada arquivo .html daqui abre sozinho no Google Chrome ou no Microsoft Edge (dois cliques). Não precisa de pasta,
+de projeto nem de servidor: pode mandar um arquivo só por e-mail, WhatsApp, pendrive.
+
+  Clique uma vez na tela   libera o som (o primeiro clique não avança)
+  → / PageDown / espaço    próximo          ← / PageUp   voltar
+  F  tela cheia            B  tela preta    Esc  pula a transição
+
+- Cada arquivo começa e termina no seu bloco. JORNADA-2026-completa.html junta: Jornada 2026 · capa, Estratégia 2026 e o ano.
+- Os vídeos não vão dentro dos arquivos: tocam do app no ar quando há internet. Sem internet, aperte → duas vezes para pular.
+- Sem as fotos das pessoas (aparecem as iniciais). Sem check-in, nuvem, votos nem respostas (telas vazias, como no Plano B).
+
+  01-chegada-check-in.html                           4.8 MB  1 telas
+  02-video-de-abertura.html                          4.8 MB  2 telas
+  03-nuvem-de-palavras.html                          4.8 MB  1 telas
+  04-boas-vindas-e-jornada.html                      4.8 MB  1 telas
+  05-plano-de-voo-agenda.html                        4.8 MB  1 telas
+  06-conexoes.html                                   4.9 MB  15 telas
+  07-jornada-2026-capa-do-bloco.html                 4.8 MB  1 telas
+  08-estrategia-2026.html                            4.8 MB  1 telas
+  09-jornada-2026-dezembro-a-janeiro.html            5.0 MB  14 telas
+  10-how-ai-helped-us.html                           5.2 MB  16 telas
+  11-univoice-2026-cdio-latam.html                   4.8 MB  2 telas
+  12-reconhecimento-2026.html                        6.8 MB  45 telas
+  13-intervalo.html                                  4.8 MB  4 telas
+  14-sucesso-capa-do-bloco.html                      4.8 MB  1 telas
+  15-sucesso-roteiro-da-viagem.html                  4.8 MB  1 telas
+  16-sucesso-01-antes-de-partir.html                 4.8 MB  3 telas
+  17-sucesso-02-look-back.html                       4.8 MB  3 telas
+  18-sucesso-03-uso-de-ia.html                       4.8 MB  3 telas
+  19-sucesso-04-look-ahead.html                      4.8 MB  3 telas
+  20-sucesso-encerramento.html                       4.8 MB  5 telas
+  21-visao-2027-estrategia.html                      5.6 MB  2 telas
+  22-encerramento-claudia-fermin-e-resck.html        4.8 MB  1 telas
+  23-encerramento-creditos-e-feedback.html           4.8 MB  1 telas
+  JORNADA-2026-completa.html                         5.1 MB  16 telas
