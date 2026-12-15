@@ -216,7 +216,7 @@
       #pbStart kbd{display:inline-block;min-width:22px;padding:2px 7px;margin:0 2px;border:1px solid #5b4d97;border-bottom-width:3px;border-radius:6px;background:#1a1438;font:700 13px 'Share Tech Mono',monospace;color:#fff}
       #pbStart .go{margin-top:20px;display:inline-block;padding:12px 26px;border-radius:999px;background:#ffd21f;color:#160f00;font:800 17px Inter,sans-serif}
       #pbStart .ft{margin-top:14px;font-size:13px;color:#8d83b8}
-    </style><div class="bx"><h1>PLANO B · OFFLINE</h1><div class="st">${esc(titleOf(stepId(pos >= 0 ? pos : Math.max(0, PB.inicio ? stepStart(PB.inicio) : 0))))}</div>
+    </style><div class="bx"><h1>${esc(PB.capa || 'PLANO B · OFFLINE')}</h1><div class="st">${esc(titleOf(stepId(pos >= 0 ? pos : Math.max(0, PB.inicio ? stepStart(PB.inicio) : 0))))}</div>
       <p><kbd>→</kbd><kbd>PgDn</kbd> próximo &nbsp; <kbd>←</kbd><kbd>PgUp</kbd> voltar &nbsp; <kbd>End</kbd> próximo bloco &nbsp; <kbd>Home</kbd> começo do bloco &nbsp; <kbd>M</kbd> blocos</p>
       <p><kbd>F</kbd> tela cheia &nbsp; <kbd>B</kbd> tela preta &nbsp; <kbd>Esc</kbd> pula a transição</p>
       <div class="go">Clique ou aperte qualquer tecla para começar</div>
@@ -236,7 +236,7 @@
     window.addEventListener('keydown', e => { if (started) window.removeEventListener('keydown', go, true); }, true);
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fotosMsg = () => (fotosProntas ? `fotos: ${FOTO.size} abertas` : (localStorage.getItem('planoB.fotosKey') ? 'abrindo as fotos…' : 'sem fotos (iniciais no lugar; a chave das fotos entra no ABRIR-AQUI.html)'));
+  const fotosMsg = () => PB.capa ? 'gravado do telão do evento' : (fotosProntas ? `fotos: ${FOTO.size} abertas` : ((() => { try { return localStorage.getItem('planoB.fotosKey'); } catch { return null; } })() ? 'abrindo as fotos…' : 'sem fotos (iniciais no lugar; a chave das fotos entra no ABRIR-AQUI.html)'));
 
   /* ---------- teclas extras do plano B ---------- */
   window.addEventListener('keydown', e => {

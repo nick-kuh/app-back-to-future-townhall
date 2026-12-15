@@ -8,7 +8,7 @@ de projeto nem de servidor: pode mandar um arquivo só por e-mail, WhatsApp, pen
   → / PageDown / espaço    próximo          ← / PageUp   voltar
   F  tela cheia            B  tela preta    Esc  pula a transição
 
-- Cada arquivo começa e termina no seu bloco. JORNADA-2026-completa.html junta: Jornada 2026 · capa, Estratégia 2026 e o ano.
+- Cada arquivo começa e termina no seu bloco; TOWNHALL-COMPLETO.html tem todos (M abre a lista dos blocos). TOWNHALL-COMPLETO.html junta: Townhall 2026 · todos os blocos. JORNADA-2026-completa.html junta: Jornada 2026 · capa, Estratégia 2026 e o ano.
 - Os vídeos não vão dentro dos arquivos: tocam do app no ar quando há internet. Sem internet, aperte → duas vezes para pular.
 - Sem as fotos das pessoas (aparecem as iniciais). Sem check-in, nuvem, votos nem respostas (telas vazias, como no Plano B).
 
@@ -35,4 +35,5 @@ de projeto nem de servidor: pode mandar um arquivo só por e-mail, WhatsApp, pen
   21-visao-2027-estrategia.html                      5.6 MB  2 telas
   22-encerramento-claudia-fermin-e-resck.html        4.8 MB  1 telas
   23-encerramento-creditos-e-feedback.html           4.8 MB  1 telas
+  TOWNHALL-COMPLETO.html                             8.5 MB  127 telas
   JORNADA-2026-completa.html                         5.1 MB  16 telas

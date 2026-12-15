@@ -8,16 +8,23 @@
  * Os VÍDEOS não vão dentro: apontam para o app no ar e tocam se houver internet (sem internet, ▶ duas vezes pula o vídeo).
  * As fotos das pessoas também não vão (o telão usa as iniciais).
  *
- *   node scripts/plano-b/separar.js */
+ *   node scripts/plano-b/separar.js
+ *
+ * ARTEFATO=pasta: em vez disso, monta pasta/index.html com o townhall inteiro (todos os blocos) para publicar como página
+ * na claude.ai. Lá a página só toca vídeos que vão junto com ela: os vídeos são lidos de videos/… (pasta/videos, feita à parte
+ * com o ffmpeg em 720p) e não do app no ar. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..'), PB = path.join(ROOT, 'plano-b');
 const OUT = path.resolve(process.env.SAIDA || path.join(PB, 'separados'));
 const ORIGEM = process.env.ORIGEM || 'https://townhall-de-volta-ao-futuro.onrender.com';
+const ARTEFATO = process.env.ARTEFATO ? path.resolve(process.env.ARTEFATO) : null;
 const JUNTOS = [
+  { arquivo: 'TOWNHALL-COMPLETO.html', titulo: 'Townhall 2026 · todos os blocos', passos: null },
   { arquivo: 'JORNADA-2026-completa.html', titulo: 'Jornada 2026 · capa, Estratégia 2026 e o ano', passos: ['p7', 'p8', 'p9'] },
 ];
 
+const BUSCA = 'O telão do Townhall 2026 de volta ao futuro, gravado tela por tela: abertura, conexões, jornada, estratégia, How AI Helped Us, UniVoice, reconhecimento, Sucesso e encerramento. Passa com as setas ou o passador, como uma apresentação de slides em neon retrô com a DeLorean.';
 const read = p => fs.readFileSync(path.join(PB, p), 'utf8');
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif' };
 const cache = new Map();
@@ -32,7 +39,8 @@ function dataUri(rel) {
 function asset(rel) { // "../public/…" ou "../server/seed/…"
   if (/\.(mp4|webm|mov|m4v|mp3|wav|ogg|m4a)$/i.test(rel)) {
     const m = rel.match(/^\.\.\/public(\/.+)$/);
-    return m ? ORIGEM + m[1] : '';
+    if (!m) return '';
+    return ARTEFATO ? m[1].replace(/^\/videos\//, 'videos/') : ORIGEM + m[1];
   }
   return dataUri(rel);
 }
@@ -86,9 +94,11 @@ window.PLANO_B=f(D);})();`;
 }
 
 function montar(ids, titulo) {
+  ids = ids || G.passos.map(p => p.id);
   const frames = G.frames.filter(f => ids.includes(f.step));
   if (!frames.length) throw new Error('sem telas: ' + ids.join(','));
   const dados = { ...G, passos: G.passos.filter(p => ids.includes(p.id)), frames, inicio: ids[0], origem: ORIGEM };
+  if (ARTEFATO) dados.capa = 'TOWNHALL 2026 · BACK TO THE FUTURE';
   let html = modelo;
   html = html.replace(/<link rel="stylesheet" href="(telao\/[^"]+)">/g, (_, f) => `<style>${CSS[f]}</style>`);
   html = html.replace(/<script src="dados\/gravacao\.js"><\/script>/, () => scriptTag(dadosJs(dados)));
@@ -96,11 +106,20 @@ function montar(ids, titulo) {
   html = html.replace(/<script src="dados\/fotos\.js"><\/script>\n?/, '');
   html = html.replace(/<script>window\.PLANO_B_ORIGEM=[^<]*<\/script>/, () => scriptTag(`window.PLANO_B_ORIGEM=${JSON.stringify(ORIGEM)};`));
   html = html.replace(/<script src="(telao\/[^"]+)"><\/script>\n?/g, (_, f) => (JS[f] ? scriptTag(JS[f]) + '\n' : ''));
-  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${titulo} · Townhall 2026</title>`);
+  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${titulo} · Townhall 2026</title>\n<meta name="claude:search" content="${BUSCA}">`);
   if (/(?:src|href)="(?:telao|dados)\//.test(html) || /\.\.\/(public|server)\//.test(html)) throw new Error('ficou referência a arquivo de fora: ' + titulo);
   return { html, telas: frames.length };
 }
 
+if (ARTEFATO) {
+  const { html, telas } = montar(null, 'Townhall 2026 · Back to the Future');
+  fs.mkdirSync(ARTEFATO, { recursive: true });
+  fs.writeFileSync(path.join(ARTEFATO, 'index.html'), html);
+  const faltam = [...new Set(html.match(/videos\/[A-Za-z0-9_\/.-]+\.mp4/g) || [])].filter(v => !fs.existsSync(path.join(ARTEFATO, v)));
+  console.log(`${path.join(ARTEFATO, 'index.html')}: ${(html.length / 1048576).toFixed(1)} MB, ${telas} telas, data: ${(html.match(/data:/g) || []).length}`);
+  if (faltam.length) console.log('vídeos que faltam na pasta:', faltam.join(' '));
+  process.exit(0);
+}
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const feitos = [];
@@ -125,7 +144,7 @@ de projeto nem de servidor: pode mandar um arquivo só por e-mail, WhatsApp, pen
   → / PageDown / espaço    próximo          ← / PageUp   voltar
   F  tela cheia            B  tela preta    Esc  pula a transição
 
-- Cada arquivo começa e termina no seu bloco. ${JUNTOS.map(j => `${j.arquivo} junta: ${j.titulo}.`).join(' ')}
+- Cada arquivo começa e termina no seu bloco; TOWNHALL-COMPLETO.html tem todos (M abre a lista dos blocos). ${JUNTOS.map(j => `${j.arquivo} junta: ${j.titulo}.`).join(' ')}
 - Os vídeos não vão dentro dos arquivos: tocam do app no ar quando há internet. Sem internet, aperte → duas vezes para pular.
 - Sem as fotos das pessoas (aparecem as iniciais). Sem check-in, nuvem, votos nem respostas (telas vazias, como no Plano B).
 
