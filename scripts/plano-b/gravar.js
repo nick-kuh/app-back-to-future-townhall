@@ -207,7 +207,7 @@ const PLAN = () => {
 
   /* ---------- o celular de um participante (CELULAR=pasta) ---------- */
   const CEL = process.env.CELULAR ? path.resolve(process.env.CELULAR) : null;
-  const fotos = []; let cel = null, celSig = '';
+  const fotos = []; let cel = null, celSig = '', celNome = null; // a pessoa do celular já fez check-in (outro check-in a desconectaria)
   async function foto(titulo, nota) {
     if (!cel) return;
     await sleep(1200);
@@ -220,7 +220,7 @@ const PLAN = () => {
   }
   if (CEL) {
     fs.mkdirSync(CEL, { recursive: true });
-    const nome = process.env.CELULAR_PESSOA || 'Marianna Dellamea', idioma = process.env.CELULAR_IDIOMA || 'pt';
+    const nome = celNome = process.env.CELULAR_PESSOA || 'Marianna Dellamea'; const idioma = process.env.CELULAR_IDIOMA || 'pt';
     const celCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR' });
     cel = await celCtx.newPage();
     await cel.goto(`${BASE}/`); await sleep(1500); await pull();
@@ -260,7 +260,7 @@ const PLAN = () => {
     if (s.block === 'connections' && !checkedIn) {
       mark('dropStart', { why: 'check-in de todos' });
       const list = await (await fetch(`${BASE}/api/people`)).json();
-      for (const p of list) { try { await fetch(`${BASE}/api/checkin`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ personId: p.id }) }); } catch { /* segue */ } }
+      for (const p of list) { if (celNome && p.name === celNome) continue; try { await fetch(`${BASE}/api/checkin`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ personId: p.id }) }); } catch { /* segue */ } }
       checkedIn = true; await sleep(1500); await pull(); mark('dropEnd'); log(`  check-in de ${list.length} pessoas`);
       continue;
     }
