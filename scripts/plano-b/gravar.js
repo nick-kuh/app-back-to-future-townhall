@@ -9,6 +9,9 @@
  *
  *   node scripts/plano-b/gravar.js            → plano-b/fonte/gravacao.json
  *
+ * CELULAR=pasta: além disso, um participante (CELULAR_PESSOA, em CELULAR_IDIOMA pt|es) entra pelo celular e faz o check-in
+ * pela tela; a cada tela nova o gravador fotografa o celular e o telão (pasta/NNN-cel.png, NNN-tel.jpg e pasta/fotos.json).
+ *
  * Variáveis: PORTA (3555), SAIDA (arquivo), VIDEOS_REAIS=1 (toca os vídeos inteiros; sem isso, com ffmpeg instalado, cada
  * vídeo vira um clipe de 3 s só durante a gravação, porque a reprodução espera o fim do vídeo de verdade de qualquer jeito).
  *
@@ -202,6 +205,46 @@ const PLAN = () => {
     if (plan && plan.arm) { await sleep(500); await tel.keyboard.press('ArrowRight'); }
   }
 
+  /* ---------- o celular de um participante (CELULAR=pasta) ---------- */
+  const CEL = process.env.CELULAR ? path.resolve(process.env.CELULAR) : null;
+  const fotos = []; let cel = null, celSig = '';
+  async function foto(titulo, nota) {
+    if (!cel) return;
+    await sleep(1200);
+    const n = String(fotos.length + 1).padStart(3, '0');
+    await cel.screenshot({ path: path.join(CEL, `${n}-cel.png`) });
+    await tel.screenshot({ path: path.join(CEL, `${n}-tel.jpg`), type: 'jpeg', quality: 70 });
+    const st = last && last.step;
+    fotos.push({ n, passo: st ? st.id : '', indice: st ? st.index : -1, titulo, nota });
+    fs.writeFileSync(path.join(CEL, 'fotos.json'), JSON.stringify(fotos, null, 1));
+  }
+  if (CEL) {
+    fs.mkdirSync(CEL, { recursive: true });
+    const nome = process.env.CELULAR_PESSOA || 'Marianna Dellamea', idioma = process.env.CELULAR_IDIOMA || 'pt';
+    const celCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR' });
+    cel = await celCtx.newPage();
+    await cel.goto(`${BASE}/`); await sleep(1500); await pull();
+    await foto('Abrir o app', 'O QR code do telão abre o app no celular');
+    await cel.click(`[data-action=start][data-lang=${idioma}]`); await sleep(800);
+    await foto('Idioma escolhido', 'A pessoa procura o próprio nome');
+    await cel.fill('#q', nome.split(' ')[0]); await sleep(800);
+    await foto('Procurar o nome', '');
+    await cel.click(`[data-action=pick] >> text=${nome}`); await sleep(800);
+    await foto('Confirmar quem é', 'Antes do check-in, a pergunta da nuvem de palavras');
+    if (await cel.$('#w1')) { await cel.fill('#w1', idioma === 'es' ? 'Innovación' : 'Inovação'); await sleep(300); }
+    await cel.click('[data-action=checkin]'); await sleep(2500); await pull();
+    await foto('Check-in feito', 'A pessoa está a bordo: o resto acontece sozinho, seguindo o telão');
+    celSig = 'checkin';
+  }
+  const celFoto = async s => {
+    if (!cel || !s) return;
+    const c = s.cena, l = c && c.live;
+    const sig = [s.step && s.step.id, s.block, c && c.kind, l && JSON.stringify(l).slice(0, 300), s.conn && s.block === 'connections' && s.conn.phase + (s.conn.round || ''),
+      s.presentation && JSON.stringify(s.presentation.live || {}).slice(0, 200)].join('|');
+    if (sig === celSig) return; celSig = sig;
+    await foto(desc(s), '');
+  };
+
   let checkedIn = false, guard = 0, stuck = 0, lastSig = '';
   for (let iter = 0; iter < 700; iter++) {
     await settle();
@@ -210,6 +253,7 @@ const PLAN = () => {
     if (!plan) { log('✔ fim do roteiro'); break; }
     if (plan.none) { log('⚠', plan.none); await sleep(1000); if (++guard > 20) break; continue; }
     const sig = desc(s);
+    await celFoto(s);
     log(`#${iter} ${sig}  ▶ ${plan.kind}: ${plan.label}${plan.arm ? ' (2×)' : ''}${plan.hold ? ' [hold]' : ''}`);
 
     // Conexões: todo mundo faz check-in antes da viagem (sem resposta: a nuvem já fechou)
@@ -287,6 +331,7 @@ const PLAN = () => {
     lastSig = sig;
   }
   await settle(1500, 15000); await pull();
+  await celFoto(last);
   const hd = await tel.evaluate(() => ({ w: innerWidth, h: innerHeight, ua: navigator.userAgent }));
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   const people2 = await (await fetch(`${BASE}/api/people`)).json();
