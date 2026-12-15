@@ -19,6 +19,9 @@ const ROOT = path.resolve(__dirname, '..', '..'), PB = path.join(ROOT, 'plano-b'
 const OUT = path.resolve(process.env.SAIDA || path.join(PB, 'separados'));
 const ORIGEM = process.env.ORIGEM || 'https://townhall-de-volta-ao-futuro.onrender.com';
 const ARTEFATO = process.env.ARTEFATO ? path.resolve(process.env.ARTEFATO) : null;
+// COM_VIDEO=pasta-dos-videos (os mesmos de ARTEFATO, em 720p) SAIDA_ARQUIVO=arquivo.html: o townhall inteiro num HTML só, com
+// os vídeos DENTRO (abre sem internet nenhuma; o arquivo fica grande)
+const COM_VIDEO = process.env.COM_VIDEO ? path.resolve(process.env.COM_VIDEO) : null;
 const JUNTOS = [
   { arquivo: 'TOWNHALL-COMPLETO.html', titulo: 'Townhall 2026 · todos os blocos', passos: null },
   { arquivo: 'JORNADA-2026-completa.html', titulo: 'Jornada 2026 · capa, Estratégia 2026 e o ano', passos: ['p7', 'p8', 'p9'] },
@@ -40,7 +43,7 @@ function asset(rel) { // "../public/…" ou "../server/seed/…"
   if (/\.(mp4|webm|mov|m4v|mp3|wav|ogg|m4a)$/i.test(rel)) {
     const m = rel.match(/^\.\.\/public(\/.+)$/);
     if (!m) return '';
-    return ARTEFATO ? m[1].replace(/^\/videos\//, 'videos/') : ORIGEM + m[1];
+    return ARTEFATO || COM_VIDEO ? m[1].replace(/^\/videos\//, 'videos/') : ORIGEM + m[1];
   }
   return dataUri(rel);
 }
@@ -87,10 +90,24 @@ function dadosJs(dados) {
     return `@@PBA${idx.get(u)}@@`;
   });
   return `(function(){var A=${JSON.stringify(tab)};var D=${json};
-function f(x){if(typeof x==='string')return x.indexOf('@@PBA')<0?x:x.replace(/@@PBA(\\d+)@@/g,function(_,i){return A[+i];});
+function f(x){if(typeof x==='string'){if(window.PBV&&/^videos\\/.+\\.mp4$/.test(x))return PBV(x);}if(typeof x==='string')return x.indexOf('@@PBA')<0?x:x.replace(/@@PBA(\\d+)@@/g,function(_,i){return A[+i];});
 if(Array.isArray(x)){for(var i=0;i<x.length;i++)x[i]=f(x[i]);return x;}
 if(x&&typeof x==='object'){for(var k in x)x[k]=f(x[k]);return x;}return x;}
 window.PLANO_B=f(D);})();`;
+}
+
+// os vídeos vão em base64 dentro de blocos <script type="application/octet-stream"> e viram blob: na hora de abrir
+function videosJs(dados) {
+  const usados = [...new Set(JSON.stringify(dados).match(/\.\.\/public\/videos\/[A-Za-z0-9_\/.-]+\.mp4/g) || [])].map(r => r.replace('../public/', ''));
+  const blocos = usados.map((v, i) => {
+    const file = path.join(COM_VIDEO, v.replace(/^videos\//, ''));
+    if (!fs.existsSync(file)) throw new Error('vídeo que falta: ' + file);
+    return `<script type="application/octet-stream" id="pbv${i}">${fs.readFileSync(file).toString('base64')}</script>`;
+  });
+  return blocos.join('\n') + scriptTag(`(function(){var N=${JSON.stringify(usados)},C={};
+window.PBV=function(p){var i=N.indexOf(p);if(i<0)return p;if(C[p])return C[p];var el=document.getElementById('pbv'+i);if(!el)return p;
+var b=atob(el.textContent),u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);el.textContent='';
+return C[p]=URL.createObjectURL(new Blob([u],{type:'video/mp4'}));};})();`) + '\n';
 }
 
 function montar(ids, titulo) {
@@ -98,10 +115,10 @@ function montar(ids, titulo) {
   const frames = G.frames.filter(f => ids.includes(f.step));
   if (!frames.length) throw new Error('sem telas: ' + ids.join(','));
   const dados = { ...G, passos: G.passos.filter(p => ids.includes(p.id)), frames, inicio: ids[0], origem: ORIGEM };
-  if (ARTEFATO) dados.capa = 'TOWNHALL 2026 · BACK TO THE FUTURE';
+  if (ARTEFATO || COM_VIDEO) dados.capa = 'TOWNHALL 2026 · BACK TO THE FUTURE';
   let html = modelo;
   html = html.replace(/<link rel="stylesheet" href="(telao\/[^"]+)">/g, (_, f) => `<style>${CSS[f]}</style>`);
-  html = html.replace(/<script src="dados\/gravacao\.js"><\/script>/, () => scriptTag(dadosJs(dados)));
+  html = html.replace(/<script src="dados\/gravacao\.js"><\/script>/, () => (COM_VIDEO ? videosJs(dados) : '') + scriptTag(dadosJs(dados)));
   html = html.replace(/<script src="dados\/estrategia\.js"><\/script>/, () => (frames.some(f => /estrategia-2027/.test(JSON.stringify(f.s))) ? scriptTag(est) : ''));
   html = html.replace(/<script src="dados\/fotos\.js"><\/script>\n?/, '');
   html = html.replace(/<script>window\.PLANO_B_ORIGEM=[^<]*<\/script>/, () => scriptTag(`window.PLANO_B_ORIGEM=${JSON.stringify(ORIGEM)};`));
@@ -111,6 +128,13 @@ function montar(ids, titulo) {
   return { html, telas: frames.length };
 }
 
+if (COM_VIDEO) {
+  const { html, telas } = montar(null, 'Townhall 2026 · Back to the Future');
+  const saida = path.resolve(process.env.SAIDA_ARQUIVO || path.join(PB, 'TOWNHALL-COMPLETO-COM-VIDEOS.html'));
+  fs.writeFileSync(saida, html);
+  console.log(`${saida}: ${(html.length / 1048576).toFixed(1)} MB, ${telas} telas`);
+  process.exit(0);
+}
 if (ARTEFATO) {
   const { html, telas } = montar(null, 'Townhall 2026 · Back to the Future');
   fs.mkdirSync(ARTEFATO, { recursive: true });
